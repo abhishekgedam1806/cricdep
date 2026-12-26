@@ -1,0 +1,1043 @@
+<style>
+.team-logo-fallback-hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: #ffffff !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    border-radius: 12px !important;
+    letter-spacing: 1px;
+}
+.team-logo-fallback-list {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #ffffff !important;
+    border-radius: 8px !important;
+}
+/* Gear icon in top-right of hero card */
+#team-settings-btn {
+    transition: transform 0.25s ease-in-out, color 0.15s;
+    z-index: 10;
+}
+#team-settings-btn:hover {
+    color: #e51d38 !important;
+    transform: rotate(60deg);
+}
+/* Camera edit overlay on logo */
+#team-logo-edit-overlay {
+    transition: background-color 0.15s, transform 0.12s;
+    cursor: pointer;
+}
+#team-logo-edit-overlay:hover {
+    background-color: #e51d38 !important;
+    transform: scale(1.15);
+}
+#team-settings-btn[hidden],
+#team-logo-edit-overlay[hidden] {
+    display: none !important;
+}
+/* Last Match Row Card */
+.last-match-row-card {
+    background: #F8FAFC;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 10px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+}
+.last-match-row-card .lm-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.last-match-row-card .lm-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.last-match-row-card .lm-opponent {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0F172A;
+    line-height: 1.3;
+    word-break: break-word;
+}
+.last-match-row-card .lm-verdict-text {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #475569;
+    line-height: 1.3;
+}
+.last-match-row-card .lm-result-badge {
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.lm-result-badge.won  { background: #D1FAE5; color: #065F46; }
+.lm-result-badge.lost { background: #FEE2E2; color: #991B1B; }
+.lm-result-badge.tied { background: #FEF3C7; color: #92400E; }
+.lm-result-badge.live { background: #DBEAFE; color: #1D4ED8; }
+/* Match history professional cards */
+.match-history-card {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.07);
+    border: 1px solid #F0F0F0;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+}
+.match-history-card .mh-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--cric-text-primary, #0F172A);
+}
+.match-history-card .mh-meta {
+    font-size: 12px;
+    color: var(--cric-text-muted, #64748B);
+    margin-top: 4px;
+}
+.match-history-card .mh-winner {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--cric-success-text, #047857);
+    margin-top: 6px;
+}
+.mh-status-badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.3px; }
+.mh-status-badge.scheduled { background: var(--cric-warning-bg, #FFF7ED); color: var(--cric-warning-text, #B45309); }
+.mh-status-badge.completed { background: var(--cric-success-bg, #ECFDF5); color: var(--cric-success-text, #047857); }
+.mh-status-badge.live      { background: var(--cric-live-bg, #FEE2E2); color: var(--cric-live-text, #B91C1C); animation: livePulse 1.2s infinite; }
+@keyframes livePulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+.mh-scorecard-btn {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--cric-brand-primary, #006837);
+    border: 1px solid var(--cric-brand-primary, #006837);
+    background: transparent;
+    border-radius: 20px;
+    min-height: 32px;
+    padding: 4px 14px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    white-space: nowrap;
+}
+.mh-scorecard-btn:hover { background: var(--cric-brand-primary, #006837); color: #ffffff; }
+/* Add Player floating button above tabs */
+#team-view-add-player-top-btn {
+    display: none;
+}
+
+/* Custom styling for team squad members list to prevent corner overlap without overflow:hidden */
+#team-view-members-list {
+    overflow: visible !important;
+}
+#team-view-members-list > .list-group-item:first-child {
+    border-top-left-radius: 16px !important;
+    border-top-right-radius: 16px !important;
+}
+#team-view-members-list > .list-group-item:last-child {
+    border-bottom-left-radius: 16px !important;
+    border-bottom-right-radius: 16px !important;
+    border-bottom: none !important;
+}
+
+/* Redesigned Premium Action Dropdown Menu — anchored cleanly inward (no Popper transform collision) */
+#team-view-members-list .dropdown {
+    position: relative;
+}
+.squad-action-menu {
+    position: absolute !important;
+    top: calc(100% + 6px) !important;
+    right: 0 !important;
+    left: auto !important;
+    transform: none !important;
+    border: 1px solid #E5E7EB !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 20px -4px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.04) !important;
+    padding: 6px !important;
+    min-width: 185px !important;
+    max-width: calc(100vw - 32px) !important;
+    background: #ffffff !important;
+    z-index: 1050 !important;
+    animation: dropdownFadeIn 0.14s ease forwards;
+}
+
+@keyframes dropdownFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.squad-action-menu .dropdown-item {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    color: #374151 !important;
+    transition: background-color 0.15s, color 0.15s !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.squad-action-menu .dropdown-item:hover,
+.squad-action-menu .dropdown-item:focus {
+    background-color: #F3F4F6 !important;
+    color: #111827 !important;
+}
+
+.squad-action-menu .dropdown-item.text-danger {
+    color: #DC2626 !important;
+}
+
+.squad-action-menu .dropdown-item.text-danger:hover,
+.squad-action-menu .dropdown-item.text-danger:focus {
+    background-color: #FEE2E2 !important;
+    color: #B91C1C !important;
+}
+
+.squad-action-menu .dropdown-item i {
+    font-size: 14px !important;
+    width: 18px !important;
+    text-align: center !important;
+    display: inline-block;
+}
+    .team-join-request-row:focus {
+        outline: 2px solid #006837;
+        outline-offset: -2px;
+    }
+</style>
+
+<div class="animate-fade-in">
+    <style>
+#main-container:has(#club-head){padding-top:0!important;background:#f7f8fb}
+body:has(#club-head) #cric-top-header{display:none!important}
+#club-head{background:white;margin:0 -12px;padding:0 14px 12px;color:#101728}
+.club-cover{height:clamp(110px,29vw,154px);background:linear-gradient(180deg,#101728,#1e293b) center 45%/cover;margin:0 -14px;display:flex;gap:7px;padding:12px}
+.club-cover button,#club-share .club-close{background:#10172899;color:white;border:0;border-radius:50%;width:38px;height:38px;display:grid;place-items:center}
+.club-cover{position:relative}
+#club-head #club-cover-edit{position:absolute;bottom:8px;right:12px;z-index:2;width:auto;height:34px;display:flex;gap:7px;padding:0 11px;background:#101928eb;color:white;border:1px solid #ffffff66;border-radius:9px;font-size:12px;font-weight:600}
+#club-head #club-cover-edit[hidden],#club-cover-editor [hidden]{display:none!important}
+#club-cover-editor{width:min(430px,94vw);padding:16px;border:none;border-radius:16px;color:#111d30;background:white}
+#club-cover-editor::backdrop{background:#0a142580}
+#club-cover-editor header,#club-cover-editor footer{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#club-cover-editor img{width:100%;aspect-ratio:3.2;object-fit:cover;border-radius:10px}
+#club-cover-editor small{display:block;margin:10px 0;color:#415069}
+#club-cover-editor button{min-height:44px;border:none;background:#eef2f6;color:#152239;border-radius:9px;font-size:13px;font-weight:600;padding:0 12px}
+#club-cover-editor header button{background:white}
+#club-cover-editor footer button:last-child{background:var(--cric-brand-primary);color:white;margin-left:auto}
+#club-cover-editor button:disabled{opacity:.55}
+#teamSettingsModal .modal-dialog{max-width:480px}
+#teamSettingsModal .modal-header{padding:16px!important;border-bottom:1px solid #e1e6ee!important}
+#teamSettingsModalLabel{font-size:18px}
+#teamSettingsModal .modal-body{padding:16px!important}
+#settings-menu-pane section+section{margin-top:12px}
+#settings-menu-pane button span{flex:1;text-align:left}
+#settings-menu-pane button i{margin:0!important}
+#settings-menu-pane button{display:flex!important;justify-content:flex-start!important;align-items:center;text-align:left!important;width:100%;padding:13px 12px;gap:12px;background:white;color:#132037;border:0;font-size:14px;font-weight:650}
+#settings-menu-pane button+button{border-top:1px solid #e5eaf0}
+#settings-menu-pane button:hover{background:#f3f7f6}
+#settings-menu-pane button>i:first-child{color:var(--cric-brand-primary);width:20px;text-align:center;font-size:17px}
+#settings-menu-pane button>i:last-child{margin-left:auto;font-size:12px;color:#485970}
+#settings-menu-pane small{display:block;font-size:12px;color:#52627a;font-weight:400;margin-top:2px}
+#settings-menu-pane section{border-radius:12px;border:1px solid #dfe5ec;overflow:hidden}
+#settings-menu-pane .danger button,#settings-menu-pane .danger button i{color:#b51032}
+@media(max-width:540px){#teamSettingsModal .modal-dialog{margin:0;align-items:end;min-height:100%;max-width:none}#teamSettingsModal .modal-content{border-radius:18px 18px 0 0!important;padding-bottom:env(safe-area-inset-bottom)}}
+.club-cover button:first-child{margin-right:auto}
+.club-cover button:hover{background:#101728}
+.club-tools,.club-meta,.club-line{display:flex;align-items:center;gap:8px}
+.club-tools{margin-top:-39px;position:relative}
+#team-view-logo-container{margin-right:auto}
+#club-head #team-view-logo,#club-head #team-view-logo-fallback{border-radius:50%!important;border:3px solid white!important;outline:1.5px solid var(--cric-accent);object-fit:contain!important;background:white}
+.club-tools>button{margin-top:44px;border:1px solid #e2e7ee;border-radius:24px;padding:8px 12px;background:white;font-weight:600;font-size:12px;color:#253149}
+#club-follow[aria-pressed=false]{background:var(--cric-accent);color:white;border-color:var(--cric-accent)}
+#club-head h1{font-size:21px;font-weight:750;letter-spacing:-.5px;margin:12px 0 8px;overflow-wrap:anywhere}
+#club-check{font-size:15px;color:#008565}
+.club-meta>*{flex:1;min-width:0;background:#f5f6f9;border:1px solid #edeef3;padding:7px 2px;border-radius:9px;font-size:11px;text-align:center;overflow-wrap:anywhere}
+.club-meta i,.club-line button{color:var(--cric-accent)}
+.club-line{justify-content:space-between;font-size:12px;color:#546078;margin-top:9px}
+.club-line button{border:0;background:none;font-weight:bold;white-space:nowrap;padding:5px}
+#team-view-membership-status:empty{display:none}
+#teamViewTabs{margin:0 -12px 12px;padding:6px 10px;border-radius:0;border:0;justify-content:flex-start;gap:4px}
+#teamViewTabs .nav-link{border:0!important;border-radius:24px!important;padding:9px 12px;color:#26334b!important;font-size:12px}
+#teamViewTabs .nav-link.active{background:var(--cric-accent)!important;color:white!important}
+.club-sub{display:flex;justify-content:space-around;background:white;border-bottom:1px solid #edf0f4}
+.club-sub button{background:none;border:0;border-bottom:2px solid transparent;padding:12px 5px;font-size:12px;color:#526078;font-weight:bold}
+.club-sub button[aria-pressed=true]{border-color:var(--cric-accent);color:var(--cric-accent)}
+
+#club-head .club-tools>button,#team-view-add-player-top-btn button,#teamViewTabs .nav-link{border-radius:9px!important;padding:6px 10px!important;font-size:12px!important;min-height:34px;box-shadow:none!important}
+#club-head .club-cover button{width:34px;height:34px;font-size:14px}
+#club-head i+span,.club-line i,.club-meta i{margin-right:4px}
+#club-head .club-line>span,.club-row span{min-width:0;overflow-wrap:anywhere}
+#teamViewTabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+#teamViewTabs li{flex:none}
+#club-leaders,#stats-pane,#history-pane,#squad-pane{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#stats-pane .row small{font-size:10px!important;color:#536178!important}
+#stats-pane .row span{font-size:16px!important;color:#16253b!important}
+#stats-pane .row .text-success{color:#007450!important}
+#stats-pane .row .text-danger{color:#bb1236!important}
+#club-leaders .club-sub{gap:6px;padding:10px;border-radius:12px}
+#club-leaders .club-sub button{flex:1;border:0;background:#f0f4f8;color:#314258;border-radius:12px;padding:9px 3px}
+#club-leaders .club-sub button[aria-pressed=true]{background:#006b48;color:white}
+#club-leaders #club-board{background:transparent;overflow:visible}
+#club-board header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 3px;font-size:12px;color:#536178}
+#club-board .rank-note{font-size:12px;color:#40516b;margin:-4px 4px 10px}
+#club-board .club-row strong .rank-shift{font:700 13px/18px system-ui;color:#526078;margin-bottom:3px}
+#club-board .rank-shift[data-move=up]{color:#006443!important}
+#club-board .rank-shift[data-move=down]{color:#be1235!important}
+#club-board header b{color:#122136;font-size:14px}
+#club-board select{background:white;border:1px solid var(--cric-border);border-radius:8px;padding:7px;color:#22334a;max-width:48%}
+#club-board .club-row,#tv-stab-records button{position:relative;gap:9px;margin-bottom:8px;border:1px solid #e0e6ef;border-radius:12px;padding:12px 10px;background:white}
+#club-board .club-row{padding-left:39px;font-weight:700}
+#club-board .club-row small,#tv-stab-records small{font-size:11.5px;line-height:1.55;font-weight:400;color:#52637a}
+#club-board .club-row em{position:absolute;top:0;left:7px;background:#076949;color:white;font:700 11px/16px system-ui;text-align:center;width:26px;padding:5px 0 10px;clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%)}
+#club-board em i{display:block;color:#ffda61}
+#club-board .club-row strong{color:#17253a;font-size:19px;text-align:right;width:36px;flex:none;border-bottom:4px solid #e4eaf1;border-image:linear-gradient(to right,#008357 var(--pct),#e4eaf1 var(--pct)) 1}
+#tv-stab-records button strong{font-size:15px;color:#006b48}
+#club-board button:hover,#tv-stab-records button:hover{background:#f3faf7}
+
+#stats-pane{--ink:#101d35;--green:#006443;--line:#dbe2eb;color:var(--ink);font-variant-numeric:tabular-nums}
+.result-strip,.result-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.result-strip,.result-grid>div,#stats-pane .last-match-row-card,#tv-stab-records,#tv-stab-insights .card{background:white;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:0 2px 3px #101d3510!important}
+.result-strip{padding:14px 0}
+.result-strip>div+div{border-left:1px solid var(--line)}
+.result-grid{gap:8px;margin-top:12px}
+.result-grid>div{padding:11px 0}
+.result-book b[id]{display:block;font-size:19px;line-height:1.2;letter-spacing:-.45px}
+.result-strip b[id]{font-size:23px}
+#team-view-stat-wins{color:var(--green)}
+#team-view-stat-losses{color:#bf1236}
+.result-book b+span{display:block;margin-top:4px;font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:.3px;color:#394960}
+#stats-pane .last-match-row-card{padding:12px 14px;margin-bottom:14px}
+#stats-pane #club-detail{background:var(--ink);color:white;border:0;min-height:44px;font-weight:600}
+#stats-pane #tv-stats-subnav{display:flex;overflow-x:auto;margin:12px 0;gap:0;padding:0}
+#stats-pane #tv-stats-subnav button{padding:0 7px;min-height:44px;font-size:12px;flex:1 0 auto;color:#34435a}
+#stats-pane #tv-stats-subnav button.active{color:var(--green)}
+#stats-pane #tv-stats-subnav i{margin-right:4px!important}
+#tv-stab-records{overflow:hidden}
+#stats-pane #tv-stab-records button{margin:0;border:0;border-radius:0;padding:14px 10px;gap:10px}
+#stats-pane #tv-stab-records button+button{border-top:1px solid var(--line)}
+#tv-stab-records .record-face{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:white;background:#182844;font-weight:700}
+#tv-stab-records img{width:100%;height:100%;min-height:0}
+#tv-stab-records button span{flex:1}
+#tv-stab-records button small{color:#394960;font-size:12px}
+#tv-stab-records button small:first-child{color:#006443;font-weight:700;font-size:11px}
+#tv-stab-records button b{font-size:15px;line-height:1.45}
+#tv-stab-records button strong{color:var(--ink);font-size:18px;text-align:right}
+#tv-stab-records button i{font-size:11px}
+#tv-stab-insights .card{padding:14px!important;margin-bottom:10px!important}
+#tv-stab-insights .card h6{font-size:15px!important;color:var(--ink)!important;margin-bottom:14px!important}
+#tv-stab-insights .card h6 i{color:var(--green)!important}
+#tv-stab-insights .text-muted{color:#394960!important}
+#tv-stab-insights .row .bg-light{background:white!important;border:none!important;padding:4px 0!important}
+#tv-stab-insights .row .col-4+.col-4{border-left:1px solid var(--line)}
+#tv-stab-insights .row .fw-bold{font-size:18px!important}
+#tv-stab-insights .row .text-muted{font-size:11px!important}
+#tv-stab-insights .small{gap:6px;flex-wrap:wrap}
+#tv-stab-insights .phase{display:grid;grid-template-columns:78px 1fr 44px;align-items:center;gap:8px;font-size:12px;margin:4px 0;color:var(--ink)}
+.phase b{text-align:right;font-size:14px}
+.phase meter{width:100%;height:16px}
+.phase meter::-webkit-meter-bar{background:#e3e8ef;border:0}
+.phase meter::-webkit-meter-optimum-value{background:#006443}
+#team-view-members-list{box-shadow:none!important;border:1px solid #dee5ec!important;border-radius:12px!important}
+#team-view-members-list .list-group-item{padding:13px 10px!important;gap:3px!important}
+.squad-person{cursor:pointer;overflow-wrap:anywhere}
+.squad-person>span:first-child{background:none!important;width:16px!important;margin-right:7px!important;font-size:12px!important}
+.squad-person img{width:46px!important;height:46px!important;margin-right:11px!important}
+.squad-person h6{font-size:15px!important}
+.squad-person h6 .badge{background:var(--cric-brand-primary)!important;border-radius:5px!important;font-size:9px!important;margin:0!important;padding:4px 5px!important}
+.squad-person h6 .badge.bg-primary,.squad-person h6 .badge.bg-secondary{background:#17243a!important}
+.squad-person small.text-muted[style]{font-size:12px!important;white-space:normal!important}
+#team-view-members-list .dropdown>button{width:40px!important;height:44px!important;background:white!important;border:0!important}
+#club-board,#club-people{background:white;border-radius:14px;overflow:hidden}
+.club-row{display:flex;gap:10px;align-items:center;width:100%;background:white;border:0;border-bottom:1px solid #eff1f4;padding:13px;text-align:left;color:#101728;font-size:14px}
+.club-row img{width:38px;height:38px;object-fit:cover;border-radius:50%}
+.club-row small{display:block;color:#64748b}
+.club-row strong{margin-left:auto;color:var(--cric-accent);white-space:nowrap}
+.club-empty{text-align:center;padding:44px 12px;font-size:14px;color:#536178}
+.club-empty i{display:block;font-size:34px;color:#cbd5e1;margin-bottom:12px}
+#club-share{width:min(100%,460px);margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));color:#101728}
+#club-share::backdrop{background:#10172888}
+#club-share .club-close{float:right;background:#f1f5f9;color:#46556d}
+#club-share canvas{width:100%;max-height:52dvh;object-fit:contain;display:block;margin:12px auto;border-radius:18px}
+#club-share .club-meta button{padding:12px 4px;color:var(--cric-accent);font-weight:bold;font-size:13px}
+#club-share .club-meta button:last-child{background:var(--cric-accent);color:white}
+@media(max-width:360px){.club-tools>button{padding:8px;font-size:11px}.club-meta>*{font-size:10px}}
+</style>
+<section id="club-head">
+ <div class="club-cover">
+  <button aria-label="Back to teams" onclick="loadTeams()"><i class="fas fa-chevron-left"></i></button>
+  <button aria-label="Team QR code" onclick="clubQR()"><i class="fas fa-qrcode"></i></button>
+  <button aria-label="Share team" onclick="clubShare()"><i class="fas fa-share"></i></button>
+  <button id="team-settings-btn" hidden onclick="openTeamSettingsModal()" aria-label="Team settings"><i class="fas fa-gear"></i></button>
+  <button type="button" hidden id="club-cover-edit" onclick="editClubBanner()"><i class="fas fa-camera"></i>Edit cover</button>
+ </div>
+ <dialog id="club-cover-editor" aria-labelledby="cover-title">
+ <header><b id="cover-title">Edit cover</b><button type="button" aria-label="Close"><i class="fas fa-xmark"></i></button></header>
+ <img alt="Team cover preview"><input type="file" accept="image/jpeg,image/png,image/webp" hidden>
+ <small role="status"></small><footer><button type="button">Choose photo</button><button type="button">Reset</button><button type="button">Save</button></footer>
+ </dialog>
+ <div class="club-tools">
+ <div id="team-view-logo-container" class="position-relative" style="width: 80px; height: 80px;">
+                <img src="" id="team-view-logo" class="border shadow-sm" style="width: 80px; height: 80px; border-radius: 16px; object-fit: cover; display: none;" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+                <div id="team-view-logo-fallback" class="border shadow-sm team-logo-fallback-hero text-uppercase" style="width: 80px; height: 80px; border-radius: 16px; font-size: 28px; display: none;"></div>
+                
+                <!-- Camera/Edit overlay — only opens logo upload dialog, NOT settings -->
+                <button id="team-logo-edit-overlay" class="btn btn-dark btn-sm rounded-circle position-absolute bottom-0 end-0 p-0 d-flex align-items-center justify-content-center" style="width: 24px; height: 24px; opacity: 0.85; border: 1.5px solid white;" hidden onclick="openTeamLogoChangeDialog()" title="Change Team Logo (Max 5MB)">
+                    <i class="fa-solid fa-camera" style="font-size: 10px;"></i>
+                </button></div>
+ <button id="club-count" onclick="clubFollowers()">Followers</button>
+ <button id="club-follow" disabled aria-pressed="false">+ Follow</button>
+ </div>
+ <h1><span id="team-view-name">Loading team…</span> <i hidden id="club-check" class="fas fa-circle-check" title="Verified team"></i></h1>
+ <div class="club-meta"><div><i class="fas fa-location-dot"></i> <span id="club-city"></span></div><div><i>#</i> Team ID · <span id="club-code"></span></div></div>
+ <div class="club-line"><span id="team-view-subtitle"></span><button onclick="openTeamCompareModal(document.getElementById('team-view-id').value)"><i class="fas fa-scale-balanced"></i> Compare</button></div>
+ <div id="team-view-membership-status" class="small text-muted" role="status"></div>
+</section>
+<dialog id="club-share" aria-labelledby="club-share-title">
+ <button class="club-close" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
+ <b id="club-share-title" class="fs-5">Share Team</b><div class="small text-muted" id="club-tip">Scan to open the team profile</div>
+ <canvas width="800" height="880"></canvas>
+ <div class="club-meta"><button onclick="clubShare('save')">Save</button><button onclick="clubShare('qr')">Share QR Code</button></div>
+</dialog>
+<!-- CricHeroes Style Section-by-Section Tabs -->
+    <style>
+    .tv-section-tabs {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 2px;
+        border-bottom: 1.5px solid #E5E7EB;
+        background: #FFFFFF;
+        border-radius: 14px 14px 0 0;
+        padding: 4px 6px 0;
+        margin-bottom: 12px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .tv-section-tabs::-webkit-scrollbar { display: none; }
+    .tv-section-tabs .nav-item {
+        flex: 0 0 auto;
+    }
+    .tv-section-tabs .nav-link {
+        border: none !important;
+        border-bottom: 3px solid transparent !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        color: #64748B !important;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 10px 8px;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: color 0.15s, border-color 0.15s;
+    }
+    .tv-section-tabs .nav-link.active {
+        color: #E51D38 !important;
+        border-bottom-color: #E51D38 !important;
+    }
+    .tv-section-tabs #pending-requests-count {
+        font-size: 9.5px;
+        padding: 2px 6px;
+        margin: 0 !important;
+        line-height: 1.1;
+    }
+    #team-view-history-list {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        margin-bottom: 24px;
+        width: 100%;
+        max-width: 100%;
+    }
+    #team-view-history-list .mockup-recent-card {
+        flex: none !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Team Stats Sub-Navbar & Exact App Components (Leaderboard + MVP + Medal Badges) */
+    #stats-pane {
+        --tv-green: #006837;
+        --tv-line: #dce7e0;
+        --tv-text: #16241f;
+        --tv-meta: #526176;
+        --tv-rank-first: #fc9aa7;
+        --tv-rank-second: #7adfae;
+        --tv-rank-third: #ffd45c;
+    }
+    .tv-stats-subnav {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center;
+        gap: 0;
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        padding: 0 4px;
+        margin-bottom: 12px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .tv-stats-subnav::-webkit-scrollbar { display: none; }
+    .tv-stats-subnav button {
+        flex: 1 0 auto;
+        border: 0 !important;
+        border-bottom: 2.5px solid transparent !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        color: #64748B !important;
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 11px 10px;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: color 0.15s, border-color 0.15s;
+    }
+    .tv-stats-subnav button.active {
+        color: var(--tv-green) !important;
+        border-bottom-color: var(--tv-green) !important;
+    }
+    .tv-stats-subnav button i { margin-right: 0 !important; }
+    .tv-stats-filter-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+    }
+    .tv-stats-heading {
+        font-size: 15px;
+        font-weight: 800;
+        color: #0F172A;
+        margin: 0;
+    }
+    .tv-stats-select {
+        border: 1.5px solid #CBD5E1;
+        border-radius: 10px;
+        background: #FFFFFF;
+        color: #0F172A;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 6px 28px 6px 10px;
+        min-width: 138px;
+        cursor: pointer;
+    }
+
+    /* Exact Leaderboard Ranked Card (matches profile.html leader-row) */
+    .tv-leader-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    button.tv-leader-row {
+        position: relative;
+        isolation: isolate;
+        overflow: clip;
+        display: grid !important;
+        grid-template-columns: 52px minmax(0, 1fr) 44px 10px;
+        grid-template-areas: "avatar name rank arrow" "avatar city rank arrow" "avatar score rank arrow";
+        column-gap: 12px;
+        align-items: center;
+        width: 100%;
+        padding: 12px;
+        border: 1px solid var(--tv-line);
+        border-radius: 12px;
+        background: #FFFFFF;
+        color: var(--tv-text);
+        text-align: start;
+        cursor: pointer;
+    }
+    button.tv-leader-row::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset-block: 0;
+        inset-inline-end: 0;
+        inline-size: 72px;
+        background: rgba(15, 23, 42, 0.06);
+        pointer-events: none;
+    }
+    button.tv-leader-row.is-rank-1::before { background: var(--tv-rank-first); }
+    button.tv-leader-row.is-rank-2::before { background: var(--tv-rank-second); }
+    button.tv-leader-row.is-rank-3::before { background: var(--tv-rank-third); }
+    button.tv-leader-row::after {
+        content: "";
+        grid-area: arrow;
+        align-self: center;
+        justify-self: start;
+        width: 6px;
+        height: 6px;
+        border-block-start: 1.5px solid #33463e;
+        border-inline-end: 1.5px solid #33463e;
+        transform: rotate(45deg);
+    }
+    button.tv-leader-row.no-click { cursor: default; }
+    button.tv-leader-row.no-click::after { display: none; }
+    .tv-leader-avatar {
+        grid-area: avatar;
+        align-self: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        object-fit: cover;
+        object-position: top center;
+        background: #F1F5F9;
+        border: 1.5px solid #E2E8F0;
+    }
+    .tv-leader-name {
+        grid-area: name;
+        align-self: end;
+        font-size: 14.5px;
+        font-weight: 800;
+        color: #0F172A;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .tv-leader-meta {
+        grid-area: city;
+        align-self: start;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--tv-meta);
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .tv-leader-val {
+        grid-area: score;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 4px;
+        font-size: 11.5px;
+        line-height: 1.3;
+        color: var(--tv-text);
+        font-variant-numeric: tabular-nums;
+    }
+    .tv-leader-val > span + span {
+        border-inline-start: 1px solid #CBD5E1;
+        padding-inline-start: 5px;
+    }
+    .tv-leader-val strong { font-weight: 600; }
+    .tv-leader-val > span:first-child strong { font-weight: 800; }
+    .tv-leader-rank {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        inline-size: 72px;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 14px 6px 0;
+        color: var(--tv-text);
+        font-size: 17px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Exact Scorecard MVP Row (matches scorecard.html sc-mvp-row) */
+    .tv-mvp-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .tv-mvp-row {
+        display: grid;
+        grid-template-columns: 28px 46px minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        padding: 12px 14px;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        background: #FFFFFF;
+        color: #0F172A;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+    }
+    .tv-mvp-rank { text-align: center; font-size: 14px; font-weight: 800; color: #334155; font-variant-numeric: tabular-nums; }
+    .tv-mvp-avatar { display: block; width: 46px; height: 46px; object-fit: cover; object-position: top center; border-radius: 50%; border: 2px solid #F1F5F9; background: #F8FAFC; }
+    .tv-mvp-identity { min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 2px; }
+    .tv-mvp-name { display: block; font-size: 14px; font-weight: 800; color: #0F172A; line-height: 1.25; }
+    .tv-mvp-team { display: block; font-size: 11.5px; font-weight: 600; color: #64748B; line-height: 1.25; }
+    .tv-mvp-contribution { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-top: 2px; }
+    .tv-mvp-points { min-width: 72px; padding: 4px 0 4px 14px; border-inline-start: 1px solid #E2E8F0; text-align: end; color: #146B4A; font-variant-numeric: tabular-nums; }
+    .tv-mvp-points strong { display: block; font-size: 18px; font-weight: 800; line-height: 1.1; }
+    .tv-mvp-points small { display: block; font-size: 10px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 2px; }
+
+    /* Medal Badges Dock Strip (matches profile.html badges-dna.js) */
+    .tv-streak-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .tv-streak-box {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        padding: 10px 6px;
+        text-align: center;
+    }
+    .tv-badge-strip::-webkit-scrollbar { display: none; }
+    </style>
+
+    <ul class="nav tv-section-tabs shadow-sm" id="teamViewTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="squad-tab" data-bs-toggle="pill" data-bs-target="#squad-pane" type="button" role="tab">Members</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="history-tab" data-bs-toggle="pill" data-bs-target="#history-pane" type="button" role="tab">Matches</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="stats-tab" data-bs-toggle="pill" data-bs-target="#stats-pane" type="button" role="tab">Stats</button>
+        </li>
+        <li class="nav-item" role="presentation"><button type="button" class="nav-link" data-bs-toggle="pill" role="tab" id="club-leaders-tab" data-bs-target="#club-leaders">Leaderboard</button></li>
+<li class="nav-item" role="presentation">
+            <button class="nav-link" id="info-tab" data-bs-toggle="pill" data-bs-target="#info-pane" type="button" role="tab">About</button>
+        </li>
+        <li class="nav-item" role="presentation"><button type="button" class="nav-link" data-bs-toggle="pill" role="tab" id="club-followers-tab" data-bs-target="#club-followers">Followers</button></li>
+<li class="nav-item" id="requests-tab-li" role="presentation" style="display:none;">
+            <button class="nav-link" id="requests-tab" data-bs-toggle="pill" data-bs-target="#requests-pane" type="button" role="tab" onclick="loadPendingJoinRequests()">
+                Requests <span class="badge bg-danger rounded-pill ms-1" id="pending-requests-count" style="display:none;">0</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="teamViewTabContent">
+        <div class="tab-pane fade" id="club-leaders" role="tabpanel"><div class="club-sub"><button data-key="runs" aria-pressed="true" onclick="clubBoard(this.dataset.key)">Bat</button><button data-key="wickets" aria-pressed="false" onclick="clubBoard(this.dataset.key)">Bowl</button><button data-key="fieldActs" aria-pressed="false" onclick="clubBoard(this.dataset.key)">Field</button><button data-key="mvp" aria-pressed="false" onclick="clubBoard(this.dataset.key)">MVP</button></div><div id="club-board" aria-live="polite"></div></div>
+<div class="tab-pane fade" id="club-followers" role="tabpanel"><div id="club-people"></div></div>
+<!-- Section 1: Members (Squad) -->
+        <div class="tab-pane fade show active" id="squad-pane" role="tabpanel">
+            <input type="hidden" id="team-view-id">
+
+            <section id="team-view-pending-request" class="card rounded-4 mb-3" aria-label="Your join request" hidden>
+                <div class="card-body d-flex align-items-start gap-3">
+                    <img data-request-avatar class="rounded-circle object-fit-cover" width="44" height="44" alt="">
+                    <div class="min-w-0 text-break">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span data-request-name class="fw-bold"></span>
+                            <span class="badge rounded-pill bg-warning text-dark">Pending approval</span>
+                        </div>
+                        <div data-request-profile class="small text-muted mt-1" hidden></div>
+                        <div data-request-date class="small mt-1" hidden></div>
+                        <div class="small mt-1">Your name will appear in the squad after the team owner or captain approves.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Add Player button — right-aligned — only for owner/admin -->
+            <div id="team-view-add-player-top-btn" style="display:none; justify-content:flex-end; margin-bottom:10px;">
+                <button class="btn btn-danger btn-sm rounded-pill fw-bold px-4 py-2 shadow-sm d-inline-flex align-items-center gap-1" type="button" onclick="openTeamViewSearchModal()" style="font-size: 12.5px;">
+                    <i class="fa-solid fa-plus" style="margin:0 !important;"></i><span>Add Player</span>
+                </button>
+            </div>
+
+            <div id="team-view-members-list" class="list-group shadow-sm bg-white mb-4 border border-light" style="border-radius: 16px;">
+                <!-- Loaded dynamically -->
+            </div>
+            <div id="team-view-add-player-btn-container" style="display: none;"></div>
+        </div>
+
+        <!-- Section 2: Matches (History — unified app list cards) -->
+        <div class="tab-pane fade" id="history-pane" role="tabpanel">
+            <div id="team-view-history-list">
+                <div class="text-center py-5 text-muted small bg-white border" style="border-radius:16px;"><i class="fa-solid fa-clock-rotate-left fa-2x mb-3 text-secondary"></i><br>No matches played yet.</div>
+            </div>
+        </div>
+
+        <!-- Section 3: Stats (Sub-nav: Batting | Bowling | MVP | Badges | Shot Map) -->
+        <div class="tab-pane fade" id="stats-pane" role="tabpanel">
+            <div class="result-book">
+        <div class="result-strip"><div><b id="team-view-stat-wins">—</b><span>Won</span></div>
+<div><b id="team-view-stat-losses">—</b><span>Lost</span></div>
+<div><b id="team-view-stat-pct">—</b><span>Win rate</span></div></div>
+        <div class="result-grid"><div><b id="team-view-stat-matches">—</b><span>Played</span></div>
+<div><b id="team-view-stat-draws">—</b><span>Draws / ties</span></div>
+<div><b id="team-view-stat-nrr">—</b><span>Net run rate</span></div>
+<div><b id="team-view-stat-runs">—</b><span>Runs scored</span></div>
+<div><b id="team-view-stat-wickets">—</b><span>Wickets lost</span></div>
+<div><b id="team-view-stat-rank">—</b><span>Team rank</span></div></div>
+        <!-- Last Match — Professional 2-line Card -->
+        <div id="team-view-last-match-container" class="mt-3" style="display: none;">
+            <div class="last-match-row-card">
+                <div class="lm-top-row">
+                    <span class="lm-label">Last Match</span>
+                    <span id="team-view-last-match-badge" class="lm-result-badge">—</span>
+                </div>
+                <div class="lm-opponent" id="team-view-last-match-opponent">—</div>
+                <div class="lm-verdict-text" id="team-view-last-match-verdict">—</div>
+                <button id="club-detail" type="button" class="btn btn-sm btn-outline-secondary mt-2">Match details <i class="fas fa-chevron-right ms-1"></i></button>
+            </div>
+        </div>
+    </div>
+<nav class="tv-stats-subnav" id="tv-stats-subnav" aria-label="Team statistics categories">
+                <button type="button" class="active" data-tv-stab="records" onclick="switchTeamStatsTab('records')">Records</button>
+                <button type="button" data-tv-stab="badges" onclick="switchTeamStatsTab('badges')">Badges</button>
+                <button type="button" data-tv-stab="shotmap" onclick="switchTeamStatsTab('shotmap')">Shot Map</button>
+            </nav>
+
+            <div id="tv-stab-records" class="tv-stab-panel mb-4"></div>
+            <div id="tv-stab-badges" class="tv-stab-panel mb-4 d-none">
+                <div class="tv-streak-strip" id="team-badges-summary"></div>
+                <div id="team-badges-categories"></div>
+            </div>
+
+            <!-- Sub-tab: Team Shot Map (Wagon Wheel) -->
+            <div id="tv-stab-shotmap" class="tv-stab-panel mb-4 d-none">
+                <div class="cric-card p-3 border shadow-sm bg-white" style="border-radius: 16px;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold text-dark mb-0" style="font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">
+                            <i class="fa-solid fa-bullseye text-success me-1"></i> Team Shot Map (Wagon Wheel)
+                        </h6>
+                    </div>
+                    <div id="team-wagon-wheel-box" class="text-center py-1"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 4: Info (Team Information Details) -->
+        <div class="tab-pane fade" id="info-pane" role="tabpanel">
+            <div class="cric-card p-3 mb-4 bg-white shadow-sm border border-light" style="border-radius: 16px;">
+                <h6 class="fw-bold text-dark mb-3" style="font-size: 13.5px;"><i class="fa-solid fa-circle-info text-danger me-2"></i>Team Information Details</h6>
+                <div id="team-profile-info-collapse">
+                    <div class="table-responsive small">
+                        <table class="table table-sm table-borderless mb-0 text-start" style="color: #4B5563; font-size: 12px;">
+                            <tbody>
+                                <tr>
+                                    <td class="fw-bold text-muted" style="width: 40%; padding: 6px 0;">Team Name</td>
+                                    <td class="text-dark fw-semibold" id="team-info-name" style="padding: 6px 0;">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-muted" style="padding: 6px 0;">Short Name</td>
+                                    <td class="text-dark fw-semibold" id="team-info-abbreviation" style="padding: 6px 0;">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-muted" style="padding: 6px 0;">Owner</td>
+                                    <td class="text-dark fw-semibold" id="team-info-owner" style="padding: 6px 0;">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-muted" style="padding: 6px 0;">Captain</td>
+                                    <td class="text-dark fw-semibold" id="team-info-captain" style="padding: 6px 0;">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-muted" style="padding: 6px 0;">Vice Captain</td>
+                                    <td class="text-dark fw-semibold" id="team-info-vice-captain" style="padding: 6px 0;">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-muted" style="padding: 6px 0;">Home Ground</td>
+                                    <td class="text-dark fw-semibold" id="team-info-ground" style="padding: 6px 0;">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-muted" style="padding: 6px 0;">City / District</td>
+                                    <td class="text-dark fw-semibold" id="team-info-location" style="padding: 6px 0;">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-muted" style="padding: 6px 0;">Created Date</td>
+                                    <td class="text-dark fw-semibold" id="team-info-created" style="padding: 6px 0;">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-muted" style="padding: 6px 0;">Description</td>
+                                    <td class="text-dark fw-semibold" id="team-info-description" style="padding: 6px 0;">-</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-muted" style="padding: 6px 0;">Address</td>
+                                    <td class="text-dark fw-semibold" id="team-info-address" style="padding: 6px 0;">-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 5: Join Requests -->
+        <div class="tab-pane fade" id="requests-pane" role="tabpanel">
+            <div id="team-view-requests-list" class="list-group shadow-sm rounded-4 bg-white mb-4 border border-light overflow-hidden">
+                <div class="text-center py-5 text-muted small"><i class="fa-solid fa-spinner fa-spin fa-2x mb-3"></i><br>Loading requests...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Player Modal inside Team view -->
+<div class="modal fade" id="teamViewAddPlayerModal" tabindex="-1" aria-labelledby="teamViewAddPlayerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 16px;">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="teamViewAddPlayerModalLabel"><i class="fa-solid fa-user-plus text-success me-2"></i>Add Player</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex gap-2 mb-3">
+                    <input type="text" class="form-control form-control-sm text-dark" id="team-view-search-input" placeholder="Search by name or phone...">
+                    <button class="btn btn-danger btn-sm px-3 rounded-pill" onclick="searchPlayersForTeamView()">Search</button>
+                </div>
+                
+                <div id="team-view-search-results" class="list-group small" style="max-height: 200px; overflow-y: auto;">
+                    <!-- Results loaded dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Team Settings Modal (Multi-pane iOS style menu layout) -->
+<div class="modal fade" id="teamSettingsModal" tabindex="-1" aria-labelledby="teamSettingsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark" id="teamSettingsModalLabel"><i class="fa-solid fa-gear text-secondary me-2"></i>Team settings</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4 pb-4">
+                
+                <!-- PANE 1: SETTINGS MENU -->
+                <div id="settings-menu-pane">
+                    <section><button type="button" onclick="switchSettingsPane('edit-profile')"><i class="fas fa-pen-to-square"></i><span>Edit team details<small>Name, logo and location</small></span><i class="fas fa-chevron-right"></i></button><button type="button" onclick="teamSettingsTab('squad-tab')"><i class="fas fa-users-gear"></i><span>Manage roles<small>Open Members and tap ⋮ beside a player</small></span><i class="fas fa-chevron-right"></i></button></section>
+<section><button type="button" onclick="teamSettingsTab('stats-tab')"><i class="fas fa-chart-line"></i><span>Team statistics<small>Records, form and insights</small></span><i class="fas fa-chevron-right"></i></button><button type="button" onclick="exportTeamRosterCSV()"><i class="fas fa-file-csv"></i><span>Export squad<small>Download CSV</small></span><i class="fas fa-chevron-right"></i></button></section>
+<section class="danger"><button type="button" onclick="switchSettingsPane('delete-team')"><i class="fas fa-trash-can"></i><span>Delete team<small>This action is permanent</small></span><i class="fas fa-chevron-right"></i></button></section>
+                </div>
+                
+                <!-- PANE 2: EDIT PROFILE FORM -->
+                <div id="settings-edit-profile-pane" style="display: none;">
+                    <div class="mb-3 d-flex align-items-center text-start">
+                        <button class="btn btn-sm btn-light rounded-circle me-2" onclick="window.switchSettingsPane('menu')" style="width: 32px; height: 32px;"><i class="fa-solid fa-arrow-left"></i></button>
+                        <span class="fw-bold text-dark">Edit Team Profile</span>
+                    </div>
+                    
+                    <form id="edit-team-form" onsubmit="event.preventDefault(); window.submitEditTeam();">
+                        <!-- Logo Uploader Shield -->
+                        <div class="shield-logo-uploader mb-4" onclick="document.getElementById('edit-team-logo-file').click();">
+                            <i class="fa-solid fa-camera"></i>
+                            <span>Change Logo<br><small class="text-muted" style="font-size: 9px; font-weight: 500;">Max 2MB</small></span>
+                            <img id="edit-team-logo-preview" src="" style="display: none;">
+                            <div id="edit-team-logo-fallback-preview" class="rounded-circle team-logo-fallback-hero d-flex align-items-center justify-content-center fw-bold text-white text-uppercase" style="position: absolute; top:0; left:0; width:100%; height:100%; font-size: 32px; display: none;"></div>
+                        </div>
+                        <div id="edit-team-logo-warning" class="text-danger small fw-bold text-center mb-3 d-none" style="font-size: 11px; margin-top: -12px;"></div>
+                        <input type="file" id="edit-team-logo-file" accept="image/*" class="d-none" onchange="window.previewEditTeamLogo(this);">
+                        <div class="d-flex justify-content-center gap-2 mb-3">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.removeEditTeamLogo();">Remove Logo</button>
+                        </div>
+                        <input type="hidden" id="edit-team-logo-val" value="">
+
+                        <!-- Inputs -->
+                        <div class="mb-3 text-start">
+                            <label class="form-label text-muted small fw-bold mb-1">Team Name</label>
+                            <input type="text" id="edit-team-name" class="form-control rounded-3 py-2 text-dark" placeholder="Enter team name" required>
+                        </div>
+                        
+                        <div class="mb-3 text-start">
+                            <label class="form-label text-muted small fw-bold mb-1">Team Abbreviation</label>
+                            <input type="text" id="edit-team-abbreviation" class="form-control rounded-3 py-2 text-dark" placeholder="Enter short name" maxlength="5" required>
+                        </div>
+                        
+                        <div class="mb-3 text-start">
+                            <label class="form-label text-muted small fw-bold mb-1">Home Ground (Optional)</label>
+                            <select id="edit-team-ground" class="form-select rounded-3 py-2 text-dark">
+                                <option value="">Select ground</option>
+                                <option value="Greenfield Cricket Ground (Nagpur)">Greenfield Cricket Ground (Nagpur)</option>
+                                <option value="VCA Stadium (Nagpur)">VCA Stadium (Nagpur)</option>
+                                <option value="Yashwant Stadium (Nagpur)">Yashwant Stadium (Nagpur)</option>
+                                <option value="Reshimbagh Ground (Nagpur)">Reshimbagh Ground (Nagpur)</option>
+                                <option value="Central Cricket Turf (Nagpur)">Central Cricket Turf (Nagpur)</option>
+                            </select>
+                        </div>
+
+                        <!-- City, District, Address, Description -->
+                        <div class="row g-2 mb-3 text-start">
+                            <div class="col-6">
+                                <label class="form-label text-muted small fw-bold mb-1">City</label>
+                                <input type="text" id="edit-team-city" class="form-control rounded-3 py-2 text-dark" placeholder="e.g. Nagpur">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label text-muted small fw-bold mb-1">District</label>
+                                <input type="text" id="edit-team-district" class="form-control rounded-3 py-2 text-dark" placeholder="e.g. Nagpur">
+                            </div>
+                        </div>
+
+                        <div class="mb-3 text-start">
+                            <label class="form-label text-muted small fw-bold mb-1">Address</label>
+                            <input type="text" id="edit-team-address" class="form-control rounded-3 py-2 text-dark" placeholder="Ground Address">
+                        </div>
+
+                        <div class="mb-3 text-start">
+                            <label class="form-label text-muted small fw-bold mb-1">Description / Slogan</label>
+                            <textarea id="edit-team-description" class="form-control rounded-3 py-2 text-dark" rows="2" placeholder="e.g. Nagpur Champions Club"></textarea>
+                        </div>
+                        
+                        <!-- Color Picker selection -->
+                        <div class="mb-4 text-start">
+                            <label class="form-label text-muted small fw-bold mb-2 d-block">Team Color</label>
+                            <div class="d-flex align-items-center justify-content-center">
+                                <input type="radio" name="edit-team-color" id="edit-color-red" value="#dc2626" class="color-dot-radio">
+                                <label for="edit-color-red" class="color-dot-label" style="background-color: #dc2626;"><i class="fa-solid fa-check text-white small d-none"></i></label>
+                                
+                                <input type="radio" name="edit-team-color" id="edit-color-green" value="#15803d" class="color-dot-radio">
+                                <label for="edit-color-green" class="color-dot-label" style="background-color: #15803d;"><i class="fa-solid fa-check text-white small d-none"></i></label>
+                                
+                                <input type="radio" name="edit-team-color" id="edit-color-blue" value="#1d4ed8" class="color-dot-radio">
+                                <label for="edit-color-blue" class="color-dot-label" style="background-color: #1d4ed8;"><i class="fa-solid fa-check text-white small d-none"></i></label>
+                                
+                                <input type="radio" name="edit-team-color" id="edit-color-purple" value="#7c3aed" class="color-dot-radio">
+                                <label for="edit-color-purple" class="color-dot-label" style="background-color: #7c3aed;"><i class="fa-solid fa-check text-white small d-none"></i></label>
+                                
+                                <input type="radio" name="edit-team-color" id="edit-color-orange" value="#ea580c" class="color-dot-radio">
+                                <label for="edit-color-orange" class="color-dot-label" style="background-color: #ea580c;"><i class="fa-solid fa-check text-white small d-none"></i></label>
+                                
+                                <input type="radio" name="edit-team-color" id="edit-color-teal" value="#006837" class="color-dot-radio">
+                                <label for="edit-color-teal" class="color-dot-label" style="background-color: #006837;"><i class="fa-solid fa-check text-white small d-none"></i></label>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-light rounded-pill py-2.5 flex-grow-1 text-dark" onclick="window.switchSettingsPane('menu')">Cancel</button>
+                            <button type="submit" class="btn btn-danger py-2.5 rounded-pill flex-grow-1 fw-bold">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- PANE 3: DELETE CONFIRMATION -->
+                <div id="settings-delete-pane" style="display: none;">
+                    <div class="mb-3 d-flex align-items-center text-start">
+                        <button class="btn btn-sm btn-light rounded-circle me-2" onclick="window.switchSettingsPane('menu')" style="width: 32px; height: 32px;"><i class="fa-solid fa-arrow-left"></i></button>
+                        <span class="fw-bold text-dark">Confirm Team Deletion</span>
+                    </div>
+                    
+                    <div class="alert alert-danger text-start">
+                        <h6 class="fw-bold"><i class="fa-solid fa-triangle-exclamation me-1.5"></i> Warning</h6>
+                        <p class="mb-0 small" style="line-height: 1.4;">This action is permanent and cannot be undone. All players will be removed from the team, and the team record will be deleted.</p>
+                    </div>
+                    
+                    <div class="mb-4 text-start">
+                        <label class="form-label text-muted small fw-bold mb-1">Type the team name "<span id="delete-team-name-placeholder" class="fw-bold text-dark"></span>" to confirm deletion:</label>
+                        <input type="text" id="delete-team-confirm-input" class="form-control rounded-3 py-2 text-dark" placeholder="Enter team name exactly" oninput="window.checkDeleteTeamConfirmName()">
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light rounded-pill py-2.5 flex-grow-1 text-dark" onclick="window.switchSettingsPane('menu')">Cancel</button>
+                        <button id="delete-team-confirm-btn" class="btn btn-outline-danger rounded-pill py-2.5 flex-grow-1 fw-bold" onclick="window.submitDeleteTeam()" disabled>
+                            Delete Team
+                        </button>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+</div>

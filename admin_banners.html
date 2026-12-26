@@ -1,0 +1,25 @@
+<div class="admin-card">
+ <div class="admin-card-header mb-3"><h5 class="admin-card-title">Home promotions</h5>
+ <button class="btn-admin-action-primary" onclick="editHomeBanner()">+ Add banner</button></div>
+ <p class="small text-muted">Below upcoming matches · Dates use IST · Higher priority appears first · Up to 10 active banners</p>
+ <div class="admin-table-wrapper" style="overflow:auto"><table class="admin-table"><thead><tr>
+ <th>Promotion</th><th>Schedule</th><th>Priority</th><th>Status</th><th>Clicks</th><th>Actions</th>
+ </tr></thead><tbody id="banners-table-tbody"></tbody></table></div>
+</div>
+<div class="modal fade" id="add-banner-modal" tabindex="-1" aria-labelledby="banner-heading">
+ <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+ <form class="modal-content" id="banner-editor" onsubmit="event.preventDefault();createBannerSubmit()">
+ <div class="modal-header"><h5 id="banner-heading">Promotion</h5><button type="button" class="btn-close" aria-label="Close" data-bs-dismiss="modal"></button></div>
+ <div class="modal-body d-grid gap-3">
+ <label>Title<input class="form-control" name="title" required maxlength="120"></label>
+ <label>Upload JPG, PNG or WebP · 1200 × 400 recommended<input class="form-control" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewUpload(this)"></label>
+ <label>Or image URL<input class="form-control" name="image_url" type="url" maxlength="2048" oninput="previewBannerUrl(this)"></label>
+ <figure class="m-0"><figcaption class="small text-muted">Mobile preview</figcaption><img id="promo-preview" hidden alt="Banner preview" style="width:min(100%,360px);height:auto;border-radius:12px"></figure>
+ <label>Destination URL (optional)<input class="form-control" type="url" name="link" maxlength="255"></label>
+ <div class="row g-2"><label class="col-6">Start<input class="form-control" type="date" name="start_date"></label><label class="col-6">End<input class="form-control" type="date" name="end_date"></label>
+ <label class="col-6">Priority<input class="form-control" type="number" name="priority" value="0" min="-9999" max="9999"></label>
+ <label class="col-6">Status<select class="form-select" name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label></div>
+ <div role="alert" id="banner-error" class="text-danger small"></div></div>
+ <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn-admin-action-primary" type="submit">Save banner</button></div>
+ </form></div>
+</div>

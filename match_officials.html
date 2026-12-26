@@ -1,0 +1,1347 @@
+<style>
+    #main-container:has(> #cricket-roles) { padding: 0 !important; }
+    #cricket-roles {
+        --official-accent: #006837;
+        --official-selected: #e8f5ee;
+        --official-pending-ink: #825209;
+        --official-pending-fill: #fdf0d4;
+        min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+        color: var(--cric-text-dark); overflow-wrap: anywhere; background: var(--cric-gray);
+    }
+    #cricket-roles .officials-header { background: var(--cric-white); border-bottom: 1px solid var(--cric-border); }
+    #cricket-roles .officials-title { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 12px; }
+    #cricket-roles :is(.officials-back, .officials-action, input) { min-height: 44px; }
+    #cricket-roles :is(button, summary, input):focus-visible { outline: 2px solid var(--official-accent); outline-offset: 2px; }
+    #cricket-roles .officials-back { width: 44px; color: var(--official-accent); border: 0; background: transparent; border-radius: 8px; }
+    #cricket-roles .officials-hub, #cricket-roles .officials-form-fields { padding: 16px; }
+    #cricket-roles .officials-hub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    #cricket-roles .officials-tile {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 6px; min-height: 116px; padding: 14px; color: inherit; text-align: center;
+    }
+    #cricket-roles .officials-tile:hover { border-color: var(--official-accent); }
+    #cricket-roles .officials-tile-top { display: flex; justify-content: center; align-items: center; width: 100%; color: var(--official-accent); }
+    #cricket-roles .officials-tile-icon { display: grid; place-items: center; background: transparent; width: 56px; height: 56px; padding: 0; border-radius: 0; overflow: visible; }
+    #cricket-roles .officials-tile-icon i { font-size: 18px; }
+    #cricket-roles .officials-tile-icon img { width: 100%; height: 100%; object-fit: contain; object-position: bottom center; display: block; }
+    #cricket-roles .officials-surface {
+        background: var(--cric-white); border: 1px solid var(--cric-border); border-radius: 12px;
+    }
+    #cricket-roles .officials-directory { flex: 1; padding: 12px 16px 20px; }
+    #cricket-roles .officials-dock {
+        position: sticky; bottom: 0; margin-top: auto; padding: 8px 16px max(8px, env(safe-area-inset-bottom));
+        background: var(--cric-white); border-top: 1px solid var(--cric-border);
+    }
+    #cricket-roles .officials-dock:has(details[open]) { position: static; }
+    #cricket-roles .officials-profile-page { padding: 12px 16px; }
+    #cricket-roles[data-official-profile] {
+        --profile-field: #113e35;
+        --profile-field-border: #486c63;
+        --profile-field-secondary: #d6e8e2;
+        --profile-ink: #162922;
+        --profile-muted: #4e625a;
+        --profile-border: #dbe6df;
+        --profile-canvas: #f4f7f5;
+        --profile-gold: #74500f;
+        --profile-gold-fill: #fff3d8;
+        --profile-contact-accent: #006837;
+        --profile-contact-hover: #00502a;
+        background: var(--profile-canvas);
+        color: var(--profile-ink);
+    }
+    #cricket-roles[data-official-profile] .officials-header { border-color: var(--profile-border); }
+    #cricket-roles[data-official-profile] .officials-title { min-height: 56px; gap: 12px; }
+    #cricket-roles[data-official-profile] .officials-title h1 { font-size: 18px; }
+    #cricket-roles[data-official-profile] .officials-back { background: transparent; border-radius: 50%; flex: 0 0 40px; color: var(--profile-ink); }
+    #cricket-roles[data-official-profile] .officials-back:hover { background: var(--official-selected); color: var(--official-accent); }
+    #cricket-roles[data-official-profile] .officials-profile-page { padding: 0 0 max(24px, env(safe-area-inset-bottom)); }
+    #cricket-roles[data-official-profile] [hidden] { display: none; }
+    #cricket-roles[data-official-profile] .official-profile-header {
+        background: var(--cric-white) url("assets/images/official-profile-background.png") right center / cover no-repeat;
+        color: var(--profile-ink); border-radius: 0; padding: 16px;
+    }
+    #cricket-roles .official-profile-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
+    #cricket-roles .official-profile-header .officials-avatar { width: 72px; font-size: 24px; border: 1px solid var(--profile-border); }
+    #cricket-roles .official-profile-name { margin: 0; color: inherit; font-size: 20px; line-height: 1.2; font-weight: 700; }
+    #cricket-roles .official-profile-summary { margin: 3px 0 0; font-size: 13px; color: var(--profile-muted); }
+    #cricket-roles .official-profile-rating { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 13px; font-weight: 700; color: var(--profile-ink); }
+    #cricket-roles .official-profile-rating .official-stars { color: #f59e0b; letter-spacing: 1px; }
+    #cricket-roles .official-profile-rating .official-rating-count { color: var(--profile-muted); font-weight: 500; }
+    #cricket-roles .official-profile-action-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px;
+    }
+    #cricket-roles .official-profile-charges { font-size: 14px; font-weight: 700; color: var(--profile-ink); }
+    #cricket-roles .official-profile-contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    #cricket-roles .official-contact-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 6px 14px;
+        border-radius: 8px; border: 1px solid var(--profile-border); background: #f8fafc;
+        color: var(--profile-ink); font-size: 13px; font-weight: 600; text-decoration: none;
+    }
+    #cricket-roles .official-contact-btn:is(:hover, :focus-visible, :active) {
+        border-color: var(--profile-contact-accent); color: var(--profile-contact-hover); background: var(--official-selected); text-decoration: none;
+    }
+    #cricket-roles .official-contact-btn:focus-visible { outline: 2px solid var(--profile-contact-accent); outline-offset: 2px; }
+    #cricket-roles .official-contact-btn.is-primary {
+        background: var(--profile-contact-accent); color: var(--cric-white); border-color: var(--profile-contact-accent);
+    }
+    #cricket-roles .official-contact-btn.is-primary:is(:hover, :focus-visible, :active) {
+        background: var(--profile-contact-hover); color: var(--cric-white); border-color: var(--profile-contact-hover);
+    }
+    #cricket-roles .officials-result-body { cursor: pointer; }
+    /* Profiles opened by a tab that still has the previous route script. */
+    #cricket-roles:not([data-official-profile]) .official-profile-header {
+        display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; padding: 16px;
+    }
+    #cricket-roles .official-profile-fees {
+        grid-column: 1 / -1; border-top: 1px solid var(--cric-border); padding-top: 12px; color: var(--cric-text-dark); font-size: 14px;
+    }
+    #cricket-roles .official-profile-availability {
+        display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 12px; border: 1px solid var(--profile-border);
+        border-radius: 8px; color: var(--profile-muted); font-size: 13px; font-weight: 600; line-height: 1.3;
+    }
+    #cricket-roles .official-profile-availability[data-available="true"] { background: var(--official-accent); color: var(--cric-white); border-color: transparent; }
+    #cricket-roles .official-profile-tabs {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0;
+        padding: 0 12px; border: 0; border-bottom: 1px solid var(--profile-border, var(--cric-border));
+        border-radius: 0; background: var(--cric-white);
+    }
+    #cricket-roles .official-profile-tabs button {
+        min-height: 44px; padding: 10px 4px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent;
+        color: var(--profile-muted, var(--cric-text-dark)); font-size: 13px; font-weight: 600; line-height: 1.2;
+    }
+    #cricket-roles .official-profile-tabs:has([data-panel="reviews"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); }
+    #cricket-roles .official-profile-tabs button:is([aria-selected="true"], [aria-pressed="true"]) {
+        color: var(--official-accent); background: transparent; border-bottom-color: var(--official-accent); font-weight: 700;
+    }
+    #cricket-roles .official-profile-tabs button:hover { color: var(--official-accent); }
+    #cricket-roles .official-profile-tabs button:focus-visible { outline-offset: -2px; }
+    #cricket-roles .official-profile-panel { padding: 16px; }
+    #cricket-roles .official-profile-panel:focus-visible { outline: 2px solid var(--official-accent); outline-offset: -2px; border-radius: 0; }
+    #cricket-roles .official-ranking-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+    #cricket-roles .official-ranking-card {
+        background: var(--cric-white); border: 1px solid var(--profile-border); border-radius: 12px;
+        padding: 16px 12px; text-align: center; box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+    }
+    #cricket-roles .official-ranking-pill {
+        display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--official-selected);
+        color: var(--official-accent); font-size: 12px; font-weight: 600;
+    }
+    #cricket-roles .official-ranking-value {
+        margin: 10px 0 4px; font-size: 24px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--profile-ink);
+    }
+    #cricket-roles .official-ranking-city { font-size: 13px; font-weight: 600; color: var(--official-accent); }
+    #cricket-roles .official-profile-note { margin: 12px 0 0; font-size: 12px; color: var(--profile-muted); }
+    #cricket-roles .official-section-heading { margin: 0 0 12px; font-size: 16px; font-weight: 700; color: var(--profile-ink); }
+    #cricket-roles .official-panel-surface { padding: 16px; background: var(--cric-white); border: 1px solid var(--profile-border); border-radius: 12px; }
+    #cricket-roles .official-profile-details { margin: 0; }
+    #cricket-roles .official-profile-details > div { display: grid; grid-template-columns: minmax(84px, 2fr) minmax(0, 3fr); align-items: baseline; gap: 12px; padding-block: 12px; }
+    #cricket-roles .official-profile-details > div + div { border-top: 1px solid var(--profile-border); }
+    #cricket-roles .official-profile-details > div:first-child { padding-top: 0; }
+    #cricket-roles .official-profile-details > div:last-child { padding-bottom: 0; }
+    #cricket-roles .official-profile-details dt { font-size: 13px; font-weight: 500; color: var(--profile-muted); }
+    #cricket-roles .official-profile-details dd { margin: 0; font-size: 14px; font-weight: 700; white-space: pre-wrap; text-align: end; justify-self: end; }
+    #cricket-roles .official-empty { color: var(--profile-muted); margin: 0; font-size: 14px; }
+    #cricket-roles .official-review-summary { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr); align-items: center; gap: 16px; margin-bottom: 12px; }
+    #cricket-roles .official-review-average { display: grid; justify-items: start; gap: 4px; }
+    #cricket-roles .official-review-average strong { color: var(--profile-field); font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+    #cricket-roles .official-review-average span, #cricket-roles .official-review-row, #cricket-roles .official-review-meta { color: var(--profile-muted); font-size: 12px; }
+    #cricket-roles .official-review-distribution { display: grid; gap: 4px; margin: 0; }
+    #cricket-roles .official-review-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(20px, auto); align-items: center; gap: 8px; }
+    #cricket-roles .official-review-row progress { appearance: none; width: 100%; height: 6px; border: 0; border-radius: 999px; background: var(--profile-border); }
+    #cricket-roles .official-review-row progress::-webkit-progress-bar { border-radius: inherit; background: var(--profile-border); }
+    #cricket-roles .official-review-row progress::-webkit-progress-value { border-radius: inherit; background: var(--official-accent); }
+    #cricket-roles .official-review-row progress::-moz-progress-bar { border-radius: inherit; background: var(--official-accent); }
+    #cricket-roles .official-review-row span:last-child { text-align: end; }
+    #cricket-roles .official-review-list { display: grid; gap: 8px; }
+    #cricket-roles .official-review-list h4 { margin: 0; font-size: 14px; font-weight: 700; }
+    #cricket-roles .official-review-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 0; }
+    #cricket-roles .official-review-rating { color: var(--profile-gold); font-weight: 700; }
+    #cricket-roles .official-review-comment { margin: 8px 0 0; color: var(--profile-ink); font-size: 14px; white-space: pre-wrap; }
+    #cricket-roles .official-review-list-note { margin: 0 0 8px; color: var(--profile-muted); font-size: 12px; }
+    #cricket-roles .official-match-list { display: grid; gap: 12px; }
+    #cricket-roles .official-match-list .cd-compact-card { margin-bottom: 0; cursor: default; }
+    #cricket-roles .official-match-list .cd-cmp-title { margin: 0; }
+    #cricket-roles .official-match-list .cd-cmp-name { white-space: normal; overflow: visible; }
+    #cricket-roles .official-match-list .cd-cmp-link { min-height: 44px; }
+    #cricket-roles .official-milestone-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    #cricket-roles .official-milestone-heading h3 { margin: 0; }
+    #cricket-roles .official-milestone-heading span { color: var(--profile-muted); font-size: 12px; }
+    #cricket-roles .official-milestones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    #cricket-roles .official-milestone { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; text-align: center; }
+    #cricket-roles .official-milestone[data-unlocked="true"] { border-color: var(--official-accent); }
+    #cricket-roles .official-milestone-medal { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--profile-border); background: var(--profile-canvas); color: var(--profile-muted); font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
+    #cricket-roles .official-milestone[data-unlocked="true"] .official-milestone-medal { border-color: var(--profile-gold); background: var(--profile-gold-fill); color: var(--profile-gold); }
+    #cricket-roles .official-milestone h4 { margin: 0; font-size: 14px; font-weight: 700; }
+    #cricket-roles .official-milestone-state { display: inline-flex; align-items: center; gap: 4px; color: var(--profile-muted); font-size: 12px; }
+    #cricket-roles .official-milestone[data-unlocked="true"] .official-milestone-state { color: var(--official-accent); font-weight: 700; }
+    #cricket-roles .official-milestone progress { appearance: none; width: 100%; height: 4px; margin-top: auto; border: 0; border-radius: 999px; background: var(--profile-border); color: var(--official-accent); }
+    #cricket-roles .official-milestone progress::-webkit-progress-bar { border-radius: inherit; background: var(--profile-border); }
+    #cricket-roles .official-milestone progress::-webkit-progress-value { border-radius: inherit; background: var(--official-accent); }
+    #cricket-roles .official-milestone progress::-moz-progress-bar { border-radius: inherit; background: var(--official-accent); }
+    @media (min-width: 400px) {
+        #cricket-roles[data-official-profile] .officials-profile-page { padding-inline: 0; }
+        #cricket-roles[data-official-profile] .official-profile-header { padding: 16px 20px; }
+        #cricket-roles[data-official-profile] .official-profile-header .officials-avatar { width: 72px; }
+    }
+    #cricket-roles .official-profile-share { margin-inline-start: auto; }
+    #cricket-roles .officials-application summary { min-height: 44px; align-content: center; cursor: pointer; }
+    #cricket-roles .officials-status {
+        display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
+        background: var(--official-selected); color: var(--official-accent);
+    }
+    #cricket-roles .officials-status:is([data-state="pending"], [data-state="changes_requested"]) {
+        background: var(--official-pending-fill); color: var(--official-pending-ink);
+    }
+    #cricket-roles .officials-details { display: grid; gap: 8px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #cricket-roles .officials-details dt { font-size: 12px; color: var(--cric-text-muted); font-weight: 400; }
+    #cricket-roles .officials-details dd { font-size: 14px; margin: 0; white-space: pre-wrap; }
+    #cricket-roles .officials-details .officials-wide { grid-column: 1 / -1; }
+    #cricket-roles .officials-search { position: relative; }
+    #cricket-roles .officials-search i { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); color: var(--cric-text-muted); }
+    #cricket-roles .officials-search input { padding-inline-start: 36px; border-radius: 10px; }
+    #cricket-roles .officials-filters {
+        display: flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 4px 2px;
+        overflow-x: auto; scrollbar-width: thin;
+    }
+    #cricket-roles .officials-filters h3 { flex: none; margin: 0; color: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    #cricket-roles .officials-filter-reset { flex: none; min-height: 36px; padding-inline: 6px; border: 0; background: transparent; color: var(--official-accent); font-size: 12px; font-weight: 700; }
+    #cricket-roles .officials-filter-fields {
+        display: flex; flex: none; gap: 6px;
+    }
+    #cricket-roles .officials-filter-fields select {
+        appearance: none; width: auto; min-width: 70px; max-width: 180px; min-height: 36px; field-sizing: content;
+        padding: 4px 15px 4px 6px; border-radius: 8px; border-color: var(--cric-border);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23111827' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat; background-position: right 4px center; background-size: 9px;
+        color: var(--cric-text-dark); font-size: 12px; font-weight: 600;
+        line-height: 1.25; text-overflow: ellipsis;
+    }
+    #cricket-roles .officials-filter-fields select[name="month"] { min-width: 82px; }
+    #cricket-roles .officials-filter-fields select[data-active="true"] { border-color: var(--official-accent); background-color: var(--official-selected); color: var(--official-accent); }
+    #cricket-roles .officials-result {
+        display: grid !important; grid-template-columns: minmax(0, 1fr);
+        width: 100%; padding: 0; text-align: start; color: inherit; overflow: hidden;
+    }
+    #cricket-roles .officials-result-body {
+        display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center;
+        gap: 12px; min-height: 76px; padding: 12px;
+    }
+    #cricket-roles .officials-result-meta { color: var(--cric-text-muted); font-size: 13px; }
+    #cricket-roles .officials-result-fees { padding: 8px 12px; border-top: 1px solid var(--cric-border); font-size: 13px; font-weight: 600; }
+    #cricket-roles .officials-result-stats { margin-top: 4px; color: var(--official-accent); font-size: 13px; font-weight: 700; }
+    #cricket-roles .officials-result:hover { border-color: var(--official-accent); }
+    #cricket-roles .officials-avatar {
+        display: grid; place-items: center; position: relative; overflow: hidden; width: 52px; aspect-ratio: 1;
+        border-radius: 50%; background: var(--official-selected); color: var(--official-accent); font-weight: 700;
+    }
+    #cricket-roles .officials-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #cricket-roles .officials-form:not([hidden]) { display: flex; flex-direction: column; flex: 1; }
+    #cricket-roles .officials-form-fields { display: grid; gap: 12px; }
+    #cricket-roles .officials-account {
+        display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px;
+    }
+    #cricket-roles .officials-form label { display: grid; gap: 4px; min-width: 0; font-size: 14px; font-weight: 700; }
+    #cricket-roles .officials-form label input, #cricket-roles .officials-form label textarea { min-width: 0; font-weight: 400; }
+    #cricket-roles .officials-form-rates, #cricket-roles .officials-form-actions {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    #cricket-roles[data-official-mode] {
+        --official-canvas: var(--cric-gray);
+        --official-surface: var(--cric-white);
+        --official-line: var(--cric-border);
+        --official-ink: var(--cric-text-dark);
+        --official-muted: #4e625a;
+        --official-input-line: #788880;
+        --official-action-hover: #00502a;
+        --official-error: #E21C28;
+        background: var(--official-canvas);
+        color: var(--official-ink);
+        color-scheme: light;
+    }
+    #cricket-roles[data-official-mode] [hidden] { display: none !important; }
+    #cricket-roles[data-official-mode] :is(.officials-header, .officials-dock) { background: var(--official-surface); border-color: var(--official-line); }
+    #cricket-roles[data-official-mode] .officials-title { min-height: 64px; }
+    #cricket-roles[data-official-mode] .officials-title h1 { font-size: 20px; color: inherit; }
+    #cricket-roles[data-official-mode] .officials-back { background: var(--official-canvas); border-radius: 50%; }
+    #cricket-roles[data-official-mode] .officials-surface { background: var(--official-surface); border-color: var(--official-line); }
+    #cricket-roles[data-official-mode] .officials-surface:hover { border-color: var(--official-accent); }
+    #cricket-roles[data-official-mode] :is(.officials-result-meta, .officials-details dt, [data-cricket-role-message], [data-officials-status], .officials-form .text-muted) { color: var(--official-muted) !important; }
+    #cricket-roles[data-official-mode] .officials-tile {
+        align-items: center; justify-content: center; min-height: 116px; gap: 6px; padding: 14px; font-size: 16px; text-align: center;
+    }
+    #cricket-roles[data-official-mode] :is(.form-control, .form-select) {
+        background-color: var(--official-surface); border-color: var(--official-input-line); color: var(--official-ink);
+    }
+    #cricket-roles[data-official-mode] .form-control::placeholder { color: var(--official-muted); }
+    #cricket-roles[data-official-mode] .form-control:focus { box-shadow: none; border-color: var(--official-accent); }
+    #cricket-roles[data-official-mode] .form-select[data-active="true"] { border-color: var(--official-accent); background-color: var(--official-selected); color: var(--official-accent); }
+    #cricket-roles[data-official-mode] .form-select:focus-visible { outline: 2px solid var(--official-accent); outline-offset: 2px; }
+    #cricket-roles[data-official-mode] .officials-search i { color: var(--official-muted); }
+    #cricket-roles[data-official-mode="directory"] .officials-header {
+        position: sticky; top: 0; z-index: 30;
+        background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(6px);
+    }
+    #cricket-roles[data-official-mode="directory"] .officials-title { min-height: 56px; gap: 10px; }
+    #cricket-roles[data-official-mode="directory"] .officials-title h1 { font-size: 20px; letter-spacing: -0.01em; }
+    #cricket-roles[data-official-mode="directory"] .officials-back { background: transparent; border-radius: 50%; color: var(--official-ink); width: 38px; min-height: 38px; }
+    #cricket-roles[data-official-mode="directory"] .officials-back:hover { background: var(--official-selected); color: var(--official-accent); }
+    #cricket-roles .officials-header-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+    #cricket-roles .officials-icon-btn {
+        display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--official-line);
+        border-radius: 50%; background: #f1f5f9; color: var(--official-ink);
+    }
+    #cricket-roles .officials-icon-btn:hover { border-color: var(--official-accent); color: var(--official-accent); background: var(--official-selected); }
+    #cricket-roles[data-official-mode="directory"] .officials-filters {
+        display: flex; align-items: center; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 2px;
+        scrollbar-width: none;
+    }
+    #cricket-roles[data-official-mode="directory"] .officials-filters::-webkit-scrollbar { display: none; }
+    #cricket-roles[data-official-mode="directory"] .officials-filters-header { flex-shrink: 0; min-height: 34px; }
+    #cricket-roles[data-official-mode="directory"] .officials-filter-pill {
+        display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 10px; margin: 0;
+        border: 1px solid var(--official-line); border-radius: 8px; background: var(--official-surface);
+        color: var(--official-ink); font-size: 13px; font-weight: 500; white-space: nowrap;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    #cricket-roles[data-official-mode="directory"] .officials-filter-pill i { color: var(--official-accent); }
+    #cricket-roles[data-official-mode="directory"] .officials-filter-fields {
+        display: flex; align-items: center; gap: 6px; flex: 0 0 auto;
+    }
+    #cricket-roles[data-official-mode="directory"] .officials-filter-fields select {
+        width: auto; min-height: 34px; padding: 5px 20px 5px 10px; border-radius: 8px;
+        border-color: var(--official-line); background-color: var(--official-surface); font-size: 13px; font-weight: 500;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    #cricket-roles .officials-directory { padding-top: 12px; padding-bottom: 84px; }
+    #cricket-roles[data-official-mode] [data-officials-results] { gap: 14px !important; }
+    #cricket-roles[data-official-mode] .officials-result {
+        border-radius: 16px; border: 1px solid var(--official-line);
+        box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.05), 0 1px 3px -1px rgba(15, 23, 42, 0.03);
+    }
+    #cricket-roles[data-official-mode] .officials-result-body {
+        grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 92px; padding: 16px;
+    }
+    #cricket-roles[data-official-mode] .officials-result-avatar-wrap { position: relative; width: 64px; height: 64px; }
+    #cricket-roles[data-official-mode] .officials-result-avatar-wrap .officials-avatar { width: 64px; border: 1px solid var(--official-line); }
+    #cricket-roles[data-official-mode] .officials-star-badge {
+        position: absolute; inset-inline-end: -2px; top: -2px; display: grid; place-items: center;
+        width: 20px; height: 20px; border: 2px solid var(--official-surface); border-radius: 50%;
+        background: var(--official-accent); color: var(--official-surface); font-size: 9px;
+    }
+    #cricket-roles[data-official-mode] .officials-result-body strong { font-size: 16px; line-height: 1.3; }
+    #cricket-roles[data-official-mode] .officials-result-meta { margin-top: 2px; line-height: 1.35; }
+    #cricket-roles[data-official-mode] .officials-result-stats { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--official-accent); }
+    #cricket-roles[data-official-mode] .officials-result-rank {
+        align-self: start; min-width: 24px; padding: 0 2px; background: transparent; color: var(--official-ink);
+        text-align: end; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
+    }
+    #cricket-roles[data-official-mode] .officials-result-footer {
+        display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+        padding: 12px 16px; border-top: 1px solid var(--official-line); background: #f8fafc; font-size: 13px;
+    }
+    #cricket-roles[data-official-mode] .officials-result-fees {
+        padding: 0; border: 0; color: var(--official-ink); font-weight: 700; font-size: 13px;
+        font-variant-numeric: tabular-nums;
+    }
+    #cricket-roles[data-official-mode] [data-official-actions] {
+        display: grid !important; grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+        gap: 8px; width: 100%; margin: 0 !important;
+    }
+    #cricket-roles[data-official-mode] .officials-view-link {
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
+        gap: 6px; width: 100%; min-height: 40px; margin: 0 !important;
+        padding: 8px 12px; border: 1px solid var(--official-line); border-radius: 10px;
+        background: var(--official-surface); color: var(--official-ink); font-size: 13px; font-weight: 700;
+        text-decoration: none !important; white-space: nowrap;
+    }
+    #cricket-roles[data-official-mode] .officials-view-link i { margin-right: 0 !important; margin-left: 0 !important; }
+    #cricket-roles[data-official-mode] .officials-view-link:is(:hover, :focus-visible) {
+        border-color: var(--official-accent); color: var(--official-accent); background: var(--official-selected); text-decoration: none !important;
+    }
+    #cricket-roles[data-official-mode] .officials-view-link.is-primary {
+        background: var(--official-accent); border-color: var(--official-accent); color: var(--official-surface) !important;
+    }
+    #cricket-roles[data-official-mode] .officials-view-link.is-primary:is(:hover, :focus-visible) {
+        background: var(--official-action-hover); border-color: var(--official-action-hover); color: var(--official-surface) !important;
+    }
+    #cricket-roles[data-official-mode="directory"] .officials-dock:has(.officials-register-fab) {
+        position: sticky; bottom: max(20px, env(safe-area-inset-bottom)); align-self: flex-end; z-index: 20;
+        width: auto; margin: auto 16px max(20px, env(safe-area-inset-bottom)) auto; padding: 0; border: 0;
+        background: transparent; pointer-events: none;
+    }
+    #cricket-roles[data-official-mode="directory"] .officials-register-fab {
+        display: inline-flex; align-items: center; gap: 8px; width: auto !important; min-height: 48px; padding: 12px 20px;
+        border-radius: 999px; font-size: 15px; box-shadow: 0 8px 20px -4px rgba(0, 104, 55, 0.35);
+        pointer-events: auto;
+    }
+    #cricket-roles[data-official-mode="registration"] .officials-title { min-height: 56px; }
+    #cricket-roles[data-official-mode="registration"] .officials-title h1 { font-size: 18px; }
+    #cricket-roles[data-official-mode="registration"] .officials-back { background: transparent; border-radius: 8px; color: var(--official-ink); }
+    #cricket-roles[data-official-mode="registration"] .officials-back:hover { background: var(--official-selected); color: var(--official-accent); }
+    #cricket-roles[data-official-mode] .officials-account {
+        display: grid; grid-template-columns: 1fr; justify-items: center; gap: 6px; padding: 20px 16px 16px;
+        text-align: center; background: var(--official-surface); border: 1px solid var(--official-line); border-radius: 12px;
+    }
+    #cricket-roles[data-official-mode] .officials-account .officials-avatar { width: 80px; border: 2px solid var(--official-accent); font-size: 24px; }
+    #cricket-roles[data-official-mode] .officials-account-meta {
+        width: 100%; padding-top: 12px; margin-top: 6px; border-top: 1px solid var(--official-line);
+    }
+    #cricket-roles[data-official-mode] .officials-account strong { font-size: 17px; }
+    #cricket-roles .officials-info-banner {
+        display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px;
+        border-radius: 10px; background: var(--official-selected); color: var(--official-ink);
+        font-size: 13px; line-height: 1.45;
+    }
+    #cricket-roles .officials-info-banner i { color: var(--official-accent); margin-top: 2px; flex-shrink: 0; }
+    #cricket-roles .officials-photo-button { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--official-accent); font-size: 13px; font-weight: 700; }
+    #cricket-roles .officials-photo-button:hover { background: var(--official-selected); }
+    #cricket-roles .officials-photo-frame { position: relative; }
+    #cricket-roles .officials-photo-icon { position: absolute; inset-inline-end: -4px; bottom: -2px; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--cric-white); border-radius: 50%; background: var(--official-accent); color: var(--cric-white); }
+    #cricket-roles .officials-photo-reset { min-height: 44px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--official-accent); font-size: 13px; text-decoration: underline; }
+    #cricket-roles .officials-photo-note { margin: 0; color: var(--official-muted, var(--cric-text-muted)); font-size: 12px; }
+    #cricket-roles .officials-photo-note[data-error="true"] { color: var(--official-error, #a42432); }
+    #cricket-roles[data-official-mode] .officials-form-fields { gap: 16px; }
+    #cricket-roles[data-official-mode] .officials-form label { color: var(--official-ink); }
+    #cricket-roles[data-official-mode] .officials-form :is(input, textarea) { border-radius: 8px; }
+    #cricket-roles[data-official-mode] .officials-form [role="alert"] { color: var(--official-error) !important; }
+    #cricket-roles[data-official-mode] .officials-form-actions { padding-top: 12px; }
+    #cricket-roles[data-official-mode] .officials-action { border-radius: 999px; font-size: 14px; font-weight: 700; }
+    #cricket-roles[data-official-mode="registration"] .officials-form-actions .officials-action { border-radius: 10px; }
+    #cricket-roles[data-official-mode="directory"] [data-cricket-role-sign-in] .officials-action { display: block; margin-inline-start: auto; }
+    #cricket-roles[data-official-mode] .officials-action.btn-success { background-color: var(--official-accent); color: var(--official-surface); border-color: transparent; }
+    #cricket-roles[data-official-mode] .officials-action.btn-success:hover { background-color: var(--official-action-hover); }
+    #cricket-roles[data-official-mode] .officials-action.btn-light { background-color: var(--official-surface); color: var(--official-ink); border-color: var(--official-input-line) !important; }
+    #cricket-roles[data-official-mode] .officials-action.btn-light:hover { background-color: var(--official-selected); }
+    /* Grounds Directory, Registration & Profile inside Match Officials */
+    #cricket-roles .ground-card { overflow: hidden; border-radius: 16px; border: 1px solid var(--official-line); background: var(--official-surface); }
+    #cricket-roles .ground-card-cover-wrap { position: relative; aspect-ratio: 16 / 9; background: #e2e8f0; cursor: pointer; overflow: hidden; }
+    #cricket-roles .ground-card-cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #cricket-roles .ground-rating-badge {
+        position: absolute; top: 10px; inset-inline-end: 10px; display: inline-flex; align-items: center; gap: 4px;
+        padding: 4px 10px; border-radius: 999px; background: rgba(11, 11, 11, 0.78); color: #fff;
+        font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+    }
+    #cricket-roles .ground-rating-badge i { color: #f59e0b; }
+    #cricket-roles .ground-card-body { padding: 14px 16px 12px; cursor: pointer; }
+    #cricket-roles .ground-card-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--official-ink); line-height: 1.25; }
+    #cricket-roles .ground-card-loc { margin-top: 3px; font-size: 13px; color: var(--official-muted); display: flex; align-items: center; gap: 5px; }
+    #cricket-roles .ground-chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    #cricket-roles .ground-chip {
+        display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px;
+        background: #f1f5f9; border: 1px solid #e2e8f0; color: #0b0b0b; font-size: 12px; font-weight: 700; line-height: 1.2;
+    }
+    #cricket-roles .ground-chip i { color: #0b0b0b; font-size: 11px; }
+    #cricket-roles .ground-chip.is-neutral { background: #f1f5f9; color: #0b0b0b; }
+    #cricket-roles .ground-card .officials-view-link.is-primary {
+        background: #006837 !important; border-color: #006837 !important; color: #fff !important;
+    }
+    #cricket-roles .ground-card .officials-view-link.is-primary:is(:hover, :focus-visible) {
+        background: #00502a !important; border-color: #00502a !important;
+    }
+    #cricket-roles .ground-rates-strip { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; font-weight: 700; color: var(--official-ink); font-variant-numeric: tabular-nums; }
+    #cricket-roles .ground-form-rates3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 380px) { #cricket-roles .ground-form-rates3 { grid-template-columns: 1fr; } }
+    #cricket-roles .ground-section-lbl { font-size: 14px; font-weight: 700; color: var(--official-ink); margin: 0 0 8px; }
+    #cricket-roles .ground-toggle-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+    #cricket-roles .ground-toggle-chip {
+        min-height: 36px; padding: 6px 12px; border: 1px solid var(--official-input-line); border-radius: 999px;
+        background: var(--official-surface); color: var(--official-ink); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    #cricket-roles .ground-toggle-chip.active {
+        border-color: #006837; background: #006837; color: #fff;
+    }
+    #cricket-roles .ground-detail-hero { background: var(--official-surface); border-bottom: 1px solid var(--profile-border, var(--official-line)); }
+    #cricket-roles .ground-detail-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #e2e8f0; }
+    #cricket-roles .ground-detail-info { padding: 14px 16px 16px; }
+    #cricket-roles .ground-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    #cricket-roles .ground-photo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--profile-border, #e2e8f0); cursor: pointer; display: block; }
+    #cricket-roles .ground-rate-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    #cricket-roles .ground-rate-box { background: var(--official-surface); border: 1px solid var(--profile-border, #dbe6df); border-radius: 12px; padding: 12px 10px; text-align: center; }
+    #cricket-roles .ground-rate-box small { display: block; font-size: 12px; color: var(--profile-muted, #4e625a); font-weight: 500; }
+    #cricket-roles .ground-rate-box strong { display: block; margin-top: 4px; font-size: 16px; font-weight: 700; color: var(--profile-ink, #162922); font-variant-numeric: tabular-nums; }
+    #cricket-roles .ground-star-row { display: inline-flex; gap: 4px; }
+    #cricket-roles .ground-star-btn { border: 0 !important; background: transparent !important; color: #cbd5e1 !important; font-size: 24px !important; padding: 2px 4px !important; min-height: 36px; cursor: pointer; }
+    #cricket-roles .ground-star-btn.active { color: #f59e0b !important; }
+    #cricket-roles .officials-form-actions button i, #cricket-roles .ground-toggle-chip i, #cricket-roles .ground-star-btn i { margin: 0 !important; }
+    #cricket-roles .ground-photo-count { font-size: 12px; color: var(--official-muted); margin-top: 4px; }
+    #cricket-roles .official-profile-tabs[data-ground-tabs] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #cricket-roles .ground-map-card { background: var(--official-surface); border: 1px solid var(--official-line); border-radius: 14px; padding: 12px; }
+    #cricket-roles .ground-map-box { width: 100%; height: 220px; border-radius: 12px; overflow: hidden; border: 1px solid var(--official-line); background: #e2e8f0; position: relative; z-index: 1; }
+    #cricket-roles .ground-map-cta {
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px;
+        width: 100%; min-height: 42px; padding: 10px 14px; border-radius: 10px; border: 0;
+        background: #006837 !important; color: #fff !important; font-size: 13.5px; font-weight: 700;
+        text-decoration: none !important; transition: background 0.15s ease;
+    }
+    #cricket-roles .ground-map-cta:is(:hover, :focus-visible) { background: #00502a !important; color: #fff !important; text-decoration: none !important; }
+    #cricket-roles .ground-map-cta i { margin: 0 !important; }
+    #cricket-roles .ground-gps-btn {
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px;
+        min-height: 36px; padding: 6px 12px; border: 1px solid #006837; border-radius: 999px;
+        background: #006837; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    #cricket-roles .ground-gps-btn:hover { background: #00502a; }
+    #cricket-roles .ground-gps-btn i { margin: 0 !important; }
+    #cricket-roles .ground-coord-status { font-size: 12px; color: #475569; margin-top: 6px; font-weight: 500; }
+    #cricket-roles .ground-dist-badge {
+        position: absolute; top: 10px; inset-inline-start: 10px; display: inline-flex; align-items: center; gap: 5px;
+        padding: 4px 10px; border-radius: 999px; background: rgba(0, 104, 55, 0.92); color: #fff;
+        font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+    }
+    #cricket-roles .ground-live-badge {
+        display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
+        background: #e21c28; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.3px;
+    }
+    #cricket-roles .ground-near-btn {
+        display: inline-flex !important; align-items: center !important; gap: 5px; min-height: 34px; padding: 5px 12px;
+        border: 1px solid var(--official-line); border-radius: 8px; background: var(--official-surface);
+        color: #0b0b0b; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
+    }
+    #cricket-roles .ground-near-btn.active { background: #006837; border-color: #006837; color: #fff; }
+    #cricket-roles .ground-near-btn i { margin: 0 !important; }
+    /* ── Official Opportunities Board ── */
+    #cricket-roles[data-official-mode="opportunities"] {
+        background: #f4f7f5;
+    }
+    #cricket-roles[data-official-mode="opportunities"] .officials-header {
+        background: #ffffff;
+        border-bottom: 1px solid #e1eae4;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+    }
+    #cricket-roles[data-official-mode="opportunities"] .officials-title {
+        padding: 6px 14px;
+        gap: 10px;
+    }
+    #cricket-roles[data-official-mode="opportunities"] .officials-back {
+        width: 40px;
+        height: 40px;
+        min-height: 40px;
+        border-radius: 50%;
+        background: #f0f7f4;
+        color: #006837;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 40px;
+    }
+    #cricket-roles[data-official-mode="opportunities"] .officials-back:hover {
+        background: #e1f1e8;
+    }
+    #cricket-roles[data-official-mode="opportunities"] .officials-title h1 {
+        font-size: 18px;
+        color: #0f172a;
+        letter-spacing: -0.2px;
+    }
+    #cricket-roles .opp-hub-banner {
+        width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;
+        margin-top: 12px; padding: 14px 16px; border-radius: 14px;
+        background: #f0f7f4; border: 1.5px solid #c6e1d3; color: #0b0b0b; cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    #cricket-roles .opp-hub-banner:hover { border-color: #006837; background: #e6f4ee; }
+    #cricket-roles .opp-hub-icon {
+        width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px;
+        background: #006837; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+    #cricket-roles .opp-hub-copy { flex: 1 1 auto; min-width: 0; }
+    #cricket-roles .opp-hub-copy strong { display: block; font-size: 15px; font-weight: 800; color: #0b0b0b; }
+    #cricket-roles .opp-hub-copy span { display: block; font-size: 12px; color: #475569; margin-top: 1px; }
+
+    #cricket-roles .officials-opportunities:not([hidden]) {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-width: 0;
+        background: #f4f7f5;
+    }
+    #cricket-roles .opp-body {
+        flex: 1 1 auto;
+        width: 100%;
+        padding: 14px 16px 24px;
+        box-sizing: border-box;
+    }
+    #cricket-roles .opp-intro-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    #cricket-roles .opp-intro-bar p {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.35;
+        color: #4e625a;
+        font-weight: 500;
+    }
+    #cricket-roles .opp-count-pill {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #e8f5ee;
+        color: #006837;
+        font-size: 11.5px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    #cricket-roles .opp-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        background: #e7eeea;
+        border: 1px solid #d7e2dc;
+        padding: 4px;
+        border-radius: 14px;
+        margin-bottom: 12px;
+    }
+    #cricket-roles .opp-tab-btn {
+        border: 0;
+        background: transparent;
+        color: #42544d;
+        font-size: 13px;
+        font-weight: 700;
+        min-height: 38px;
+        padding: 8px 6px;
+        border-radius: 10px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    #cricket-roles .opp-tab-btn:hover { color: #006837; }
+    #cricket-roles .opp-tab-btn.active {
+        background: #006837;
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(0, 104, 55, 0.22);
+    }
+    #cricket-roles .opp-filter-card {
+        background: #ffffff;
+        border: 1px solid #dde7e1;
+        border-radius: 14px;
+        padding: 12px;
+        margin-bottom: 14px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        display: grid;
+        gap: 10px;
+    }
+    #cricket-roles .opp-search-wrap {
+        position: relative;
+        width: 100%;
+    }
+    #cricket-roles .opp-search-wrap i {
+        position: absolute;
+        left: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #64748b;
+        font-size: 13px;
+        pointer-events: none;
+    }
+    #cricket-roles .opp-search-wrap input {
+        width: 100%;
+        height: 44px;
+        min-height: 44px;
+        padding: 0 14px 0 38px;
+        font-size: 13.5px;
+        color: #0f172a;
+        background: #f8faf9;
+        border: 1px solid #d5e0da;
+        border-radius: 11px;
+        transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    #cricket-roles .opp-search-wrap input::placeholder { color: #74847d; }
+    #cricket-roles .opp-search-wrap input:focus {
+        outline: none;
+        background: #ffffff;
+        border-color: #006837;
+        box-shadow: 0 0 0 3px rgba(0, 104, 55, 0.12);
+    }
+    #cricket-roles .opp-filter-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    #cricket-roles .opp-select-wrap {
+        position: relative;
+        min-width: 0;
+    }
+    #cricket-roles .opp-select-wrap i {
+        position: absolute;
+        left: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #006837;
+        font-size: 12px;
+        pointer-events: none;
+        z-index: 1;
+    }
+    #cricket-roles .opp-select-wrap select {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 100%;
+        height: 40px;
+        min-height: 40px;
+        padding: 0 28px 0 30px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #162922;
+        background-color: #f8faf9;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.2 4.2 3.8 3.8 3.8-3.8' fill='none' stroke='%23475569' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 10px center;
+        background-size: 11px;
+        border: 1px solid #d5e0da;
+        border-radius: 10px;
+        text-overflow: ellipsis;
+        cursor: pointer;
+    }
+    #cricket-roles .opp-select-wrap select[data-active="true"] {
+        background-color: #e8f5ee;
+        border-color: #006837;
+        color: #006837;
+    }
+    #cricket-roles .opp-select-wrap select:focus {
+        outline: none;
+        border-color: #006837;
+        box-shadow: 0 0 0 3px rgba(0, 104, 55, 0.12);
+    }
+    #cricket-roles .opp-filter-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 2px;
+        font-size: 12px;
+        color: #4e625a;
+        font-weight: 600;
+    }
+    #cricket-roles .opp-reset-btn {
+        border: 0;
+        background: transparent;
+        color: #006837;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 2px 4px;
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+    #cricket-roles .opp-form-card {
+        background: #ffffff;
+        border: 1.5px solid #b9dac8;
+        border-radius: 16px;
+        padding: 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 8px 24px rgba(0, 104, 55, 0.08);
+    }
+    #cricket-roles .opp-form-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 12px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid #edf2ef;
+    }
+    #cricket-roles .opp-form-head-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+    #cricket-roles .opp-form-head-icon {
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
+        border-radius: 10px;
+        background: #e8f5ee;
+        color: #006837;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+    }
+    #cricket-roles .opp-form-close {
+        width: 32px;
+        height: 32px;
+        min-height: 32px;
+        border: 1px solid #dbe6df;
+        border-radius: 50%;
+        background: #f8faf9;
+        color: #475569;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer;
+        flex: 0 0 32px;
+    }
+    #cricket-roles .opp-form-close i { margin: 0 !important; }
+    #cricket-roles .opp-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 12px;
+    }
+    #cricket-roles .opp-form-span { grid-column: 1 / -1; }
+    @media (max-width: 390px) {
+        #cricket-roles .opp-form-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    #cricket-roles .opp-form-card label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #334155;
+        margin-bottom: 0;
+    }
+    #cricket-roles .opp-form-card .form-control,
+    #cricket-roles .opp-form-card .form-select {
+        margin-top: 5px;
+        font-size: 13.5px;
+        min-height: 42px;
+        border-radius: 10px;
+        border-color: #d5e0da;
+        background-color: #fbfcfb;
+    }
+    #cricket-roles .opp-form-card .form-control:focus,
+    #cricket-roles .opp-form-card .form-select:focus {
+        border-color: #006837;
+        box-shadow: 0 0 0 3px rgba(0, 104, 55, 0.12);
+        background-color: #ffffff;
+    }
+    #cricket-roles .opp-form-actions {
+        display: grid;
+        grid-template-columns: 1fr 1.6fr;
+        gap: 10px;
+        margin-top: 14px;
+    }
+    #cricket-roles .opp-status-pill {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 14px 16px;
+        margin: 0;
+        background: #ffffff;
+        border: 1px solid #e1eae4;
+        border-radius: 14px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #4e625a;
+    }
+    #cricket-roles .opp-status-pill.is-error {
+        border-color: #fecaca;
+        background: #fef2f2;
+        color: #991b1b;
+    }
+    #cricket-roles .opp-empty-card {
+        background: #ffffff;
+        border: 1px dashed #c8d9cf;
+        border-radius: 18px;
+        padding: 32px 20px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.02);
+    }
+    #cricket-roles .opp-empty-icon {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        background: #e8f5ee;
+        color: #006837;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        margin-bottom: 4px;
+    }
+    #cricket-roles .opp-empty-card h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+    #cricket-roles .opp-empty-card p {
+        margin: 0;
+        max-width: 280px;
+        font-size: 13px;
+        line-height: 1.45;
+        color: #64748b;
+    }
+    #cricket-roles .opp-empty-cta {
+        margin-top: 10px;
+        min-height: 42px;
+        padding: 9px 20px;
+        font-size: 13px;
+    }
+    #cricket-roles .opp-results {
+        display: grid;
+        gap: 12px;
+    }
+    #cricket-roles .opp-card {
+        background: #ffffff;
+        border: 1px solid #dde7e1;
+        border-radius: 16px;
+        padding: 14px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+    }
+    #cricket-roles .opp-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    #cricket-roles .opp-fee-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #e8f5ee;
+        color: #006837;
+        font-size: 12.5px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+    #cricket-roles .opp-card-title {
+        margin: 10px 0 0;
+        font-size: 15.5px;
+        font-weight: 800;
+        line-height: 1.3;
+        color: #0f172a;
+    }
+    #cricket-roles .opp-badge {
+        display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px;
+        font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.35px;
+    }
+    #cricket-roles .opp-badge--role { background: #0f172a; color: #fff; }
+    #cricket-roles .opp-badge--open { background: #dcfce7; color: #166534; }
+    #cricket-roles .opp-badge--closed { background: #f1f5f9; color: #64748b; }
+    #cricket-roles .opp-badge--pending { background: #fef3c7; color: #92400e; }
+    #cricket-roles .opp-badge--accepted { background: #006837; color: #fff; }
+    #cricket-roles .opp-badge--rejected { background: #fee2e2; color: #991b1b; }
+    #cricket-roles .opp-meta {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 10px;
+        font-size: 12px;
+        color: #475569;
+        margin: 10px 0 0;
+        padding: 10px;
+        border-radius: 11px;
+        background: #f6faf7;
+        border: 1px solid #e9f1ec;
+    }
+    @media (max-width: 360px) {
+        #cricket-roles .opp-meta { grid-template-columns: minmax(0, 1fr); }
+    }
+    #cricket-roles .opp-meta span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+    #cricket-roles .opp-meta i { color: #006837; font-size: 11.5px; width: 14px; text-align: center; flex: 0 0 14px; }
+    #cricket-roles .opp-meta .opp-meta-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #cricket-roles .opp-desc {
+        margin: 9px 0 0;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: #475569;
+    }
+    #cricket-roles .opp-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+        padding-top: 11px;
+        border-top: 1px solid #eef3f0;
+        align-items: center;
+    }
+    #cricket-roles .opp-actions:empty { display: none; }
+    #cricket-roles .opp-btn-primary,
+    #cricket-roles .opp-btn-sec,
+    #cricket-roles .opp-btn-danger {
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px;
+        min-height: 38px; padding: 7px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: none !important;
+        transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    #cricket-roles .opp-btn-primary { border: 0; background: #006837; color: #fff; }
+    #cricket-roles .opp-btn-primary:hover { background: #00502a; }
+    #cricket-roles .opp-btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+    #cricket-roles .opp-btn-sec { border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
+    #cricket-roles .opp-btn-sec:hover { background: #f8fafc; border-color: #94a3b8; }
+    #cricket-roles .opp-btn-danger { border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; }
+    #cricket-roles .opp-btn-primary i, #cricket-roles .opp-btn-sec i, #cricket-roles .opp-btn-danger i { margin: 0 !important; }
+    #cricket-roles .opp-apps-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; display: grid; gap: 8px; }
+    #cricket-roles .opp-app-row { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; }
+    #cricket-roles .opp-app-avatar {
+        width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%;
+        background: #e8f5ee; color: #006837; font-size: 13px; font-weight: 800;
+        display: inline-flex; align-items: center; justify-content: center;
+    }
+    #cricket-roles .opp-dock {
+        position: sticky;
+        bottom: 0;
+        margin-top: auto;
+        padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(8px);
+        border-top: 1px solid #dde7e1;
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.05);
+        z-index: 15;
+    }
+    #cricket-roles .opp-dock[hidden] { display: none !important; }
+    #cricket-roles .opp-post-btn {
+        width: 100%;
+        min-height: 46px;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px;
+        border: 0;
+        background: #006837;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 800;
+        padding: 10px 18px;
+        border-radius: 12px;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 104, 55, 0.25);
+    }
+    #cricket-roles .opp-post-btn:hover { background: #00502a; }
+    #cricket-roles .opp-post-btn i { margin: 0 !important; font-size: 13px; }
+</style>
+
+<section id="cricket-roles" class="text-start" aria-labelledby="cricket-roles-title">
+    <header class="officials-header">
+        <div class="officials-title">
+            <button type="button" class="officials-back" data-officials-back aria-label="Back to home">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+            </button>
+            <h1 id="cricket-roles-title" class="h5 fw-bold mb-0">Match Officials</h1>
+            <div class="officials-header-actions">
+                <button type="button" class="officials-icon-btn" data-officials-info-toggle aria-label="Directory info" hidden>
+                    <i class="fas fa-info" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="officials-icon-btn official-profile-share" data-official-share aria-label="Share" hidden>
+                    <i class="fas fa-share-nodes" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="officials-icon-btn" data-officials-search-toggle aria-label="Search officials" hidden>
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <nav class="officials-hub" data-officials-hub aria-label="Match official categories" hidden>
+        <div class="officials-hub-grid">
+            <button type="button" class="officials-surface officials-tile" data-role="scorer">
+                <span class="officials-tile-top" aria-hidden="true"><span class="officials-tile-icon"><img src="assets/officials/scorer.webp" alt=""></span></span>
+                <strong>Scorers</strong>
+            </button>
+            <button type="button" class="officials-surface officials-tile" data-role="umpire">
+                <span class="officials-tile-top" aria-hidden="true"><span class="officials-tile-icon"><img src="assets/officials/umpire.webp" alt=""></span></span>
+                <strong>Umpires</strong>
+            </button>
+            <button type="button" class="officials-surface officials-tile" data-role="ground">
+                <span class="officials-tile-top" aria-hidden="true"><span class="officials-tile-icon"><img src="assets/officials/ground.webp" alt=""></span></span>
+                <strong>Grounds</strong>
+            </button>
+            <button type="button" class="officials-surface officials-tile" data-role="commentator">
+                <span class="officials-tile-top" aria-hidden="true"><span class="officials-tile-icon"><img src="assets/officials/commentator.webp" alt=""></span></span>
+                <strong>Commentators</strong>
+            </button>
+        </div>
+        <button type="button" class="opp-hub-banner" data-role="opportunities">
+            <span class="opp-hub-icon" aria-hidden="true"><i class="fas fa-briefcase"></i></span>
+            <span class="opp-hub-copy">
+                <strong>Official Opportunities</strong>
+                <span>Post match requirements &amp; apply as Scorer, Umpire or Commentator</span>
+            </span>
+            <i class="fas fa-chevron-right text-muted" aria-hidden="true"></i>
+        </button>
+        <p class="officials-info-banner mt-3 mb-0" data-officials-hub-note role="status" hidden></p>
+    </nav>
+
+    <section class="officials-opportunities" data-officials-opportunities aria-label="Official opportunities board" hidden>
+        <div class="opp-body">
+            <div class="opp-intro-bar">
+                <p>Find match gigs or hire verified Scorers, Umpires &amp; Commentators.</p>
+                <span class="opp-count-pill" data-opp-count hidden>0 gigs</span>
+            </div>
+            <div class="opp-tabs" role="tablist" aria-label="Opportunity views">
+                <button type="button" class="opp-tab-btn active" data-opp-scope="open" role="tab" aria-selected="true">Open Gigs</button>
+                <button type="button" class="opp-tab-btn" data-opp-scope="mine" role="tab" aria-selected="false">My Posts</button>
+                <button type="button" class="opp-tab-btn" data-opp-scope="applied" role="tab" aria-selected="false">Applied</button>
+            </div>
+            <div class="opp-filter-card">
+                <div class="opp-search-wrap">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" data-opp-search placeholder="Search title, ground or city..." aria-label="Search opportunities" maxlength="100">
+                </div>
+                <div class="opp-filter-row">
+                    <div class="opp-select-wrap">
+                        <i class="fas fa-user-tag" aria-hidden="true"></i>
+                        <select data-opp-role aria-label="Filter by role">
+                            <option value="">All roles</option>
+                            <option value="scorer">Scorer</option>
+                            <option value="umpire">Umpire</option>
+                            <option value="commentator">Commentator</option>
+                        </select>
+                    </div>
+                    <div class="opp-select-wrap">
+                        <i class="fas fa-location-dot" aria-hidden="true"></i>
+                        <select data-opp-city aria-label="Filter by city">
+                            <option value="">All cities</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="opp-filter-meta" data-opp-filter-meta hidden>
+                    <span data-opp-filter-label>Filters active</span>
+                    <button type="button" class="opp-reset-btn" data-opp-reset>Reset filters</button>
+                </div>
+            </div>
+            <form class="opp-form-card" data-opp-form hidden>
+                <div class="opp-form-head">
+                    <div class="opp-form-head-title">
+                        <span class="opp-form-head-icon" aria-hidden="true"><i class="fas fa-briefcase"></i></span>
+                        <div class="min-w-0">
+                            <strong class="d-block" style="font-size:14.5px;color:#0f172a;line-height:1.2;">Post Requirement</strong>
+                            <span class="small text-muted" style="font-size:11.5px;">Share match details to receive applications</span>
+                        </div>
+                    </div>
+                    <button type="button" class="opp-form-close" data-opp-form-cancel aria-label="Close form"><i class="fas fa-times" aria-hidden="true"></i></button>
+                </div>
+                <div class="opp-form-grid">
+                    <label>Role *
+                        <select class="form-select" name="role" required>
+                            <option value="scorer">Scorer</option>
+                            <option value="umpire">Umpire</option>
+                            <option value="commentator">Commentator</option>
+                        </select>
+                    </label>
+                    <label>Positions Needed
+                        <input class="form-control" type="number" name="slots" min="1" max="20" value="1">
+                    </label>
+                    <label class="opp-form-span">Title *
+                        <input class="form-control" name="title" maxlength="160" required placeholder="e.g., Need Umpire for Sunday T20">
+                    </label>
+                    <label>Match Date *
+                        <input class="form-control" type="date" name="match_date" required>
+                    </label>
+                    <label>Match Time
+                        <input class="form-control" name="match_time" maxlength="40" placeholder="e.g., 7:30 AM">
+                    </label>
+                    <label>City *
+                        <input class="form-control" name="city" maxlength="100" required placeholder="e.g., Nagpur">
+                    </label>
+                    <label>Ground Name
+                        <input class="form-control" name="ground_name" maxlength="150" placeholder="e.g., Reshimbagh Ground">
+                    </label>
+                    <label>Fee (₹)
+                        <input class="form-control" type="number" name="fee_amount" min="0" step="1" placeholder="e.g., 500">
+                    </label>
+                    <label>Fee Basis
+                        <select class="form-select" name="fee_unit">
+                            <option value="match">Per match</option>
+                            <option value="day">Per day</option>
+                            <option value="hour">Per hour</option>
+                        </select>
+                    </label>
+                </div>
+                <label class="mt-2">Details / Notes
+                    <textarea class="form-control" name="description" rows="2" maxlength="500" placeholder="Overs, ball type, reporting time..."></textarea>
+                </label>
+                <p class="small text-danger mt-2 mb-0" data-opp-form-error role="alert" hidden></p>
+                <div class="opp-form-actions">
+                    <button type="button" class="opp-btn-sec" data-opp-form-cancel>Cancel</button>
+                    <button type="submit" class="opp-btn-primary" data-opp-form-submit><i class="fas fa-paper-plane"></i><span>Publish</span></button>
+                </div>
+            </form>
+            <p class="opp-status-pill mb-2" data-opp-status role="status" hidden></p>
+            <div class="opp-results" data-opp-results></div>
+        </div>
+        <div class="opp-dock" data-opp-dock>
+            <button type="button" class="opp-post-btn" data-opp-post-toggle><i class="fas fa-plus" aria-hidden="true"></i><span>Post Requirement</span></button>
+        </div>
+    </section>
+
+    <section class="officials-directory" data-officials-directory aria-labelledby="officials-directory-title" hidden>
+        <h2 id="officials-directory-title" class="visually-hidden">Find a scorer</h2>
+        <p class="officials-info-banner mb-3" data-officials-info-banner hidden>
+            <i class="fas fa-circle-info" aria-hidden="true"></i>
+            <span>Officials are ranked by completed matches in the selected period.</span>
+        </p>
+        <div class="officials-search mb-3" data-officials-search-wrap hidden>
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input type="search" class="form-control" aria-label="Search officials by name or city" placeholder="Search by name or city" data-officials-search maxlength="100">
+        </div>
+        <section class="officials-filters" data-officials-filters aria-labelledby="officials-filters-title" hidden>
+            <div class="officials-filters-header">
+                <h3 id="officials-filters-title" class="officials-filter-pill"><i class="fas fa-filter" aria-hidden="true"></i> <span data-officials-filter-count>Filters</span></h3>
+            </div>
+            <div class="officials-filter-fields">
+                <select class="form-select" name="city" aria-label="City"><option value="">All cities</option></select>
+                <select class="form-select" name="year" aria-label="Year"><option value="">All years</option></select>
+                <select class="form-select" name="month" aria-label="Month"><option value="">All months</option></select>
+            </div>
+            <button type="button" class="officials-filter-reset" data-officials-reset hidden>Reset</button>
+        </section>
+        <p class="officials-surface text-muted small p-3 mb-0" data-officials-status role="status" hidden></p>
+        <div class="d-grid gap-2" data-officials-results></div>
+    </section>
+
+    <form id="cricket-role-form" class="officials-form" hidden>
+        <div class="officials-form-fields">
+            <div class="officials-account">
+                <button type="button" class="officials-photo-button" data-officials-change-photo aria-describedby="officials-photo-help" hidden>
+                    <span class="officials-photo-frame" aria-hidden="true">
+                        <span class="officials-avatar" data-officials-account-photo></span>
+                        <span class="officials-photo-icon"><i class="fas fa-camera"></i></span>
+                    </span>
+                    <span>Change photo</span>
+                </button>
+                <input type="file" data-officials-photo-file accept="image/jpeg,image/png,image/webp" hidden>
+                <p id="officials-photo-help" class="officials-photo-note" hidden>JPG, PNG or WebP · Max 2 MB</p>
+                <p class="officials-photo-note" data-officials-photo-status role="status" hidden></p>
+                <button type="button" class="officials-photo-reset" data-officials-photo-reset hidden>Use account photo</button>
+                <div class="officials-account-meta"><strong class="d-block" data-officials-account-name></strong><small class="text-muted" data-officials-account-contact></small></div>
+            </div>
+            <label>City or service area <span class="officials-search"><i class="fas fa-search" aria-hidden="true"></i><input class="form-control" name="service_location" maxlength="100" required></span></label>
+            <div class="officials-form-rates" aria-label="Fees in Indian rupees">
+                <label>Fees per match (₹) <input class="form-control" name="fees_per_match" type="number" inputmode="decimal" min="0" max="99999999.99" step="0.01"></label>
+                <label>Fees per day (₹) <input class="form-control" name="fees_per_day" type="number" inputmode="decimal" min="0" max="99999999.99" step="0.01"></label>
+            </div>
+            <small class="text-muted" data-officials-legacy-fees hidden></small>
+            <label>Experience in years <input class="form-control" name="experience_years" type="number" inputmode="numeric" min="0" max="100" step="1"></label>
+            <label>Availability <input class="form-control" name="availability" maxlength="160" required></label>
+            <label>Experience details <textarea class="form-control" name="experience" rows="3" maxlength="400"></textarea></label>
+            <label>Training or qualification <input class="form-control" name="qualification" maxlength="200" placeholder="e.g., State Association Certified, Level 1"></label>
+            <div class="officials-form-rates" aria-label="Contact details for bookings">
+                <label>Contact phone <input class="form-control" name="contact_phone" type="tel" inputmode="tel" maxlength="30" placeholder="e.g., 9876543210"></label>
+                <label>Contact email <input class="form-control" name="contact_email" type="email" maxlength="160" placeholder="e.g., name@example.com"></label>
+            </div>
+            <div class="officials-info-banner">
+                <i class="fas fa-circle-info" aria-hidden="true"></i>
+                <p class="mb-0">Your listing appears in the directory immediately if your profile is public.</p>
+            </div>
+            <p class="small text-danger mb-0" data-cricket-role-form-error role="alert" hidden></p>
+        </div>
+        <div class="officials-dock officials-form-actions">
+            <button type="button" class="officials-action btn btn-light border" data-cricket-role-close>Cancel</button>
+            <button type="submit" class="officials-action btn btn-success">Publish listing</button>
+        </div>
+    </form>
+
+    <form id="cricket-ground-form" class="officials-form" hidden>
+        <div class="officials-form-fields">
+            <div class="officials-info-banner">
+                <i class="fas fa-location-dot" aria-hidden="true"></i>
+                <p class="mb-0">List your cricket ground with rates, facilities, services and photos so teams can book directly.</p>
+            </div>
+            <label>Ground name * <input class="form-control" name="name" maxlength="150" required placeholder="e.g., Pratap Nagar Cricket Ground"></label>
+            <div class="officials-form-rates">
+                <label>Area / locality * <input class="form-control" name="area" maxlength="100" required placeholder="e.g., Pratap Nagar"></label>
+                <label>City * <input class="form-control" name="city" maxlength="100" required placeholder="e.g., Nagpur"></label>
+            </div>
+            <label>Full address * <input class="form-control" name="address" maxlength="255" required placeholder="Street, landmark, PIN code"></label>
+            <div class="ground-map-card">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <span class="ground-section-lbl mb-0"><i class="fas fa-location-crosshairs me-1" aria-hidden="true"></i>Live GPS &amp; Map</span>
+                    <button type="button" class="ground-gps-btn" data-ground-use-gps><i class="fas fa-crosshairs" aria-hidden="true"></i><span>Use my GPS</span></button>
+                </div>
+                <label class="mb-2" style="font-size:12.5px;">Google Maps link or coordinates (optional)
+                    <input class="form-control" name="map_link" maxlength="500" placeholder="Paste Google Maps URL or 21.1458, 79.0882">
+                </label>
+                <div class="ground-map-box" data-ground-form-map aria-label="Pick ground location on live map"></div>
+                <div class="ground-coord-status" data-ground-coord-status>Tap the map, drag the pin, or press Use my GPS to mark exact location.</div>
+                <input type="hidden" name="latitude">
+                <input type="hidden" name="longitude">
+            </div>
+            <div class="officials-form-rates">
+                <label>Pitch type
+                    <select class="form-select" name="pitch_type">
+                        <option value="Turf">Turf</option>
+                        <option value="Astroturf">Astroturf</option>
+                        <option value="Box Turf">Box Turf</option>
+                        <option value="Cement">Cement</option>
+                        <option value="Matting">Matting</option>
+                        <option value="Rough">Rough</option>
+                        <option value="Rough / Mud">Rough / Mud</option>
+                    </select>
+                </label>
+                <label>Ground size / boundary <input class="form-control" name="ground_size" maxlength="120" placeholder="e.g., 65m / Full ground"></label>
+            </div>
+            <div aria-label="Ground booking rates in Indian rupees">
+                <div class="ground-section-lbl">Booking rates (₹)</div>
+                <div class="ground-form-rates3">
+                    <label>Per hour <input class="form-control" name="fee_per_hour" type="number" inputmode="decimal" min="0" max="99999999.99" step="0.01" placeholder="e.g., 1200"></label>
+                    <label>Per match <input class="form-control" name="fee_per_match" type="number" inputmode="decimal" min="0" max="99999999.99" step="0.01" placeholder="e.g., 3500"></label>
+                    <label>Per day <input class="form-control" name="fee_per_day" type="number" inputmode="decimal" min="0" max="99999999.99" step="0.01" placeholder="e.g., 8000"></label>
+                </div>
+            </div>
+            <div>
+                <div class="ground-section-lbl">Facilities</div>
+                <div class="ground-toggle-grid" data-ground-facility-chips></div>
+                <input class="form-control mt-2" name="facilities_extra" maxlength="300" placeholder="Other facilities (comma separated)">
+            </div>
+            <div>
+                <div class="ground-section-lbl">Services offered</div>
+                <div class="ground-toggle-grid" data-ground-service-chips></div>
+                <input class="form-control mt-2" name="services_extra" maxlength="300" placeholder="Other services (comma separated)">
+            </div>
+            <label>Availability / timings <input class="form-control" name="availability" maxlength="255" placeholder="e.g., Daily 6 am – 11 pm, weekends open"></label>
+            <label>About ground / rules <textarea class="form-control" name="description" rows="3" maxlength="600" placeholder="Pitch behavior, booking rules, cancellation info..."></textarea></label>
+            <div class="officials-form-rates">
+                <label>Contact person <input class="form-control" name="contact_name" maxlength="120" placeholder="Owner / manager name"></label>
+                <label>Phone / WhatsApp * <input class="form-control" name="contact_phone" type="tel" inputmode="tel" maxlength="40" required placeholder="e.g., 9876543210"></label>
+            </div>
+            <div data-ground-existing-photos-wrap hidden>
+                <div class="ground-section-lbl">Existing gallery photos</div>
+                <div class="ground-photo-grid mb-2" data-ground-existing-photos></div>
+            </div>
+            <label>Ground photos (up to 6, auto WebP)
+                <input class="form-control" type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                <span class="ground-photo-count" data-ground-photo-status>No photos selected</span>
+            </label>
+            <div class="ground-map-card" data-ground-admin-box hidden>
+                <div class="ground-section-lbl mb-2"><i class="fas fa-shield-halved me-1" aria-hidden="true"></i>Admin controls</div>
+                <div class="officials-form-rates">
+                    <label>Assign owner (Listed by)
+                        <select class="form-select" name="owner_user_id">
+                            <option value="">Unclaimed (Admin managed)</option>
+                        </select>
+                    </label>
+                    <label>Listing status
+                        <select class="form-select" name="status">
+                            <option value="approved">Approved (Live)</option>
+                            <option value="pending">Pending</option>
+                            <option value="hidden">Hidden</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+            <p class="small text-danger mb-0" data-cricket-ground-form-error role="alert" hidden></p>
+        </div>
+        <div class="officials-dock officials-form-actions">
+            <button type="button" class="officials-action btn btn-light border" data-cricket-ground-close>Cancel</button>
+            <button type="submit" class="officials-action btn btn-success" data-cricket-ground-submit>Publish ground</button>
+        </div>
+    </form>
+
+    <div class="officials-dock" data-officials-personal>
+        <p class="small text-muted mb-2" data-cricket-role-message role="status">Loading…</p>
+        <input class="form-control mb-2" aria-label="Profile link" data-official-share-link readonly hidden>
+        <div data-cricket-role-sign-in hidden>
+            <button type="button" class="officials-action btn btn-success">Sign in</button>
+        </div>
+        <div data-cricket-role-list></div>
+    </div>
+</section>

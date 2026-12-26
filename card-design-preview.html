@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CricketDep Match Card Design Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700;800&display=swap">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 14px 48px;
+      background: #F2F2F7;
+      color: #0F172A;
+      font-family: 'Ubuntu Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .wrap { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .hdr { padding: 4px 2px; }
+    .hdr h1 { margin: 0 0 4px; font-size: 18px; font-weight: 800; color: #0F172A; }
+    .hdr p { margin: 0; font-size: 12.5px; color: #64748B; }
+
+    .cd-vs-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E5EA;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cd-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cd-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      flex-shrink: 0;
+    }
+    .cd-pill-done { background: #065F46; color: #FFFFFF; }
+    .cd-pill-live { background: #FEE2E2; color: #E21C28; }
+    .cd-dot { width: 6px; height: 6px; border-radius: 50%; background: #E21C28; }
+    .cd-tour {
+      font-size: 12px;
+      font-weight: 700;
+      color: #065F46;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-top: -4px;
+    }
+    .cd-date { font-size: 12px; color: #64748B; font-weight: 500; white-space: nowrap; flex-shrink: 0; }
+
+    .cd-vs-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+    }
+    .cd-team {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .cd-crest {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 1px solid #E5E5EA;
+      background: #F8FAFC;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      color: #065F46;
+      overflow: hidden;
+    }
+    .cd-tname {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0F172A;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cd-score-pill {
+      display: inline-block;
+      background: #0F172A;
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 5px 18px;
+      border-radius: 7px;
+      line-height: 1.2;
+      transform: skewX(-12deg);
+    }
+    .cd-score-pill > span { display: inline-block; transform: skewX(12deg); }
+    .cd-score-pill.muted { background: #F1F5F9; color: #64748B; font-size: 12.5px; font-weight: 700; transform: none; }
+    .cd-score-pill.muted > span { transform: none; }
+    .cd-overs { font-size: 12px; color: #64748B; font-weight: 500; }
+
+    .cd-vs-mid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .cd-vline { width: 1px; height: 22px; background: #E5E5EA; }
+    .cd-vs-badge {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #F1F5F9;
+      border: 1px solid #E5E5EA;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .cd-result-strip {
+      background: #F1F5F9;
+      border: 1px solid #E5E5EA;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cd-result-txt { font-size: 13px; font-weight: 700; color: #0F172A; display: flex; align-items: center; gap: 7px; }
+    .cd-mom {
+      background: #FFFFFF;
+      color: #0F172A;
+      border: 1px solid #CBD5E1;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .cd-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #F1F5F9;
+      font-size: 12px;
+      color: #64748B;
+    }
+    .cd-meta-loc { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cd-format-chip {
+      background: #F1F5F9;
+      color: #334155;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .cd-links-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cd-link-group { display: flex; align-items: center; gap: 10px; }
+    .cd-tlink { font-size: 12.5px; font-weight: 700; color: #0F172A; text-decoration: none; }
+
+    .cd-cta-btn {
+      width: 100%;
+      background: #0F172A;
+      color: #FFFFFF;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .cd-cta-btn:hover { background: #1E293B; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <h1>3 Card Designs Comparison</h1>
+      <p>1. CricHeroes Style &nbsp;|&nbsp; 2. Aapka Old Style &nbsp;|&nbsp; 3. Naya CricketDep Design</p>
+    </div>
+
+    <!-- 4. FINAL HYBRID DESIGN (1ST HEADER + 3RD BODY/BOTTOM) -->
+    <div style="font-size:12px;font-weight:800;color:#065F46;text-transform:uppercase;letter-spacing:0.5px;margin-top:6px;">4. Final Hybrid Design (1st Header + 3rd Body)</div>
+
+    <!-- Hybrid: Result -->
+    <div class="cd-vs-card" style="gap:0;padding:0;overflow:hidden;">
+      <div style="padding:14px 16px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:14.5px;font-weight:700;color:#0F172A;line-height:1.3;">GPL Mega<span style="font-weight:500;color:#64748B;">, Round 1</span></div>
+          <div style="font-size:12px;color:#64748B;margin-top:4px;">5 Dec 26 · 5:22 PM &nbsp;|&nbsp; 5 Ov. &nbsp;|&nbsp; Nagpur Cricket Arena</div>
+        </div>
+        <span style="padding:4px 12px;border-radius:999px;background:#0F172A;color:#FFFFFF;font-size:12px;font-weight:700;flex-shrink:0;">Result</span>
+      </div>
+      <div style="height:1px;background:#F1F5F9;margin:0 16px;"></div>
+
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px;">
+        <div class="cd-vs-grid" style="padding:0;">
+          <div class="cd-team">
+            <div class="cd-crest">NL</div>
+            <div class="cd-tname">Nagpur Legends</div>
+            <span class="cd-score-pill"><span>62/0</span></span>
+            <span class="cd-overs">(5.0 Ov)</span>
+          </div>
+          <div class="cd-vs-mid">
+            <div class="cd-vline"></div>
+            <span class="cd-vs-badge">VS</span>
+            <div class="cd-vline"></div>
+          </div>
+          <div class="cd-team">
+            <div class="cd-crest">S11</div>
+            <div class="cd-tname">Samarth 11</div>
+            <span class="cd-score-pill"><span>64/0</span></span>
+            <span class="cd-overs">(4.0 Ov)</span>
+          </div>
+        </div>
+
+        <div class="cd-result-strip">
+          <span class="cd-result-txt">Samarth 11 Won By 2 Wickets</span>
+          <span class="cd-mom">MoM: Dhoni</span>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:flex-end;gap:14px;padding-top:2px;">
+          <a href="javascript:void(0)" class="cd-tlink">Table</a>
+          <a href="javascript:void(0)" class="cd-tlink">Leaderboard</a>
+          <a href="javascript:void(0)" class="cd-tlink">Insights</a>
+        </div>
+
+        <button type="button" class="cd-cta-btn">
+          <span style="width:16px;"></span>
+          <span style="display:inline-flex;align-items:center;gap:8px;"><span data-icon="stats" data-icon-size="16"></span> Scorecard</span>
+          <span data-icon="chevron" data-icon-size="16"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Hybrid: Live -->
+    <div class="cd-vs-card" style="gap:0;padding:0;overflow:hidden;">
+      <div style="padding:14px 16px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:14.5px;font-weight:700;color:#0F172A;line-height:1.3;">Nagpur Premier Cricket League<span style="font-weight:500;color:#64748B;">, Quarter Final</span></div>
+          <div style="font-size:12px;color:#64748B;margin-top:4px;">5 Dec 26 · 6:15 PM &nbsp;|&nbsp; 5 Ov. &nbsp;|&nbsp; SBCA Ground, Nagpur</div>
+        </div>
+        <span class="cd-pill cd-pill-live" style="flex-shrink:0;"><span class="cd-dot"></span>Live</span>
+      </div>
+      <div style="height:1px;background:#F1F5F9;margin:0 16px;"></div>
+
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px;">
+        <div class="cd-vs-grid" style="padding:0;">
+          <div class="cd-team">
+            <div class="cd-crest">NL</div>
+            <div class="cd-tname">Nagpur Royal</div>
+            <span class="cd-score-pill"><span>48/2</span></span>
+            <span class="cd-overs">(4.2 Ov)</span>
+          </div>
+          <div class="cd-vs-mid">
+            <div class="cd-vline"></div>
+            <span class="cd-vs-badge">VS</span>
+            <div class="cd-vline"></div>
+          </div>
+          <div class="cd-team">
+            <div class="cd-crest">RS</div>
+            <div class="cd-tname">Royal Strikers XI</div>
+            <span class="cd-score-pill muted"><span>Yet to bat</span></span>
+            <span class="cd-overs">&nbsp;</span>
+          </div>
+        </div>
+
+        <div class="cd-result-strip" style="background:#FEE2E2;border-color:#FECACA;justify-content:center;">
+          <span class="cd-result-txt" style="color:#E21C28;"><span data-icon="live" data-icon-size="15"></span> Nagpur Royal batting · CRR 11.08</span>
+        </div>
+
+        <button type="button" class="cd-cta-btn">
+          <span style="width:16px;"></span>
+          <span style="display:inline-flex;align-items:center;gap:8px;"><span data-icon="bat" data-icon-size="16"></span> Live Scorecard</span>
+          <span data-icon="chevron" data-icon-size="16"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 1. CRICHEROES STYLE -->
+    <div style="font-size:12px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:0.5px;">1. CricHeroes Style</div>
+    <div class="cd-vs-card" style="gap:0;padding:0;overflow:hidden;">
+      <div style="padding:14px 16px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+        <div>
+          <div style="font-size:14px;font-weight:700;color:#0B0B0B;">GPL Mega<span style="font-weight:400;color:#64748B;">, Round 1</span></div>
+          <div style="font-size:12px;color:#64748B;margin-top:4px;">5 Dec 26 · 5:22 PM &nbsp;|&nbsp; 5 Ov. &nbsp;|&nbsp; Nagpur Cricket Arena</div>
+        </div>
+        <span style="padding:4px 12px;border-radius:999px;background:#F1F5F9;color:#64748B;font-size:12px;font-weight:600;flex-shrink:0;">Result</span>
+      </div>
+      <div style="height:1px;background:#E5E5EA;margin:0 16px;"></div>
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:15.5px;font-weight:700;color:#0B0B0B;">Nagpur Legends</span>
+          <span style="font-size:17px;font-weight:700;color:#0B0B0B;">62/0 <em style="font-style:normal;font-size:12px;font-weight:400;color:#64748B;">(5.0 Ov)</em></span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:15.5px;font-weight:700;color:#0B0B0B;">Samarth 11</span>
+          <span style="font-size:17px;font-weight:700;color:#0B0B0B;">64/0 <em style="font-style:normal;font-size:12px;font-weight:400;color:#64748B;">(4.0 Ov)</em></span>
+        </div>
+      </div>
+      <div style="height:1px;background:#E5E5EA;margin:0 16px;"></div>
+      <div style="padding:10px 16px 4px;font-size:13px;color:#0B0B0B;">Samarth 11 won by 2 wickets.</div>
+      <div style="padding:6px 16px 14px;display:flex;justify-content:flex-end;gap:16px;font-size:13px;font-weight:600;color:#18958F;">
+        <span>Insights</span><span>Scorecard</span>
+      </div>
+    </div>
+
+    <!-- 2. AAPKA OLD STYLE -->
+    <div style="font-size:12px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:0.5px;margin-top:6px;">2. Aapka Old Style</div>
+    <div class="cd-vs-card" style="gap:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span style="background:#334155;color:#fff;font-size:10px;font-weight:700;padding:4px 9px;border-radius:999px;">FINISH</span>
+          <span style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;font-size:10px;font-weight:700;padding:4px 9px;border-radius:999px;">TOURNAMENT MATCH</span>
+          <span style="background:#F1F5F9;color:#475569;border:1px solid #CBD5E1;font-size:10px;font-weight:700;padding:4px 9px;border-radius:999px;">ROUND 1</span>
+        </div>
+        <span class="cd-date">5 Dec 26 · 5:22 PM</span>
+      </div>
+      <div>
+        <div style="font-size:10.5px;font-weight:700;color:#D97706;">GPL MEGA</div>
+        <div style="font-size:15px;font-weight:700;color:#0F172A;">Nagpur Legends Vs Samarth 11</div>
+        <div style="font-size:12px;color:#64748B;margin-top:2px;">Nagpur Cricket Arena</div>
+      </div>
+      <div style="background:#F8FAFC;border:1px solid #F1F5F9;border-radius:12px;padding:12px;display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="cd-crest" style="width:36px;height:36px;font-size:12px;">NL</div>
+          <div><div style="font-size:13px;font-weight:700;">Nagpur Legends</div><div style="font-size:12px;color:#64748B;font-weight:700;">62/0</div></div>
+        </div>
+        <span class="cd-vs-badge">VS</span>
+        <div style="display:flex;align-items:center;gap:8px;text-align:right;">
+          <div><div style="font-size:13px;font-weight:700;">Samarth 11</div><div style="font-size:12px;color:#64748B;font-weight:700;">64/0</div></div>
+          <div class="cd-crest" style="width:36px;height:36px;font-size:12px;">S11</div>
+        </div>
+      </div>
+      <div style="background:#F0FDF4;border:1px solid #DCFCE7;border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12.5px;font-weight:700;color:#065F46;">Samarth 11 Won by 2 wickets</span>
+        <span style="background:#fff;border:1px solid #A7F3D0;color:#047857;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">MoM: Dhoni</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+        <div style="display:flex;gap:6px;">
+          <span style="background:#1E293B;color:#fff;font-size:11px;font-weight:700;padding:5px 12px;border-radius:999px;">Table</span>
+          <span style="background:#1E293B;color:#fff;font-size:11px;font-weight:700;padding:5px 12px;border-radius:999px;">Leaderboard</span>
+          <span style="background:#1E293B;color:#fff;font-size:11px;font-weight:700;padding:5px 12px;border-radius:999px;">Insights</span>
+        </div>
+        <span style="border:1px solid #CBD5E1;color:#334155;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;">Scorecard</span>
+      </div>
+    </div>
+
+    <!-- 3. NAYA CRICKETDEP DESIGN -->
+    <div style="font-size:12px;font-weight:800;color:#065F46;text-transform:uppercase;letter-spacing:0.5px;margin-top:6px;">3. Naya Final CricketDep Design</div>
+
+    <!-- COMPLETED CARD -->
+    <div class="cd-vs-card">
+      <div class="cd-top">
+        <span class="cd-pill cd-pill-done">COMPLETED</span>
+        <span class="cd-date">5 Dec 26 · 5:22 PM</span>
+      </div>
+      <div class="cd-tour">GPL MEGA · ROUND 1</div>
+
+      <div class="cd-vs-grid">
+        <div class="cd-team">
+          <div class="cd-crest">NL</div>
+          <div class="cd-tname">Nagpur Legends</div>
+          <span class="cd-score-pill"><span>62/0</span></span>
+          <span class="cd-overs">(5.0 Ov)</span>
+        </div>
+
+        <div class="cd-vs-mid">
+          <div class="cd-vline"></div>
+          <span class="cd-vs-badge">VS</span>
+          <div class="cd-vline"></div>
+        </div>
+
+        <div class="cd-team">
+          <div class="cd-crest">S11</div>
+          <div class="cd-tname">Samarth 11</div>
+          <span class="cd-score-pill"><span>64/0</span></span>
+          <span class="cd-overs">(4.0 Ov)</span>
+        </div>
+      </div>
+
+      <div class="cd-result-strip">
+        <span class="cd-result-txt"><span data-icon="trophy" data-icon-size="15"></span> Samarth 11 Won By 2 Wickets</span>
+        <span class="cd-mom">MoM: Dhoni</span>
+      </div>
+
+      <div class="cd-meta-row">
+        <span class="cd-meta-loc"><span data-icon="location" data-icon-size="13" data-icon-color="#E21C28"></span> Nagpur Cricket Arena</span>
+        <div class="cd-link-group">
+          <a href="javascript:void(0)" class="cd-tlink">Table</a>
+          <a href="javascript:void(0)" class="cd-tlink">Leaderboard</a>
+          <a href="javascript:void(0)" class="cd-tlink">Insights</a>
+        </div>
+      </div>
+
+      <button type="button" class="cd-cta-btn">
+        <span style="width:16px;"></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><span data-icon="stats" data-icon-size="16"></span> Scorecard</span>
+        <span data-icon="chevron" data-icon-size="16"></span>
+      </button>
+    </div>
+
+    <!-- LIVE CARD -->
+    <div class="cd-vs-card">
+      <div class="cd-top">
+        <span class="cd-pill cd-pill-live"><span class="cd-dot"></span>LIVE</span>
+        <span class="cd-date">5 Dec 26 · 6:15 PM</span>
+      </div>
+      <div class="cd-tour">NAGPUR PREMIER CRICKET CHAMPIONSHIP SEASON 4 · QUARTER FINAL</div>
+
+      <div class="cd-vs-grid">
+        <div class="cd-team">
+          <div class="cd-crest">NL</div>
+          <div class="cd-tname">Nagpur Royal</div>
+          <span class="cd-score-pill"><span>48/2</span></span>
+          <span class="cd-overs">(4.2 Ov)</span>
+        </div>
+
+        <div class="cd-vs-mid">
+          <div class="cd-vline"></div>
+          <span class="cd-vs-badge">VS</span>
+          <div class="cd-vline"></div>
+        </div>
+
+        <div class="cd-team">
+          <div class="cd-crest">RS</div>
+          <div class="cd-tname">Royal Strikers XI</div>
+          <span class="cd-score-pill muted"><span>Yet to bat</span></span>
+          <span class="cd-overs">&nbsp;</span>
+        </div>
+      </div>
+
+      <div class="cd-result-strip" style="background:#FEE2E2;border-color:#FECACA;">
+        <span class="cd-result-txt" style="color:#E21C28;"><span data-icon="live" data-icon-size="15"></span> Nagpur Royal batting · CRR 11.08</span>
+      </div>
+
+      <div class="cd-meta-row">
+        <span class="cd-meta-loc"><span data-icon="location" data-icon-size="13" data-icon-color="#E21C28"></span> SBCA Ground, Nagpur</span>
+      </div>
+
+      <button type="button" class="cd-cta-btn">
+        <span style="width:16px;"></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><span data-icon="bat" data-icon-size="16"></span> Live Scorecard</span>
+        <span data-icon="chevron" data-icon-size="16"></span>
+      </button>
+    </div>
+  </div>
+
+  <script src="assets/cric-icons.js?v=1.0.2"></script>
+</body>
+</html>

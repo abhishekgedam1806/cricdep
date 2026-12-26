@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CricketDep Icons Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: #F2F2F7;
+      color: #0B0B0B;
+      font-family: 'Ubuntu Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    .card {
+      background: #FEFFFF;
+      border: 1px solid #E5E5EA;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; font-weight: 700; }
+    .sub { margin: 0; color: #64748B; font-size: 13px; }
+    .sec-title { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #18958F; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 10px;
+    }
+    .cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 8px;
+      border: 1px solid #E5E5EA;
+      border-radius: 10px;
+      background: #FEFFFF;
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .cell:hover { border-color: #18958F; background: #F8FAFC; }
+    .cell .lbl { font-size: 12px; font-weight: 600; color: #0B0B0B; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0B0B0B;
+      color: #FEFFFF;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>CricketDep SVG Icons (<span id="total-count">0</span>)</h1>
+      <p class="sub">Kisi bhi icon par click karein uska <code>&lt;span data-icon="..."&gt;&lt;/span&gt;</code> code copy karne ke liye.</p>
+    </div>
+    <div class="card">
+      <div class="sec-title">Cricket &amp; Match Icons</div>
+      <div class="grid" id="cricket-grid"></div>
+    </div>
+    <div class="card">
+      <div class="sec-title">App UI Icons</div>
+      <div class="grid" id="ui-grid"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast">Copied!</div>
+  <script src="assets/cric-icons.js?v=1.0.1"></script>
+  <script>
+    var cricketKeys = ['ball', 'bat', 'stumps', 'wagon', 'toss', 'award', 'cricket', 'trophy', 'team', 'player', 'stats', 'live', 'fire', 'target', 'star'];
+    var cricketSet = new Set(cricketKeys);
+    var cGrid = document.getElementById('cricket-grid');
+    var uGrid = document.getElementById('ui-grid');
+    var toast = document.getElementById('toast');
+    document.getElementById('total-count').textContent = CD.icons.names.length;
+
+    function makeCell(name) {
+      var div = document.createElement('div');
+      div.className = 'cell';
+      div.innerHTML = '<span data-icon="' + name + '" data-icon-size="22" data-icon-color="' + (name === 'live' ? '#E21C28' : '#0F8B7D') + '"></span><span class="lbl">' + name + '</span>';
+      div.onclick = function () {
+        var snippet = '<span data-icon="' + name + '"></span>';
+        if (navigator.clipboard) navigator.clipboard.writeText(snippet);
+        toast.textContent = 'Copied: ' + snippet;
+        toast.style.display = 'block';
+        setTimeout(function () { toast.style.display = 'none'; }, 1400);
+      };
+      return div;
+    }
+
+    CD.icons.names.forEach(function (n) {
+      (cricketSet.has(n) ? cGrid : uGrid).appendChild(makeCell(n));
+    });
+    CD.icons.hydrate(document);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1825 @@
+<style>
+	#cd-series-root {
+		background: #F4F6F8;
+		min-height: calc(100vh - 68px);
+		padding-bottom: 92px;
+	}
+	#cd-series-root i {
+		line-height: 1;
+	}
+	#cd-series-root .cd-sr-btn i,
+	#cd-series-root .cd-sr-pill i,
+	#cd-series-root .cd-sr-tab i,
+	#cd-series-root .cd-sr-sec-title i,
+	#cd-series-root .cd-sr-top-cta i,
+	#cd-series-root .cd-sr-icon-btn i,
+	#cd-series-root .cd-sr-org-icon-btn i {
+		margin: 0 !important;
+	}
+	#series-lb-heading {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+	}
+	#series-lb-heading i {
+		margin: 0 !important;
+		flex-shrink: 0;
+	}
+	#cd-series-root span i.me-1,
+	#cd-series-root div i.me-1 {
+		margin-right: 6px !important;
+	}
+	.cd-sr-topbar {
+		background: #124C3A;
+		color: #FFFFFF;
+		padding: 12px 16px;
+		min-height: 58px;
+		position: sticky;
+		top: 0;
+		z-index: 1025;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+	}
+	.cd-sr-icon-btn {
+		width: 36px;
+		height: 36px;
+		border-radius: 10px;
+		border: 1px solid rgba(255, 255, 255, 0.24);
+		background: rgba(255, 255, 255, 0.12);
+		color: #FFFFFF;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 14px;
+		cursor: pointer;
+		flex-shrink: 0;
+	}
+	.cd-sr-top-cta {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		background: #FFFFFF;
+		color: #124C3A;
+		border: none;
+		border-radius: 999px;
+		padding: 7px 14px;
+		font-size: 12.5px;
+		font-weight: 800;
+		white-space: nowrap;
+		flex-shrink: 0;
+		cursor: pointer;
+	}
+	.cd-sr-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		border-radius: 999px;
+		font-weight: 700;
+		white-space: nowrap;
+		cursor: pointer;
+		border: 1px solid transparent;
+	}
+	.cd-sr-btn-primary {
+		background: #124C3A;
+		color: #FFFFFF;
+		border-color: #124C3A;
+	}
+	.cd-sr-btn-danger {
+		background: #DC2626;
+		color: #FFFFFF;
+		border-color: #DC2626;
+	}
+	.cd-sr-btn-light {
+		background: #FFFFFF;
+		color: #0F172A;
+		border-color: #CBD5E1;
+	}
+	.cd-sr-card {
+		background: #FFFFFF;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 16px;
+		padding: 14px;
+		box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+	}
+	.cd-sr-hub-card {
+		cursor: pointer;
+		transition: border-color 0.15s ease, transform 0.12s ease;
+	}
+	.cd-sr-hub-card:hover {
+		border-color: #124C3A;
+	}
+	.cd-sr-search-box {
+		display: flex;
+		align-items: center;
+		gap: 9px;
+		background: #FFFFFF;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 12px;
+		padding: 0 13px;
+		height: 42px;
+		margin-bottom: 10px;
+	}
+	.cd-sr-search-box:focus-within {
+		border-color: #124C3A;
+	}
+	.cd-sr-search-input {
+		border: none;
+		outline: none;
+		background: transparent;
+		width: 100%;
+		font-size: 13px;
+		font-weight: 500;
+		color: #0F172A;
+	}
+	.cd-sr-filter-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		overflow-x: auto;
+		scrollbar-width: none;
+		padding-bottom: 6px;
+		margin-bottom: 10px;
+	}
+	.cd-sr-filter-row::-webkit-scrollbar {
+		display: none;
+	}
+	.cd-sr-pill {
+		border: 1px solid #CBD5E1;
+		background: #FFFFFF;
+		color: #475569;
+		border-radius: 999px;
+		padding: 6px 14px;
+		font-size: 12px;
+		font-weight: 700;
+		white-space: nowrap;
+		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		flex-shrink: 0;
+	}
+	.cd-sr-pill.active {
+		background: #124C3A;
+		border-color: #124C3A;
+		color: #FFFFFF;
+	}
+	.cd-sr-score-pill {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 54px;
+		padding: 5px 12px;
+		border-radius: 999px;
+		background: #124C3A;
+		color: #FFFFFF;
+		font-size: 12px;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		flex-shrink: 0;
+	}
+	.cd-sr-tabs {
+		background: #FFFFFF;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 14px;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		overflow: hidden;
+		margin-bottom: 12px;
+	}
+	.cd-sr-tab {
+		border: none;
+		background: transparent;
+		padding: 11px 6px;
+		font-size: 12.5px;
+		font-weight: 700;
+		color: #64748B;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		border-bottom: 3px solid transparent;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.cd-sr-tab.active {
+		color: #124C3A;
+		border-bottom-color: #124C3A;
+		background: rgba(18, 76, 58, 0.04);
+	}
+	.cd-sr-dot {
+		width: 28px;
+		height: 28px;
+		border-radius: 999px;
+		font-size: 11px;
+		font-weight: 800;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		border: 1.5px solid #CBD5E1;
+		background: #F8FAFC;
+		color: #64748B;
+	}
+	.cd-sr-dot.is-completed {
+		background: #124C3A;
+		border-color: #124C3A;
+		color: #FFFFFF;
+	}
+	.cd-sr-dot.is-live {
+		background: #DC2626;
+		border-color: #DC2626;
+		color: #FFFFFF;
+	}
+
+	/* ── ONBOARDING WIZARD ── */
+	.cd-sr-wiz-progress {
+		background: #FFFFFF;
+		padding: 10px 16px 12px;
+		border-bottom: 1px solid #E2E8F0;
+	}
+	.cd-sr-wiz-progress {
+		background: #FFFFFF;
+		border-bottom: 1px solid #E2E8F0;
+		padding: 10px 14px 12px;
+	}
+	.cd-sr-wiz-steps-row {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 6px;
+		position: relative;
+		margin-bottom: 0;
+	}
+	.cd-sr-wiz-steps-row::before {
+		content: '';
+		position: absolute;
+		top: 14px;
+		left: 12.5%;
+		right: 12.5%;
+		height: 3px;
+		background: #E5E7EB;
+		border-radius: 999px;
+		z-index: 0;
+	}
+	.cd-sr-wiz-track-fill {
+		position: absolute;
+		top: 14px;
+		left: 12.5%;
+		height: 3px;
+		width: 0%;
+		background: #146B4A;
+		border-radius: 999px;
+		z-index: 1;
+		transition: width 0.25s ease;
+	}
+	.cd-sr-wiz-step-ind {
+		position: relative;
+		z-index: 2;
+	}
+	.cd-sr-wiz-sticky {
+		position: sticky;
+		top: 0;
+		z-index: 1025;
+		background: #FFFFFF;
+	}
+	.cd-sr-step-input {
+		width: 48px;
+		border: none;
+		background: transparent;
+		text-align: center;
+		font-weight: 800;
+		font-size: 15px;
+		color: #0F172A;
+		outline: none;
+		font-variant-numeric: tabular-nums;
+		padding: 0;
+		-moz-appearance: textfield;
+	}
+	.cd-sr-step-input::-webkit-outer-spin-button,
+	.cd-sr-step-input::-webkit-inner-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
+	}
+	#main-container #series-create-pane input:focus,
+	#main-container #series-create-pane input:focus-visible,
+	#main-container #series-create-pane textarea:focus,
+	#main-container #series-create-pane textarea:focus-visible {
+		outline: none !important;
+		box-shadow: none !important;
+	}
+	#main-container #series-create-pane .cd-sr-stepper:focus-within,
+	#main-container #series-create-pane .cd-sr-search-box:focus-within,
+	#main-container #series-create-pane .cd-sr-input:focus {
+		border-color: #146B4A !important;
+		box-shadow: 0 0 0 3px rgba(20, 107, 74, 0.12) !important;
+	}
+
+	.cd-sr-wiz-card {
+		background: #FFFFFF;
+		border: 1px solid #E2E8F0;
+		border-radius: 16px;
+		padding: 12px 14px 10px;
+		margin-bottom: 14px;
+		box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+	}
+
+	.cd-sr-wiz-footer.wizard-footer-modern {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		max-width: 500px;
+		margin: 0 auto;
+		background: #FFFFFF;
+		border-top: 1px solid #E2E8F0;
+		padding: 10px 16px 12px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		z-index: 1030;
+		box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.07);
+	}
+
+	#cs-btn-next.cs-cta-orange {
+		background: #F28C28 !important;
+		border: 1.5px solid #F28C28 !important;
+		color: #202824 !important;
+		box-shadow: 0 4px 12px rgba(242, 140, 40, 0.28);
+	}
+
+	#cs-btn-next.cs-cta-orange:hover {
+		background: #D97716 !important;
+		border-color: #D97716 !important;
+	}
+
+	#cs-player-tabs .nav-link {
+		color: #475569;
+		font-weight: 700;
+		font-size: 12.5px;
+		transition: all 0.16s ease;
+	}
+
+	#cs-player-tabs .nav-link.active {
+		background: #146B4A !important;
+		color: #FFFFFF !important;
+	}
+
+	#cs-player-tabs .nav-link.active .badge {
+		background: #FFFFFF !important;
+		color: #146B4A !important;
+	}
+
+	.cs-rule-switch:checked {
+		background-color: #146B4A !important;
+		border-color: #146B4A !important;
+	}
+	.cd-sr-wiz-step-ind {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+		gap: 4px;
+		font-size: 10px;
+		font-weight: 700;
+		color: #94A3B8;
+		line-height: 1.15;
+	}
+	.cd-sr-wiz-step-ind.is-active {
+		color: #146B4A;
+	}
+	.cd-sr-wiz-step-ind.is-done {
+		color: #146B4A;
+	}
+	.cd-sr-wiz-step-num {
+		width: 28px;
+		height: 28px;
+		border-radius: 999px;
+		background: #FFFFFF;
+		border: 2.5px solid #D1D5DB;
+		color: #9CA3AF;
+		font-size: 12px;
+		font-weight: 800;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		transition: all 0.2s ease;
+	}
+	.cd-sr-wiz-step-ind.is-active .cd-sr-wiz-step-num {
+		border-color: #146B4A;
+		background: #FFFFFF;
+		color: #146B4A;
+		box-shadow: 0 0 0 3px rgba(20, 107, 74, 0.14);
+	}
+	.cd-sr-wiz-step-ind.is-done .cd-sr-wiz-step-num {
+		border-color: #146B4A;
+		background: #146B4A;
+		color: #FFFFFF;
+	}
+	.cd-sr-sec-title {
+		display: flex;
+		align-items: center;
+		gap: 7px;
+		font-size: 12.5px;
+		font-weight: 800;
+		color: #0F172A;
+		margin-bottom: 10px;
+	}
+	.cd-sr-vs-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+		position: relative;
+	}
+	.cd-sr-vs-badge {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		transform: translate(-50%, -50%);
+		width: 30px;
+		height: 30px;
+		border-radius: 999px;
+		background: #124C3A;
+		color: #FFFFFF;
+		border: 2.5px solid #FFFFFF;
+		font-size: 10px;
+		font-weight: 900;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		z-index: 2;
+		box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+	}
+	.cd-sr-team-card {
+		background: #F8FAFC;
+		border: 1.5px dashed #CBD5E1;
+		border-radius: 14px;
+		padding: 14px 10px;
+		text-align: center;
+		cursor: pointer;
+		min-height: 128px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		transition: border-color 0.15s ease, background 0.15s ease;
+	}
+	.cd-sr-team-card.has-team {
+		border-style: solid;
+		border-color: #124C3A;
+		background: #F0FDF4;
+	}
+	.cd-sr-team-logo {
+		width: 46px;
+		height: 46px;
+		border-radius: 999px;
+		object-fit: cover;
+		border: 1.5px solid #E2E8F0;
+		background: #FFFFFF;
+	}
+	.cd-sr-len-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+	.cd-sr-len-card {
+		border: 1.5px solid #E2E8F0;
+		background: #FFFFFF;
+		border-radius: 12px;
+		padding: 10px 12px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		cursor: pointer;
+		text-align: left;
+	}
+	.cd-sr-len-card.active {
+		border-color: #124C3A;
+		background: #EAF3EE;
+	}
+	.cd-sr-input {
+		width: 100%;
+		border: 1.5px solid #CBD5E1;
+		border-radius: 11px;
+		padding: 9px 12px;
+		font-size: 13px;
+		font-weight: 600;
+		color: #0F172A;
+		background: #FFFFFF;
+		outline: none;
+	}
+	.cd-sr-input:focus {
+		border-color: #124C3A;
+	}
+	.cd-sr-label {
+		display: block;
+		font-size: 11.5px;
+		font-weight: 700;
+		color: #475569;
+		margin-bottom: 5px;
+	}
+	.cd-sr-stepper {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border: 1.5px solid #CBD5E1;
+		border-radius: 11px;
+		padding: 4px 6px;
+		background: #FFFFFF;
+	}
+	.cd-sr-step-btn {
+		width: 30px;
+		height: 30px;
+		border-radius: 8px;
+		border: 1px solid #E2E8F0;
+		background: #F8FAFC;
+		color: #0F172A;
+		font-weight: 800;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+	}
+	.cd-sr-ball-row {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 8px;
+	}
+	.cd-sr-ball-card {
+		border: 1.5px solid #E2E8F0;
+		background: #FFFFFF;
+		border-radius: 12px;
+		padding: 10px 6px;
+		text-align: center;
+		cursor: pointer;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+	}
+	.cd-sr-ball-card.active {
+		border-color: #124C3A;
+		background: #EAF3EE;
+	}
+	.cd-sr-rule-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 10px 12px;
+		border: 1px solid #E2E8F0;
+		border-radius: 11px;
+		background: #F8FAFC;
+		margin-bottom: 8px;
+	}
+	.cd-sr-list-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 10px 12px;
+		border: 1px solid #E2E8F0;
+		border-radius: 12px;
+		background: #FFFFFF;
+		margin-bottom: 8px;
+	}
+	#series-create-pane .cd-sr-wrap {
+		padding-bottom: 128px;
+	}
+	#series-create-pane .cd-sr-pill.active,
+	#series-create-pane .cd-sr-chip.is-active {
+		background: #146B4A;
+		border-color: #146B4A;
+		color: #FFFFFF;
+	}
+	#series-create-pane .cd-sr-ball-card.active,
+	#series-create-pane .cd-sr-card-opt.is-selected,
+	#series-create-pane .cd-sr-slot.is-filled {
+		border-color: #146B4A;
+		background: #EAF3EE;
+	}
+	.cs-wiz-team-switch {
+		display: inline-flex;
+		background: #F1F5F9;
+		border: 1px solid #CBD5E1;
+		border-radius: 999px;
+		padding: 3px;
+		gap: 3px;
+		max-width: 62%;
+	}
+	.cs-wiz-team-pill {
+		border: none !important;
+		border-radius: 999px !important;
+		padding: 5px 11px !important;
+		font-size: 11.5px !important;
+		font-weight: 700 !important;
+		color: #475569 !important;
+		background: transparent !important;
+		cursor: pointer;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		max-width: 115px;
+		transition: all 0.16s ease;
+	}
+	.btn-check:checked + .cs-wiz-team-pill {
+		background: #146B4A !important;
+		color: #FFFFFF !important;
+		box-shadow: 0 2px 6px rgba(20, 107, 74, 0.22);
+	}
+	.cs-venue-card {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 13px;
+		background: #FFFFFF;
+		padding: 8px 10px;
+		cursor: pointer;
+		transition: all 0.18s ease;
+	}
+	.cs-venue-card:hover {
+		border-color: #CBD5E1;
+		background: #F8FAFC;
+	}
+	.cs-venue-card.selected {
+		border-color: #146B4A !important;
+		background: #EAF3EE !important;
+		box-shadow: 0 0 0 2px rgba(20, 107, 74, 0.12);
+	}
+	.cs-xi-recap-box {
+		border: 1px solid #E2E8F0;
+		border-radius: 12px;
+		padding: 10px;
+		background: #F8FAFC;
+	}
+	.cd-sr-picker-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 10px 12px;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 12px;
+		background: #FFFFFF;
+		margin-bottom: 8px;
+		cursor: pointer;
+	}
+	.cd-sr-picker-row.selected {
+		border-color: #124C3A;
+		background: #EAF3EE;
+	}
+
+	/* ── SERIES LEADERS (CRICKETDEP PRO LEADERBOARD PATTERN) ── */
+	#series-pane-leaders {
+		--sr-rank-first: #FC9AA7;
+		--sr-rank-second: #7ADFAE;
+		--sr-rank-third: #FFD45C;
+	}
+	.cd-sr-lb-controls {
+		background: #FFFFFF;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 16px;
+		overflow: hidden;
+		margin-bottom: 12px;
+		box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+	}
+	.cd-sr-lb-subnav {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		border-bottom: 1px solid #E2E8F0;
+		background: #FFFFFF;
+	}
+	.cd-sr-lb-cat {
+		border: none;
+		border-bottom: 2.5px solid transparent;
+		background: transparent;
+		color: #64748B;
+		font-size: 12.5px;
+		font-weight: 700;
+		padding: 11px 6px;
+		text-align: center;
+		white-space: nowrap;
+		cursor: pointer;
+		transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+	}
+	.cd-sr-lb-cat.active {
+		color: #124C3A;
+		border-bottom-color: #124C3A;
+		background: rgba(18, 76, 58, 0.04);
+	}
+	.cd-sr-lb-filter-wrap {
+		padding: 10px 12px 12px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		background: #FAFCFB;
+	}
+	.cd-sr-lb-chip-row {
+		display: flex;
+		align-items: center;
+		gap: 7px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.cd-sr-lb-chip-row::-webkit-scrollbar {
+		display: none;
+	}
+	.cd-sr-lb-chip {
+		border: 1px solid #CBD5E1;
+		background: #FFFFFF;
+		color: #475569;
+		border-radius: 999px;
+		padding: 5px 12px;
+		font-size: 11.5px;
+		font-weight: 700;
+		white-space: nowrap;
+		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		flex-shrink: 0;
+		transition: all 0.15s ease;
+	}
+	.cd-sr-lb-chip.active {
+		background: #124C3A;
+		border-color: #124C3A;
+		color: #FFFFFF;
+	}
+	.cd-sr-lb-chip.is-sub.active {
+		background: #EAF3EE;
+		border-color: #124C3A;
+		color: #124C3A;
+	}
+	.cd-sr-lb-chip-logo {
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		object-fit: cover;
+		border: 1px solid rgba(15, 23, 42, 0.12);
+		flex-shrink: 0;
+	}
+	.cd-sr-lb-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		margin-bottom: 10px;
+		padding: 0 2px;
+	}
+	.cd-sr-lb-title {
+		font-size: 14px;
+		font-weight: 800;
+		color: #0F172A;
+		margin: 0;
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+	}
+	.cd-sr-lb-count {
+		font-size: 11px;
+		font-weight: 700;
+		color: #124C3A;
+		background: #EAF3EE;
+		border: 1px solid #C6DFD3;
+		border-radius: 999px;
+		padding: 3px 10px;
+		white-space: nowrap;
+	}
+	.cd-sr-leader-list {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	button.cd-sr-leader-row.cd-lb-card {
+		width: 100%;
+		text-align: left;
+		background: #FFFFFF;
+		border: 1px solid #E2E8F0;
+		border-radius: 14px;
+		padding: 13px 14px 13px 50px;
+		display: flex !important;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		position: relative;
+		cursor: pointer;
+		transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	}
+	button.cd-sr-leader-row.cd-lb-card:hover,
+	button.cd-sr-leader-row.cd-lb-card:focus-visible {
+		border-color: #146B4A;
+		box-shadow: 0 2px 10px rgba(20, 107, 74, 0.08);
+		outline: none;
+	}
+	.cd-lb-ribbon {
+		position: absolute;
+		top: 0;
+		left: 10px;
+		width: 30px;
+		padding: 7px 0 11px;
+		background: #0F6B4E;
+		color: #FFFFFF;
+		font-size: 11.5px;
+		font-weight: 800;
+		text-align: center;
+		line-height: 1.1;
+		clip-path: polygon(0 0, 100% 0, 100% 82%, 50% 100%, 0 82%);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+	}
+	.cd-lb-left {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		flex: 1;
+		min-width: 0;
+	}
+	.cd-lb-avatar {
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		border: 2px solid #E2E8F0;
+		background: #F1F5F9;
+		overflow: hidden;
+		flex-shrink: 0;
+	}
+	.cd-lb-avatar img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: top center;
+		display: block;
+	}
+	.cd-lb-name {
+		font-size: 14.5px;
+		font-weight: 800;
+		color: #0F172A;
+		line-height: 1.2;
+		display: flex;
+		align-items: center;
+		gap: 5px;
+		flex-wrap: wrap;
+	}
+	.cd-lb-team {
+		font-size: 11.5px;
+		font-weight: 500;
+		color: #64748B;
+		margin-top: 2px;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.cd-sr-lb-stats-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 3px 10px;
+		margin-top: 5px;
+		font-size: 11px;
+		color: #475569;
+		font-variant-numeric: tabular-nums;
+	}
+	.cd-sr-lb-stats-row strong {
+		font-weight: 700;
+		color: #0F172A;
+	}
+	.cd-lb-right {
+		text-align: right;
+		flex-shrink: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 6px;
+	}
+	.cd-lb-rank-big {
+		font-size: 21px;
+		font-weight: 800;
+		color: #1E293B;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+	}
+	.cd-lb-bar {
+		width: 44px;
+		height: 4px;
+		border-radius: 999px;
+		background: #E2E8F0;
+		overflow: hidden;
+	}
+	.cd-lb-bar > span {
+		display: block;
+		height: 100%;
+		background: #15803D;
+		border-radius: 999px;
+	}
+	.cd-sr-lb-pills-bar {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 8px;
+		margin-bottom: 12px;
+	}
+	.cd-sr-lb-pills-bar .cd-sr-lb-cat {
+		background: #F1F5F9;
+		color: #475569;
+		border: 1px solid #E2E8F0;
+		border-radius: 999px;
+		padding: 8px 10px;
+		font-size: 12.5px;
+		font-weight: 700;
+		text-align: center;
+		transition: all 0.15s ease;
+	}
+	.cd-sr-lb-pills-bar .cd-sr-lb-cat.active {
+		background: #0F6B4E;
+		border-color: #0F6B4E;
+		color: #FFFFFF;
+	}
+	.cd-sr-lb-note {
+		margin-top: 10px;
+		padding: 9px 12px;
+		border: 1px solid #DCE7E0;
+		border-radius: 10px;
+		background: #EDF6F2;
+		color: #124C3A;
+		font-size: 11.5px;
+		font-weight: 600;
+	}
+	.cd-sr-org-icon-btn {
+		width: 30px;
+		height: 30px;
+		border-radius: 999px;
+		border: 1px solid #E2E8F0;
+		background: #F8FAFC;
+		color: #334155;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 11.5px;
+		cursor: pointer;
+		flex-shrink: 0;
+		transition: all 0.15s ease;
+	}
+	.cd-sr-org-icon-btn:hover {
+		background: #EAF3EE;
+		color: #146B4A;
+		border-color: #B7D4C5;
+	}
+	.cd-sr-org-icon-btn.is-danger {
+		background: #FEF2F2;
+		border-color: #FECACA;
+		color: #DC2626;
+	}
+	.cd-sr-org-icon-btn.is-danger:hover {
+		background: #FEE2E2;
+	}
+</style>
+
+<div id="cd-series-root">
+	<!-- ════════════════════════════════════════════════════════════════
+	     PANE 1: BILATERAL SERIES HUB
+	     ════════════════════════════════════════════════════════════════ -->
+	<div id="series-hub-pane">
+		<div class="cd-sr-topbar">
+			<div class="d-flex align-items-center" style="gap:10px;min-width:0;">
+				<button type="button" class="cd-sr-icon-btn" onclick="loadHome()" aria-label="Back to Home">
+					<i class="fas fa-arrow-left"></i>
+				</button>
+				<div style="min-width:0;">
+					<div class="fw-bold text-white text-truncate" style="font-size:15.5px;line-height:1.2;">Bilateral Series</div>
+					<div class="text-truncate" style="font-size:11px;color:rgba(255,255,255,0.78);">Head-to-Head &amp; Series Standings</div>
+				</div>
+			</div>
+			<button type="button" class="cd-sr-top-cta" onclick="openCreateSeriesWizard()">
+				<i class="fas fa-plus"></i><span>New Series</span>
+			</button>
+		</div>
+
+		<div style="padding:14px;">
+			<div class="cd-sr-search-box">
+				<i class="fas fa-magnifying-glass text-muted" style="font-size:13px;"></i>
+				<input type="text" id="series-hub-search" class="cd-sr-search-input" placeholder="Search series, team, ground, or city..." oninput="onSeriesHubSearch(this.value)">
+			</div>
+
+			<div class="cd-sr-filter-row">
+				<button type="button" class="cd-sr-pill active" data-series-filter="all" onclick="switchSeriesHubFilter('all')">All Series</button>
+				<button type="button" class="cd-sr-pill" data-series-filter="active" onclick="switchSeriesHubFilter('active')">Active</button>
+				<button type="button" class="cd-sr-pill" data-series-filter="completed" onclick="switchSeriesHubFilter('completed')">Completed</button>
+				<button type="button" class="cd-sr-pill" data-series-filter="mine" onclick="switchSeriesHubFilter('mine')">Created by Me</button>
+			</div>
+
+			<div id="series-hub-list" class="d-flex flex-column" style="gap:12px;">
+				<div class="text-center py-5 text-muted small">
+					<div class="spinner-border spinner-border-sm text-success mb-2" role="status"></div>
+					<div>Loading bilateral series...</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- ════════════════════════════════════════════════════════════════
+	     PANE 2: 3-STEP BILATERAL SERIES ONBOARDING WIZARD
+	     ════════════════════════════════════════════════════════════════ -->
+	<div id="series-create-pane" class="d-none">
+		<div class="cd-sr-wiz-sticky">
+			<div id="cs-wiz-header" class="cd-sr-topbar" style="background:#FFFFFF;border-bottom:1px solid #F1F5F9;">
+				<div class="d-flex align-items-center" style="gap:10px;min-width:0;">
+					<button type="button" class="cd-sr-icon-btn" onclick="seriesWizardPrevStep()" aria-label="Back" style="background:#F8FAFC;color:#0F172A;border:1px solid #CBD5E1;">
+						<i class="fas fa-arrow-left"></i>
+					</button>
+					<div style="min-width:0;">
+						<div class="fw-bold text-truncate" style="font-size:15.5px;line-height:1.2;color:#0F172A;">Create Bilateral Series</div>
+						<div id="cs-step-subtitle" style="font-size:11px;color:#64748B;font-weight:600;">Step 1 of 4 · Competing Teams</div>
+					</div>
+				</div>
+				<span class="badge rounded-pill" id="cs-step-badge" style="background:#EAF3EE;color:#146B4A;font-size:11px;padding:6px 11px;font-weight:800;">1 / 4</span>
+			</div>
+
+			<div class="cd-sr-wiz-progress">
+				<div class="cd-sr-wiz-steps-row">
+					<div class="cd-sr-wiz-track-fill" id="cs-progress-fill" style="width:0%;"></div>
+					<div class="cd-sr-wiz-step-ind is-active" id="cs-ind-1"><span class="cd-sr-wiz-step-num">1</span><span>Teams</span></div>
+					<div class="cd-sr-wiz-step-ind" id="cs-ind-2"><span class="cd-sr-wiz-step-num">2</span><span>Players</span></div>
+					<div class="cd-sr-wiz-step-ind" id="cs-ind-3"><span class="cd-sr-wiz-step-num">3</span><span>Ground &amp; Rules</span></div>
+					<div class="cd-sr-wiz-step-ind" id="cs-ind-4"><span class="cd-sr-wiz-step-num">4</span><span>Review</span></div>
+				</div>
+			</div>
+		</div>
+
+		<div style="padding:14px 14px 96px;">
+			<!-- STEP 1: TEAMS & SERIES STRUCTURE -->
+			<div id="cs-step-pane-1">
+				<div class="cd-sr-card mb-3">
+					<div class="d-flex align-items-center justify-content-between mb-2">
+						<div class="cd-sr-sec-title mb-0"><i class="fas fa-shield-halved text-success"></i><span>Competing Teams</span></div>
+						<button type="button" class="cd-sr-pill" style="padding:4px 10px;font-size:11px;" onclick="swapSeriesWizardTeams()">
+							<i class="fas fa-right-left"></i><span>Swap</span>
+						</button>
+					</div>
+					<div class="cd-sr-vs-grid">
+						<div class="cd-sr-vs-badge" style="text-transform:lowercase;background:#146B4A;">vs</div>
+						<div class="cd-sr-team-card" id="cs-card-team1" onclick="openSeriesTeamPicker('create1')">
+							<i class="fas fa-shield-halved text-muted" style="font-size:26px;"></i>
+							<div class="fw-bold text-dark" style="font-size:13px;">Home Team</div>
+							<div class="text-muted" style="font-size:11px;">Tap to select</div>
+						</div>
+						<div class="cd-sr-team-card" id="cs-card-team2" onclick="openSeriesTeamPicker('create2')">
+							<i class="fas fa-shield-halved text-muted" style="font-size:26px;"></i>
+							<div class="fw-bold text-dark" style="font-size:13px;">Away Team</div>
+							<div class="text-muted" style="font-size:11px;">Tap to select</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="cd-sr-card mb-3">
+					<div class="cd-sr-sec-title"><i class="fas fa-layer-group text-success"></i><span>Series Format</span></div>
+					<div class="cd-sr-len-grid">
+						<button type="button" class="cd-sr-len-card" data-series-len="2" onclick="selectSeriesMatchCount(2)">
+							<div>
+								<div class="fw-bold text-dark" style="font-size:13px;">2 Matches</div>
+								<div class="text-muted" style="font-size:11px;">Mini Series</div>
+							</div>
+							<span class="badge rounded-pill" style="background:#F1F5F9;color:#475569;font-size:10px;">BO2</span>
+						</button>
+						<button type="button" class="cd-sr-len-card active" data-series-len="3" onclick="selectSeriesMatchCount(3)">
+							<div>
+								<div class="fw-bold text-dark" style="font-size:13px;">3 Matches</div>
+								<div class="text-muted" style="font-size:11px;">Best of 3</div>
+							</div>
+							<span class="badge rounded-pill" style="background:#124C3A;color:#FFFFFF;font-size:10px;">BO3</span>
+						</button>
+						<button type="button" class="cd-sr-len-card" data-series-len="5" onclick="selectSeriesMatchCount(5)">
+							<div>
+								<div class="fw-bold text-dark" style="font-size:13px;">5 Matches</div>
+								<div class="text-muted" style="font-size:11px;">Best of 5</div>
+							</div>
+							<span class="badge rounded-pill" style="background:#F1F5F9;color:#475569;font-size:10px;">BO5</span>
+						</button>
+						<button type="button" class="cd-sr-len-card" data-series-len="7" onclick="selectSeriesMatchCount(7)">
+							<div>
+								<div class="fw-bold text-dark" style="font-size:13px;">7 Matches</div>
+								<div class="text-muted" style="font-size:11px;">Classic Tour</div>
+							</div>
+							<span class="badge rounded-pill" style="background:#F1F5F9;color:#475569;font-size:10px;">BO7</span>
+						</button>
+					</div>
+				</div>
+
+				<div class="cd-sr-card">
+					<div class="cd-sr-sec-title"><i class="fas fa-pen-to-square text-success"></i><span>Series Identity</span></div>
+					<div class="mb-3">
+						<label class="cd-sr-label" for="cs-series-name">Series Title</label>
+						<input type="text" id="cs-series-name" class="cd-sr-input" placeholder="Auto-generated from teams & format">
+					</div>
+					<div class="mb-3">
+						<label class="cd-sr-label">Category</label>
+						<div class="d-flex flex-wrap" style="gap:7px;">
+							<button type="button" class="cd-sr-pill active" data-cs-cat="Open" onclick="selectSeriesCategory('Open', this)">Open</button>
+							<button type="button" class="cd-sr-pill" data-cs-cat="Club" onclick="selectSeriesCategory('Club', this)">Club</button>
+							<button type="button" class="cd-sr-pill" data-cs-cat="Corporate" onclick="selectSeriesCategory('Corporate', this)">Corporate</button>
+							<button type="button" class="cd-sr-pill" data-cs-cat="Community" onclick="selectSeriesCategory('Community', this)">Community</button>
+							<button type="button" class="cd-sr-pill" data-cs-cat="College" onclick="selectSeriesCategory('College', this)">College</button>
+						</div>
+					</div>
+					<div>
+						<label class="cd-sr-label">Visibility</label>
+						<div class="d-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+							<button type="button" class="cd-sr-pill justify-content-center active" data-cs-vis="public" onclick="selectSeriesVisibility('public', this)">
+								<i class="fas fa-globe"></i><span>Public</span>
+							</button>
+							<button type="button" class="cd-sr-pill justify-content-center" data-cs-vis="private" onclick="selectSeriesVisibility('private', this)">
+								<i class="fas fa-lock"></i><span>Private</span>
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- STEP 2: PLAYING SQUAD / PLAYING XI -->
+			<div id="cs-step-pane-2" class="d-none">
+				<div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+					<div style="min-width:0;">
+						<h6 class="fw-bold mb-0 text-dark" style="font-size:15px;">Playing Squad</h6>
+						<div class="text-muted" style="font-size:11px;">Min 2 · Max 11 · Captain (C) required</div>
+					</div>
+					<div class="cs-wiz-team-switch" role="group" aria-label="Select team squad">
+						<input type="radio" class="btn-check" name="csSquadTeam" id="csSquadTeamA" autocomplete="off" checked onchange="loadSeriesPlayers('A')">
+						<label class="cs-wiz-team-pill" for="csSquadTeamA" id="cs-lbl-squad-team-a">Team A</label>
+						<input type="radio" class="btn-check" name="csSquadTeam" id="csSquadTeamB" autocomplete="off" onchange="loadSeriesPlayers('B')">
+						<label class="cs-wiz-team-pill" for="csSquadTeamB" id="cs-lbl-squad-team-b">Team B</label>
+					</div>
+				</div>
+
+				<ul class="nav nav-pills nav-fill bg-white rounded-pill border p-1 mb-3 shadow-sm" id="cs-player-tabs" role="tablist">
+					<li class="nav-item" role="presentation">
+						<button class="nav-link active rounded-pill py-2" id="cs-tab-registered" type="button" onclick="switchSeriesPlayerSubTab('registered')">Registered</button>
+					</li>
+					<li class="nav-item" role="presentation">
+						<button class="nav-link rounded-pill py-2" id="cs-tab-playing11" type="button" onclick="switchSeriesPlayerSubTab('playing11')">
+							Playing XI <span class="badge ms-1 rounded-pill" id="cs-xi-badge-count" style="background:#EAF3EE;color:#146B4A;font-size:10px;">0</span>
+						</button>
+					</li>
+				</ul>
+
+				<div id="cs-pane-registered">
+					<div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+						<span class="small fw-semibold text-muted" style="font-size:11.5px;">Select players for Playing XI</span>
+						<div class="d-flex align-items-center gap-1">
+							<button type="button" id="cs-select-all-btn" class="btn btn-sm rounded-pill fw-bold px-2 py-1"
+								style="background:#EAF3EE;color:#146B4A;border:1px solid #C8DFD3;font-size:11px;"
+								onclick="toggleSelectAllSeriesPlayers()">
+								<i class="fas fa-check-double me-1"></i>Select All
+							</button>
+							<button type="button" id="cs-add-player-btn" class="btn btn-sm rounded-pill fw-bold px-2 py-1"
+								style="background:#FFFFFF;color:#146B4A;border:1.5px solid #146B4A;font-size:11px;"
+								onclick="openSeriesAddPlayer()">
+								<i class="fas fa-user-plus me-1"></i>Add Player
+							</button>
+						</div>
+					</div>
+					<div class="cd-sr-search-box mb-3" style="background:#FFFFFF;border-radius:999px;height:40px;">
+						<i class="fas fa-search text-muted" style="font-size:12px;"></i>
+						<input type="text" id="cs-squad-search" class="cd-sr-search-input" placeholder="Search by name or mobile" oninput="filterSeriesSquad(this.value)">
+					</div>
+					<div id="cs-squad-list" class="mb-3"></div>
+				</div>
+
+				<div id="cs-pane-playing11" class="d-none">
+					<div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+						<span class="small text-muted fw-semibold" style="font-size:11px;">Tap arrows to set batting order</span>
+						<span id="cs-captain-status-chip" class="badge rounded-pill" style="background:#FFF7ED;color:#C2410C;font-size:10.5px;padding:4px 9px;">Captain (C) required</span>
+					</div>
+					<div id="cs-playing-xi-list" class="mb-3"></div>
+				</div>
+			</div>
+
+			<!-- STEP 3: MATCH FORMAT, GROUND, SCHEDULE & RULES -->
+			<div id="cs-step-pane-3" class="d-none">
+				<div class="cd-sr-card mb-3">
+					<div class="cd-sr-sec-title"><i class="fas fa-baseball-bat-ball text-success"></i><span>Match Type &amp; Overs</span></div>
+					<div class="d-flex flex-wrap mb-3" style="gap:7px;">
+						<button type="button" class="cd-sr-pill active" data-cs-mtype="Limited Overs" onclick="selectSeriesMatchType('Limited Overs', 20, this)">Limited Overs</button>
+						<button type="button" class="cd-sr-pill" data-cs-mtype="Box Cricket" onclick="selectSeriesMatchType('Box Cricket', 10, this)">Box / Turf</button>
+						<button type="button" class="cd-sr-pill" data-cs-mtype="One Day" onclick="selectSeriesMatchType('One Day', 50, this)">One Day</button>
+					</div>
+
+					<div class="row g-2 mb-3">
+						<div class="col-6">
+							<label class="cd-sr-label" for="cs-overs-val">Overs / Match</label>
+							<div class="cd-sr-stepper">
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesOvers(-1)">-</button>
+								<input type="number" id="cs-overs-val" class="cd-sr-step-input" value="20" min="1" max="100" oninput="onSeriesOversInputChange(this.value)" onchange="onSeriesOversInputChange(this.value)">
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesOvers(1)">+</button>
+							</div>
+						</div>
+						<div class="col-6">
+							<label class="cd-sr-label" for="cs-balls-val">Balls / Over</label>
+							<div class="cd-sr-stepper">
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesBalls(-1)">-</button>
+								<input type="number" id="cs-balls-val" class="cd-sr-step-input" value="6" min="4" max="8" oninput="onSeriesBallsInputChange(this.value)" onchange="onSeriesBallsInputChange(this.value)">
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesBalls(1)">+</button>
+							</div>
+						</div>
+					</div>
+					<div class="d-flex flex-wrap mb-3" style="gap:6px;">
+						<button type="button" class="cd-sr-pill" style="padding:4px 11px;font-size:11px;" onclick="setSeriesOversPreset(6)">6 Ov</button>
+						<button type="button" class="cd-sr-pill" style="padding:4px 11px;font-size:11px;" onclick="setSeriesOversPreset(10)">10 Ov</button>
+						<button type="button" class="cd-sr-pill" style="padding:4px 11px;font-size:11px;" onclick="setSeriesOversPreset(15)">15 Ov</button>
+						<button type="button" class="cd-sr-pill active" data-overs-preset="20" style="padding:4px 11px;font-size:11px;" onclick="setSeriesOversPreset(20)">20 Ov</button>
+						<button type="button" class="cd-sr-pill" style="padding:4px 11px;font-size:11px;" onclick="setSeriesOversPreset(50)">50 Ov</button>
+					</div>
+
+					<label class="cd-sr-label">Ball Type</label>
+					<div class="cd-sr-ball-row mb-3">
+						<div class="cd-sr-ball-card active" data-cs-ball="Tennis" onclick="selectSeriesBallType('Tennis', this)">
+							<img src="assets/images/ch-tennis-ball-clean.png" style="width:28px;height:28px;object-fit:contain;" alt="Tennis">
+							<span class="fw-bold text-dark" style="font-size:11.5px;">Tennis</span>
+						</div>
+						<div class="cd-sr-ball-card" data-cs-ball="Leather" onclick="selectSeriesBallType('Leather', this)">
+							<img src="assets/images/ball-leather.svg" style="width:28px;height:28px;object-fit:contain;" alt="Leather">
+							<span class="fw-bold text-dark" style="font-size:11.5px;">Leather</span>
+						</div>
+						<div class="cd-sr-ball-card" data-cs-ball="Soft Tennis" onclick="selectSeriesBallType('Soft Tennis', this)">
+							<div style="width:28px;height:28px;border-radius:999px;background:#DCFCE7;color:#146B4A;display:flex;align-items:center;justify-content:center;"><i class="fas fa-baseball" style="font-size:14px;"></i></div>
+							<span class="fw-bold text-dark" style="font-size:11.5px;">Soft Tennis</span>
+						</div>
+					</div>
+
+					<label class="cd-sr-label">Pitch Type</label>
+					<div class="d-flex flex-wrap" style="gap:7px;">
+						<button type="button" class="cd-sr-pill active" data-cs-pitch="Turf" onclick="selectSeriesPitch('Turf', this)">Turf</button>
+						<button type="button" class="cd-sr-pill" data-cs-pitch="Matting" onclick="selectSeriesPitch('Matting', this)">Matting</button>
+						<button type="button" class="cd-sr-pill" data-cs-pitch="Cement" onclick="selectSeriesPitch('Cement', this)">Cement</button>
+						<button type="button" class="cd-sr-pill" data-cs-pitch="AstroTurf" onclick="selectSeriesPitch('AstroTurf', this)">AstroTurf</button>
+					</div>
+				</div>
+
+				<div class="cd-sr-card mb-3">
+					<div class="cd-sr-sec-title"><i class="fas fa-location-dot text-danger"></i><span>Location, Ground &amp; Schedule</span></div>
+					<div class="row g-2 mb-2">
+						<div class="col-5">
+							<label class="cd-sr-label" for="cs-city">City / Town</label>
+							<input type="text" id="cs-city" class="cd-sr-input" value="Nagpur" placeholder="e.g. Nagpur">
+						</div>
+						<div class="col-7">
+							<label class="cd-sr-label" for="cs-venue">Ground / Venue</label>
+							<div class="ground-search-wrapper" style="position:relative;">
+								<input type="text" id="cs-venue" class="cd-sr-input" placeholder="Search registered ground..." autocomplete="off" oninput="filterSeriesGrounds(this.value)">
+								<input type="hidden" id="cs-ground-id" value="">
+							</div>
+						</div>
+					</div>
+					<div id="cs-ground-badge" class="mb-2"></div>
+					<div id="cs-venue-cards" class="d-flex flex-column mb-3" style="gap:8px;"></div>
+					<div id="cs-quick-ground-box" class="d-none p-3 rounded-3 mb-3" style="background:#F8FAFC;border:1.5px solid #E2E8F0;">
+						<div class="d-flex align-items-center justify-content-between mb-2">
+							<span class="fw-bold text-dark" style="font-size:12.5px;"><i class="fas fa-location-dot text-success me-1"></i>Add New Ground</span>
+							<button type="button" class="btn-close" style="font-size:10px;" onclick="toggleSeriesNewGroundBox(false)" aria-label="Close"></button>
+						</div>
+						<div class="row g-2 mb-2">
+							<div class="col-7"><input type="text" id="cs-new-ground-name" class="cd-sr-input" placeholder="Ground name *"></div>
+							<div class="col-5"><input type="text" id="cs-new-ground-city" class="cd-sr-input" placeholder="City *"></div>
+						</div>
+						<input type="text" id="cs-new-ground-area" class="cd-sr-input mb-2" placeholder="Area / Locality (optional)">
+						<button type="button" class="cd-sr-btn cd-sr-btn-primary w-100 py-2" style="font-size:12px;" onclick="saveSeriesQuickGround()">
+							<i class="fas fa-check"></i><span>Save &amp; Select Ground</span>
+						</button>
+					</div>
+
+					<div class="row g-2 mb-2">
+						<div class="col-6">
+							<label class="cd-sr-label" for="cs-start-date">Start Date</label>
+							<input type="date" id="cs-start-date" class="cd-sr-input" onchange="renderSeriesSchedulePreview()">
+						</div>
+						<div class="col-6">
+							<label class="cd-sr-label" for="cs-start-time">Match Time</label>
+							<input type="time" id="cs-start-time" class="cd-sr-input" value="09:00" onchange="renderSeriesSchedulePreview()">
+						</div>
+					</div>
+					<label class="cd-sr-label">Schedule Cadence</label>
+					<div class="d-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
+						<button type="button" class="cd-sr-pill justify-content-center active" data-cs-gap="1" onclick="selectSeriesGap(1, this)">Daily</button>
+						<button type="button" class="cd-sr-pill justify-content-center" data-cs-gap="2" onclick="selectSeriesGap(2, this)">Every 2 Days</button>
+						<button type="button" class="cd-sr-pill justify-content-center" data-cs-gap="7" onclick="selectSeriesGap(7, this)">Weekly</button>
+					</div>
+				</div>
+
+				<div class="cd-sr-card">
+					<div class="cd-sr-sec-title"><i class="fas fa-sliders text-success"></i><span>Match Rules</span></div>
+					<div class="cd-sr-rule-row">
+						<div>
+							<div class="fw-bold text-dark" style="font-size:12.5px;">Free Hit on No-Ball</div>
+							<div class="text-muted" style="font-size:11px;">Award free hit on every no-ball</div>
+						</div>
+						<div class="form-check form-switch m-0">
+							<input class="form-check-input cs-rule-switch" type="checkbox" id="cs-rule-freehit" checked>
+						</div>
+					</div>
+					<div class="cd-sr-rule-row">
+						<div>
+							<div class="fw-bold text-dark" style="font-size:12.5px;">Re-bowl Wide Deliveries</div>
+							<div class="text-muted" style="font-size:11px;">Wide ball does not count as legal ball</div>
+						</div>
+						<div class="form-check form-switch m-0">
+							<input class="form-check-input cs-rule-switch" type="checkbox" id="cs-rule-widerebowl" checked>
+						</div>
+					</div>
+					<div class="cd-sr-rule-row">
+						<div>
+							<div class="fw-bold text-dark" style="font-size:12.5px;">Wide counts as legal ball</div>
+							<div class="text-muted" style="font-size:11px;">Count wide delivery toward over total</div>
+						</div>
+						<div class="form-check form-switch m-0">
+							<input class="form-check-input cs-rule-switch" type="checkbox" id="cs-rule-widecounts">
+						</div>
+					</div>
+					<div class="cd-sr-rule-row">
+						<div>
+							<div class="fw-bold text-dark" style="font-size:12.5px;">No-Ball counts as legal ball</div>
+							<div class="text-muted" style="font-size:11px;">Count no-ball delivery toward over total</div>
+						</div>
+						<div class="form-check form-switch m-0">
+							<input class="form-check-input cs-rule-switch" type="checkbox" id="cs-rule-noballcounts">
+						</div>
+					</div>
+					<div class="cd-sr-rule-row">
+						<div>
+							<div class="fw-bold text-dark" style="font-size:12.5px;">Super Over on Tied Match</div>
+							<div class="text-muted" style="font-size:11px;">Play tie-breaker if scores finish level</div>
+						</div>
+						<div class="form-check form-switch m-0">
+							<input class="form-check-input cs-rule-switch" type="checkbox" id="cs-rule-superover" checked>
+						</div>
+					</div>
+					<div class="row g-2 mb-3">
+						<div class="col-6">
+							<label class="cd-sr-label">Wide Penalty Runs</label>
+							<div class="cd-sr-stepper">
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesRuleRun('wide', -1)">-</button>
+								<span class="fw-bold text-dark" id="cs-rule-wide-runs" style="font-size:13.5px;">1</span>
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesRuleRun('wide', 1)">+</button>
+							</div>
+						</div>
+						<div class="col-6">
+							<label class="cd-sr-label">No-Ball Penalty Runs</label>
+							<div class="cd-sr-stepper">
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesRuleRun('noball', -1)">-</button>
+								<span class="fw-bold text-dark" id="cs-rule-nb-runs" style="font-size:13.5px;">1</span>
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesRuleRun('noball', 1)">+</button>
+							</div>
+						</div>
+						<div class="col-6">
+							<label class="cd-sr-label">Powerplay Overs</label>
+							<div class="cd-sr-stepper">
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesPowerplay(-1)">-</button>
+								<span class="fw-bold text-dark" id="cs-rule-powerplay" style="font-size:13.5px;">6</span>
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesPowerplay(1)">+</button>
+							</div>
+						</div>
+						<div class="col-6">
+							<label class="cd-sr-label">Max Overs / Bowler</label>
+							<div class="cd-sr-stepper">
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesMaxBowler(-1)">-</button>
+								<span class="fw-bold text-dark" id="cs-rule-max-bowler" style="font-size:13.5px;">4</span>
+								<button type="button" class="cd-sr-step-btn" onclick="adjustSeriesMaxBowler(1)">+</button>
+							</div>
+						</div>
+					</div>
+					<div class="pt-2 border-top">
+						<div class="fw-bold text-dark mb-2" style="font-size:12px;">Wagon Wheel Shot Tracking</div>
+						<div class="cd-sr-rule-row">
+							<div><div class="fw-semibold text-dark" style="font-size:12px;">Dot Balls</div></div>
+							<div class="form-check form-switch m-0"><input class="form-check-input cs-rule-switch" type="checkbox" id="cs-rule-dot-track"></div>
+						</div>
+						<div class="cd-sr-rule-row">
+							<div><div class="fw-semibold text-dark" style="font-size:12px;">Singles / Doubles / Triples</div></div>
+							<div class="form-check form-switch m-0"><input class="form-check-input cs-rule-switch" type="checkbox" id="cs-rule-singles-track"></div>
+						</div>
+						<div class="cd-sr-rule-row mb-0 pb-0 border-0">
+							<div><div class="fw-semibold text-dark" style="font-size:12px;">Boundaries (4s &amp; 6s)</div></div>
+							<div class="form-check form-switch m-0"><input class="form-check-input cs-rule-switch" type="checkbox" id="cs-rule-boundary-track" checked></div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- STEP 4: OFFICIALS, PLAYING XI RECAP & PREVIEW -->
+			<div id="cs-step-pane-4" class="d-none">
+				<div class="cd-sr-card mb-3">
+					<div class="d-flex align-items-center justify-content-between mb-2">
+						<div class="cd-sr-sec-title mb-0"><i class="fas fa-users text-success"></i><span>Playing XI Summary</span></div>
+						<button type="button" class="btn btn-sm rounded-pill fw-bold px-3 py-1"
+							style="background:#EAF3EE;color:#146B4A;border:1px solid #C8DFD3;font-size:11px;"
+							onclick="updateSeriesWizardStepUI(2)">
+							<i class="fas fa-pen me-1"></i>Edit XI
+						</button>
+					</div>
+					<div id="cs-review-xi-card" class="row g-2"></div>
+				</div>
+				<div class="cd-sr-card mb-3">
+					<div class="cd-sr-sec-title"><i class="fas fa-user-tie text-success"></i><span>Series Umpire (Optional)</span></div>
+					<div class="cd-sr-search-box" style="height:38px;margin-bottom:8px;">
+						<i class="fas fa-magnifying-glass text-muted" style="font-size:12px;"></i>
+						<input type="text" id="cs-umpire-search" class="cd-sr-search-input" placeholder="Search registered umpire by name or city..." oninput="searchSeriesUmpires(this.value)">
+					</div>
+					<div id="cs-selected-umpire-badge" class="mb-2 d-none"></div>
+					<div id="cs-umpire-list" style="max-height:190px;overflow-y:auto;"></div>
+				</div>
+
+				<div class="cd-sr-card mb-3">
+					<div class="cd-sr-sec-title"><i class="fas fa-building-user text-success"></i><span>Host &amp; Overview Details</span></div>
+					<div class="row g-2 mb-2">
+						<div class="col-6">
+							<label class="cd-sr-label" for="cs-org-name">Host / Organizer</label>
+							<input type="text" id="cs-org-name" class="cd-sr-input" placeholder="Host name">
+						</div>
+						<div class="col-6">
+							<label class="cd-sr-label" for="cs-org-contact">Contact Phone</label>
+							<input type="text" id="cs-org-contact" class="cd-sr-input" placeholder="+91 98...">
+						</div>
+					</div>
+					<div>
+						<label class="cd-sr-label" for="cs-description">Series Trophy / Notes</label>
+						<textarea id="cs-description" class="cd-sr-input" rows="2" placeholder="Optional trophy name, prize details, or local ground notes..."></textarea>
+					</div>
+				</div>
+
+				<div class="cd-sr-card">
+					<div class="d-flex align-items-center justify-content-between mb-2">
+						<div class="cd-sr-sec-title mb-0"><i class="fas fa-calendar-check text-success"></i><span>Fixture Schedule Preview</span></div>
+						<div class="form-check m-0">
+							<input class="form-check-input cs-rule-switch" type="checkbox" id="cs-auto-schedule" checked onchange="renderSeriesSchedulePreview()">
+							<label class="form-check-label small fw-bold text-dark" for="cs-auto-schedule">Auto-create</label>
+						</div>
+					</div>
+					<div id="cs-schedule-preview-list" class="d-flex flex-column" style="gap:8px;"></div>
+				</div>
+			</div>
+		</div>
+
+		<div class="cd-sr-wiz-footer wizard-footer-modern">
+			<div id="cs-xi-footer-status" class="d-none">
+				<div class="wiz-xi-track" style="height:5px;background:#E2E8F0;border-radius:999px;overflow:hidden;margin-bottom:6px;">
+					<div id="cs-xi-progress-bar" style="height:100%;width:0%;border-radius:999px;background:#D97706;transition:width 0.25s ease,background 0.25s ease;"></div>
+				</div>
+				<div class="d-flex align-items-center justify-content-between" style="font-size:11.5px;">
+					<span id="cs-xi-status-text" class="fw-semibold" style="color:#C2410C;"><i class="fas fa-circle-exclamation me-1"></i>Need 2 more player(s)</span>
+					<span id="cs-xi-status-badge" class="fw-bold px-2 py-1 rounded-pill" style="font-size:11px;background:#FFF7ED;color:#C2410C;font-variant-numeric:tabular-nums;">0 / 11</span>
+				</div>
+			</div>
+			<div class="d-flex align-items-center justify-content-between w-100" style="gap:10px;">
+				<button type="button" class="cd-sr-btn cd-sr-btn-light px-3 py-2 rounded-pill" id="cs-btn-prev" onclick="seriesWizardPrevStep()" style="font-size:13px;min-height:42px;">
+					<i class="fas fa-arrow-left"></i><span>Back</span>
+				</button>
+				<button type="button" class="cd-sr-btn cs-cta-orange px-4 py-2 flex-grow-1 rounded-pill fw-bold" id="cs-btn-next" onclick="seriesWizardNextStep()" style="font-size:13.5px;min-height:42px;">
+					<span>Continue</span><i class="fas fa-arrow-right"></i>
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- ════════════════════════════════════════════════════════════════
+	     PANE 3: SERIES DETAIL VIEW
+	     ════════════════════════════════════════════════════════════════ -->
+	<div id="series-detail-pane" class="d-none">
+		<div class="cd-sr-topbar">
+			<div class="d-flex align-items-center" style="gap:10px;min-width:0;">
+				<button type="button" class="cd-sr-icon-btn" onclick="loadSeriesHub()" aria-label="Back to Series Hub">
+					<i class="fas fa-arrow-left"></i>
+				</button>
+				<div style="min-width:0;">
+					<h6 class="fw-bold mb-0 text-white text-truncate" id="series-det-name" style="font-size:15px;line-height:1.2;">Series Name</h6>
+					<div id="series-det-status" class="text-truncate" style="font-size:11px;color:rgba(255,255,255,0.82);">Loading...</div>
+				</div>
+			</div>
+			<button type="button" id="series-add-match-btn" class="cd-sr-top-cta d-none" onclick="openAddSeriesMatchSheet()">
+				<i class="fas fa-plus"></i><span>Add Match</span>
+			</button>
+		</div>
+
+		<div style="padding:14px;">
+			<div id="series-scoreline-card" class="cd-sr-card mb-3">
+				<div class="text-center py-3 text-muted small">Loading series standings...</div>
+			</div>
+
+			<div class="cd-sr-tabs">
+				<button type="button" id="series-tab-matches" class="cd-sr-tab active" onclick="switchSeriesDetailTab('matches')">
+					<i class="fas fa-baseball-bat-ball"></i><span>Matches</span>
+				</button>
+				<button type="button" id="series-tab-leaders" class="cd-sr-tab" onclick="switchSeriesDetailTab('leaders')">
+					<i class="fas fa-chart-simple"></i><span>Leaders</span>
+				</button>
+				<button type="button" id="series-tab-info" class="cd-sr-tab" onclick="switchSeriesDetailTab('info')">
+					<i class="fas fa-circle-info"></i><span>Info &amp; Rules</span>
+				</button>
+			</div>
+
+			<div id="series-pane-matches">
+				<div id="series-matches-list" class="d-flex flex-column" style="gap:12px;"></div>
+			</div>
+
+			<div id="series-pane-leaders" class="d-none">
+				<nav class="cd-sr-lb-pills-bar" aria-label="Series leaderboard categories">
+					<button type="button" class="cd-sr-lb-cat active" data-sr-lb-role="bat" onclick="switchSeriesLeaderboardRole('bat')">Bat</button>
+					<button type="button" class="cd-sr-lb-cat" data-sr-lb-role="bowl" onclick="switchSeriesLeaderboardRole('bowl')">Bowl</button>
+					<button type="button" class="cd-sr-lb-cat" data-sr-lb-role="field" onclick="switchSeriesLeaderboardRole('field')">Field</button>
+					<button type="button" class="cd-sr-lb-cat" data-sr-lb-role="mvp" onclick="switchSeriesLeaderboardRole('mvp')">MVP</button>
+				</nav>
+				<div class="d-flex align-items-center justify-content-between border-bottom pb-2 mb-2 gap-2 flex-wrap" style="border-color:#E2E8F0 !important;">
+					<div class="cd-sr-lb-chip-row flex-grow-1" id="series-lb-team-pills" aria-label="Filter by team"></div>
+					<div class="d-flex align-items-center gap-2 ms-auto">
+						<h6 class="fw-bold text-dark mb-0" id="series-lb-heading" style="font-size:13px;"><i class="fas fa-baseball-bat-ball text-success me-1"></i><span>Top Run Scorers</span></h6>
+						<span class="cd-sr-lb-count" id="series-lb-count">0 Players</span>
+					</div>
+				</div>
+				<div class="cd-sr-lb-chip-row mb-3" id="series-lb-metric-pills" aria-label="Sort leaderboard by metric"></div>
+				<ol class="cd-sr-leader-list" id="series-lb-list"></ol>
+				<div class="cd-sr-lb-note d-none" id="series-lb-note"></div>
+			</div>
+
+			<div id="series-pane-info" class="d-none">
+				<div id="series-org-actions-card" class="cd-sr-card mb-3 d-none"></div>
+				<div id="series-overview-info" class="cd-sr-card mb-3"></div>
+				<div id="series-rules-info" class="cd-sr-card mb-3"></div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     BOTTOM SHEET: ADD MATCH TO SERIES (NO SELECT DROPDOWNS)
+     ════════════════════════════════════════════════════════════════ -->
+<div class="cric-bs-overlay" id="series-add-match-bs-overlay" style="z-index:1220;" onclick="closeAddSeriesMatchSheet()"></div>
+<div class="cric-bottom-sheet" id="series-add-match-bs" style="z-index:1225;background:#F8FAFC;border-radius:22px 22px 0 0;max-height:88vh;display:flex;flex-direction:column;">
+	<div class="cric-bs-handle" style="flex-shrink:0;"></div>
+	<div class="d-flex align-items-center justify-content-between bg-white px-3 py-2 border-bottom" style="border-color:#E2E8F0 !important;">
+		<div class="d-flex align-items-center" style="gap:8px;">
+			<span class="d-inline-flex align-items-center justify-content-center rounded-3" style="width:32px;height:32px;background:#EAF3EE;color:#124C3A;"><i class="fas fa-calendar-plus"></i></span>
+			<div>
+				<div class="fw-bold text-dark" style="font-size:15px;">Add Match to Series</div>
+				<div class="text-muted" style="font-size:11px;">Select teams, ground &amp; overs</div>
+			</div>
+		</div>
+		<button type="button" class="btn-close" onclick="closeAddSeriesMatchSheet()" aria-label="Close"></button>
+	</div>
+	<div class="p-3" style="overflow-y:auto;">
+		<div class="cd-sr-vs-grid mb-3">
+			<div class="cd-sr-vs-badge" style="text-transform:lowercase;background:#146B4A;">vs</div>
+			<div class="cd-sr-team-card" id="asm-card-team1" onclick="openSeriesTeamPicker('add1')">
+				<i class="fas fa-shield-halved text-muted" style="font-size:24px;"></i>
+				<div class="fw-bold text-dark" style="font-size:12.5px;">Team 1</div>
+				<div class="text-muted" style="font-size:10.5px;">Tap to choose</div>
+			</div>
+			<div class="cd-sr-team-card" id="asm-card-team2" onclick="openSeriesTeamPicker('add2')">
+				<i class="fas fa-shield-halved text-muted" style="font-size:24px;"></i>
+				<div class="fw-bold text-dark" style="font-size:12.5px;">Team 2</div>
+				<div class="text-muted" style="font-size:10.5px;">Tap to choose</div>
+			</div>
+		</div>
+
+		<div class="row g-2 mb-2">
+			<div class="col-5">
+				<label class="cd-sr-label" for="asm-overs-val">Overs</label>
+				<div class="cd-sr-stepper">
+					<button type="button" class="cd-sr-step-btn" onclick="adjustAddSeriesOvers(-1)">-</button>
+					<input type="number" id="asm-overs-val" class="cd-sr-step-input" value="20" min="1" max="100" oninput="onAddSeriesOversInputChange(this.value)" onchange="onAddSeriesOversInputChange(this.value)">
+					<button type="button" class="cd-sr-step-btn" onclick="adjustAddSeriesOvers(1)">+</button>
+				</div>
+			</div>
+			<div class="col-7">
+				<label class="cd-sr-label" for="asm-start-time">Date &amp; Time</label>
+				<input type="datetime-local" id="asm-start-time" class="cd-sr-input" style="padding:7px 10px;font-size:12.5px;">
+			</div>
+		</div>
+
+		<div class="mb-2">
+			<label class="cd-sr-label" for="asm-venue">Ground / Venue</label>
+			<div class="ground-search-wrapper" style="position:relative;">
+				<input type="text" id="asm-venue" class="cd-sr-input" placeholder="Search registered ground..." autocomplete="off">
+				<input type="hidden" id="asm-ground-id" value="">
+			</div>
+			<div id="asm-ground-badge" class="mt-2"></div>
+		</div>
+	</div>
+	<div class="p-3 bg-white border-top d-flex align-items-center" style="gap:10px;border-color:#E2E8F0 !important;">
+		<button type="button" class="cd-sr-btn cd-sr-btn-light px-3 py-2" onclick="closeAddSeriesMatchSheet()" style="font-size:13px;">Cancel</button>
+		<button type="button" id="asm-submit-btn" class="cd-sr-btn cd-sr-btn-primary px-4 py-2 flex-grow-1" onclick="submitAddSeriesMatch()" style="font-size:13.5px;">
+			<i class="fas fa-check"></i><span>Add Match Fixture</span>
+		</button>
+	</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     BOTTOM SHEET: VISUAL TEAM PICKER (WITH LOGOS, SEARCH & CREATE)
+     ════════════════════════════════════════════════════════════════ -->
+<div class="cric-bs-overlay" id="series-team-picker-bs-overlay" style="z-index:1245;" onclick="closeSeriesTeamPicker()"></div>
+<div class="cric-bottom-sheet" id="series-team-picker-bs" style="z-index:1250;background:#F8FAFC;border-radius:22px 22px 0 0;height:84vh;display:flex;flex-direction:column;">
+	<div class="cric-bs-handle" style="flex-shrink:0;"></div>
+	<div class="d-flex align-items-center justify-content-between bg-white px-3 py-2 border-bottom" style="border-color:#E2E8F0 !important;">
+		<div>
+			<div class="fw-bold text-dark" id="stp-title" style="font-size:15.5px;">Select Team</div>
+			<div class="text-muted" style="font-size:11px;">Choose registered team or create a new one</div>
+		</div>
+		<button type="button" class="btn-close" onclick="closeSeriesTeamPicker()" aria-label="Close"></button>
+	</div>
+	<div class="px-3 pt-2 pb-1 bg-white border-bottom" style="border-color:#E2E8F0 !important;">
+		<div class="cd-sr-filter-row mb-2">
+			<button type="button" class="cd-sr-pill active" id="stp-tab-all" onclick="switchSeriesTeamPickerTab('all')">All Teams</button>
+			<button type="button" class="cd-sr-pill" id="stp-tab-mine" onclick="switchSeriesTeamPickerTab('mine')">My Teams</button>
+			<button type="button" class="cd-sr-pill" id="stp-tab-create" onclick="switchSeriesTeamPickerTab('create')"><i class="fas fa-plus"></i><span>New Team</span></button>
+		</div>
+		<div id="stp-search-wrap" class="cd-sr-search-box" style="height:38px;margin-bottom:8px;">
+			<i class="fas fa-magnifying-glass text-muted" style="font-size:12px;"></i>
+			<input type="text" id="stp-search-input" class="cd-sr-search-input" placeholder="Search team name or city..." oninput="renderSeriesTeamPickerList()" autocomplete="off">
+		</div>
+	</div>
+	<div class="p-3" style="flex:1 1 auto;overflow-y:auto;">
+		<div id="stp-list-container"></div>
+		<div id="stp-create-panel" class="d-none">
+			<div class="cd-sr-card">
+				<div class="mb-2">
+					<label class="cd-sr-label" for="stp-new-name">Team Name *</label>
+					<input type="text" id="stp-new-name" class="cd-sr-input" placeholder="e.g. Vidarbha Strikers">
+				</div>
+				<div class="row g-2 mb-3">
+					<div class="col-6">
+						<label class="cd-sr-label" for="stp-new-captain">Captain *</label>
+						<input type="text" id="stp-new-captain" class="cd-sr-input" placeholder="Captain name">
+					</div>
+					<div class="col-6">
+						<label class="cd-sr-label" for="stp-new-city">City</label>
+						<input type="text" id="stp-new-city" class="cd-sr-input" value="Nagpur" placeholder="e.g. Nagpur">
+					</div>
+				</div>
+				<button type="button" id="stp-create-submit-btn" class="cd-sr-btn cd-sr-btn-primary w-100 py-2" onclick="submitQuickSeriesTeam()">
+					<i class="fas fa-plus"></i><span>Create &amp; Select Team</span>
+				</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     BOTTOM SHEET: MATCH INFO (OVERVIEW, RULES & PLAYING XI)
+     ════════════════════════════════════════════════════════════════ -->
+<div class="cric-bs-overlay" id="series-match-info-bs-overlay" style="z-index:1255;" onclick="closeSeriesMatchInfoSheet()"></div>
+<div class="cric-bottom-sheet" id="series-match-info-bs" style="z-index:1260;background:#F8FAFC;border-radius:22px 22px 0 0;max-height:88vh;display:flex;flex-direction:column;">
+	<div class="cric-bs-handle" style="flex-shrink:0;"></div>
+	<div class="d-flex align-items-center justify-content-between bg-white px-3 py-2 border-bottom" style="border-color:#E2E8F0 !important;">
+		<div>
+			<div class="fw-bold text-dark" id="smi-title" style="font-size:15px;">Match Info</div>
+			<div class="text-muted" id="smi-subtitle" style="font-size:11px;">Format, Venue &amp; Playing XI</div>
+		</div>
+		<button type="button" class="btn-close" onclick="closeSeriesMatchInfoSheet()" aria-label="Close"></button>
+	</div>
+	<div class="p-3" id="smi-body" style="overflow-y:auto;"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     BOTTOM SHEET: EDIT MATCH (ORGANIZER SCHEDULE, OVERS & GROUND)
+     ════════════════════════════════════════════════════════════════ -->
+<div class="cric-bs-overlay" id="series-match-edit-bs-overlay" style="z-index:1265;" onclick="closeEditSeriesMatchSheet()"></div>
+<div class="cric-bottom-sheet" id="series-match-edit-bs" style="z-index:1270;background:#F8FAFC;border-radius:22px 22px 0 0;max-height:88vh;display:flex;flex-direction:column;">
+	<div class="cric-bs-handle" style="flex-shrink:0;"></div>
+	<div class="d-flex align-items-center justify-content-between bg-white px-3 py-2 border-bottom" style="border-color:#E2E8F0 !important;">
+		<div class="d-flex align-items-center" style="gap:8px;">
+			<span class="d-inline-flex align-items-center justify-content-center rounded-3" style="width:32px;height:32px;background:#EAF3EE;color:#146B4A;"><i class="fas fa-pen"></i></span>
+			<div>
+				<div class="fw-bold text-dark" style="font-size:15px;">Edit Match</div>
+				<div class="text-muted" style="font-size:11px;">Update match title, overs, ground &amp; time</div>
+			</div>
+		</div>
+		<button type="button" class="btn-close" onclick="closeEditSeriesMatchSheet()" aria-label="Close"></button>
+	</div>
+	<div class="p-3" style="overflow-y:auto;">
+		<input type="hidden" id="esm-match-id" value="">
+		<div class="mb-2">
+			<label class="cd-sr-label" for="esm-title">Match Title</label>
+			<input type="text" id="esm-title" class="cd-sr-input" placeholder="Team A vs Team B - Match 1">
+		</div>
+		<div class="row g-2 mb-2">
+			<div class="col-5">
+				<label class="cd-sr-label" for="esm-overs">Overs</label>
+				<input type="number" id="esm-overs" class="cd-sr-input" min="1" max="100" value="20">
+			</div>
+			<div class="col-7">
+				<label class="cd-sr-label" for="esm-start-time">Date &amp; Time</label>
+				<input type="datetime-local" id="esm-start-time" class="cd-sr-input" style="padding:7px 10px;font-size:12.5px;">
+			</div>
+		</div>
+		<div class="mb-2">
+			<label class="cd-sr-label" for="esm-venue">Ground / Venue</label>
+			<input type="text" id="esm-venue" class="cd-sr-input" placeholder="Search registered ground..." autocomplete="off">
+			<input type="hidden" id="esm-ground-id" value="">
+			<div id="esm-ground-badge" class="mt-2"></div>
+		</div>
+	</div>
+	<div class="p-3 bg-white border-top d-flex align-items-center" style="gap:10px;border-color:#E2E8F0 !important;">
+		<button type="button" class="cd-sr-btn cd-sr-btn-light px-3 py-2" onclick="closeEditSeriesMatchSheet()" style="font-size:13px;">Cancel</button>
+		<button type="button" id="esm-submit-btn" class="cd-sr-btn cd-sr-btn-primary px-4 py-2 flex-grow-1" onclick="submitEditSeriesMatch()" style="font-size:13.5px;">
+			<i class="fas fa-check"></i><span>Save Match Changes</span>
+		</button>
+	</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     BOTTOM SHEET: EDIT SERIES INFO & RULES (ORGANIZER)
+     ════════════════════════════════════════════════════════════════ -->
+<div class="cric-bs-overlay" id="series-edit-bs-overlay" style="z-index:1275;" onclick="closeEditSeriesSheet()"></div>
+<div class="cric-bottom-sheet" id="series-edit-bs" style="z-index:1280;background:#F8FAFC;border-radius:22px 22px 0 0;max-height:90vh;display:flex;flex-direction:column;">
+	<div class="cric-bs-handle" style="flex-shrink:0;"></div>
+	<div class="d-flex align-items-center justify-content-between bg-white px-3 py-2 border-bottom" style="border-color:#E2E8F0 !important;">
+		<div class="d-flex align-items-center" style="gap:8px;">
+			<span class="d-inline-flex align-items-center justify-content-center rounded-3" style="width:32px;height:32px;background:#EAF3EE;color:#146B4A;"><i class="fas fa-sliders"></i></span>
+			<div>
+				<div class="fw-bold text-dark" style="font-size:15px;">Edit Series Info &amp; Rules</div>
+				<div class="text-muted" style="font-size:11px;">Applies updates to upcoming series matches</div>
+			</div>
+		</div>
+		<button type="button" class="btn-close" onclick="closeEditSeriesSheet()" aria-label="Close"></button>
+	</div>
+	<div class="p-3" style="overflow-y:auto;">
+		<input type="hidden" id="es-series-id" value="">
+		<div class="cd-sr-card mb-3">
+			<div class="mb-2">
+				<label class="cd-sr-label" for="es-name">Series Title *</label>
+				<input type="text" id="es-name" class="cd-sr-input" placeholder="Series Title">
+			</div>
+			<div class="row g-2 mb-2">
+				<div class="col-6">
+					<label class="cd-sr-label" for="es-overs">Overs / Match</label>
+					<input type="number" id="es-overs" class="cd-sr-input" min="1" max="100" value="20">
+				</div>
+				<div class="col-6">
+					<label class="cd-sr-label" for="es-balls">Balls / Over</label>
+					<input type="number" id="es-balls" class="cd-sr-input" min="4" max="8" value="6">
+				</div>
+			</div>
+			<label class="cd-sr-label">Ball Type</label>
+			<div class="d-flex flex-wrap mb-2" style="gap:7px;">
+				<button type="button" class="cd-sr-pill" data-es-ball="Tennis" onclick="selectEditSeriesPill('ball','Tennis',this)">Tennis</button>
+				<button type="button" class="cd-sr-pill" data-es-ball="Leather" onclick="selectEditSeriesPill('ball','Leather',this)">Leather</button>
+				<button type="button" class="cd-sr-pill" data-es-ball="Soft Tennis" onclick="selectEditSeriesPill('ball','Soft Tennis',this)">Soft Tennis</button>
+			</div>
+			<label class="cd-sr-label">Visibility</label>
+			<div class="d-grid mb-2" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
+				<button type="button" class="cd-sr-pill justify-content-center" data-es-vis="public" onclick="selectEditSeriesPill('vis','public',this)">Public</button>
+				<button type="button" class="cd-sr-pill justify-content-center" data-es-vis="private" onclick="selectEditSeriesPill('vis','private',this)">Private</button>
+			</div>
+			<div class="row g-2 mb-2">
+				<div class="col-5">
+					<label class="cd-sr-label" for="es-city">City</label>
+					<input type="text" id="es-city" class="cd-sr-input">
+				</div>
+				<div class="col-7">
+					<label class="cd-sr-label" for="es-venue">Ground / Venue</label>
+					<input type="text" id="es-venue" class="cd-sr-input" autocomplete="off">
+					<input type="hidden" id="es-ground-id" value="">
+				</div>
+			</div>
+			<div class="row g-2 mb-2">
+				<div class="col-6">
+					<label class="cd-sr-label" for="es-org-name">Organizer</label>
+					<input type="text" id="es-org-name" class="cd-sr-input">
+				</div>
+				<div class="col-6">
+					<label class="cd-sr-label" for="es-org-contact">Contact Phone</label>
+					<input type="text" id="es-org-contact" class="cd-sr-input">
+				</div>
+			</div>
+			<div>
+				<label class="cd-sr-label" for="es-description">Trophy / Notes</label>
+				<textarea id="es-description" class="cd-sr-input" rows="2"></textarea>
+			</div>
+		</div>
+		<div class="cd-sr-card">
+			<div class="cd-sr-sec-title"><i class="fas fa-sliders text-success"></i><span>Rules</span></div>
+			<div class="cd-sr-rule-row">
+				<div class="fw-semibold text-dark" style="font-size:12.5px;">Free Hit on No-Ball</div>
+				<div class="form-check form-switch m-0"><input class="form-check-input cs-rule-switch" type="checkbox" id="es-rule-freehit"></div>
+			</div>
+			<div class="cd-sr-rule-row">
+				<div class="fw-semibold text-dark" style="font-size:12.5px;">Re-bowl Wides</div>
+				<div class="form-check form-switch m-0"><input class="form-check-input cs-rule-switch" type="checkbox" id="es-rule-widerebowl"></div>
+			</div>
+			<div class="cd-sr-rule-row mb-0 pb-0 border-0">
+				<div class="fw-semibold text-dark" style="font-size:12.5px;">Super Over on Tied Match</div>
+				<div class="form-check form-switch m-0"><input class="form-check-input cs-rule-switch" type="checkbox" id="es-rule-superover"></div>
+			</div>
+		</div>
+	</div>
+	<div class="p-3 bg-white border-top d-flex align-items-center" style="gap:10px;border-color:#E2E8F0 !important;">
+		<button type="button" class="cd-sr-btn cd-sr-btn-light px-3 py-2" onclick="closeEditSeriesSheet()" style="font-size:13px;">Cancel</button>
+		<button type="button" id="es-submit-btn" class="cd-sr-btn cd-sr-btn-primary px-4 py-2 flex-grow-1" onclick="submitEditSeries()" style="font-size:13.5px;">
+			<i class="fas fa-check"></i><span>Save Series Changes</span>
+		</button>
+	</div>
+</div>

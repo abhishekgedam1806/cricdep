@@ -1,0 +1,555 @@
+<!-- ============================================================
+     CLEAN 3D METALLIC CRICKETER COIN TOSS SCREEN — toss.html
+     All element IDs and signatures preserved for setup.js & route.js
+     ============================================================ -->
+
+<!-- Hidden compat elements — kept for setDomToss() & tossOverAndPlay() -->
+<div class="toss-compat-hidden" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;pointer-events:none;">
+	<select id="teamNames"></select>
+	<select id="tossDecision">
+		<option value="bat" selected>bat</option>
+		<option value="field">field</option>
+	</select>
+	<select id="overs"></select>
+	<select id="players"></select>
+	<select id="toss-overs-display"></select>
+	<select id="toss-players-display"></select>
+</div>
+
+<style>
+	#cd-toss-root {
+		max-width: 500px;
+		margin: 0 auto;
+		padding: 16px 16px 96px;
+		background: #F4F6F8;
+		min-height: calc(100vh - 60px);
+		box-sizing: border-box;
+	}
+	#cd-toss-root i {
+		margin: 0 !important;
+		line-height: 1;
+	}
+	.cd-toss-panel {
+		background: #FFFFFF;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 18px;
+		padding: 16px;
+		box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+		margin-bottom: 14px;
+	}
+	.cd-toss-coin-stage {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 14px 12px 6px;
+		background: radial-gradient(circle at center, #F8FAFC 0%, #FFFFFF 75%);
+		border-radius: 14px;
+	}
+	.cd-toss-coin-ring {
+		width: 100px;
+		height: 100px;
+		border-radius: 999px;
+		background: #FFFFFF;
+		border: 2px solid #E2E8F0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+		box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+		transition: transform 0.2s ease, border-color 0.2s ease;
+		perspective: 600px;
+	}
+	.cd-toss-coin-ring:hover {
+		border-color: #124C3A;
+	}
+	.cd-toss-flip-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		background: #0F172A;
+		color: #FFFFFF;
+		border: none;
+		border-radius: 999px;
+		padding: 10px 20px;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+		transition: background 0.15s ease, transform 0.1s ease;
+	}
+	.cd-toss-flip-btn:hover {
+		background: #1E293B;
+		color: #FFFFFF;
+	}
+	.cd-toss-flip-btn:active {
+		transform: scale(0.98);
+	}
+	.cd-toss-flip-btn:disabled {
+		opacity: 0.65;
+	}
+	.cd-toss-sec-label {
+		font-size: 11px;
+		font-weight: 800;
+		letter-spacing: 0.6px;
+		text-transform: uppercase;
+		color: #64748B;
+		margin: 0 0 10px;
+		text-align: center;
+	}
+	.cd-toss-grid-2 {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+	}
+	.cd-toss-team-card {
+		position: relative;
+		background: #FFFFFF;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 14px;
+		padding: 16px 10px 14px;
+		text-align: center;
+		cursor: pointer;
+		transition: border-color 0.15s ease, background-color 0.15s ease;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-width: 0;
+	}
+	.cd-toss-team-card.selected {
+		background: #EAF3EE;
+		border-color: #124C3A;
+	}
+	.cd-toss-team-check {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		width: 20px;
+		height: 20px;
+		border-radius: 999px;
+		background: #124C3A;
+		color: #FFFFFF;
+		font-size: 10px;
+		display: none;
+		align-items: center;
+		justify-content: center;
+	}
+	.cd-toss-decision-btn {
+		width: 100%;
+		background: #F8FAFC;
+		border: 1.5px solid #CBD5E1;
+		color: #334155;
+		border-radius: 12px;
+		padding: 12px 12px;
+		font-size: 13px;
+		font-weight: 700;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		cursor: pointer;
+		transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+	}
+	.cd-toss-decision-btn.selected {
+		background: #EAF3EE;
+		border-color: #124C3A;
+		color: #124C3A;
+	}
+	.cd-toss-decision-left {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		min-width: 0;
+	}
+	.cd-toss-decision-check {
+		width: 18px;
+		height: 18px;
+		border-radius: 999px;
+		background: #124C3A;
+		color: #FFFFFF;
+		font-size: 9px;
+		display: none;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+	.cd-toss-summary {
+		display: none;
+		margin-top: 14px;
+		padding: 12px 14px;
+		border-radius: 12px;
+		background: #F8FAFC;
+		border: 1px solid #C7D8CD;
+		border-left: 4px solid #124C3A;
+	}
+	.cd-toss-cta {
+		width: 100%;
+		height: 48px;
+		border-radius: 14px;
+		border: none;
+		background: #124C3A;
+		color: #FFFFFF;
+		font-size: 14.5px;
+		font-weight: 800;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		cursor: pointer;
+		box-shadow: 0 4px 12px rgba(18, 76, 58, 0.22);
+		transition: background 0.15s ease, transform 0.1s ease;
+	}
+	.cd-toss-cta:hover {
+		background: #0F3E2F;
+		color: #FFFFFF;
+	}
+	.cd-toss-cta:active {
+		transform: scale(0.99);
+	}
+</style>
+
+<div id="cd-toss-root" class="toss-screen animate-fade-in">
+	<!-- Top Match Header & 3D Coin Stage -->
+	<div class="cd-toss-panel">
+		<div class="d-flex align-items-center justify-content-between mb-2">
+			<button type="button" class="btn btn-light btn-sm border rounded-circle d-inline-flex align-items-center justify-content-center"
+				style="width:34px;height:34px;padding:0;flex-shrink:0;" onclick="history.back()" aria-label="Back">
+				<i class="fas fa-arrow-left text-dark" style="font-size:13px;"></i>
+			</button>
+			<div class="text-center px-2" style="min-width:0;flex:1;">
+				<h4 class="fw-bold mb-0 text-dark" style="font-size:17.5px;line-height:1.2;">Toss Time</h4>
+				<p class="text-muted mb-0 text-truncate" id="toss-match-vs-line" style="font-size:12px;margin-top:2px;">Team A vs Team B</p>
+			</div>
+			<span class="badge rounded-pill" id="toss-meta-pill"
+				style="background:#EAF3EE;color:#124C3A;border:1px solid #C7D8CD;font-size:10.5px;font-weight:800;padding:5px 10px;flex-shrink:0;">TOSS</span>
+		</div>
+
+		<div class="cd-toss-coin-stage">
+			<div class="cd-toss-coin-ring mb-3" onclick="triggerFlipAuto()" title="Tap to flip coin">
+				<img src="assets/images/coin_heads.png" id="toss-coin-img" alt="HEADS"
+					style="width: 80px; height: 80px; object-fit: contain; transition: transform 0.8s ease;"
+					onerror="this.src='assets/images/logo.png'">
+			</div>
+			<button type="button" class="cd-toss-flip-btn" id="btn-flip-coin" onclick="triggerFlipAuto()">
+				<i class="fas fa-coins" style="color:#FBBF24;font-size:13px;"></i>
+				<span>Flip Coin Automatically</span>
+			</button>
+		</div>
+	</div>
+
+	<!-- Toss Winner & Elected Decision Card -->
+	<div class="cd-toss-panel">
+		<p class="cd-toss-sec-label">Toss Winner</p>
+		<div class="cd-toss-grid-2 mb-3">
+			<div class="cd-toss-team-card selected" id="toss-card-team1" onclick="selectTossWinner(0)">
+				<div class="cd-toss-team-check" id="toss-check-badge-1" style="display:flex;">
+					<i class="fas fa-check"></i>
+				</div>
+				<div id="toss-logo-team1" class="d-flex align-items-center justify-content-center rounded-circle"
+					style="width:46px;height:46px;border:1.5px solid #124C3A;overflow:hidden;background:#124C3A;color:#fff;font-weight:800;font-size:15px;">
+					T1
+				</div>
+				<div class="fw-bold text-dark text-truncate w-100" id="toss-name-team1" style="font-size:13px;">Team 1</div>
+			</div>
+
+			<div class="cd-toss-team-card" id="toss-card-team2" onclick="selectTossWinner(1)">
+				<div class="cd-toss-team-check" id="toss-check-badge-2" style="display:none;">
+					<i class="fas fa-check"></i>
+				</div>
+				<div id="toss-logo-team2" class="d-flex align-items-center justify-content-center rounded-circle"
+					style="width:46px;height:46px;border:1.5px solid #CBD5E1;overflow:hidden;background:#1E293B;color:#fff;font-weight:800;font-size:15px;">
+					T2
+				</div>
+				<div class="fw-bold text-dark text-truncate w-100" id="toss-name-team2" style="font-size:13px;">Team 2</div>
+			</div>
+		</div>
+
+		<p class="cd-toss-sec-label" style="margin-top:4px;">Winner Elected To</p>
+		<div class="cd-toss-grid-2">
+			<button type="button" class="cd-toss-decision-btn selected" id="action-bat" onclick="selectTossDecision('bat')">
+				<span class="cd-toss-decision-left">
+					<i class="fas fa-baseball-bat-ball"></i>
+					<span>Bat First</span>
+				</span>
+				<span class="cd-toss-decision-check" id="toss-action-check-bat" style="display:inline-flex;">
+					<i class="fas fa-check"></i>
+				</span>
+			</button>
+
+			<button type="button" class="cd-toss-decision-btn" id="action-bowl" onclick="selectTossDecision('field')">
+				<span class="cd-toss-decision-left">
+					<i class="fas fa-bowling-ball"></i>
+					<span>Bowl First</span>
+				</span>
+				<span class="cd-toss-decision-check" id="toss-action-check-bowl" style="display:none;">
+					<i class="fas fa-check"></i>
+				</span>
+			</button>
+		</div>
+
+		<!-- Toss Summary Strip -->
+		<div id="toss-summary-card" class="cd-toss-summary">
+			<div class="d-flex align-items-center" style="gap:10px;">
+				<span class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+					style="width:28px;height:28px;background:#124C3A;color:#FFFFFF;font-size:12px;">
+					<i class="fas fa-check"></i>
+				</span>
+				<div style="min-width:0;">
+					<div class="fw-bold" style="color:#124C3A;font-size:12px;line-height:1.2;">Toss Confirmed</div>
+					<p class="text-dark mb-0 fw-semibold" id="toss-result-summary" style="font-size:12.5px;line-height:1.35;margin-top:2px;">
+						<strong id="toss-summary-winner"></strong> won the toss and elected to <strong id="toss-summary-decision"></strong>
+					</p>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Continue to Match Button -->
+	<button type="button" class="cd-toss-cta" onclick="tossOverAndPlay()">
+		<span>Continue to Match</span>
+		<i class="fas fa-arrow-right"></i>
+	</button>
+</div>
+
+<script>
+(function() {
+	window._isFlipping = false;
+
+	window.triggerFlipAuto = function() {
+		if (window._isFlipping) return;
+		window._isFlipping = true;
+
+		var coinImg = document.getElementById("toss-coin-img");
+		var btn = document.getElementById("btn-flip-coin");
+		if (btn) btn.disabled = true;
+
+		var isHeads = Math.random() < 0.5;
+		if (coinImg) {
+			coinImg.style.transform = "rotateY(720deg) scale(1.12)";
+			setTimeout(function() {
+				coinImg.src = isHeads ? "assets/images/coin_heads.png" : "assets/images/coin_tails.png";
+				coinImg.style.transform = "rotateY(0deg) scale(1)";
+			}, 400);
+		}
+
+		setTimeout(function() {
+			window._isFlipping = false;
+			if (btn) btn.disabled = false;
+			var wonIdx = isHeads ? 0 : 1;
+			window.selectTossWinner(wonIdx);
+		}, 800);
+	};
+
+	window.syncOversChange = function(val) {
+		var o = document.getElementById('overs');
+		if (o) o.value = val;
+		var d = document.getElementById('toss-overs-display');
+		if (d && d.value !== val) d.value = val;
+	};
+
+	window.syncPlayersChange = function(val) {
+		var p = document.getElementById('players');
+		if (p) p.value = val;
+		var d = document.getElementById('toss-players-display');
+		if (d && d.value !== val) d.value = val;
+	};
+
+	window.initTossUI = function() {
+		var match = null;
+		try {
+			match = JSON.parse(localStorage.getItem("match"));
+		} catch(e) {}
+		if (!match || !match.teams || !Array.isArray(match.teams) || match.teams.length < 2) return;
+
+		var t1 = match.teams[0] || "Team 1";
+		var t2 = match.teams[1] || "Team 2";
+
+		// Populate hidden teamNames select first so .value works immediately
+		var sel = document.getElementById("teamNames");
+		if (sel) {
+			sel.innerHTML = '<option value="' + t1.replace(/"/g, '&quot;') + '">' + t1 + '</option>' +
+			                '<option value="' + t2.replace(/"/g, '&quot;') + '">' + t2 + '</option>';
+		}
+
+		// Team names in cards & header
+		var elName1 = document.getElementById('toss-name-team1');
+		if (elName1) elName1.textContent = t1;
+		var elName2 = document.getElementById('toss-name-team2');
+		if (elName2) elName2.textContent = t2;
+		var elVs = document.getElementById('toss-match-vs-line');
+		if (elVs) elVs.textContent = t1 + " vs " + t2;
+		var metaPill = document.getElementById('toss-meta-pill');
+		if (metaPill) {
+			var ovNum = parseInt(match.noOfOvers, 10) || 20;
+			metaPill.textContent = ovNum + " OV";
+		}
+
+		// Team Abbreviations & Logos
+		var abbr1 = typeof window.getTeamInitials === 'function' ? window.getTeamInitials(t1) : (t1.split(' ').map(function(w){ return w[0] || ''; }).join('').toUpperCase().slice(0,2) || 'T1');
+		var abbr2 = typeof window.getTeamInitials === 'function' ? window.getTeamInitials(t2) : (t2.split(' ').map(function(w){ return w[0] || ''; }).join('').toUpperCase().slice(0,2) || 'T2');
+		var col1 = typeof window.getTeamBadgeColor === 'function' ? window.getTeamBadgeColor(t1, '') : '#124C3A';
+		var col2 = typeof window.getTeamBadgeColor === 'function' ? window.getTeamBadgeColor(t2, '') : '#1D4ED8';
+		var elLogo1 = document.getElementById('toss-logo-team1');
+		var elLogo2 = document.getElementById('toss-logo-team2');
+
+		function renderTossLogo(el, url, fallbackText, fallbackBg) {
+			if (!el) return;
+			var hasCustom = url && url.trim() !== '' && url !== 'null' && url !== 'undefined' && (typeof window.isDefaultTeamLogo !== 'function' || !window.isDefaultTeamLogo(url));
+			if (hasCustom) {
+				el.innerHTML = '<img src="' + url + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.parentElement.textContent=\'' + fallbackText + '\'; this.parentElement.style.background=\'' + fallbackBg + '\';">';
+				el.style.background = 'transparent';
+			} else {
+				el.textContent = fallbackText;
+				el.style.background = fallbackBg;
+			}
+		}
+
+		var logo1 = (match.teamLogos && match.teamLogos[0]) || match.team1_logo || '';
+		var logo2 = (match.teamLogos && match.teamLogos[1]) || match.team2_logo || '';
+
+		renderTossLogo(elLogo1, logo1, abbr1, col1);
+		renderTossLogo(elLogo2, logo2, abbr2, col2);
+
+		if (!logo1 || !logo2) {
+			fetch('app/api.php?action=get_team_logos&t1=' + encodeURIComponent(t1) + '&t2=' + encodeURIComponent(t2))
+				.then(function(r){ return r.json(); })
+				.then(function(res){
+					if (res && res.status === 'success' && res.data) {
+						if (res.data[0] && !logo1) {
+							logo1 = res.data[0];
+							renderTossLogo(elLogo1, logo1, abbr1, col1);
+						}
+						if (res.data[1] && !logo2) {
+							logo2 = res.data[1];
+							renderTossLogo(elLogo2, logo2, abbr2, col2);
+						}
+						match.teamLogos = [logo1, logo2];
+						match.team1_logo = logo1;
+						match.team2_logo = logo2;
+						try { localStorage.setItem("match", JSON.stringify(match)); } catch(e){}
+					}
+				}).catch(function(e){});
+		}
+
+		// Hidden Overs & Players dropdowns sync for backend compatibility
+		var targetOvers = parseInt(match.noOfOvers) || 5;
+		var overOptions = "";
+		for (var i = 1; i <= 50; i++) {
+			overOptions += '<option value="' + i + '"' + (i === targetOvers ? ' selected' : '') + '>' + i + '</option>';
+		}
+		var oversEl = document.getElementById('overs');
+		if (oversEl) {
+			oversEl.innerHTML = overOptions;
+			oversEl.value = targetOvers;
+		}
+		var tdOvers = document.getElementById('toss-overs-display');
+		if (tdOvers) {
+			tdOvers.innerHTML = overOptions;
+			tdOvers.value = targetOvers;
+		}
+
+		var targetPlayers = parseInt(match.noOfPlayers) || 11;
+		var playerOptions = "";
+		for (var j = 3; j <= 11; j++) {
+			playerOptions += '<option value="' + j + '"' + (j === targetPlayers ? ' selected' : '') + '>' + j + '</option>';
+		}
+		var playersEl = document.getElementById('players');
+		if (playersEl) {
+			playersEl.innerHTML = playerOptions;
+			playersEl.value = targetPlayers;
+		}
+		var tdPlayers = document.getElementById('toss-players-display');
+		if (tdPlayers) {
+			tdPlayers.innerHTML = playerOptions;
+			tdPlayers.value = targetPlayers;
+		}
+
+		// Initial toss winner & decision selection
+		var defaultWinnerIdx = 0;
+		if (match.tossWonBy && match.tossWonBy === t2) defaultWinnerIdx = 1;
+		var defaultDecision = match.tossDecision || 'bat';
+
+		window.selectTossWinner(defaultWinnerIdx);
+		window.selectTossDecision(defaultDecision);
+	};
+
+	window.updateTossSuccessCard = function() {
+		var winnerSelect = document.getElementById("teamNames");
+		var decisionSelect = document.getElementById("tossDecision");
+		if (!winnerSelect || !decisionSelect) return;
+
+		var winner = winnerSelect.value;
+		var decision = decisionSelect.value;
+		var summaryCard = document.getElementById('toss-summary-card');
+		var winEl = document.getElementById('toss-summary-winner');
+		var decEl = document.getElementById('toss-summary-decision');
+		if (!summaryCard) return;
+
+		if (winner && decision) {
+			var decisionText = (decision === 'bat') ? 'bat first' : 'bowl first';
+			if (winEl) winEl.textContent = winner;
+			if (decEl) decEl.textContent = decisionText;
+			summaryCard.style.display = 'block';
+		} else {
+			summaryCard.style.display = 'none';
+		}
+	};
+
+	window.selectTossWinner = function(idx) {
+		var match = null;
+		try { match = JSON.parse(localStorage.getItem("match")); } catch(e) {}
+		if (!match || !match.teams) return;
+		var winnerName = match.teams[idx];
+		if (!winnerName) return;
+
+		var sel = document.getElementById("teamNames");
+		if (sel) {
+			var optExists = false;
+			for (var i = 0; i < sel.options.length; i++) {
+				if (sel.options[i].value === winnerName) { optExists = true; break; }
+			}
+			if (!optExists) {
+				sel.innerHTML += '<option value="' + winnerName.replace(/"/g, '&quot;') + '">' + winnerName + '</option>';
+			}
+			sel.value = winnerName;
+		}
+
+		var c1 = document.getElementById('toss-card-team1');
+		var c2 = document.getElementById('toss-card-team2');
+		var b1 = document.getElementById('toss-check-badge-1');
+		var b2 = document.getElementById('toss-check-badge-2');
+		var l1 = document.getElementById('toss-logo-team1');
+		var l2 = document.getElementById('toss-logo-team2');
+
+		if (c1) c1.classList.toggle('selected', idx === 0);
+		if (c2) c2.classList.toggle('selected', idx === 1);
+		if (b1) b1.style.display = (idx === 0) ? 'flex' : 'none';
+		if (b2) b2.style.display = (idx === 1) ? 'flex' : 'none';
+		if (l1) l1.style.borderColor = (idx === 0) ? '#124C3A' : '#CBD5E1';
+		if (l2) l2.style.borderColor = (idx === 1) ? '#124C3A' : '#CBD5E1';
+
+		window.updateTossSuccessCard();
+	};
+
+	window.selectTossDecision = function(val) {
+		var sel = document.getElementById("tossDecision");
+		if (sel) sel.value = val;
+
+		var b1 = document.getElementById('action-bat');
+		var b2 = document.getElementById('action-bowl');
+		var chk1 = document.getElementById('toss-action-check-bat');
+		var chk2 = document.getElementById('toss-action-check-bowl');
+
+		if (b1) b1.classList.toggle('selected', val === 'bat');
+		if (b2) b2.classList.toggle('selected', val === 'field');
+		if (chk1) chk1.style.display = (val === 'bat') ? 'inline-flex' : 'none';
+		if (chk2) chk2.style.display = (val === 'field') ? 'inline-flex' : 'none';
+
+		window.updateTossSuccessCard();
+	};
+
+	// Run initialization immediately
+	window.initTossUI();
+})();
+</script>

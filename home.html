@@ -1,0 +1,966 @@
+<div id="cd-home" class="animate-fade-in">
+	<style>#cd-home .home-live-match-card .home-live-meta-copy strong{font-size:12px!important;line-height:1.35!important;overflow-wrap:anywhere}</style>
+
+	<!-- Live Tournament Hero Banner (Carousel) -->
+	<div class="hero-carousel-container" id="hero-banner-carousel">
+		<div class="hero-banner-slide active" style="background-image: url('assets/images/ground.jpg');">
+			<div class="hero-banner-overlay"></div>
+			<div class="hero-banner-content">
+				<div class="hero-banner-left">
+					<span class="hero-live-badge"><i class="fas fa-trophy me-1"></i> TOURNAMENTS</span>
+					<div>
+						<h3 class="hero-banner-title">Loading tournaments...</h3>
+						<p class="hero-banner-details">Fetching latest tournaments</p>
+					</div>
+					<div class="hero-banner-location"><i class="fas fa-location-dot me-1"></i> CricketDep</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- 1. QUICK ACTIONS (Single row) -->
+	<h5 class="mockup-section-title px-1">QUICK ACTIONS</h5>
+	<div class="mockup-quick-grid">
+		<!-- New Match -->
+		<button type="button" class="mockup-quick-card" onclick="loadHistory('running')">
+			<div class="mockup-quick-circle mockup-circle-red">
+				<i class="fa-solid fa-baseball-bat-ball text-white" style="font-size: 14px;"></i>
+			</div>
+			<div class="mockup-quick-title">Live Scoring</div>
+			<div class="mockup-quick-subtitle">My live matches</div>
+		</button>
+		
+		<!-- Tournament -->
+		<button type="button" class="mockup-quick-card" onclick="loadTournaments()">
+			<div class="mockup-quick-circle mockup-circle-yellow">
+				<i class="fa-solid fa-trophy text-white" style="font-size: 14px;"></i>
+			</div>
+			<div class="mockup-quick-title">Tournaments</div>
+			<div class="mockup-quick-subtitle">View leagues</div>
+		</button>
+		
+		<!-- Teams -->
+		<button type="button" class="mockup-quick-card" onclick="loadTeams()">
+			<div class="mockup-quick-circle mockup-circle-green">
+				<i class="fa-solid fa-users text-white" style="font-size: 14px;"></i>
+			</div>
+			<div class="mockup-quick-title">My Teams</div>
+			<div class="mockup-quick-subtitle">Roster profiles</div>
+		</button>
+		
+		<!-- Resume Match -->
+		<button type="button" class="mockup-quick-card" onclick="resumeLastMatch()">
+			<div class="mockup-quick-circle mockup-circle-blue">
+				<i class="fa-solid fa-rotate-left text-white" style="font-size: 14px;"></i>
+			</div>
+			<div class="mockup-quick-title">Resume Match</div>
+			<div class="mockup-quick-subtitle">Load last state</div>
+		</button>
+	</div>
+
+	<!-- 1.5. GLOBAL LIVE MATCHES WIDGET (Contained Mobile Slider) -->
+	<div id="home-live-matches-section" class="mb-4" style="width: 100%; max-width: 100%; overflow: hidden; position: relative;" hidden>
+		<div class="d-flex justify-content-between align-items-center mb-2 px-1">
+			<div class="d-flex align-items-center gap-2">
+				<h5 class="fw-bold mb-0 text-dark" style="font-size: 15px; letter-spacing: -0.3px;">Matches of Your Contacts</h5>
+				<span class="badge rounded-circle bg-danger text-white d-inline-flex align-items-center justify-content-center" id="home-live-matches-count" style="width: 20px; height: 20px; font-size: 10.5px; font-weight: 700; padding: 0;">0</span>
+			</div>
+			<div class="d-flex align-items-center gap-2">
+				<a href="javascript:void(0)" onclick="loadHistory('public-live')" class="text-decoration-none fw-bold small" style="color: #006837; font-size: 12px;">Explore Live</a>
+			</div>
+		</div>
+		<div id="home-live-matches-container" class="mockup-recent-wrapper pb-1" aria-label="Contact and nearby match cards" style="display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; width: 100%; max-width: 100%; min-width: 0; gap: 14px; margin-bottom: 0; scroll-behavior: smooth; position: relative;"></div>
+		<div id="home-live-slider-nav" class="home-live-slider-nav d-none justify-content-center align-items-center" role="group" aria-label="Match slider controls">
+			<button type="button" data-live-slide="-1" aria-label="Previous match" aria-controls="home-live-matches-container"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+			<div id="home-live-matches-dots" class="home-live-slider-dots"></div>
+			<button type="button" data-live-slide="1" aria-label="Next match" aria-controls="home-live-matches-container"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+		</div>
+		<p id="home-live-matches-status" class="text-muted small my-2" role="status">Checking live matches…</p>
+	</div>
+
+	<section class="mb-4"><div class="cd-heading"><h5>Featured Players</h5><button type="button" class="cd-more" onclick="loadLeaderboard()">See All ›</button></div>
+		<div class="cd-rail" id="cd-players" aria-live="polite">Loading players…</div>
+	</section>
+	<!-- 2. RECENT MATCHES SECTION -->
+	<div class="mb-4" style="width: 100%; max-width: 100%; overflow: hidden; position: relative;">
+		<div class="d-flex justify-content-between align-items-center mb-2 px-1">
+			<div class="d-flex align-items-center gap-2">
+				<h5 class="fw-bold mb-0 text-dark" style="font-size: 15px; letter-spacing: -0.3px;">My Recent Matches</h5>
+				<span class="badge rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center" id="home-recent-matches-count" style="width: 20px; height: 20px; font-size: 10.5px; font-weight: 700; padding: 0;">0</span>
+			</div>
+			<a href="javascript:void(0)" onclick="loadHistory('completed')" class="text-decoration-none fw-bold small" style="color: #006837; font-size: 12px;">View All</a>
+		</div>
+		<div class="mockup-recent-wrapper pb-1" id="home-recent-list" style="display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; width: 100%; max-width: 100%; min-width: 0; gap: 14px; margin-bottom: 0; scroll-behavior: smooth; position: relative;">
+			<div class="text-center py-4 text-muted w-100 bg-white rounded-4 border p-4 shadow-xs" style="border-color: #E2E8F0;">
+				<i class="fas fa-circle-notch fa-spin me-2"></i> Loading recent matches...
+			</div>
+		</div>
+		<div id="home-recent-matches-dots" class="d-flex justify-content-center align-items-center gap-1.5 mt-2"></div>
+	</div>
+
+	<!-- 3. UPCOMING MATCHES SECTION -->
+	<div class="mb-4" style="width: 100%; max-width: 100%; overflow: hidden; position: relative;">
+		<div class="d-flex justify-content-between align-items-center mb-2 px-1">
+			<div class="d-flex align-items-center gap-2">
+				<h5 class="fw-bold mb-0 text-dark" style="font-size: 15px; letter-spacing: -0.2px;">My Upcoming Matches</h5>
+				<span class="badge rounded-circle text-white d-inline-flex align-items-center justify-content-center" id="home-upcoming-matches-count" style="width: 22px; height: 22px; font-size: 12px; font-weight: 700; padding: 0; background: var(--cric-brand-primary, #006837);">0</span>
+			</div>
+			<a href="javascript:void(0)" onclick="loadHistory('upcoming')" class="text-decoration-none fw-semibold small" style="color: var(--cric-brand-primary, #006837); font-size: 13px;">View All</a>
+		</div>
+		<div class="mockup-recent-wrapper pb-1" id="home-upcoming-list" style="display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; width: 100%; max-width: 100%; min-width: 0; gap: 12px; margin-bottom: 0; scroll-behavior: smooth; position: relative;">
+			<div class="text-center py-4 text-muted w-100 bg-white rounded-4 border p-4 shadow-xs" style="border-color: var(--cric-border, #E2E8F0);">
+				<i class="far fa-calendar-check fa-2x mb-2 text-secondary opacity-50 d-block"></i>
+				<p class="mb-1 fw-semibold text-dark" style="font-size: 14px;">No upcoming matches scheduled</p>
+				<small style="font-size: 12px; color: var(--cric-text-muted, #64748B);">Create a match or tournament to schedule future fixtures.</small>
+			</div>
+		</div>
+		<div id="home-upcoming-matches-dots" class="d-flex justify-content-center align-items-center gap-1.5 mt-2"></div>
+	</div>
+
+	<section id="cd-promotions" class="mb-4" aria-label="Promotions" hidden></section>
+	<section class="mb-4"><div class="cd-heading"><h5>Featured Teams</h5><button type="button" class="cd-more" onclick="loadTeams()">See All ›</button></div>
+		<div class="cd-rail" id="cd-teams" aria-live="polite">Loading teams…</div>
+	</section>
+	<!-- 3.5. COMMUNITY PREVIEW SECTION -->
+	<div class="mb-4" id="home-community-section" style="width: 100%; max-width: 100%; overflow: hidden; position: relative;">
+		<div class="d-flex justify-content-between align-items-center mb-2 px-1">
+			<div class="d-flex align-items-center gap-2">
+				<h5 class="fw-bold mb-0 text-dark" style="font-size: 18px; letter-spacing: -0.2px;"><i class="fas fa-comments me-1" style="color: var(--cric-brand-secondary, #146B4A);"></i> Community</h5>
+			</div>
+			<div class="d-flex align-items-center" style="gap: 10px;">
+				<a href="javascript:void(0)" onclick="window._initialCommunityTab='feed'; window._openCommunityComposer=true; loadCommunityHub();" class="text-decoration-none fw-semibold small" style="color: var(--cric-brand-primary, #006837); font-size: 12px; background: var(--cric-brand-subtle, #ECFDF5); border: 1px solid var(--cric-brand-border, #BBF7D0); border-radius: 999px; padding: 4px 12px;">+ Post</a>
+				<a href="javascript:void(0)" onclick="loadCommunityHub()" class="text-decoration-none fw-semibold small" style="color: var(--cric-brand-primary, #006837); font-size: 13px;">View All</a>
+			</div>
+		</div>
+		<div id="home-community-list" style="display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; width: 100%; max-width: 100%; min-width: 0; gap: 12px; padding-bottom: 4px; scroll-behavior: smooth;">
+			<div class="text-center py-3 text-muted w-100 bg-white border p-3" style="border-radius: 16px; border-color: var(--cric-border, #E2E8F0) !important; font-size: 13px;">
+				<i class="fas fa-circle-notch fa-spin me-2"></i> Loading community…
+			</div>
+		</div>
+	</div>
+
+	<!-- 4. Top Performers (Man of the Match) -->
+	<div class="d-flex justify-content-between align-items-center mb-3 px-1" style="margin-top:8px;">
+		<h5 class="fw-bold mb-0" style="font-size:18px;color:var(--cric-text-primary, #0F172A);"><i class="fas fa-trophy me-1" style="color:#f59e0b;"></i> Top Performers</h5>
+	</div>
+	<div class="mockup-performers-wrapper" id="top-performers-container"
+		style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-behavior:smooth;"
+		onwheel="if (this.scrollWidth > this.clientWidth) { this.scrollLeft += event.deltaY || event.deltaX; event.preventDefault(); }">
+		<!-- Loaded dynamically from route.js -->
+		<div class="text-center py-4 text-muted w-100">
+			<i class="fas fa-circle-notch fa-spin me-2"></i> Loading top performers...
+		</div>
+	</div>
+	<div id="top-performers-dots" class="d-flex justify-content-center align-items-center gap-1.5 mt-2"></div>
+
+	<!-- 5. Standout Performances Feed (Auto-fetched from completed matches) -->
+	<style>
+		#home-highlights-section {
+			margin-top: 20px;
+			margin-bottom: 24px;
+			width: 100%;
+			max-width: 100%;
+		}
+		#home-highlights-section button i,
+		#highlight-comments-sheet button i {
+			margin-right: 0 !important;
+			margin-left: 0 !important;
+		}
+		.hl-section-head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 0 4px;
+			margin-bottom: 12px;
+		}
+		.hl-section-title {
+			font-size: 16px;
+			font-weight: 700;
+			color: #0B0B0B;
+			letter-spacing: -0.2px;
+			margin: 0;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+		}
+		.hl-auto-badge {
+			font-size: 12px;
+			font-weight: 500;
+			color: #006837;
+			background: #E8F4F3;
+			border-radius: 9999px;
+			padding: 2px 10px;
+		}
+		#home-highlights-list {
+			display: flex;
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			-webkit-overflow-scrolling: touch;
+			touch-action: pan-x pan-y;
+			overscroll-behavior-x: contain;
+			scrollbar-width: none;
+			gap: 12px;
+			padding: 0 4px 6px;
+			width: 100%;
+			max-width: 100%;
+			min-width: 0;
+			align-items: stretch;
+		}
+		#home-highlights-list::-webkit-scrollbar { display: none; }
+		.hl-feed-card {
+			flex: 0 0 88%;
+			max-width: 380px;
+			scroll-snap-align: start;
+			background: #FFFFFF;
+			border: 1px solid #E5E7EB;
+			border-radius: 16px;
+			margin-bottom: 0;
+			overflow: hidden;
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-start;
+		}
+		.hl-thumb-wrap {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 10px 0 2px;
+			user-select: none;
+			-webkit-user-select: none;
+		}
+		.hl-thumb-wrap.d-none { display: none !important; }
+		.hl-thumb-track {
+			position: relative;
+			width: 140px;
+			height: 6px;
+			border-radius: 9999px;
+			background: #E2E8F0;
+			cursor: pointer;
+			touch-action: none;
+		}
+		.hl-thumb-track::before {
+			content: '';
+			position: absolute;
+			inset: -12px -10px;
+		}
+		.hl-thumb-bar {
+			position: absolute;
+			top: 0;
+			left: 0;
+			height: 100%;
+			width: 34px;
+			min-width: 28px;
+			border-radius: 9999px;
+			background: #006837;
+			will-change: transform;
+		}
+		.hl-thumb-track.is-dragging .hl-thumb-bar {
+			background: #00502a;
+		}
+		.hl-headline {
+			padding: 12px 14px 10px;
+			font-size: 15px;
+			font-weight: 700;
+			color: #0B0B0B;
+			line-height: 1.3;
+		}
+		.hl-poster {
+			position: relative;
+			margin: 0 12px;
+			padding: 10px;
+			border-radius: 14px;
+			background: #F3F4F6;
+			display: grid;
+			grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+			gap: 10px;
+			align-items: stretch;
+			overflow: hidden;
+		}
+		.hl-photo-frame {
+			position: relative;
+			border-radius: 12px;
+			overflow: hidden;
+			background: #FFFFFF;
+			border: 2px solid #FFFFFF;
+			width: 100%;
+			min-width: 0;
+			min-height: 175px;
+			cursor: pointer;
+			box-shadow: 0 4px 14px rgba(11, 11, 11, 0.1);
+		}
+		.hl-photo-frame img {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			object-position: top center;
+			display: block;
+		}
+		.hl-stat-panel {
+			border-radius: 12px;
+			padding: 12px 11px 11px;
+			color: #FFFFFF;
+			display: flex;
+			flex-direction: column;
+			justify-content: space-between;
+			min-width: 0;
+			width: 100%;
+			overflow: hidden;
+			box-shadow: 0 4px 14px rgba(11, 11, 11, 0.12);
+		}
+		.hl-stat-panel.is-bowl {
+			background: #B91C1C;
+		}
+		.hl-stat-panel.is-bat {
+			background: #102A24;
+		}
+		.hl-tag-pill {
+			align-self: flex-start;
+			font-size: 12px;
+			font-weight: 700;
+			line-height: 1.1;
+			padding: 3px 8px;
+			border-radius: 6px;
+			background: rgba(255, 255, 255, 0.2);
+			color: #FFFFFF;
+			margin-bottom: 8px;
+		}
+		.hl-stat-panel.is-bat .hl-tag-pill {
+			background: #CB8E40;
+			color: #0B0B0B;
+		}
+		.hl-player-name {
+			cursor: pointer;
+			margin-bottom: 10px;
+			min-width: 0;
+		}
+		.hl-player-first {
+			font-size: 14px;
+			font-weight: 500;
+			color: rgba(255, 255, 255, 0.9);
+			line-height: 1.15;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.hl-player-last {
+			font-size: 20px;
+			font-weight: 700;
+			color: #FFFFFF;
+			line-height: 1.12;
+			word-break: break-word;
+		}
+		.hl-stat-main {
+			font-size: 20px;
+			font-weight: 700;
+			line-height: 1.15;
+			color: #FFFFFF;
+			font-variant-numeric: tabular-nums;
+			letter-spacing: -0.3px;
+			margin-bottom: 4px;
+		}
+		.hl-stat-sub {
+			font-size: 12px;
+			font-weight: 500;
+			color: rgba(255, 255, 255, 0.92);
+			line-height: 1.3;
+		}
+		.hl-match-meta {
+			margin-top: 12px;
+			padding-top: 8px;
+			border-top: 1px solid rgba(255, 255, 255, 0.24);
+			font-size: 12px;
+			font-weight: 500;
+			color: rgba(255, 255, 255, 0.92);
+			line-height: 1.3;
+			overflow: hidden;
+		}
+		.hl-match-meta div {
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.hl-action-bar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			padding: 10px 12px;
+		}
+		.hl-act-left {
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+			min-width: 0;
+		}
+		.hl-act-btn {
+			border: 0 !important;
+			background: transparent !important;
+			color: #374151 !important;
+			font-size: 13px !important;
+			font-weight: 700 !important;
+			padding: 6px 8px !important;
+			border-radius: 9999px !important;
+			display: inline-flex !important;
+			align-items: center !important;
+			gap: 6px !important;
+			cursor: pointer;
+			font-variant-numeric: tabular-nums;
+		}
+		.hl-act-btn:hover { background: #F3F4F6 !important; color: #0B0B0B !important; }
+		.hl-act-btn.is-liked { color: #0B0B0B !important; }
+		.hl-view-match-btn {
+			border: 0 !important;
+			border-radius: 9999px !important;
+			background: #006837 !important;
+			color: #FFFFFF !important;
+			font-size: 13px !important;
+			font-weight: 700 !important;
+			padding: 8px 16px !important;
+			white-space: nowrap !important;
+			flex-shrink: 0 !important;
+			cursor: pointer;
+		}
+		.hl-view-match-btn:hover { background: #00502a !important; }
+		.hl-quick-chips {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			overflow-x: auto;
+			padding: 8px 12px;
+			border-top: 1px solid #F3F4F6;
+			scrollbar-width: none;
+			-webkit-overflow-scrolling: touch;
+		}
+		.hl-quick-chips::-webkit-scrollbar { display: none; }
+		.hl-chip-btn {
+			border: 1px solid #E5E7EB !important;
+			background: #FFFFFF !important;
+			color: #0B0B0B !important;
+			font-size: 12px !important;
+			font-weight: 500 !important;
+			border-radius: 9999px !important;
+			padding: 5px 12px !important;
+			white-space: nowrap !important;
+			flex-shrink: 0 !important;
+			cursor: pointer;
+		}
+		.hl-chip-btn:hover {
+			border-color: #006837 !important;
+			color: #006837 !important;
+		}
+		.hl-latest-cmt {
+			display: flex;
+			align-items: flex-start;
+			gap: 8px;
+			padding: 8px 12px 12px;
+			cursor: pointer;
+		}
+		.hl-latest-cmt img {
+			width: 32px;
+			height: 32px;
+			border-radius: 50%;
+			object-fit: cover;
+			object-position: top center;
+			flex-shrink: 0;
+			border: 1px solid #E5E7EB;
+		}
+		.hl-latest-bubble {
+			flex: 1;
+			min-width: 0;
+			background: var(--cric-surface-secondary, #F8FAFC);
+			border-radius: 10px;
+			padding: 8px 12px;
+		}
+		.hl-latest-head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			font-size: 12px;
+			margin-bottom: 2px;
+		}
+		.hl-latest-head strong { color: var(--cric-text-primary, #0F172A); font-weight: 700; }
+		.hl-latest-head span { color: var(--cric-text-muted, #64748B); font-weight: 500; flex-shrink: 0; }
+		.hl-latest-body {
+			font-size: 13px;
+			color: var(--cric-text-secondary, #334155);
+			line-height: 1.38;
+			word-break: break-word;
+		}
+		.hl-show-more-btn {
+			width: 100%;
+			border: 1px solid #D1D5DB !important;
+			background: #FFFFFF !important;
+			color: #006837 !important;
+			font-size: 13px !important;
+			font-weight: 700 !important;
+			border-radius: 12px !important;
+			padding: 10px !important;
+			cursor: pointer;
+		}
+		/* Full Comments Sheet (mobile-first centered app frame, dimmed backdrop on desktop) */
+		#highlight-comments-sheet {
+			position: fixed;
+			inset: 0;
+			background: rgba(11, 11, 11, 0.48);
+			z-index: 2100;
+			display: none;
+			justify-content: center;
+			align-items: flex-end;
+			padding: 0;
+		}
+		#highlight-comments-sheet.open {
+			display: flex;
+		}
+		.hl-cmt-shell {
+			width: 100%;
+			max-width: 480px;
+			height: 100vh;
+			height: 100dvh;
+			max-height: 100dvh;
+			background: #FFFFFF;
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+		}
+		@media (min-width: 520px) {
+			.hl-cmt-shell {
+				height: min(86dvh, 720px);
+				border-radius: 20px 20px 0 0;
+				box-shadow: 0 -10px 36px rgba(11, 11, 11, 0.22);
+			}
+		}
+		@media (max-width: 420px) {
+			.hl-poster {
+				margin: 0 10px;
+				padding: 8px;
+				gap: 8px;
+				grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+			}
+			.hl-photo-frame {
+				min-height: 160px;
+			}
+			.hl-stat-panel {
+				padding: 10px 9px 9px;
+			}
+			.hl-tag-pill { font-size: 12px; padding: 3px 8px; margin-bottom: 6px; }
+			.hl-player-first { font-size: 13px; }
+			.hl-player-last { font-size: 16px; }
+			.hl-player-name { margin-bottom: 6px; }
+			.hl-stat-main { font-size: 18px; }
+			.hl-stat-sub { font-size: 12px; }
+			.hl-match-meta { margin-top: 8px; padding-top: 6px; font-size: 12px; }
+			.hl-action-bar { padding: 8px 10px; gap: 6px; }
+			.hl-act-btn { padding: 6px 6px !important; font-size: 12px !important; gap: 4px !important; }
+			.hl-view-match-btn { padding: 7px 12px !important; font-size: 12px !important; }
+			.hl-cmt-input-row { gap: 6px; padding: 8px 10px 2px; }
+			.hl-cmt-input-row input { padding: 8px 12px; font-size: 14px; }
+			.hl-cmt-count { font-size: 12px; }
+			.hl-cmt-send { width: 38px; height: 38px; }
+		}
+		.hl-cmt-header {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			padding: 12px 14px;
+			border-bottom: 1px solid #E5E7EB;
+			flex-shrink: 0;
+		}
+		.hl-cmt-back {
+			width: 36px;
+			height: 36px;
+			border: 0 !important;
+			background: transparent !important;
+			color: #0B0B0B !important;
+			border-radius: 50% !important;
+			font-size: 17px !important;
+			cursor: pointer;
+		}
+		.hl-cmt-title {
+			font-size: 17px;
+			font-weight: 700;
+			color: #0B0B0B;
+			margin: 0;
+			flex: 1;
+			min-width: 0;
+		}
+		.hl-cmt-sub {
+			font-size: 12px;
+			color: #6B7280;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.hl-cmt-scroll {
+			flex: 1;
+			overflow-y: auto;
+			padding: 12px 14px;
+		}
+		.hl-cmt-row {
+			display: flex;
+			align-items: flex-start;
+			gap: 10px;
+			margin-bottom: 12px;
+		}
+		.hl-cmt-row img {
+			width: 36px;
+			height: 36px;
+			border-radius: 50%;
+			object-fit: cover;
+			object-position: top center;
+			flex-shrink: 0;
+			border: 1px solid #E5E7EB;
+		}
+		.hl-cmt-bubble {
+			flex: 1;
+			min-width: 0;
+			background: #F3F4F6;
+			border-radius: 12px;
+			padding: 8px 12px;
+		}
+		.hl-cmt-meta {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			margin-bottom: 2px;
+		}
+		.hl-cmt-meta strong { font-size: 13px; font-weight: 700; color: #0B0B0B; }
+		.hl-cmt-meta-r { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #6B7280; }
+		.hl-cmt-del {
+			border: 0 !important;
+			background: transparent !important;
+			color: #6B7280 !important;
+			padding: 2px 4px !important;
+			font-size: 12px !important;
+			cursor: pointer;
+		}
+		.hl-cmt-del:hover { color: #E21C28 !important; }
+		.hl-cmt-body {
+			font-size: 13.5px;
+			color: #1F2937;
+			line-height: 1.4;
+			white-space: pre-wrap;
+			word-break: break-word;
+		}
+		.hl-cmt-footer {
+			border-top: 1px solid #E5E7EB;
+			background: #FFFFFF;
+			padding-bottom: max(10px, env(safe-area-inset-bottom));
+			flex-shrink: 0;
+		}
+		.hl-cmt-input-row {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			padding: 8px 12px 2px;
+		}
+		.hl-cmt-input-row input {
+			flex: 1;
+			min-width: 0;
+			border: 1px solid #D1D5DB;
+			border-radius: 9999px;
+			padding: 9px 14px;
+			font-size: 14px;
+			color: #0B0B0B;
+			outline: none;
+		}
+		.hl-cmt-input-row input:focus {
+			border-color: #006837;
+			box-shadow: 0 0 0 3px rgba(24, 149, 143, 0.18);
+		}
+		.hl-cmt-count {
+			font-size: 12px;
+			color: #6B7280;
+			font-variant-numeric: tabular-nums;
+			flex-shrink: 0;
+		}
+		.hl-cmt-send {
+			width: 40px;
+			height: 40px;
+			border: 0 !important;
+			border-radius: 50% !important;
+			background: #006837 !important;
+			color: #FFFFFF !important;
+			font-size: 15px !important;
+			flex-shrink: 0;
+			cursor: pointer;
+		}
+		.hl-cmt-send:hover { background: #006837 !important; }
+	</style>
+
+	<section id="home-highlights-section" aria-labelledby="hl-section-heading">
+		<div class="hl-section-head">
+			<h5 class="hl-section-title" id="hl-section-heading">Standout Performances</h5>
+			<span class="hl-auto-badge">Auto-picked</span>
+		</div>
+		<div id="home-highlights-list">
+			<div class="text-center py-4 text-muted bg-white border p-3" style="flex:0 0 100%;border-radius:16px;border-color:#E5E7EB !important;font-size:13px;">
+				<i class="fas fa-circle-notch fa-spin me-2"></i> Finding standout knocks and spells...
+			</div>
+		</div>
+		<div id="home-highlights-dots" class="hl-thumb-wrap d-none" aria-label="Slide standout performances">
+			<div class="hl-thumb-track" id="home-highlights-thumb-track">
+				<div class="hl-thumb-bar" id="home-highlights-thumb-bar"></div>
+			</div>
+		</div>
+	</section>
+
+	<!-- 6. Nearby & Listed Grounds Slider (Live GPS Distance + Nearby Live Matches) -->
+	<style>
+		#home-grounds-section { margin: 22px 0 26px; width: 100%; max-width: 100%; }
+		#home-grounds-section button i { margin-right: 0 !important; margin-left: 0 !important; }
+		.hg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; margin-bottom: 10px; }
+		.hg-title { font-size: 16px; font-weight: 700; color: #0B0B0B; margin: 0; letter-spacing: -0.2px; display: flex; align-items: center; gap: 7px; }
+		.hg-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+		.hg-gps-btn {
+			display: inline-flex !important; align-items: center !important; gap: 5px;
+			border: 1px solid #CBD5E1 !important; background: #FFFFFF !important; color: #0B0B0B !important;
+			border-radius: 9999px !important; padding: 4px 10px !important; font-size: 12px !important; font-weight: 700 !important;
+			cursor: pointer; white-space: nowrap !important;
+		}
+		.hg-gps-btn.active { background: #006837 !important; border-color: #006837 !important; color: #FFFFFF !important; }
+		.hg-live-strip {
+			display: flex; align-items: center; justify-content: space-between; gap: 8px;
+			background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B;
+			border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+		}
+		.hg-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #E21C28; display: inline-block; flex-shrink: 0; }
+		#home-grounds-list {
+			display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+			scrollbar-width: none; scroll-behavior: smooth; gap: 14px; padding: 0 2px 4px; width: 100%; max-width: 100%; min-width: 0;
+		}
+		#home-grounds-list::-webkit-scrollbar { display: none; }
+		.hg-card {
+			flex: 0 0 84%; max-width: 310px; scroll-snap-align: start;
+			background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden;
+			display: flex; flex-direction: column; justify-content: flex-start;
+		}
+		.hg-cover-wrap { position: relative; aspect-ratio: 16 / 9; background: #E2E8F0; cursor: pointer; overflow: hidden; }
+		.hg-cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+		.hg-badge-tl {
+			position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 4px;
+			padding: 3px 8px; border-radius: 9999px; background: #E21C28; color: #FFFFFF; font-size: 11px; font-weight: 800;
+		}
+		.hg-badge-tr {
+			position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 4px;
+			padding: 3px 9px; border-radius: 9999px; background: rgba(11, 11, 11, 0.8); color: #FFFFFF; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+		}
+		.hg-badge-tr.is-dist { background: rgba(0, 104, 55, 0.92); }
+		.hg-body { padding: 12px 13px 10px; cursor: pointer; flex: 1; }
+		.hg-name { font-size: 14.5px; font-weight: 800; color: #0B0B0B; margin: 0 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.hg-loc { font-size: 12px; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.hg-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+		.hg-chip {
+			display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 9999px;
+			background: #F1F5F9; border: 1px solid #E2E8F0; color: #0B0B0B; font-size: 11px; font-weight: 700;
+		}
+		.hg-chip i { color: #0B0B0B; font-size: 10px; }
+		.hg-rate { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+		.hg-rate-pill {
+			display: inline-flex; align-items: baseline; gap: 1px;
+			padding: 3px 8px; border-radius: 8px;
+			background: #F0F7F4; border: 1px solid #D1E7DD;
+			color: #006837; font-size: 11px; font-weight: 800; line-height: 1.25;
+			font-variant-numeric: tabular-nums; white-space: nowrap;
+		}
+		.hg-rate-pill small { font-size: 9.5px; font-weight: 600; color: #475569; }
+		.hg-card-live-bar {
+			margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+			padding: 5px 9px; border-radius: 9px;
+			background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B;
+			font-size: 11px; font-weight: 700; line-height: 1.2;
+		}
+		.hg-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 10px 12px 12px; border-top: 1px solid #F1F5F9; background: #F8FAFC; }
+		.hg-btn-primary, .hg-btn-sec {
+			display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px;
+			min-height: 36px; border-radius: 10px !important; font-size: 12px !important; font-weight: 700 !important;
+			text-decoration: none !important; white-space: nowrap !important; cursor: pointer;
+		}
+		.hg-btn-primary { border: 0 !important; background: #006837 !important; color: #FFFFFF !important; }
+		.hg-btn-primary:hover { background: #00502a !important; }
+		.hg-btn-sec { border: 1px solid #CBD5E1 !important; background: #FFFFFF !important; color: #0B0B0B !important; }
+		.hg-btn-sec i, .hg-btn-primary i { margin: 0 !important; }
+	</style>
+
+	<section id="home-grounds-section" aria-labelledby="hg-section-heading">
+		<div class="hg-head">
+			<h5 class="hg-title" id="hg-section-heading"><i class="fas fa-location-dot" style="color:#0B0B0B;"></i> Nearby Grounds</h5>
+			<div class="hg-actions">
+				<button type="button" class="hg-gps-btn" id="home-grounds-gps-btn" onclick="requestGroundsGps(true)"><i class="fas fa-crosshairs"></i><span>Use GPS</span></button>
+				<a href="javascript:void(0)" onclick="loadMatchOfficials(null, null, 'ground')" class="text-decoration-none fw-bold small" style="color:#006837;font-size:12px;">View All</a>
+			</div>
+		</div>
+		<div id="home-nearby-live-strip" class="hg-live-strip d-none" onclick="loadHistory('public-live')"></div>
+		<div id="home-grounds-list">
+			<div class="text-center py-3 text-muted bg-white border p-3" style="flex:0 0 100%;border-radius:16px;border-color:#E2E8F0 !important;font-size:12.5px;">
+				<i class="fas fa-circle-notch fa-spin me-2"></i> Loading nearby grounds...
+			</div>
+		</div>
+		<div id="home-grounds-dots" class="d-flex justify-content-center align-items-center mt-2" style="gap:6px;"></div>
+	</section>
+
+	<!-- 7. Official Opportunities Slider (Scorer, Umpire & Commentator gigs) -->
+	<style>
+		#home-opportunities-section { margin: 22px 0 26px; width: 100%; max-width: 100%; }
+		#home-opportunities-section button i { margin: 0 !important; }
+		.ho-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; margin-bottom: 10px; }
+		.ho-title { font-size: 16px; font-weight: 700; color: #0B0B0B; margin: 0; letter-spacing: -0.2px; display: flex; align-items: center; gap: 7px; }
+		#home-opportunities-list {
+			display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+			scrollbar-width: none; scroll-behavior: smooth; gap: 12px; padding: 0 2px 4px; width: 100%; max-width: 100%; min-width: 0;
+		}
+		#home-opportunities-list::-webkit-scrollbar { display: none; }
+		.ho-card {
+			flex: 0 0 84%; max-width: 300px; scroll-snap-align: start;
+			background: #FFFFFF; border: 1px solid #DDE7E1; border-radius: 16px;
+			padding: 13px; display: flex; flex-direction: column; gap: 8px;
+			box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035); cursor: pointer;
+		}
+		.ho-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+		.ho-role {
+			display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px;
+			background: #0F172A; color: #FFFFFF; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.35px;
+		}
+		.ho-fee {
+			display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+			background: #E8F5EE; color: #006837; font-size: 11.5px; font-weight: 800; white-space: nowrap;
+		}
+		.ho-card-title {
+			margin: 0; font-size: 14.5px; font-weight: 800; color: #0F172A; line-height: 1.3;
+			display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+		}
+		.ho-meta { display: grid; gap: 4px; font-size: 12px; color: #475569; background: #F6FAF7; border: 1px solid #E9F1EC; border-radius: 10px; padding: 8px 10px; }
+		.ho-meta span { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.ho-meta i { color: #006837; font-size: 11px; width: 14px; text-align: center; flex: 0 0 14px; }
+		.ho-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid #EEF3F0; }
+		.ho-slots { font-size: 11.5px; font-weight: 700; color: #4E625A; white-space: nowrap; }
+		.ho-cta {
+			display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px;
+			min-height: 34px; padding: 6px 13px; border: 0 !important; border-radius: 10px !important;
+			background: #006837 !important; color: #FFFFFF !important; font-size: 12px !important; font-weight: 700 !important;
+			white-space: nowrap !important; cursor: pointer;
+		}
+		.ho-cta:hover { background: #00502a !important; }
+		.ho-status-chip {
+			display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px;
+			font-size: 11px; font-weight: 800; background: #FEF3C7; color: #92400E;
+		}
+		.ho-status-chip.is-accepted { background: #006837; color: #FFFFFF; }
+		.ho-status-chip.is-rejected { background: #FEE2E2; color: #991B1B; }
+	</style>
+
+	<section id="home-opportunities-section" aria-labelledby="ho-section-heading">
+		<div class="ho-head">
+			<h5 class="ho-title" id="ho-section-heading"><i class="fas fa-briefcase" style="color:#006837;"></i> Official Opportunities</h5>
+			<a href="javascript:void(0)" onclick="loadMatchOfficials(null, null, 'opportunities')" class="text-decoration-none fw-bold small" style="color:#006837;font-size:12px;">View All</a>
+		</div>
+		<div id="home-opportunities-list">
+			<div class="text-center py-3 text-muted bg-white border p-3" style="flex:0 0 100%;border-radius:16px;border-color:#E2E8F0 !important;font-size:12.5px;">
+				<i class="fas fa-circle-notch fa-spin me-2"></i> Loading opportunities...
+			</div>
+		</div>
+	</section>
+
+	<div id="highlight-comments-sheet" role="dialog" aria-modal="true" aria-labelledby="hl-cmt-sheet-title" onclick="if(event.target===this) closeHighlightComments()">
+		<div class="hl-cmt-shell">
+			<div class="hl-cmt-header">
+				<button type="button" class="hl-cmt-back" onclick="closeHighlightComments()" aria-label="Back">
+					<i class="fas fa-arrow-left"></i>
+				</button>
+				<div style="min-width:0;flex:1;">
+					<h6 class="hl-cmt-title" id="hl-cmt-sheet-title">Comments</h6>
+					<div class="hl-cmt-sub" id="hl-cmt-sheet-sub"></div>
+				</div>
+			</div>
+			<div class="hl-cmt-scroll" id="hl-cmt-sheet-list"></div>
+			<div class="hl-cmt-footer">
+				<div class="hl-quick-chips" id="hl-cmt-sheet-chips" style="border-top:0;padding-bottom:4px;"></div>
+				<form class="hl-cmt-input-row" onsubmit="return submitHighlightComment(event)">
+					<input id="hl-cmt-input" type="text" maxlength="280" placeholder="Add a comment" oninput="document.getElementById('hl-cmt-char-count').textContent=this.value.length+'/280'">
+					<span class="hl-cmt-count" id="hl-cmt-char-count">0/280</span>
+					<button type="submit" class="hl-cmt-send" aria-label="Send comment">
+						<i class="far fa-paper-plane"></i>
+					</button>
+				</form>
+			</div>
+		</div>
+	</div>
+
+</div>
+
+<style>
+#main-container:has(#cd-home){background:white;padding:10px 12px 104px!important}
+#cd-home{--cric-brand-primary:var(--cric-accent);--cric-brand-secondary:#a60e2b;--cric-brand-subtle:var(--cric-accent-soft);--cric-brand-border:#ffd6df;color:#101728}
+#cd-home #hero-banner-carousel{margin:0 0 16px;border-radius:16px;overflow:hidden}
+#cd-home .mockup-quick-grid{display:flex;gap:4px;margin:0 0 22px}
+#cd-home .mockup-quick-card{flex:1;min-width:0;background:none;border:0;box-shadow:none;padding:4px 0;height:auto;min-height:0;display:flex;align-items:center;flex-direction:column;gap:6px}
+#cd-home .mockup-quick-circle{width:36px;height:36px;margin:0}
+#cd-home .mockup-quick-title{font-size:clamp(10px,3vw,12px);margin:0;line-height:16px}
+#cd-home .mockup-quick-subtitle{display:none}
+#cd-home h5:not(.mockup-section-title){font-size:clamp(14px,4vw,16px)!important;font-weight:700;letter-spacing:-.35px}
+#cd-home a.text-decoration-none[onclick],#cd-home .cd-more{color:var(--cric-accent)!important;font-size:12px!important;white-space:nowrap}
+#cd-home .cd-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#cd-home .cd-heading h5{margin:0}
+#cd-home .cd-more{border:none;border-radius:20px;padding:5px 12px;background:var(--cric-accent-soft);font-weight:600}
+#cd-home .cd-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-bottom:4px;color:#526078;font-size:13px}
+#cd-home button.cd-feature{display:block!important;height:auto!important;max-height:none;line-height:1.35;scroll-snap-align:start;flex:0 0 var(--cric-thumb-width);min-width:0;text-align:left;border:1px solid #e3e6ee;border-radius:16px;color:#101728;background:white;padding:0 0 12px;overflow:hidden}
+#cd-home .cd-feature:before{content:"";display:block;position:static;width:100%;height:72px;background:var(--cover) center/cover}
+#cd-home .cd-feature img{display:block;width:60px;height:60px;object-fit:cover;margin:-30px 12px 6px;background:white;border:3px solid white;border-radius:16px}
+#cd-home .cd-feature :is(strong,small){display:block;margin:3px 12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#cd-home .cd-feature strong{font-size:14px}
+#cd-home .cd-feature small{color:#59667a;font-size:12px}
+#cd-home .cd-feature span{display:block;width:fit-content;max-width:calc(100% - 24px);white-space:nowrap;margin:5px 12px 0;background:var(--cric-accent-soft);font-size:10px;font-weight:bold;color:#a60e2b;border-radius:16px;padding:4px 9px}
+#cd-home .cd-ad{display:block;width:100%;border:0;text-align:left;padding:16px;border-radius:14px;background:linear-gradient(90deg,#071a32 12%,#071a32b0 52%,transparent),url(assets/images/covers/championship_trophy.jpg) center/cover;color:white;font-size:12px}
+#cd-home .cd-ad strong{display:block;font:bold italic 22px/1.2 Arial;margin:6px 0;max-width:80%;overflow-wrap:anywhere}
+#cd-home .cd-ad small{color:#ffde95;letter-spacing:1px}
+#cd-home button:focus-visible{outline:2px solid var(--cric-accent);outline-offset:-3px}
+#cd-home .cd-feature:hover{border-color:var(--cric-accent)}
+body:has(#cd-home) #cric-top-header .mockup-header-left:after{content:"CricDep";font:italic 900 21px Arial;letter-spacing:-1px;order:1}
+body:has(#cd-home) #cric-top-header .header-search-container{order:2;margin-left:auto;min-width:0}
+body:has(#cd-home) #cric-top-header .mockup-header-left{min-width:0;margin-right:6px}
+body:has(#cd-home) #cric-top-header .mockup-header-icon-box{background:white;border:0}
+#cd-home .cd-promos{display:flex;overflow:auto;scroll-snap-type:x mandatory;gap:12px;scrollbar-width:none}
+#cd-home .cd-promos>*{flex:0 0 100%;scroll-snap-align:start;overflow:hidden;border-radius:14px;display:block}
+#cd-home .cd-promos img{display:block;width:100%;height:auto}
+#cd-home .cd-switch{display:flex;justify-content:center;align-items:center;gap:12px;font-size:12px}
+#cd-home .cd-switch button{border:none;background:none;color:var(--cric-accent);width:40px;height:40px}
+/* Home discovery cards */
+#cd-home :is(.hg-card,.ho-card) {
+    flex: 0 0 clamp(268px, 81%, 352px);
+    max-width: 100%;
+    border: 1px solid #e2e6ee;
+    border-radius: 16px;
+    box-shadow: 0 2px 5px #10172806;
+}
+#cd-home :is(.hg-head,.ho-head) {gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#cd-home :is(.hg-title,.ho-title,.hg-name,.ho-card-title) {color:#101728}
+#cd-home :is(.hg-title,.ho-title,.ho-meta,.ho-slots) i {color:var(--cric-accent)!important}
+#cd-home .hg-cover-wrap {aspect-ratio: 2.46; overflow:hidden}
+#cd-home .hg-cover-wrap img {object-position:50% 57%}
+#cd-home .hg-card:has(.hg-badge-tr:not(.is-dist)) .hg-name span {display:none!important}
+#cd-home .hg-body {padding:12px}
+#cd-home :is(.hg-name,.ho-card-title) {font-size:15px;line-height:1.35}
+#cd-home .hg-chip {background:transparent;border:0;padding:1px 5px 1px 0;font-size:12px;color:#334155}
+#cd-home .hg-chip i {color:#526078}
+#cd-home .hg-rate-pill {padding:4px 6px;background:#f3f8f6;border:0;font-size:11.5px}
+#cd-home .hg-foot {background:white;border-top:1px solid #eef0f4;padding:10px 12px;gap:8px}
+#cd-home :is(.hg-btn-primary,.hg-btn-sec,.ho-cta) {min-height:40px;font-size:13px!important}
+#cd-home :is(.hg-btn-primary,.ho-cta,.hg-gps-btn.active) {background:var(--cric-accent)!important;color:white!important;border-color:var(--cric-accent)!important}
+#cd-home :is(.hg-btn-primary,.ho-cta):hover {background:var(--cric-accent-hover)!important}
+#cd-home .hg-btn-sec {color:#b10e30!important;border-color:#ce3553!important}
+#cd-home :is(.hg-gps-btn:not(.active),.ho-fee,.hg-btn-sec:hover) {background:var(--cric-accent-soft)!important;color:#ad1030!important;border-color:transparent!important}
+#cd-home .hg-gps-btn {min-height:32px}
+#cd-home .ho-card {padding:14px;gap:10px}
+#cd-home .ho-meta {background:#f6f8fa;border:0;padding:10px;border-radius:10px;gap:6px;color:#334155}
+#cd-home .ho-foot {border-top:1px solid #eef0f4;padding-top:10px}
+#cd-home .ho-slots {color:#334155}
+#cd-home .ho-fee {padding:5px 10px;font-size:12px}
+@media(max-width:360px){
+    #cd-home .hg-actions {gap:6px}
+    #cd-home .hg-gps-btn {padding:4px 7px!important}
+    #cd-home .hg-rate-pill {padding:4px;font-size:11px}
+}
+</style>

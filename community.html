@@ -1,0 +1,1946 @@
+<main class="cd-community" aria-labelledby="cd-community-title">
+<style>
+.cd-community {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 8px 4px 28px;
+    color: #0F172A;
+}
+.cd-community button i { margin-right: 0 !important; margin-left: 0 !important; }
+.cd-community-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    background: #0F172A;
+    border: 1px solid #1E293B;
+    border-radius: 12px;
+}
+.cd-community-head-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.cd-community-back {
+    border: 1px solid #334155;
+    background: #1E293B;
+    color: #FFFFFF;
+    border-radius: 10px;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.cd-community-back:hover { background: #334155; }
+.cd-community h1 {
+    font-size: 17px;
+    font-weight: 700 !important;
+    margin: 0;
+    color: #FFFFFF;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+.cd-community-sub {
+    font-size: 11.5px;
+    color: #94A3B8;
+    margin: 2px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cd-comm-new-btn {
+    border: 0;
+    border-radius: 8px;
+    background: #006837;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 14px;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+.cd-comm-new-btn:hover { background: #00502a; }
+.cd-community-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 2px 2px 12px;
+    scroll-padding-inline: 12px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.cd-community-tabs::-webkit-scrollbar { display: none; }
+.cd-community-tabs button {
+    white-space: nowrap;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #334155;
+    border-radius: 8px;
+    padding: 7px 13px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.cd-community-tabs button:hover {
+    border-color: #0F172A;
+    color: #0F172A;
+}
+.cd-community-tabs button.active {
+    background: #0F172A;
+    color: #FFFFFF;
+    border-color: #0F172A;
+}
+
+/* Cards */
+.cd-comm-card {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.cd-comm-composer {
+    border-color: #0F172A;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+.cd-comm-kind-switch {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: #E2E8F0;
+    border-radius: 8px;
+    padding: 3px;
+    margin-bottom: 12px;
+}
+.cd-comm-kind-switch button {
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 4px;
+    cursor: pointer;
+}
+.cd-comm-kind-switch button.active {
+    background: #0F172A;
+    color: #FFFFFF;
+}
+.cd-comm-form label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #334155;
+    margin: 8px 0 4px;
+}
+.cd-comm-form input,
+.cd-comm-form select,
+.cd-comm-form textarea {
+    width: 100%;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #0F172A;
+    background-color: #FFFFFF;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.14s ease;
+}
+.cd-comm-form input,
+.cd-comm-form select {
+    height: 38px;
+}
+.cd-comm-form select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 30px;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%230F172A' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 11px;
+}
+.cd-comm-form input:focus,
+.cd-comm-form select:focus,
+.cd-comm-form textarea:focus {
+    border-color: #0F172A;
+    background-color: #FFFFFF;
+}
+.cd-comm-form textarea {
+    min-height: 82px;
+    resize: vertical;
+}
+.cd-comm-filter-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 128px;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+@media (max-width: 380px) {
+    .cd-comm-filter-row {
+        grid-template-columns: minmax(0, 1fr) 114px;
+    }
+}
+.cd-comm-error {
+    color: #B91C1C;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 8px;
+}
+.cd-comm-primary {
+    border: 0;
+    border-radius: 8px;
+    background: #006837;
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 15px;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+}
+.cd-comm-primary:hover { background: #00502a; }
+.cd-comm-ghost {
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.cd-comm-ghost:hover { background: #F1F5F9; border-color: #94A3B8; }
+
+/* Post card layout */
+.cd-post-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.cd-post-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: top center;
+    border: 1.5px solid #E2E8F0;
+    background: #F1F5F9;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+.cd-post-author {
+    flex: 1;
+    min-width: 0;
+}
+.cd-post-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1.25;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cd-post-meta {
+    font-size: 11px;
+    color: #64748B;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cd-post-badge {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+.cd-post-badge.is-post    { background: #006837; color: #FFFFFF; }
+.cd-post-badge.is-poll    { background: #0F172A; color: #FFFFFF; }
+.cd-post-badge.is-looking { background: #B45309; color: #FFFFFF; }
+.cd-post-del {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #94A3B8;
+    font-size: 11.5px;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+}
+.cd-post-del:hover { background: #FEE2E2; color: #DC2626; }
+.cd-post-title {
+    font-size: 14.5px;
+    font-weight: 600 !important;
+    color: #202124;
+    margin: 0 0 6px;
+    line-height: 1.35;
+}
+.cd-post-body {
+    font-size: 13.2px;
+    line-height: 1.5;
+    color: #3C4043;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0 0 10px;
+}
+
+/* Poll progress bars */
+.cd-poll-list { display: grid; gap: 7px; margin: 6px 0 8px; }
+.cd-community .cd-poll-opt {
+    position: relative;
+    overflow: hidden;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 11px;
+    background: #F8FAFC;
+    color: #0F172A;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+.cd-poll-opt.is-picked {
+    border-color: #0F172A;
+    background: #F1F5F9;
+}
+.cd-poll-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: rgba(15, 23, 42, 0.08);
+    pointer-events: none;
+    transition: width 0.25s ease;
+}
+.cd-poll-opt.is-picked .cd-poll-fill {
+    background: rgba(0, 104, 55, 0.14);
+}
+.cd-poll-label,
+.cd-poll-pct {
+    position: relative;
+    z-index: 1;
+}
+.cd-poll-pct {
+    font-size: 12px;
+    font-weight: 700;
+    color: #006837;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+/* Post action footer */
+.cd-post-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid #F1F5F9;
+}
+.cd-post-act-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.cd-post-act-btn {
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #475569;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 10px;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+.cd-post-act-btn:hover { background: #F1F5F9; color: #0F172A; }
+.cd-post-act-btn.is-liked { color: #DC2626; }
+.cd-post-msg-btn {
+    border: 1px solid #0F172A;
+    border-radius: 8px;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 12px;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+.cd-post-msg-btn:hover { background: #1E293B; }
+
+/* Comments drawer inside post card */
+.cd-comments-box {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #F1F5F9;
+}
+.cd-comment-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 0;
+}
+.cd-comment-bubble {
+    flex: 1;
+    min-width: 0;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+}
+.cd-comment-form {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+.cd-comment-form input {
+    flex: 1;
+    min-width: 0;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    outline: none;
+    background: #FFFFFF;
+}
+.cd-comment-form input:focus { border-color: #006837; }
+.cd-comment-send {
+    border: 0;
+    border-radius: 999px;
+    background: #006837;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.cd-comment-send:hover { background: #00502a; }
+
+/* Chat / Messages */
+.cd-community .cd-conv-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid #E2E8F0;
+    background: #FFFFFF;
+    margin-bottom: 8px;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+}
+.cd-conv-row:hover { border-color: #006837; background: #F8FAFC; }
+.cd-chat-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 10px;
+}
+.cd-chat-list {
+    height: 300px;
+    overflow-y: auto;
+    padding: 10px;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    background: #F8FAFC;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.cd-chat-msg {
+    max-width: 82%;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #0F172A;
+    align-self: flex-start;
+    word-break: break-word;
+}
+.cd-chat-msg.mine {
+    align-self: flex-end;
+    background: #006837;
+    color: #FFFFFF;
+    border-color: #006837;
+}
+.cd-chat-time {
+    display: block;
+    font-size: 9.5px;
+    opacity: 0.72;
+    margin-top: 2px;
+    text-align: right;
+}
+
+#cd-comm-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+    z-index: 2050;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    white-space: nowrap;
+}
+#cd-comm-toast.show { opacity: 1; }
+.cd-ground-search-row { display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;margin-bottom:12px; }
+.cd-ground-search-row input { min-width:0;width:100%;height:42px;border:1px solid #CBD5E1;border-radius:12px;padding:0 12px;background:#fff;color:#0F172A;font-size:13px; }
+.cd-ground-search-row input:focus,.cd-ground-form input:focus,.cd-ground-form select:focus,.cd-ground-form textarea:focus { outline:2px solid rgba(24,149,143,.18);border-color:#006837; }
+.cd-ground-card { padding:0;overflow:hidden;border-radius:16px;border:1px solid #E2E8F0;box-shadow:0 2px 10px rgba(15,23,42,.05); }
+.cd-ground-card-cover { width:100%;height:175px;object-fit:cover;display:block;background:#E8EEF0; }
+.cd-ground-card-body { padding:14px 15px 15px; }
+.cd-ground-card-title { margin:0 0 4px;color:#0B0B0B;font-size:15.5px;font-weight:800;line-height:1.3; }
+.cd-ground-card-meta { color:#475569;font-size:12px;line-height:1.45;font-weight:500; }
+.cd-ground-chip { display:inline-flex;align-items:center;gap:5px;border-radius:999px;background:#F1F5F9;border:1px solid #E2E8F0;color:#0B0B0B;padding:5px 10px;font-size:11.5px;font-weight:700;line-height:1.2; }
+.cd-ground-chip i { color:#0B0B0B;font-size:11px; }
+.cd-ground-rating-chip i { color:#D97706; }
+.cd-ground-open { display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:42px;border:0;border-radius:10px;background:#006837;color:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s ease; }
+.cd-ground-open:hover { background:#00502a;color:#fff; }
+.cd-ground-action { display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;color:#0B0B0B;min-height:40px;padding:0 14px;font-weight:700;font-size:12.5px;cursor:pointer; }
+.cd-ground-action:hover { background:#F8FAFC;border-color:#0B0B0B; }
+.cd-ground-cta-btn { display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:999px;background:#006837;color:#fff;min-height:42px;padding:0 20px;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 4px 12px rgba(0,104,55,.22); }
+.cd-ground-cta-btn:hover { background:#00502a;color:#fff; }
+.cd-ground-detail-hero { overflow:hidden;border:1px solid #E2E8F0;border-radius:16px;background:#fff;margin-bottom:12px; }
+.cd-ground-detail-cover { display:block;width:100%;height:220px;object-fit:cover;background:#E8EEF0; }
+.cd-ground-detail-info { padding:14px; }
+.cd-ground-tabs { display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 10px;margin-bottom:4px;-webkit-overflow-scrolling:touch; }
+.cd-ground-tabs::-webkit-scrollbar { display:none; }
+.cd-ground-tabs button { flex:0 0 auto;border:1px solid #CBD5E1;background:#fff;color:#0B0B0B;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700; }
+.cd-ground-tabs button.active { background:#006837;border-color:#006837;color:#fff; }
+.cd-ground-photo-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.cd-ground-photo-grid img { width:100%;height:140px;object-fit:cover;border-radius:10px;background:#E8EEF0;cursor:pointer; }
+.cd-ground-review-photo-row { display:flex;gap:7px;overflow-x:auto;margin-top:8px; }
+.cd-ground-review-photo-row img { width:88px;height:72px;flex:0 0 88px;object-fit:cover;border-radius:8px; }
+.cd-ground-modal-backdrop { position:fixed;inset:0;z-index:3000;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;padding:10px; }
+.cd-ground-modal { width:min(100%,520px);max-height:92dvh;overflow:auto;background:#fff;border-radius:18px;padding:16px;box-shadow:0 18px 55px rgba(15,23,42,.25); }
+.cd-ground-form label { display:block;margin:9px 0 4px;color:#334155;font-size:11.5px;font-weight:700; }
+.cd-ground-form input,.cd-ground-form select,.cd-ground-form textarea { width:100%;min-height:40px;border:1px solid #CBD5E1;border-radius:10px;padding:8px 10px;background:#fff;color:#0F172A;font-size:13px; }
+.cd-ground-form textarea { min-height:68px;resize:vertical; }
+.cd-ground-form input[type=file] { padding:8px;font-size:11px; }
+.cd-ground-star { border:0;background:transparent;padding:3px;color:#E6A23C;font-size:23px;cursor:pointer; }
+.cd-ground-empty { padding:34px 20px;text-align:center;color:#475569;border-radius:16px;border:1px solid #E2E8F0;background:#fff; }
+.cd-ground-empty-icon { width:56px;height:56px;border-radius:50%;background:#F1F5F9;color:#0B0B0B;display:inline-flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:12px; }
+.cd-ground-empty-title { color:#0B0B0B;font-size:16px;font-weight:800;margin:0 0 4px; }
+.cd-ground-empty-sub { color:#475569;font-size:12.5px;margin:0 auto 16px;max-width:260px;line-height:1.45; }
+@media (max-width:380px) { .cd-ground-search-row { grid-template-columns:minmax(0,1fr) 108px; } .cd-ground-card-cover { height:145px; } }
+.cd-id-pill { display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:#F1F5F9;color:#0F172A;font-size:10.5px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid #CBD5E1;cursor:pointer; }
+.cd-avail-pill { display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:#006837;color:#FFFFFF;font-size:10px;font-weight:700;letter-spacing:0.2px; }
+.cd-filter-chips { display:flex;gap:6px;overflow-x:auto;padding:2px 2px 2px;scroll-padding-inline:12px;scrollbar-width:none;-webkit-overflow-scrolling:touch; }
+.cd-filter-chips::-webkit-scrollbar { display:none; }
+.cd-fchip { display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:5px;white-space:nowrap;border:1px solid #CBD5E1;background:#FFFFFF;color:#334155;border-radius:8px;padding:6px 11px;font-size:11.5px;font-weight:600;cursor:pointer;flex-shrink:0;transition:all 0.14s ease; }
+.cd-fchip:hover { border-color:#0F172A;color:#0F172A; }
+.cd-fchip.active { background:#0F172A;color:#FFFFFF;border-color:#0F172A; }
+.cd-scout-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;margin:10px 0;text-align:center;overflow:hidden; }
+.cd-scout-grid > div { padding:8px 4px; }
+.cd-scout-grid > div + div { border-left:1px solid #E2E8F0; }
+.cd-scout-grid small { display:block;font-size:9.5px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:0.3px;margin-bottom:2px; }
+.cd-scout-grid strong { font-size:12.5px;font-weight:700 !important;color:#0F172A;font-variant-numeric:tabular-nums; }
+.cd-switch { position:relative;display:inline-flex;align-items:center;width:44px;height:24px;flex-shrink:0;cursor:pointer; }
+.cd-switch input { opacity:0;width:0;height:0; }
+.cd-switch-track { position:absolute;inset:0;border-radius:999px;background:#334155;transition:background .18s; }
+.cd-switch-track::after { content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .18s; }
+.cd-switch input:checked + .cd-switch-track { background:#006837; }
+.cd-switch input:checked + .cd-switch-track::after { transform:translateX(20px); }
+</style>
+
+<header class="cd-community-header">
+    <div class="cd-community-head-left">
+        <button type="button" class="cd-community-back" onclick="loadHome()" aria-label="Back to home">
+            <i class="fas fa-arrow-left"></i>
+        </button>
+        <div style="min-width:0;">
+            <h1 id="cd-community-title">Community</h1>
+            <p class="cd-community-sub">Updates, polls, match needs &amp; chat</p>
+        </div>
+    </div>
+    <button type="button" class="cd-comm-new-btn" id="cd-comm-open-composer" onclick="cdCommunityHeaderAction()">
+        <i class="fas fa-plus"></i><span>Post</span>
+    </button>
+</header>
+
+<nav class="cd-community-tabs" aria-label="Community sections">
+    <button type="button" class="active" data-tab="feed" onclick="cdCommunityTab('feed',this)">All</button>
+    <button type="button" data-tab="post" onclick="cdCommunityTab('post',this)">Updates</button>
+    <button type="button" data-tab="poll" onclick="cdCommunityTab('poll',this)">Polls</button>
+    <button type="button" data-tab="looking" onclick="cdCommunityTab('looking',this)">Looking For</button>
+    <button type="button" data-tab="opponents" onclick="cdCommunityTab('opponents',this)">Find Opponents</button>
+    <button type="button" data-tab="scouting" onclick="cdCommunityTab('scouting',this)">Scouts &amp; Players</button>
+    <button type="button" data-tab="grounds" onclick="cdCommunityTab('grounds',this)">Grounds</button>
+    <button type="button" data-tab="chat" onclick="cdCommunityTab('chat',this)">Messages</button>
+</nav>
+
+<section id="cd-community-composer" class="d-none"></section>
+<section id="cd-community-panel"></section>
+<div id="cd-comm-toast" role="status" aria-live="polite"></div>
+</main>
+
+<script>
+window.cdCommunityState = {
+    tab: 'feed',
+    composerOpen: false,
+    composerKind: 'post',
+    pollOptionCount: 2,
+    items: [],
+    openComments: {},
+    selectedUser: null
+};
+
+window.cdCommunityEscape = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+window.cdCommunityTimeAgo = dt => {
+    if (!dt) return '';
+    const d = new Date(String(dt).replace(' ', 'T'));
+    if (Number.isNaN(d.getTime())) return '';
+    const diff = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+    if (diff < 60) return 'Just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+};
+
+window._cdCommToastTimer = window._cdCommToastTimer || null;
+window.cdCommunityToast = msg => {
+    const el = document.getElementById('cd-comm-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window._cdCommToastTimer);
+    window._cdCommToastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+};
+
+window.cdCommunityApi = async (action, method = 'GET', body = null, query = '') => {
+    const r = await fetch(`app/community-api.php?action=${action}${query}`, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+        cache: 'no-store'
+    });
+    const j = await r.json();
+    if (!r.ok || j.status !== 'success') throw new Error(j.message || 'Request failed');
+    return j;
+};
+
+window.cdCommunityAvatar = src => (src && String(src).trim()) ? String(src).trim() : (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/avatar_batsman.png?v=4');
+
+window.initCommunityHub = () => {
+    const reqTab = window._initialCommunityTab || 'feed';
+    const openComp = !!window._openCommunityComposer;
+    window._initialCommunityTab = null;
+    window._openCommunityComposer = false;
+    window.cdCommunityState.tab = reqTab;
+    window.cdCommunityState.composerOpen = ['chat', 'grounds', 'opponents', 'scouting'].includes(reqTab) ? false : openComp;
+    window.cdCommunityState.composerKind = (reqTab === 'poll' || reqTab === 'looking') ? reqTab : 'post';
+    window.cdCommunityState.selectedUser = null;
+    document.querySelectorAll('.cd-community-tabs button').forEach(b => {
+        const isAct = b.dataset.tab === reqTab;
+        b.classList.toggle('active', isAct);
+        if (isAct && b.scrollIntoView) b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    });
+    const postBtn = document.getElementById('cd-comm-open-composer');
+    window.cdCommunitySetHeaderAction(reqTab);
+    window.cdCommunityRenderComposer();
+    window.cdCommunityLoad(reqTab === 'feed' ? 'all' : reqTab);
+};
+
+window.cdCommunityTab = (tab, btn) => {
+    window.cdCommunityState.tab = tab;
+    window.cdCommunityState.selectedUser = null;
+    if (['chat', 'grounds', 'opponents', 'scouting'].includes(tab)) window.cdCommunityState.composerOpen = false;
+    document.querySelectorAll('.cd-community-tabs button').forEach(b => {
+        const isAct = btn ? b === btn : b.dataset.tab === tab;
+        b.classList.toggle('active', isAct);
+        if (isAct && b.scrollIntoView) b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    });
+    const postBtn = document.getElementById('cd-comm-open-composer');
+    window.cdCommunitySetHeaderAction(tab);
+    window.cdCommunityRenderComposer();
+    window.cdCommunityLoad(tab === 'feed' ? 'all' : tab);
+};
+
+window.cdCommunityToggleComposer = (forceOpen) => {
+    const st = window.cdCommunityState;
+    st.composerOpen = typeof forceOpen === 'boolean' ? forceOpen : !st.composerOpen;
+    if (st.composerOpen && (st.tab === 'poll' || st.tab === 'looking')) st.composerKind = st.tab;
+    window.cdCommunityRenderComposer();
+};
+
+window.cdCommunitySetComposerKind = (kind) => {
+    window.cdCommunityState.composerKind = kind;
+    window.cdCommunityState.pollOptionCount = 2;
+    window.cdCommunityRenderComposer();
+};
+
+window.cdCommunityAddPollOption = () => {
+    if (window.cdCommunityState.pollOptionCount >= 5) return;
+    window.cdCommunityState.pollOptionCount++;
+    const wrap = document.getElementById('cd-poll-options-wrap');
+    if (!wrap) return;
+    const n = window.cdCommunityState.pollOptionCount;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.name = 'poll_opt';
+    inp.maxLength = 80;
+    inp.placeholder = `Option ${n}`;
+    inp.className = 'mb-2';
+    wrap.appendChild(inp);
+    if (n >= 5) {
+        const addBtn = document.getElementById('cd-add-poll-opt-btn');
+        if (addBtn) addBtn.style.display = 'none';
+    }
+};
+
+window.cdCommunitySetHeaderAction = tab => {
+    const btn = document.getElementById('cd-comm-open-composer');
+    if (!btn) return;
+    btn.style.visibility = tab === 'chat' ? 'hidden' : 'visible';
+    if (tab === 'grounds') {
+        btn.innerHTML = '<i class="fas fa-plus"></i><span>List ground</span>';
+        btn.setAttribute('aria-label', 'Register a cricket ground');
+    } else if (tab === 'opponents') {
+        btn.innerHTML = '<i class="fas fa-plus"></i><span>Challenge</span>';
+        btn.setAttribute('aria-label', 'Post an opponent challenge');
+    } else if (tab === 'scouting') {
+        btn.innerHTML = '<i class="fas fa-toggle-on"></i><span>Availability</span>';
+        btn.setAttribute('aria-label', 'Edit my match availability');
+    } else {
+        btn.innerHTML = '<i class="fas fa-plus"></i><span>Post</span>';
+        btn.setAttribute('aria-label', 'Create a community post');
+    }
+};
+
+window.cdCommunityHeaderAction = () => {
+    const tab = window.cdCommunityState.tab;
+    if (tab === 'grounds') return window.cdGroundOpenRegister();
+    if (tab === 'opponents') return window.cdOppToggleComposer();
+    if (tab === 'scouting') return window.cdScoutToggleAvailEditor();
+    window.cdCommunityToggleComposer();
+};
+
+window.cdGroundState = { query: '', city: '', detail: null, detailTab: 'about', searchTimer: null };
+window.cdGroundEscape = window.cdCommunityEscape;
+window.cdGroundImage = src => {
+    const value = String(src || '').trim();
+    if (!value) return 'assets/images/ground.jpg';
+    if (/^(https?:|data:image\/)/i.test(value) || value.startsWith('/')) return value;
+    return value;
+};
+
+window.cdGroundCompressPhotos = async files => Promise.all(Array.from(files || []).map(file => new Promise(resolve => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+        const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(blob => {
+            URL.revokeObjectURL(objectUrl);
+            if (!blob) { resolve(file); return; }
+            const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+            const stem = file.name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]/gi, '_') || 'ground-photo';
+            resolve(new File([blob], `${stem}.${ext}`, { type: blob.type || 'image/jpeg', lastModified: Date.now() }));
+        }, 'image/webp', 0.82);
+    };
+    image.onerror = () => { URL.revokeObjectURL(objectUrl); resolve(file); };
+    image.src = objectUrl;
+})));
+
+window.cdGroundApi = async (action, options = {}) => {
+    const r = await fetch(`app/grounds-api.php?action=${encodeURIComponent(action)}${options.query || ''}`, {
+        method: options.method || 'GET',
+        body: options.body || undefined,
+        cache: 'no-store'
+    });
+    const j = await r.json();
+    if (!r.ok || j.status !== 'success') throw new Error(j.message || 'Ground request failed');
+    return j;
+};
+
+window.cdGroundLoadList = async (panel, q = '', city = '') => {
+    if (!panel) return;
+    const focusedId = ['cd-ground-search','cd-ground-city'].includes(document.activeElement?.id) ? document.activeElement.id : '';
+    const caret = focusedId && typeof document.activeElement.selectionStart === 'number' ? document.activeElement.selectionStart : null;
+    if (!panel.querySelector('#cd-ground-search')) panel.innerHTML = '<div class="cd-comm-card text-center text-muted py-4 small"><i class="fas fa-circle-notch fa-spin me-2"></i>Loading cricket grounds…</div>';
+    try {
+        const data = await window.cdGroundApi('list', { query: `&q=${encodeURIComponent(q)}&city=${encodeURIComponent(city)}` });
+        if (window.cdCommunityState.tab !== 'grounds' || !panel.isConnected) return;
+        const esc = cdGroundEscape;
+        const cards = (data.data || []).map(g => {
+            const image = cdGroundImage(g.gallery_cover || g.photo);
+            const place = [g.area, g.city].filter(Boolean).join(', ');
+            const rating = Number(g.rating || 0);
+            return `<article class="cd-comm-card cd-ground-card">
+                <img class="cd-ground-card-cover" src="${esc(image)}" alt="${esc(g.name)} ground" loading="lazy" onerror="this.onerror=null;this.src='assets/images/ground.jpg'">
+                <div class="cd-ground-card-body">
+                    <div class="d-flex align-items-start justify-content-between gap-2">
+                        <div style="min-width:0"><h2 class="cd-ground-card-title">${esc(g.name)}${Number(g.match_count || 0) < 5 ? ' <span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:#006837;color:#fff;font-size:10px;font-weight:800;letter-spacing:0.4px;vertical-align:middle;margin-left:4px;">NEW</span>' : ''}</h2><div class="cd-ground-card-meta"><i class="fas fa-location-dot me-1"></i>${esc(place || g.address || 'Location not added')}</div></div>
+                        <span class="cd-ground-chip cd-ground-rating-chip" style="flex-shrink:0"><i class="fas fa-star"></i>${rating ? rating.toFixed(1) : 'New'}</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-2 mb-3">
+                        <span class="cd-ground-chip"><i class="fas fa-baseball-bat-ball"></i>${esc(g.pitch_type || 'Cricket ground')}</span>
+                        <span class="cd-ground-chip"><i class="fas fa-trophy"></i>${Number(g.match_count || 0)} matches</span>
+                        <span class="cd-ground-chip"><i class="fas fa-comment-dots"></i>${Number(g.review_count || 0)} reviews</span>
+                    </div>
+                    <button type="button" class="cd-ground-open" onclick="cdGroundOpenDetail(${Number(g.id)})">View ground <i class="fas fa-arrow-right"></i></button>
+                </div>
+            </article>`;
+        }).join('');
+        const hasFilter = Boolean(q.trim() || city.trim());
+        panel.innerHTML = `<div class="cd-ground-search-row">
+            <input id="cd-ground-search" type="search" value="${esc(q)}" placeholder="Search ground or area" aria-label="Search grounds" oninput="cdGroundSearchChanged()">
+            <input id="cd-ground-city" type="search" value="${esc(city)}" placeholder="City" aria-label="Filter by city" oninput="cdGroundSearchChanged()">
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-2 px-1"><strong style="font-size:13.5px;color:#0B0B0B">Cricket grounds</strong><span class="text-muted" style="font-size:11.5px;font-weight:600">${(data.data || []).length} listed</span></div>
+        ${cards || `<div class="cd-comm-card cd-ground-empty">
+            <span class="cd-ground-empty-icon"><i class="fas fa-location-dot" aria-hidden="true"></i></span>
+            <h3 class="cd-ground-empty-title">No grounds found</h3>
+            <p class="cd-ground-empty-sub">${hasFilter ? 'No matching grounds for this search. Clear filters or register your ground.' : 'Be the first to register a cricket ground for local teams to discover.'}</p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                ${hasFilter ? `<button class="cd-ground-action" type="button" onclick="cdGroundState.query='';cdGroundState.city='';cdGroundLoadList(document.getElementById('cd-community-panel'),'','');">Clear filters</button>` : ''}
+                <button class="cd-ground-cta-btn" type="button" onclick="cdGroundOpenRegister()"><i class="fas fa-plus" aria-hidden="true"></i><span>Register a ground</span></button>
+            </div>
+        </div>`}`;
+        if (focusedId) {
+            const input = document.getElementById(focusedId);
+            if (input) {
+                input.focus({ preventScroll: true });
+                if (caret !== null) input.setSelectionRange(caret, caret);
+            }
+        }
+    } catch (e) {
+        panel.innerHTML = `<div class="cd-comm-card cd-comm-error text-center">${cdGroundEscape(e.message)}</div>`;
+    }
+};
+
+window.cdGroundSearchChanged = () => {
+    clearTimeout(window.cdGroundState.searchTimer);
+    window.cdGroundState.searchTimer = setTimeout(() => {
+        const q = (document.getElementById('cd-ground-search')?.value || '').trim();
+        const city = (document.getElementById('cd-ground-city')?.value || '').trim();
+        window.cdGroundState.query = q;
+        window.cdGroundState.city = city;
+        window.cdGroundLoadList(document.getElementById('cd-community-panel'), q, city);
+    }, 260);
+};
+
+window.cdGroundOpenRegister = () => {
+    const me = (() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } })();
+    const box = document.createElement('div');
+    box.className = 'cd-ground-modal-backdrop';
+    box.id = 'cd-ground-registration-modal';
+    box.innerHTML = `<section class="cd-ground-modal" role="dialog" aria-modal="true" aria-labelledby="cd-ground-register-title">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2"><div><h2 id="cd-ground-register-title" style="margin:0;color:#0F172A;font-size:18px;font-weight:800">Register your ground</h2><p class="text-muted small mb-0 mt-1">Add the venue details so nearby cricket teams can find it.</p></div><button type="button" class="cd-community-back" onclick="document.getElementById('cd-ground-registration-modal')?.remove()" aria-label="Close"><i class="fas fa-xmark"></i></button></div>
+        <form class="cd-ground-form" onsubmit="return cdGroundSubmitRegistration(event)">
+            <label for="cd-gr-name">Ground name *</label><input id="cd-gr-name" name="name" maxlength="150" required placeholder="e.g. Pratap Nagar Cricket Ground">
+            <div class="row g-2"><div class="col-6"><label for="cd-gr-area">Area / locality *</label><input id="cd-gr-area" name="area" maxlength="100" required placeholder="Area"></div><div class="col-6"><label for="cd-gr-city">City *</label><input id="cd-gr-city" name="city" maxlength="100" value="${cdGroundEscape(me.city || '')}" required placeholder="City"></div></div>
+            <label for="cd-gr-address">Full address *</label><input id="cd-gr-address" name="address" maxlength="255" required placeholder="Street, landmark, PIN code">
+            <div class="row g-2"><div class="col-6"><label for="cd-gr-pitch">Pitch type</label><select id="cd-gr-pitch" name="pitch_type"><option>Turf</option><option>Astroturf</option><option>Cement</option><option>Matting</option><option>Rough / mud</option></select></div><div class="col-6"><label for="cd-gr-facilities">Facilities</label><input id="cd-gr-facilities" name="facilities" placeholder="Lights, washroom, pavilion"></div></div>
+            <div class="row g-2"><div class="col-6"><label for="cd-gr-fee-match">Fee per match (₹)</label><input id="cd-gr-fee-match" name="fee_per_match" type="number" min="0" step="1" placeholder="Optional"></div><div class="col-6"><label for="cd-gr-fee-day">Fee per day (₹)</label><input id="cd-gr-fee-day" name="fee_per_day" type="number" min="0" step="1" placeholder="Optional"></div></div>
+            <div class="row g-2"><div class="col-6"><label for="cd-gr-contact-name">Contact person</label><input id="cd-gr-contact-name" name="contact_name" maxlength="120" value="${cdGroundEscape(me.name || '')}" placeholder="Name"></div><div class="col-6"><label for="cd-gr-phone">Contact number *</label><input id="cd-gr-phone" name="contact_phone" type="tel" maxlength="40" required placeholder="Phone / WhatsApp"></div></div>
+            <label for="cd-gr-availability">Availability / booking notes</label><input id="cd-gr-availability" name="availability" maxlength="255" placeholder="e.g. Weekends, 7 am–6 pm">
+            <label for="cd-gr-photos">Ground photos (up to 6)</label><input id="cd-gr-photos" name="photos[]" type="file" accept="image/*" multiple>
+            <div class="d-flex gap-2 mt-3"><button type="button" class="cd-ground-action flex-fill" onclick="document.getElementById('cd-ground-registration-modal')?.remove()">Cancel</button><button id="cd-gr-submit" type="submit" class="cd-ground-open flex-fill">Publish listing</button></div>
+        </form>
+    </section>`;
+    box.addEventListener('click', e => { if (e.target === box) box.remove(); });
+    document.body.appendChild(box);
+};
+
+window.cdGroundSubmitRegistration = async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const button = document.getElementById('cd-gr-submit');
+    const files = form.querySelector('[name="photos[]"]')?.files || [];
+    if (files.length > 6) return cdCommunityToast('Choose up to 6 ground photos.');
+    button.disabled = true;
+    button.textContent = 'Publishing…';
+    try {
+        const fd = new FormData(form);
+        fd.delete('photos[]');
+        for (const file of await cdGroundCompressPhotos(files)) fd.append('photos[]', file, file.name);
+        const data = await cdGroundApi('register', { method: 'POST', body: fd });
+        document.getElementById('cd-ground-registration-modal')?.remove();
+        cdCommunityToast(data.message || 'Ground listed successfully.');
+        cdGroundLoadList(document.getElementById('cd-community-panel'), '', '');
+    } catch (err) {
+        cdCommunityToast(err.message);
+        button.disabled = false;
+        button.textContent = 'Publish listing';
+    }
+    return false;
+};
+
+window.cdGroundOpenDetail = async id => {
+    const panel = document.getElementById('cd-community-panel');
+    if (!panel) return;
+    panel.innerHTML = '<div class="cd-comm-card text-center text-muted py-4 small"><i class="fas fa-circle-notch fa-spin me-2"></i>Loading ground profile…</div>';
+    try {
+        const res = await cdGroundApi('detail', { query: `&id=${Number(id)}` });
+        window.cdGroundState.detail = res.data;
+        window.cdGroundState.detailTab = 'about';
+        cdGroundRenderDetail(panel);
+    } catch (e) {
+        panel.innerHTML = `<div class="cd-comm-card cd-comm-error">${cdGroundEscape(e.message)} <button type="button" class="cd-ground-action" onclick="cdGroundLoadList(document.getElementById('cd-community-panel'))">Back to grounds</button></div>`;
+    }
+};
+
+window.cdGroundRenderDetail = panel => {
+    const g = window.cdGroundState.detail;
+    if (!g || !panel) return;
+    const esc = cdGroundEscape;
+    const images = (g.photos || []).map(cdGroundImage);
+    const cover = images[0] || cdGroundImage(g.photo);
+    const rating = Number(g.rating || 0);
+    const place = [g.area,g.city].filter(Boolean).join(', ');
+    const facilities = String(g.facilities || '').split(/[,\n]+/).map(v => v.trim()).filter(Boolean);
+    const tab = window.cdGroundState.detailTab;
+    let body = '';
+    if (tab === 'about') {
+        const fees = [g.fee_per_match ? `₹${Number(g.fee_per_match).toLocaleString('en-IN')} / match` : '',g.fee_per_day ? `₹${Number(g.fee_per_day).toLocaleString('en-IN')} / day` : ''].filter(Boolean).join(' · ');
+        const contactPhone = String(g.contact_phone || g.contact_details || '').trim();
+        const waDigits = contactPhone.replace(/\D/g, '');
+        const waNum = waDigits.length === 10 ? `91${waDigits}` : waDigits;
+        body = `<div class="cd-comm-card"><h3 style="font-size:14px;font-weight:800;margin:0 0 10px">Ground details</h3>
+            <div class="d-flex flex-wrap gap-2 mb-3"><span class="cd-ground-chip">${esc(g.pitch_type || 'Cricket ground')}</span>${rating ? `<span class="cd-ground-chip"><i class="fas fa-star"></i>${rating.toFixed(1)} · ${Number(g.review_count || 0)} reviews</span>` : '<span class="cd-ground-chip">No reviews yet</span>'}<span class="cd-ground-chip">${Number(g.match_count || 0)} matches played</span></div>
+            ${g.address ? `<div class="mb-2"><strong>Address</strong><div class="text-muted small mt-1">${esc(g.address)}</div></div>` : ''}${fees ? `<div class="mb-2"><strong>Fees</strong><div class="text-muted small mt-1">${esc(fees)}</div></div>` : ''}${g.availability ? `<div class="mb-2"><strong>Availability</strong><div class="text-muted small mt-1">${esc(g.availability)}</div></div>` : ''}
+            <div><strong>Facilities</strong><div class="d-flex flex-wrap gap-2 mt-2">${facilities.length ? facilities.map(x => `<span class="cd-ground-chip">${esc(x)}</span>`).join('') : '<span class="text-muted small">Facilities not listed yet</span>'}</div></div>
+            ${contactPhone ? `<div class="d-flex gap-2 mt-3"><a class="cd-ground-open flex-fill text-decoration-none" href="tel:${esc(contactPhone)}"><i class="fas fa-phone"></i> Call</a>${waNum ? `<a class="cd-ground-action flex-fill text-center text-decoration-none" href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">WhatsApp owner</a>` : ''}</div>` : ''}
+        </div>`;
+    } else if (tab === 'photos') {
+        const reviewImages = (g.reviews || []).flatMap(r => (r.photos || []).map(src => ({src, name:r.name})));
+        const all = [...images.map(src => ({src,name:g.name})), ...reviewImages];
+        body = `<div class="cd-comm-card"><h3 style="font-size:14px;font-weight:800;margin:0 0 10px">Ground photos</h3>${all.length ? `<div class="cd-ground-photo-grid">${all.map(p => `<img src="${esc(cdGroundImage(p.src))}" alt="${esc(p.name || g.name)} ground photo" loading="lazy" onclick="window.open(this.src,'_blank','noopener')" onerror="this.style.display='none'">`).join('')}</div>` : '<div class="cd-ground-empty">No ground photos added yet.</div>'}</div>`;
+    } else if (tab === 'matches') {
+        body = `<div class="cd-comm-card" id="cd-ground-matches-box"><div class="text-center text-muted py-4 small"><i class="fas fa-circle-notch fa-spin me-2"></i>Loading matches…</div></div>`;
+    } else {
+        body = `<div class="cd-comm-card"><div class="d-flex justify-content-between align-items-center gap-2 mb-2"><h3 style="font-size:14px;font-weight:800;margin:0">Reviews &amp; photos</h3><button type="button" class="cd-ground-action" onclick="cdGroundToggleReviewForm()">Write review</button></div>
+            <div id="cd-ground-review-form" class="d-none"></div>
+            ${(g.reviews || []).length ? g.reviews.map(r => `<article style="padding:10px 0;border-top:1px solid #E2E8F0"><div class="d-flex justify-content-between align-items-center gap-2"><strong style="font-size:12.5px">${esc(r.name || 'Cricket player')}</strong><span style="color:#B7791F;font-weight:800;font-size:12px">${'★'.repeat(Number(r.rating))}${'☆'.repeat(5-Number(r.rating))}</span></div><div class="text-muted" style="font-size:10.5px;margin-top:2px">${esc(new Date(String(r.created_at || '').replace(' ','T')).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))}</div>${r.comment ? `<p style="font-size:12.5px;margin:7px 0 0;white-space:pre-wrap">${esc(r.comment)}</p>` : ''}${(r.photos || []).length ? `<div class="cd-ground-review-photo-row">${r.photos.map(src => `<img src="${esc(cdGroundImage(src))}" alt="Ground review photo" loading="lazy" onclick="window.open(this.src,'_blank','noopener')">`).join('')}</div>` : ''}</article>`).join('') : '<div class="cd-ground-empty">No reviews yet. Share the first review.</div>'}</div>`;
+    }
+    panel.innerHTML = `<button type="button" class="cd-ground-action mb-2" onclick="cdGroundLoadList(document.getElementById('cd-community-panel'),cdGroundState.query,cdGroundState.city)"><i class="fas fa-arrow-left me-1"></i>All grounds</button>
+        <section class="cd-ground-detail-hero"><img class="cd-ground-detail-cover" src="${esc(cover)}" alt="${esc(g.name)}" onerror="this.onerror=null;this.src='assets/images/ground.jpg'"><div class="cd-ground-detail-info"><div class="d-flex justify-content-between align-items-start gap-2"><div style="min-width:0"><h2 class="cd-ground-card-title" style="font-size:18px">${esc(g.name)}</h2><div class="cd-ground-card-meta"><i class="fas fa-location-dot me-1"></i>${esc(place || g.address || '')}</div></div><span class="cd-ground-chip">${rating ? `${rating.toFixed(1)} ★` : 'New ground'}</span></div><div class="cd-ground-card-meta mt-2">${Number(g.match_count || 0)} matches played · ${Number(g.review_count || 0)} reviews · ${images.length} photos</div></div></section>
+        <nav class="cd-ground-tabs" aria-label="Ground details"><button class="${tab==='about'?'active':''}" onclick="cdGroundSelectDetailTab('about')">About</button><button class="${tab==='matches'?'active':''}" onclick="cdGroundSelectDetailTab('matches')">Matches</button><button class="${tab==='photos'?'active':''}" onclick="cdGroundSelectDetailTab('photos')">Photos</button><button class="${tab==='reviews'?'active':''}" onclick="cdGroundSelectDetailTab('reviews')">Reviews</button></nav>${body}`;
+    if (tab === 'matches') cdGroundLoadMatches(g.id);
+};
+
+window.cdGroundSelectDetailTab = tab => { window.cdGroundState.detailTab = tab; cdGroundRenderDetail(document.getElementById('cd-community-panel')); };
+
+window.cdGroundLoadMatches = async id => {
+    const box = document.getElementById('cd-ground-matches-box');
+    if (!box) return;
+    try {
+        const r = await fetch(`app/api.php?action=get_ground_matches&id=${Number(id)}`, {cache:'no-store'});
+        const j = await r.json();
+        const rows = j.data || [];
+        box.innerHTML = `<h3 style="font-size:14px;font-weight:800;margin:0 0 10px">Matches played here <span class="text-muted">(${rows.length})</span></h3>` + (rows.length ? `<div style="display:grid;gap:12px;">${rows.map(m => typeof window.renderCompactGroundMatchCard === 'function' ? window.renderCompactGroundMatchCard(m) : `<article style="padding:10px 0;border-top:1px solid #E2E8F0"><strong>${cdGroundEscape(m.team1 || 'Team A')} vs ${cdGroundEscape(m.team2 || 'Team B')}</strong></article>`).join('')}</div>` : '<div class="cd-ground-empty">No recorded matches at this ground yet.</div>');
+    } catch (e) { box.innerHTML = `<div class="cd-ground-empty">Could not load match history.</div>`; }
+};
+
+window.cdGroundToggleReviewForm = () => {
+    const box = document.getElementById('cd-ground-review-form');
+    if (!box) return;
+    if (!box.classList.contains('d-none')) { box.classList.add('d-none'); box.innerHTML = ''; return; }
+    box.classList.remove('d-none');
+    box.innerHTML = `<form class="cd-ground-form" onsubmit="return cdGroundSubmitReview(event)" style="padding:10px;background:#F8FAFC;border-radius:12px;margin:8px 0 10px"><label for="cd-review-rating">Your rating *</label><select id="cd-review-rating" name="rating" required><option value="">Select rating</option><option value="5">5 · Excellent</option><option value="4">4 · Good</option><option value="3">3 · Average</option><option value="2">2 · Needs improvement</option><option value="1">1 · Poor</option></select><label for="cd-review-comment">Review</label><textarea id="cd-review-comment" name="comment" maxlength="1200" placeholder="Share pitch, facilities or ground condition…"></textarea><label for="cd-review-photos">Add photos (up to 6)</label><input id="cd-review-photos" name="photos[]" type="file" accept="image/*" multiple><button class="cd-ground-open mt-2" id="cd-ground-review-submit" type="submit">Post review</button></form>`;
+};
+
+window.cdGroundSubmitReview = async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const files = form.querySelector('[name="photos[]"]')?.files || [];
+    if (files.length > 6) return cdCommunityToast('Choose up to 6 review photos.');
+    const fd = new FormData(form);
+    fd.append('ground_id', String(window.cdGroundState.detail?.id || 0));
+    const btn = document.getElementById('cd-ground-review-submit');
+    btn.disabled = true; btn.textContent = 'Posting…';
+    try {
+        fd.delete('photos[]');
+        for (const file of await cdGroundCompressPhotos(files)) fd.append('photos[]', file, file.name);
+        const res = await cdGroundApi('review', {method:'POST', body:fd});
+        cdCommunityToast(res.message || 'Review posted.');
+        await cdGroundOpenDetail(window.cdGroundState.detail.id);
+        window.cdGroundState.detailTab = 'reviews';
+        cdGroundRenderDetail(document.getElementById('cd-community-panel'));
+    } catch (err) { cdCommunityToast(err.message); btn.disabled = false; btn.textContent = 'Post review'; }
+    return false;
+};
+
+window.cdCommunityRenderComposer = () => {
+    const box = document.getElementById('cd-community-composer');
+    if (!box) return;
+    const st = window.cdCommunityState;
+    if (!st.composerOpen) {
+        box.classList.add('d-none');
+        box.innerHTML = '';
+        return;
+    }
+    const me = (() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } })();
+    const k = st.composerKind;
+    let fields = '';
+    if (k === 'poll') {
+        fields = `
+            <label for="cd-c-title">Poll Question</label>
+            <input id="cd-c-title" name="title" maxlength="160" required placeholder="e.g. Which ground for Sunday match?">
+            <label>Options (2–5)</label>
+            <div id="cd-poll-options-wrap">
+                <input type="text" name="poll_opt" maxlength="80" required placeholder="Option 1" class="mb-2">
+                <input type="text" name="poll_opt" maxlength="80" required placeholder="Option 2" class="mb-2">
+            </div>
+            <button type="button" id="cd-add-poll-opt-btn" class="cd-comm-ghost mb-2" onclick="cdCommunityAddPollOption()"><i class="fas fa-plus"></i> Add option</button>
+            <label for="cd-c-body">Extra Details (optional)</label>
+            <textarea id="cd-c-body" name="body" maxlength="2000" placeholder="Timing or notes..." style="min-height:60px;"></textarea>`;
+    } else if (k === 'looking') {
+        fields = `
+            <label for="cd-c-title">Requirement Title</label>
+            <input id="cd-c-title" name="title" maxlength="160" required placeholder="e.g. Need Umpire for Sunday T10">
+            <label for="cd-c-city">City</label>
+            <input id="cd-c-city" name="city" maxlength="100" required value="${cdCommunityEscape(me.city || '')}" placeholder="e.g. Nagpur">
+            <label for="cd-c-body">Details</label>
+            <textarea id="cd-c-body" name="body" maxlength="2000" required placeholder="Match date, format, ground, contact info..."></textarea>`;
+    } else {
+        fields = `
+            <label for="cd-c-body">Share a cricket update</label>
+            <textarea id="cd-c-body" name="body" maxlength="2000" required placeholder="Match result, milestone, team news or cricket talk..."></textarea>
+            <label for="cd-c-city">City (optional)</label>
+            <input id="cd-c-city" name="city" maxlength="100" value="${cdCommunityEscape(me.city || '')}" placeholder="e.g. Nagpur">`;
+    }
+    box.classList.remove('d-none');
+    box.innerHTML = `
+        <form class="cd-comm-card cd-comm-composer cd-comm-form" onsubmit="return cdCommunityCreate(event)">
+            <div class="cd-comm-kind-switch">
+                <button type="button" class="${k === 'post' ? 'active' : ''}" onclick="cdCommunitySetComposerKind('post')">Update</button>
+                <button type="button" class="${k === 'poll' ? 'active' : ''}" onclick="cdCommunitySetComposerKind('poll')">Poll</button>
+                <button type="button" class="${k === 'looking' ? 'active' : ''}" onclick="cdCommunitySetComposerKind('looking')">Looking For</button>
+            </div>
+            ${fields}
+            <div id="cd-comm-form-err" class="cd-comm-error"></div>
+            <div class="d-flex justify-content-end gap-2 mt-2">
+                <button type="button" class="cd-comm-ghost" onclick="cdCommunityToggleComposer(false)">Cancel</button>
+                <button type="submit" class="cd-comm-primary" id="cd-comm-submit-btn">Publish</button>
+            </div>
+        </form>`;
+};
+
+window.cdCommunityLoad = async kind => {
+    const panel = document.getElementById('cd-community-panel');
+    if (!panel) return;
+    if (window.cdCommunityState.tab === 'grounds') {
+        window.cdGroundLoadList(panel, window.cdGroundState.query, window.cdGroundState.city);
+        return;
+    }
+    if (window.cdCommunityState.tab === 'opponents') {
+        window.cdOppLoad(panel);
+        return;
+    }
+    if (window.cdCommunityState.tab === 'scouting') {
+        window.cdScoutLoad(panel);
+        return;
+    }
+    if (window.cdCommunityState.tab === 'chat') {
+        window.cdCommunityRenderChat(panel);
+        return;
+    }
+    panel.innerHTML = '<div class="cd-comm-card text-center text-muted py-4 small"><i class="fas fa-circle-notch fa-spin me-2"></i>Loading community…</div>';
+    try {
+        if (window.cdCommunityState.tab === 'looking') {
+            const [res, oppJson] = await Promise.all([
+                window.cdCommunityApi('feed', 'GET', null, `&kind=${encodeURIComponent(kind)}`),
+                fetch(`app/api.php?action=list_official_opportunities&scope=open&_t=${Date.now()}`, { cache: 'no-store' })
+                    .then(r => r.json()).catch(() => null)
+            ]);
+            window.cdCommunityState.items = res.data || [];
+            window.cdCommunityState.officialOpps = (oppJson && oppJson.status === 'success' && Array.isArray(oppJson.data)) ? oppJson.data : [];
+        } else {
+            const res = await window.cdCommunityApi('feed', 'GET', null, `&kind=${encodeURIComponent(kind)}`);
+            window.cdCommunityState.items = res.data || [];
+            window.cdCommunityState.officialOpps = [];
+        }
+        window.cdCommunityRender(panel);
+    } catch (e) {
+        panel.innerHTML = `<div class="cd-comm-card cd-comm-error text-center">${cdCommunityEscape(e.message)}</div>`;
+    }
+};
+
+window.cdCommunityRenderPostCard = p => {
+    const esc = cdCommunityEscape;
+    const avatar = cdCommunityAvatar(p.profile_image);
+    const kindLabel = p.kind === 'poll' ? 'Poll' : (p.kind === 'looking' ? 'Looking For' : 'Update');
+    const meta = [cdCommunityTimeAgo(p.created_at), p.city].filter(Boolean).join(' · ');
+    const meId = Number((() => { try { return JSON.parse(localStorage.getItem('user') || '{}').id; } catch { return 0; } })());
+    let pollHtml = '';
+    if (p.kind === 'poll' && Array.isArray(p.options)) {
+        const total = Number(p.total_votes) || 0;
+        const votes = p.votes || {};
+        pollHtml = `<div class="cd-poll-list" id="cd-poll-${p.id}">` +
+            p.options.map((opt, idx) => {
+                const v = Number(votes[idx]) || 0;
+                const pct = total > 0 ? Math.round((v / total) * 100) : 0;
+                const picked = p.my_vote !== null && Number(p.my_vote) === idx;
+                return `<button type="button" class="cd-poll-opt${picked ? ' is-picked' : ''}" onclick="cdCommunityVote(${p.id},${idx})">
+                    <span class="cd-poll-fill" style="width:${pct}%;"></span>
+                    <span class="cd-poll-label">${esc(opt)}</span>
+                    <span class="cd-poll-pct">${total > 0 ? `${pct}% (${v})` : v}</span>
+                </button>`;
+            }).join('') +
+            `<div class="text-muted" style="font-size:11px;font-weight:600;padding-left:2px;">${total} ${total === 1 ? 'vote' : 'votes'}${p.my_vote !== null ? ' · Tap another option to change' : ''}</div></div>`;
+    }
+    const showMsgBtn = p.kind === 'looking' && meId > 0 && Number(p.user_id) !== meId;
+    const commentsOpen = !!window.cdCommunityState.openComments[p.id];
+    return `<article class="cd-comm-card" id="cd-post-${p.id}">
+        <div class="cd-post-head">
+            <img src="${esc(avatar)}" alt="" class="cd-post-avatar" onclick="viewCareerProfile(${Number(p.user_id)})" onerror="this.onerror=null;this.src='${esc(cdCommunityAvatar(''))}'">
+            <div class="cd-post-author">
+                <div class="cd-post-name" onclick="viewCareerProfile(${Number(p.user_id)})">${esc(p.name)}${p.cricket_id ? ` <span class="cd-id-pill ms-1" style="font-size:9px;padding:1px 6px;" onclick="event.stopPropagation();cdCopyCricketId('${esc(p.cricket_id)}')">${esc(p.cricket_id)}</span>` : ''}${p.is_available ? ' <span class="cd-avail-pill ms-1">Available</span>' : ''}</div>
+                <div class="cd-post-meta">${esc(meta || 'CricketDep')}</div>
+            </div>
+            <span class="cd-post-badge is-${esc(p.kind)}">${kindLabel}</span>
+            ${p.can_delete ? `<button type="button" class="cd-post-del" title="Delete post" aria-label="Delete post" onclick="cdCommunityDeletePost(${p.id})"><i class="fas fa-trash"></i></button>` : ''}
+        </div>
+        ${p.title ? `<h2 class="cd-post-title">${esc(p.title)}</h2>` : ''}
+        ${p.body ? `<p class="cd-post-body">${esc(p.body)}</p>` : ''}
+        ${pollHtml}
+        <div class="cd-post-actions">
+            <div class="cd-post-act-group">
+                <button type="button" class="cd-post-act-btn${p.liked_by_me ? ' is-liked' : ''}" id="cd-like-btn-${p.id}" onclick="cdCommunityToggleLike(${p.id})">
+                    <i class="${p.liked_by_me ? 'fas' : 'far'} fa-heart"></i><span>${Number(p.likes_count) || 0}</span>
+                </button>
+                <button type="button" class="cd-post-act-btn" id="cd-cmt-btn-${p.id}" onclick="cdCommunityToggleComments(${p.id})">
+                    <i class="far fa-comment"></i><span>${Number(p.comments_count) || 0}</span>
+                </button>
+                <button type="button" class="cd-post-act-btn" onclick="cdCommunitySharePost(${p.id})" aria-label="Share post">
+                    <i class="fas fa-share-nodes"></i>
+                </button>
+            </div>
+            ${showMsgBtn ? `<button type="button" class="cd-post-msg-btn" data-uid="${Number(p.user_id)}" data-name="${esc(p.name)}" onclick="cdCommunityQuickChat(Number(this.dataset.uid),this.dataset.name)"><i class="far fa-paper-plane"></i>Message</button>` : ''}
+        </div>
+        <div class="cd-comments-box${commentsOpen ? '' : ' d-none'}" id="cd-comments-${p.id}"></div>
+    </article>`;
+};
+
+window.cdCommunityRenderOppCard = o => {
+    const esc = cdCommunityEscape;
+    const roleLabel = o.role === 'scorer' ? 'Scorer' : o.role === 'umpire' ? 'Umpire' : 'Commentator';
+    const feeTxt = (o.fee_amount != null && o.fee_amount !== '')
+        ? `₹${Number(o.fee_amount).toLocaleString('en-IN')}/${o.fee_unit || 'match'}`
+        : 'Fee negotiable';
+    const loc = [o.ground_name, o.city].filter(Boolean).join(', ') || 'Location TBA';
+    const dateTxt = `${o.match_date || ''}${o.match_time ? ` · ${o.match_time}` : ''}`;
+    let ctaHtml = `<button type="button" class="cd-comm-primary" style="min-height:34px;padding:5px 12px;font-size:12px;" onclick="event.stopPropagation();if(typeof loadMatchOfficials==='function') loadMatchOfficials(null,null,'opportunities');"><i class="fas fa-paper-plane me-1"></i>View / Apply</button>`;
+    if (o.is_owner) {
+        ctaHtml = `<span style="font-size:11.5px;font-weight:700;color:#006837;">${Number(o.applications_count) || 0} applicants</span>`;
+    } else if (o.my_application_status === 'accepted') {
+        ctaHtml = `<span style="padding:3px 9px;border-radius:999px;background:#006837;color:#fff;font-size:11px;font-weight:800;">Accepted</span>`;
+    } else if (o.my_application_status === 'pending') {
+        ctaHtml = `<span style="padding:3px 9px;border-radius:6px;background:#B45309;color:#FFFFFF;font-size:11px;font-weight:700;">Applied</span>`;
+    } else if (o.my_application_status === 'rejected') {
+        ctaHtml = `<span style="padding:3px 9px;border-radius:6px;background:#B91C1C;color:#FFFFFF;font-size:11px;font-weight:700;">Not Selected</span>`;
+    }
+    return `<article class="cd-comm-card mb-2" style="padding:13px;border:1px solid #CBD5E1;cursor:pointer;" onclick="if(typeof loadMatchOfficials==='function') loadMatchOfficials(null,null,'opportunities');">
+        <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <div class="d-flex align-items-center gap-1 flex-wrap">
+                <span style="padding:2px 8px;border-radius:6px;background:#0F172A;color:#fff;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;">${esc(roleLabel)}</span>
+                <span style="padding:2px 8px;border-radius:6px;background:#006837;color:#FFFFFF;font-size:10.5px;font-weight:700;text-transform:uppercase;">Open</span>
+            </div>
+            <span style="padding:2px 9px;border-radius:6px;background:#F1F5F9;border:1px solid #CBD5E1;color:#0F172A;font-size:11.5px;font-weight:700;white-space:nowrap;">${esc(feeTxt)}</span>
+        </div>
+        <h3 class="mt-2 mb-1 fw-bold" style="font-size:14.5px;color:#0F172A;line-height:1.3;">${esc(o.title)}</h3>
+        <div class="d-flex flex-wrap gap-2 small mb-2" style="color:#475569;font-size:12px;">
+            <span><i class="far fa-calendar me-1" style="color:#006837;"></i>${esc(dateTxt)}</span>
+            <span><i class="fas fa-location-dot me-1" style="color:#006837;"></i>${esc(loc)}</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center gap-2 pt-2" style="border-top:1px solid #EEF3F0;">
+            <span class="small" style="color:#64748B;font-size:11.5px;">By ${esc(o.poster_name || 'Organizer')} · ${Number(o.accepted_count) || 0}/${Number(o.slots) || 1} filled</span>
+            ${ctaHtml}
+        </div>
+    </article>`;
+};
+
+window.cdCommunityRender = panel => {
+    const items = window.cdCommunityState.items || [];
+    const opps = window.cdCommunityState.tab === 'looking' ? (window.cdCommunityState.officialOpps || []) : [];
+    const oppBanner = window.cdCommunityState.tab === 'looking'
+        ? `<div class="cd-comm-card d-flex align-items-center justify-content-between gap-2 mb-2" style="background:#f0f7f4;border:1.5px solid #c6e1d3;padding:12px 14px;cursor:pointer;" onclick="if(typeof loadMatchOfficials==='function') loadMatchOfficials(null, null, 'opportunities');">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+                <span style="width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#006837;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px;"><i class="fas fa-briefcase"></i></span>
+                <div class="min-w-0">
+                    <div class="fw-bold" style="font-size:13px;color:#0b0b0b;line-height:1.25;">Need Scorer, Umpire or Commentator?</div>
+                    <div class="small" style="color:#475569;font-size:11.5px;line-height:1.25;">Post with date, fee &amp; track applications in Official Opportunities</div>
+                </div>
+            </div>
+            <span class="flex-shrink-0 fw-bold" style="color:#006837;font-size:12px;white-space:nowrap;">Open →</span>
+        </div>
+        <div class="d-flex gap-2 mb-3">
+            <button type="button" class="cd-comm-ghost flex-fill" style="font-size:12px;padding:8px 10px;border:1.5px solid #CBD5E1;background:#fff;" onclick="cdCommunityTab('opponents')"><i class="fas fa-shield-halved me-1 text-success"></i>Find Opponents Board</button>
+            <button type="button" class="cd-comm-ghost flex-fill" style="font-size:12px;padding:8px 10px;border:1.5px solid #CBD5E1;background:#fff;" onclick="cdCommunityTab('scouting')"><i class="fas fa-user-check me-1 text-success"></i>Scout Available Players</button>
+        </div>`
+        : '';
+    let oppListHtml = '';
+    if (opps.length) {
+        const shown = opps.slice(0, 6);
+        oppListHtml = `<div class="mb-3">
+            <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+                <div class="fw-bold" style="font-size:13.5px;color:#0F172A;"><i class="fas fa-briefcase me-1" style="color:#006837;"></i>Official Opportunities <span style="color:#006837;">(${opps.length})</span></div>
+                <a href="javascript:void(0)" class="text-decoration-none fw-bold" style="font-size:12px;color:#006837;" onclick="if(typeof loadMatchOfficials==='function') loadMatchOfficials(null,null,'opportunities');">View all →</a>
+            </div>
+            ${shown.map(window.cdCommunityRenderOppCard).join('')}
+        </div>`;
+    }
+    if (!items.length && !opps.length) {
+        panel.innerHTML = oppBanner + `<div class="cd-comm-card text-center py-5">
+            <i class="fas fa-comments mb-2" style="font-size:32px;color:#CBD5E1;"></i>
+            <div class="fw-bold text-dark mb-1">Nothing here yet</div>
+            <p class="small text-muted mb-3">Start a conversation, launch a poll, or find a player/umpire.</p>
+            <button type="button" class="cd-comm-primary" onclick="cdCommunityToggleComposer(true)">Create First Post</button>
+        </div>`;
+        return;
+    }
+    panel.innerHTML = oppBanner + oppListHtml + items.map(window.cdCommunityRenderPostCard).join('');
+};
+
+window.cdCommunityCreate = async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const btn = document.getElementById('cd-comm-submit-btn');
+    const errEl = document.getElementById('cd-comm-form-err');
+    if (errEl) errEl.textContent = '';
+    const d = new FormData(form);
+    const kind = window.cdCommunityState.composerKind;
+    const body = {
+        kind,
+        title: String(d.get('title') || ''),
+        body: String(d.get('body') || ''),
+        city: String(d.get('city') || ''),
+        options: kind === 'poll' ? d.getAll('poll_opt').map(x => String(x || '').trim()).filter(Boolean) : []
+    };
+    if (btn) btn.disabled = true;
+    try {
+        await cdCommunityApi('create', 'POST', body);
+        window.cdCommunityState.composerOpen = false;
+        window.cdCommunityRenderComposer();
+        cdCommunityToast(kind === 'poll' ? 'Poll published!' : (kind === 'looking' ? 'Requirement posted!' : 'Update shared!'));
+        const reloadKind = window.cdCommunityState.tab === 'feed' ? 'all' : window.cdCommunityState.tab;
+        await cdCommunityLoad(reloadKind);
+    } catch (err) {
+        if (errEl) errEl.textContent = err.message;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+    return false;
+};
+
+window.cdCommunityDeletePost = async postId => {
+    if (!confirm('Delete this post?')) return;
+    try {
+        await cdCommunityApi('delete_post', 'POST', { post_id: postId });
+        window.cdCommunityState.items = window.cdCommunityState.items.filter(x => x.id !== postId);
+        const card = document.getElementById(`cd-post-${postId}`);
+        if (card) card.remove();
+        if (!window.cdCommunityState.items.length) window.cdCommunityRender(document.getElementById('cd-community-panel'));
+        cdCommunityToast('Post deleted');
+    } catch (e) {
+        cdCommunityToast(e.message);
+    }
+};
+
+window.cdCommunityToggleLike = async postId => {
+    try {
+        const res = await cdCommunityApi('toggle_like', 'POST', { post_id: postId });
+        const item = window.cdCommunityState.items.find(x => x.id === postId);
+        if (item) { item.liked_by_me = res.liked; item.likes_count = res.likes_count; }
+        const btn = document.getElementById(`cd-like-btn-${postId}`);
+        if (btn) {
+            btn.classList.toggle('is-liked', !!res.liked);
+            btn.innerHTML = `<i class="${res.liked ? 'fas' : 'far'} fa-heart"></i><span>${res.likes_count}</span>`;
+        }
+    } catch (e) {
+        cdCommunityToast(e.message);
+    }
+};
+
+window.cdCommunityVote = async (postId, option) => {
+    try {
+        const res = await cdCommunityApi('vote', 'POST', { post_id: postId, option });
+        const item = window.cdCommunityState.items.find(x => x.id === postId);
+        if (item) {
+            item.votes = res.votes;
+            item.total_votes = res.total_votes;
+            item.my_vote = res.my_vote;
+            const tmp = document.createElement('div');
+            tmp.innerHTML = window.cdCommunityRenderPostCard(item);
+            const freshPoll = tmp.querySelector(`#cd-poll-${postId}`);
+            const oldPoll = document.getElementById(`cd-poll-${postId}`);
+            if (freshPoll && oldPoll) oldPoll.replaceWith(freshPoll);
+            else {
+                const card = document.getElementById(`cd-post-${postId}`);
+                if (card) card.outerHTML = window.cdCommunityRenderPostCard(item);
+            }
+        }
+        cdCommunityToast('Vote saved!');
+    } catch (e) {
+        cdCommunityToast(e.message);
+    }
+};
+
+window.cdCommunityToggleComments = async postId => {
+    const box = document.getElementById(`cd-comments-${postId}`);
+    if (!box) return;
+    const willOpen = box.classList.contains('d-none');
+    window.cdCommunityState.openComments[postId] = willOpen;
+    if (!willOpen) {
+        box.classList.add('d-none');
+        return;
+    }
+    box.classList.remove('d-none');
+    box.innerHTML = '<div class="small text-muted py-2">Loading comments…</div>';
+    try {
+        const res = await cdCommunityApi('comments', 'GET', null, `&post_id=${postId}`);
+        const rows = res.data || [];
+        const esc = cdCommunityEscape;
+        const listHtml = rows.map(c => `
+            <div class="cd-comment-item" id="cd-cmt-${c.id}">
+                <img src="${esc(cdCommunityAvatar(c.profile_image))}" width="30" height="30" style="border-radius:50%;object-fit:cover;flex-shrink:0;" onerror="this.onerror=null;this.src='${esc(cdCommunityAvatar(''))}'">
+                <div class="cd-comment-bubble">
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <strong style="font-size:12px;">${esc(c.name)}</strong>
+                        <span class="text-muted" style="font-size:10px;">${esc(cdCommunityTimeAgo(c.created_at))} ${c.can_delete ? `<button type="button" class="cd-post-del" style="width:18px;height:18px;font-size:9px;" onclick="cdCommunityDeleteComment(${c.id},${postId})"><i class="fas fa-times"></i></button>` : ''}</span>
+                    </div>
+                    <div style="color:#334155;margin-top:2px;white-space:pre-wrap;word-break:break-word;">${esc(c.body)}</div>
+                </div>
+            </div>`).join('') || '<div class="small text-muted py-1">No comments yet. Be the first!</div>';
+        box.innerHTML = `<div id="cd-cmt-list-${postId}">${listHtml}</div>
+            <form class="cd-comment-form" onsubmit="return cdCommunityAddComment(event,${postId})">
+                <input type="text" maxlength="1000" required placeholder="Write a comment…">
+                <button type="submit" class="cd-comment-send">Send</button>
+            </form>`;
+    } catch (e) {
+        box.innerHTML = `<div class="cd-comm-error">${cdCommunityEscape(e.message)}</div>`;
+    }
+};
+
+window.cdCommunityAddComment = async (e, postId) => {
+    e.preventDefault();
+    const input = e.currentTarget.querySelector('input');
+    const txt = (input?.value || '').trim();
+    if (!txt) return false;
+    try {
+        const res = await cdCommunityApi('comment', 'POST', { post_id: postId, body: txt });
+        input.value = '';
+        const item = window.cdCommunityState.items.find(x => x.id === postId);
+        if (item) item.comments_count = res.comments_count;
+        const cntBtn = document.getElementById(`cd-cmt-btn-${postId}`);
+        if (cntBtn) cntBtn.innerHTML = `<i class="far fa-comment"></i><span>${res.comments_count}</span>`;
+        window.cdCommunityState.openComments[postId] = false;
+        const box = document.getElementById(`cd-comments-${postId}`);
+        if (box) box.classList.add('d-none');
+        await window.cdCommunityToggleComments(postId);
+    } catch (err) {
+        cdCommunityToast(err.message);
+    }
+    return false;
+};
+
+window.cdCommunityDeleteComment = async (commentId, postId) => {
+    try {
+        const res = await cdCommunityApi('delete_comment', 'POST', { comment_id: commentId });
+        document.getElementById(`cd-cmt-${commentId}`)?.remove();
+        const item = window.cdCommunityState.items.find(x => x.id === postId);
+        if (item) item.comments_count = res.comments_count;
+        const cntBtn = document.getElementById(`cd-cmt-btn-${postId}`);
+        if (cntBtn) cntBtn.innerHTML = `<i class="far fa-comment"></i><span>${res.comments_count}</span>`;
+    } catch (err) {
+        cdCommunityToast(err.message);
+    }
+};
+
+window.cdCommunitySharePost = async postId => {
+    const p = window.cdCommunityState.items.find(x => x.id === postId);
+    if (!p) return;
+    const text = [p.title, p.body, p.city ? `City: ${p.city}` : ''].filter(Boolean).join('\n');
+    const url = `${window.location.origin}${window.location.pathname}?v=community`;
+    try {
+        if (navigator.share) { await navigator.share({ title: p.title || 'CricketDep Community', text, url }); return; }
+    } catch (err) { if (err && err.name === 'AbortError') return; }
+    try {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        cdCommunityToast('Post copied!');
+    } catch { cdCommunityToast('Could not copy post'); }
+};
+
+window.cdCommunityQuickChat = (userId, name) => {
+    const btn = document.querySelector('.cd-community-tabs button[data-tab="chat"]');
+    window.cdCommunityTab('chat', btn);
+    setTimeout(() => window.cdCommunityOpenChat(userId, name), 120);
+};
+
+window.cdCommunityRenderChat = async panel => {
+    panel.innerHTML = `
+        <div class="cd-comm-card cd-comm-form">
+            <label for="cd-chat-search" style="margin-top:0;">Find a player to message</label>
+            <input id="cd-chat-search" type="search" placeholder="Search player by name..." oninput="cdCommunitySearchUsers(this.value)">
+            <div id="cd-chat-users" class="mt-2"></div>
+        </div>
+        <div id="cd-chat-convs"></div>
+        <div id="cd-chat-area"></div>`;
+    try {
+        const res = await cdCommunityApi('conversations', 'GET');
+        const box = document.getElementById('cd-chat-convs');
+        if (!box) return;
+        const list = res.data || [];
+        if (!list.length) {
+            box.innerHTML = '<div class="cd-comm-card text-center text-muted small py-3">No recent conversations yet. Search a player above to start chatting.</div>';
+            return;
+        }
+        const esc = cdCommunityEscape;
+        box.innerHTML = `<div class="small fw-bold text-muted mb-2 px-1" style="text-transform:uppercase;letter-spacing:0.4px;font-size:10.5px;">Recent Chats</div>` +
+            list.map(c => `<button type="button" class="cd-conv-row" data-uid="${Number(c.id)}" data-name="${esc(c.name)}" onclick="cdCommunityOpenChat(Number(this.dataset.uid),this.dataset.name)">
+                <img src="${esc(cdCommunityAvatar(c.profile_image))}" width="40" height="40" style="border-radius:50%;object-fit:cover;flex-shrink:0;" onerror="this.onerror=null;this.src='${esc(cdCommunityAvatar(''))}'">
+                <div style="flex:1;min-width:0;">
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <strong style="font-size:13.5px;color:#0F172A;">${esc(c.name)}</strong>
+                        <span class="text-muted" style="font-size:10.5px;flex-shrink:0;">${esc(cdCommunityTimeAgo(c.last_at))}</span>
+                    </div>
+                    <div class="text-muted text-truncate" style="font-size:12px;">${esc(c.last_body)}</div>
+                </div>
+            </button>`).join('');
+    } catch (e) {
+        const box = document.getElementById('cd-chat-convs');
+        if (box) box.innerHTML = `<div class="cd-comm-card cd-comm-error">${cdCommunityEscape(e.message)}</div>`;
+    }
+};
+
+window.cdCommunitySearchUsers = async q => {
+    const el = document.getElementById('cd-chat-users');
+    if (!el) return;
+    if (!q.trim()) { el.innerHTML = ''; return; }
+    try {
+        const r = await cdCommunityApi('users', 'GET', null, `&q=${encodeURIComponent(q)}`);
+        const esc = cdCommunityEscape;
+        el.innerHTML = (r.data || []).map(u => `<button type="button" class="cd-comm-ghost me-1 mb-1" data-uid="${Number(u.id)}" data-name="${esc(u.name)}" onclick="cdCommunityOpenChat(Number(this.dataset.uid),this.dataset.name)">${esc(u.name)}${u.cricket_id ? ` · ${esc(u.cricket_id)}` : ''}${u.city ? ` · ${esc(u.city)}` : ''}${u.is_available ? ' (Available)' : ''}</button>`).join('') || '<small class="text-muted">No players found</small>';
+    } catch (e) {
+        el.textContent = e.message;
+    }
+};
+
+window.cdCommunityOpenChat = async (id, name) => {
+    const area = document.getElementById('cd-chat-area');
+    const convs = document.getElementById('cd-chat-convs');
+    if (!area) return;
+    if (convs) convs.classList.add('d-none');
+    window.cdCommunityState.selectedUser = { id, name };
+    area.innerHTML = `<div class="cd-comm-card">
+        <div class="cd-chat-header">
+            <button type="button" class="cd-community-back" style="width:34px;height:34px;" onclick="cdCommunityCloseChat()" aria-label="Back to chats"><i class="fas fa-arrow-left" style="font-size:12px;"></i></button>
+            <strong style="font-size:14.5px;color:#0F172A;">${cdCommunityEscape(name)}</strong>
+        </div>
+        <div class="cd-chat-list" id="cd-chat-messages"></div>
+        <form class="cd-comment-form" onsubmit="return cdCommunitySendMessage(event)">
+            <input id="cd-chat-input" type="text" maxlength="2000" required placeholder="Type a message…">
+            <button type="submit" class="cd-comment-send"><i class="fas fa-paper-plane"></i></button>
+        </form>
+    </div>`;
+    await cdCommunityRefreshMessages();
+};
+
+window.cdCommunityCloseChat = () => {
+    window.cdCommunityState.selectedUser = null;
+    const panel = document.getElementById('cd-community-panel');
+    if (panel) window.cdCommunityRenderChat(panel);
+};
+
+window.cdCommunityRefreshMessages = async () => {
+    const u = window.cdCommunityState.selectedUser;
+    const box = document.getElementById('cd-chat-messages');
+    if (!u || !box) return;
+    const meId = Number((() => { try { return JSON.parse(localStorage.getItem('user') || '{}').id; } catch { return 0; } })());
+    try {
+        const r = await cdCommunityApi('messages', 'GET', null, `&user_id=${u.id}`);
+        box.innerHTML = (r.data || []).map(m => `<div class="cd-chat-msg${Number(m.sender_id) === meId ? ' mine' : ''}">${cdCommunityEscape(m.body)}<span class="cd-chat-time">${cdCommunityEscape(cdCommunityTimeAgo(m.created_at))}</span></div>`).join('') || '<div class="small text-muted text-center my-auto">Start the conversation!</div>';
+        box.scrollTop = box.scrollHeight;
+    } catch (e) {
+        box.innerHTML = `<div class="cd-comm-error">${cdCommunityEscape(e.message)}</div>`;
+    }
+};
+
+window.cdCommunitySendMessage = async e => {
+    e.preventDefault();
+    const inp = document.getElementById('cd-chat-input');
+    const txt = (inp?.value || '').trim();
+    if (!txt || !window.cdCommunityState.selectedUser) return false;
+    try {
+        await cdCommunityApi('message', 'POST', { recipient_id: window.cdCommunityState.selectedUser.id, body: txt });
+        inp.value = '';
+        await cdCommunityRefreshMessages();
+    } catch (err) {
+        cdCommunityToast(err.message);
+    }
+    return false;
+};
+
+/* ═══ Cricket ID Copy + Find Opponents Board + Availability & Scouting UI ═══ */
+window.cdCopyCricketId = async cid => {
+    if (!cid) return;
+    try {
+        if (navigator.clipboard) {
+            await navigator.clipboard.writeText(cid);
+            cdCommunityToast(`Copied ${cid}`);
+        }
+    } catch (e) { }
+};
+
+window.cdOppState = { q: '', city: '', ball: '', scope: 'open', composerOpen: false, challenges: [], cities: [], myTeams: [], openReqId: null };
+window.cdOppToggleComposer = force => {
+    window.cdOppState.composerOpen = typeof force === 'boolean' ? force : !window.cdOppState.composerOpen;
+    window.cdOppRender(document.getElementById('cd-community-panel'));
+};
+
+window.cdOppLoad = async panel => {
+    if (!panel) return;
+    const st = window.cdOppState;
+    panel.innerHTML = '<div class="cd-comm-card text-center text-muted py-4 small"><i class="fas fa-circle-notch fa-spin me-2"></i>Loading opponent challenges…</div>';
+    try {
+        const qs = `&scope=${encodeURIComponent(st.scope)}&ball_type=${encodeURIComponent(st.ball)}&city=${encodeURIComponent(st.city)}&q=${encodeURIComponent(st.q)}`;
+        const res = await cdCommunityApi('opponents', 'GET', null, qs);
+        st.challenges = res.data || [];
+        st.cities = res.cities || [];
+        st.myTeams = res.my_teams || [];
+        window.cdOppRender(panel);
+    } catch (e) {
+        panel.innerHTML = `<div class="cd-comm-card cd-comm-error text-center">${cdCommunityEscape(e.message)}</div>`;
+    }
+};
+
+window.cdOppRender = panel => {
+    if (!panel) return;
+    const esc = cdCommunityEscape;
+    const st = window.cdOppState;
+    const me = (() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } })();
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const teamOpts = (st.myTeams || []).map(t => `<option value="${Number(t.id)}" data-name="${esc(t.name)}">${esc(t.name)}</option>`).join('');
+
+    const composerHtml = st.composerOpen ? `<form class="cd-comm-card cd-comm-form mb-3" onsubmit="return cdOppCreate(event)">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong style="font-size:14.5px;color:#0F172A;"><i class="fas fa-shield-halved me-1 text-success"></i>Post Match Challenge</strong>
+            <button type="button" class="cd-comm-ghost" style="padding:4px 10px;font-size:11.5px;" onclick="cdOppToggleComposer(false)">Close</button>
+        </div>
+        ${st.myTeams.length ? `<label for="cd-opp-team-sel">Select Your Team</label><select id="cd-opp-team-sel" onchange="const opt=this.selectedOptions[0];if(opt&&opt.dataset.name)document.getElementById('cd-opp-team-name').value=opt.dataset.name;"><option value="">Choose team (or type below)</option>${teamOpts}</select>` : ''}
+        <label for="cd-opp-team-name">Team Name *</label>
+        <input id="cd-opp-team-name" name="team_name" maxlength="120" required placeholder="e.g. Nagpur Strikers">
+        <div class="row g-2">
+            <div class="col-6"><label for="cd-opp-date">Match Date *</label><input id="cd-opp-date" name="match_date" type="date" required value="${todayStr}"></div>
+            <div class="col-6"><label for="cd-opp-slot">Time Slot</label><select id="cd-opp-slot" name="time_slot"><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Evening</option><option value="flexible">Flexible</option></select></div>
+        </div>
+        <div class="row g-2">
+            <div class="col-6"><label for="cd-opp-overs">Format / Overs</label><select id="cd-opp-overs" name="overs"><option value="10 Overs">10 Overs</option><option value="15 Overs">15 Overs</option><option value="20 Overs" selected>20 Overs (T20)</option><option value="30 Overs">30 Overs</option><option value="50 Overs">50 Overs</option></select></div>
+            <div class="col-6"><label for="cd-opp-ball">Ball Type</label><select id="cd-opp-ball" name="ball_type"><option value="tennis">Tennis Ball</option><option value="leather">Leather Ball</option><option value="other">Other</option></select></div>
+        </div>
+        <div class="row g-2">
+            <div class="col-6"><label for="cd-opp-city">City *</label><input id="cd-opp-city" name="city" maxlength="100" required value="${esc(me.city || '')}" placeholder="e.g. Nagpur"></div>
+            <div class="col-6"><label for="cd-opp-fee">Cost Split</label><select id="cd-opp-fee" name="fee_split"><option value="Split Ground Fee">Split Ground Fee</option><option value="Friendly / Free">Friendly / Free</option><option value="Host Ground Ready">Host Ground Ready</option><option value="Loser Pays Ground">Loser Pays Ground</option></select></div>
+        </div>
+        <label for="cd-opp-ground">Ground Name (optional)</label>
+        <input id="cd-opp-ground" name="ground_name" maxlength="160" placeholder="e.g. VCA Net / Opponent's choice">
+        <label for="cd-opp-notes">Notes</label>
+        <textarea id="cd-opp-notes" name="notes" maxlength="500" placeholder="Skill level, umpire availability, timing notes..." style="min-height:60px;"></textarea>
+        <div id="cd-opp-err" class="cd-comm-error"></div>
+        <div class="d-flex justify-content-end gap-2 mt-2">
+            <button type="button" class="cd-comm-ghost" onclick="cdOppToggleComposer(false)">Cancel</button>
+            <button type="submit" class="cd-comm-primary" id="cd-opp-submit">Post Challenge</button>
+        </div>
+    </form>` : '';
+
+    const cityOpts = (st.cities || []).map(c => `<option value="${esc(c)}" ${st.city === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
+    const filterHtml = `<div class="cd-comm-card cd-comm-form mb-3" style="padding:12px 14px;">
+        <div class="cd-comm-filter-row">
+            <input type="search" id="cd-opp-search" placeholder="Search team, ground or city…" value="${esc(st.q)}" oninput="clearTimeout(window._cdOppTimer);window._cdOppTimer=setTimeout(()=>{window.cdOppState.q=this.value.trim();cdOppLoad(document.getElementById('cd-community-panel'));},260)">
+            <select onchange="window.cdOppState.city=this.value;cdOppLoad(document.getElementById('cd-community-panel'))"><option value="">All cities</option>${cityOpts}</select>
+        </div>
+        <div class="cd-filter-chips">
+            <button type="button" class="cd-fchip ${st.scope === 'open' && !st.ball ? 'active' : ''}" onclick="window.cdOppState.scope='open';window.cdOppState.ball='';cdOppLoad(document.getElementById('cd-community-panel'))">All Open</button>
+            <button type="button" class="cd-fchip ${st.ball === 'tennis' ? 'active' : ''}" onclick="window.cdOppState.ball=window.cdOppState.ball==='tennis'?'':'tennis';cdOppLoad(document.getElementById('cd-community-panel'))">Tennis Ball</button>
+            <button type="button" class="cd-fchip ${st.ball === 'leather' ? 'active' : ''}" onclick="window.cdOppState.ball=window.cdOppState.ball==='leather'?'':'leather';cdOppLoad(document.getElementById('cd-community-panel'))">Leather Ball</button>
+            <button type="button" class="cd-fchip ${st.scope === 'mine' ? 'active' : ''}" onclick="window.cdOppState.scope=window.cdOppState.scope==='mine'?'open':'mine';cdOppLoad(document.getElementById('cd-community-panel'))">My Challenges</button>
+        </div>
+    </div>`;
+
+    const cardsHtml = (st.challenges || []).length ? st.challenges.map(c => {
+        const stColor = c.status === 'matched' ? ['#0F172A', '#FFFFFF', 'Matched'] : (c.status === 'closed' ? ['#475569', '#FFFFFF', 'Closed'] : ['#006837', '#FFFFFF', 'Open']);
+        const reqOpen = st.openReqId === c.id;
+        let actionHtml = '';
+        if (c.is_owner) {
+            const reqRows = (c.requests || []).map(r => `
+                <div class="d-flex justify-content-between align-items-center gap-2 p-2 rounded-3 mt-2" style="background:#F8FAFC;border:1px solid #E2E8F0;">
+                    <div style="min-width:0;flex:1;">
+                        <div class="fw-bold text-dark" style="font-size:12.5px;">${esc(r.challenger_team_name)} <span class="text-muted fw-normal">by ${esc(r.challenger_name)}</span></div>
+                        ${r.message ? `<div class="small text-muted">${esc(r.message)}</div>` : ''}
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        ${r.status === 'pending' && c.status === 'open' ? `
+                            <button type="button" class="cd-comm-primary" style="padding:4px 10px;font-size:11px;" onclick="cdOppDecide(${r.id},'accepted')">Accept</button>
+                            <button type="button" class="cd-comm-ghost" style="padding:4px 9px;font-size:11px;color:#DC2626;" onclick="cdOppDecide(${r.id},'declined')">Decline</button>
+                        ` : `<span style="padding:3px 9px;border-radius:6px;background:${r.status === 'accepted' ? '#006837' : '#B91C1C'};color:#FFFFFF;font-size:10.5px;font-weight:700;text-transform:capitalize;">${esc(r.status)}</span>`}
+                    </div>
+                </div>`).join('');
+            actionHtml = `<div class="pt-2 mt-2" style="border-top:1px solid #EEF2F7;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="small fw-bold text-muted">${Number(c.requests_count) || 0} incoming request(s)</span>
+                    ${c.status === 'open' ? `<button type="button" class="cd-comm-ghost" style="padding:4px 10px;font-size:11.5px;color:#DC2626;" onclick="cdOppClose(${c.id})">Close Post</button>` : ''}
+                </div>
+                ${reqRows}
+            </div>`;
+        } else if (c.my_request) {
+            const mr = c.my_request;
+            const mrColor = mr.status === 'accepted' ? ['#006837', '#FFFFFF', 'Accepted!'] : (mr.status === 'declined' ? ['#B91C1C', '#FFFFFF', 'Declined'] : ['#B45309', '#FFFFFF', 'Challenge Sent']);
+            actionHtml = `<div class="d-flex justify-content-between align-items-center gap-2 pt-2 mt-2" style="border-top:1px solid #EEF2F7;">
+                <span style="padding:4px 10px;border-radius:6px;background:${mrColor[0]};color:${mrColor[1]};font-size:11px;font-weight:700;">${mrColor[2]}</span>
+                <button type="button" class="cd-post-msg-btn" onclick="cdCommunityQuickChat(${Number(c.user_id)},'${esc(c.creator_name).replace(/'/g, "\\'")}')"><i class="far fa-paper-plane"></i>Message Host</button>
+            </div>`;
+        } else if (c.status === 'open') {
+            actionHtml = `<div class="pt-2 mt-2" style="border-top:1px solid #EEF2F7;">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <button type="button" class="cd-post-msg-btn" onclick="cdCommunityQuickChat(${Number(c.user_id)},'${esc(c.creator_name).replace(/'/g, "\\'")}')"><i class="far fa-paper-plane"></i>Chat</button>
+                    <button type="button" class="cd-comm-primary" style="padding:6px 14px;font-size:12px;" onclick="window.cdOppState.openReqId=${reqOpen ? 'null' : c.id};cdOppRender(document.getElementById('cd-community-panel'))"><i class="fas fa-bolt me-1"></i>${reqOpen ? 'Hide' : 'Challenge Team'}</button>
+                </div>
+                ${reqOpen ? `<form class="cd-comm-form mt-2 p-2 rounded-3" style="background:#F8FAFC;border:1px solid #E2E8F0;" onsubmit="return cdOppSendRequest(event,${c.id})">
+                    ${st.myTeams.length ? `<select class="mb-1" onchange="const opt=this.selectedOptions[0];if(opt&&opt.dataset.name)document.getElementById('cd-oppreq-t-${c.id}').value=opt.dataset.name;"><option value="">Pick your team…</option>${teamOpts}</select>` : ''}
+                    <input id="cd-oppreq-t-${c.id}" name="challenger_team_name" maxlength="120" required placeholder="Your team name *" class="mb-1">
+                    <input name="message" maxlength="300" placeholder="Optional note (overs, players count, contact)…" class="mb-2">
+                    <button type="submit" class="cd-comm-primary w-100" style="padding:7px;">Send Match Challenge</button>
+                </form>` : ''}
+            </div>`;
+        }
+        return `<article class="cd-comm-card">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
+                <div class="d-flex align-items-center gap-1 flex-wrap">
+                    <span style="padding:2px 9px;border-radius:999px;background:${stColor[0]};color:${stColor[1]};font-size:10.5px;font-weight:800;text-transform:uppercase;">${stColor[2]}</span>
+                    <span style="padding:2px 8px;border-radius:999px;background:#0F172A;color:#fff;font-size:10.5px;font-weight:800;text-transform:uppercase;">${esc(c.ball_type)} · ${esc(c.overs)}</span>
+                </div>
+                <span style="font-size:11px;font-weight:700;color:#006837;">${esc(c.fee_split || 'Friendly')}</span>
+            </div>
+            <h2 class="cd-post-title mb-1">${esc(c.team_name)} looking for opponent</h2>
+            <div class="small mb-2" style="color:#475569;font-size:12px;">
+                <span class="me-2"><i class="far fa-calendar text-success me-1"></i>${esc(c.match_date)} · ${esc(c.time_slot)}</span>
+                <span><i class="fas fa-location-dot text-success me-1"></i>${esc([c.ground_name, c.city].filter(Boolean).join(', '))}</span>
+            </div>
+            ${c.notes ? `<p class="cd-post-body mb-2">${esc(c.notes)}</p>` : ''}
+            <div class="small text-muted" style="font-size:11.5px;">Captain: <strong class="text-dark" style="cursor:pointer;" onclick="viewCareerProfile(${Number(c.user_id)})">${esc(c.creator_name)}</strong> <span class="cd-id-pill ms-1" onclick="cdCopyCricketId('${esc(c.creator_cricket_id)}')">${esc(c.creator_cricket_id)}</span></div>
+            ${actionHtml}
+        </article>`;
+    }).join('') : `<div class="cd-comm-card text-center py-5">
+        <i class="fas fa-shield-halved mb-2" style="font-size:30px;color:#CBD5E1;"></i>
+        <div class="fw-bold text-dark mb-1">No opponent challenges yet</div>
+        <p class="small text-muted mb-3">Post your match date, city &amp; overs to find local teams to play.</p>
+        <button type="button" class="cd-comm-primary" onclick="cdOppToggleComposer(true)">Post Match Challenge</button>
+    </div>`;
+
+    panel.innerHTML = composerHtml + filterHtml + cardsHtml;
+};
+
+window.cdOppCreate = async e => {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget);
+    const errEl = document.getElementById('cd-opp-err');
+    const sel = document.getElementById('cd-opp-team-sel');
+    if (errEl) errEl.textContent = '';
+    try {
+        await cdCommunityApi('opponent_create', 'POST', {
+            team_id: sel && sel.value ? Number(sel.value) : null,
+            team_name: String(d.get('team_name') || ''),
+            match_date: String(d.get('match_date') || ''),
+            time_slot: String(d.get('time_slot') || 'morning'),
+            overs: String(d.get('overs') || '20 Overs'),
+            ball_type: String(d.get('ball_type') || 'tennis'),
+            city: String(d.get('city') || ''),
+            fee_split: String(d.get('fee_split') || ''),
+            ground_name: String(d.get('ground_name') || ''),
+            notes: String(d.get('notes') || '')
+        });
+        window.cdOppState.composerOpen = false;
+        cdCommunityToast('Opponent challenge posted!');
+        await window.cdOppLoad(document.getElementById('cd-community-panel'));
+    } catch (err) {
+        if (errEl) errEl.textContent = err.message;
+    }
+    return false;
+};
+
+window.cdOppSendRequest = async (e, challengeId) => {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget);
+    try {
+        await cdCommunityApi('opponent_request', 'POST', {
+            challenge_id: challengeId,
+            challenger_team_name: String(d.get('challenger_team_name') || ''),
+            message: String(d.get('message') || '')
+        });
+        window.cdOppState.openReqId = null;
+        cdCommunityToast('Challenge sent to captain!');
+        await window.cdOppLoad(document.getElementById('cd-community-panel'));
+    } catch (err) { cdCommunityToast(err.message); }
+    return false;
+};
+
+window.cdOppDecide = async (reqId, decision) => {
+    try {
+        await cdCommunityApi('opponent_decide', 'POST', { request_id: reqId, decision });
+        cdCommunityToast(decision === 'accepted' ? 'Opponent confirmed!' : 'Challenge declined');
+        await window.cdOppLoad(document.getElementById('cd-community-panel'));
+    } catch (err) { cdCommunityToast(err.message); }
+};
+
+window.cdOppClose = async challengeId => {
+    if (!confirm('Close this opponent challenge?')) return;
+    try {
+        await cdCommunityApi('opponent_close', 'POST', { challenge_id: challengeId });
+        cdCommunityToast('Challenge closed');
+        await window.cdOppLoad(document.getElementById('cd-community-panel'));
+    } catch (err) { cdCommunityToast(err.message); }
+};
+
+window.cdScoutState = { q: '', city: '', role: '', batHand: '', availOnly: false, shortOnly: false, sort: 'impact', editAvail: false, openInviteId: null, players: [], cities: [], myAvail: null, myTeams: [] };
+window.cdScoutToggleAvailEditor = force => {
+    window.cdScoutState.editAvail = typeof force === 'boolean' ? force : !window.cdScoutState.editAvail;
+    window.cdScoutRender(document.getElementById('cd-community-panel'));
+};
+
+window.cdScoutLoad = async panel => {
+    if (!panel) return;
+    const st = window.cdScoutState;
+    panel.innerHTML = '<div class="cd-comm-card text-center text-muted py-4 small"><i class="fas fa-circle-notch fa-spin me-2"></i>Loading players &amp; availability…</div>';
+    try {
+        const qs = `&q=${encodeURIComponent(st.q)}&city=${encodeURIComponent(st.city)}&role=${encodeURIComponent(st.role)}&bat_hand=${encodeURIComponent(st.batHand)}&available_only=${st.availOnly ? 1 : 0}&shortlisted_only=${st.shortOnly ? 1 : 0}&sort=${encodeURIComponent(st.sort)}`;
+        const res = await cdCommunityApi('scouting', 'GET', null, qs);
+        st.players = res.data || [];
+        st.cities = res.cities || [];
+        st.myAvail = res.my_availability || null;
+        st.myTeams = res.my_teams || [];
+        window.cdScoutRender(panel);
+    } catch (e) {
+        panel.innerHTML = `<div class="cd-comm-card cd-comm-error text-center">${cdCommunityEscape(e.message)}</div>`;
+    }
+};
+
+window.cdScoutRender = panel => {
+    if (!panel) return;
+    const esc = cdCommunityEscape;
+    const st = window.cdScoutState;
+    const av = st.myAvail;
+    const avOn = Boolean(av && av.is_available);
+
+    const myAvailHtml = av ? `<div class="cd-comm-card mb-3" style="background:#0F172A;border:1px solid #1E293B;color:#FFFFFF;">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+            <div style="min-width:0;flex:1;">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span style="font-size:13.5px;font-weight:600;color:#FFFFFF;">Available for Matches</span>
+                    <span class="cd-id-pill" style="background:#1E293B;color:#E2E8F0;border-color:#334155;" onclick="cdCopyCricketId('${esc(av.cricket_id)}')">${esc(av.cricket_id)}</span>
+                </div>
+                <div class="small mt-1" style="font-size:11.5px;color:#94A3B8;">${avOn ? `${esc([av.availability_days || 'Flexible days', av.availability_formats || 'Any ball', av.city].filter(Boolean).join(' · '))}` : 'Turn ON so captains &amp; scouts can recruit you'}</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="cd-comm-ghost" style="padding:5px 11px;font-size:11.5px;background:#1E293B;border-color:#334155;color:#FFFFFF;" onclick="cdScoutToggleAvailEditor()">${st.editAvail ? 'Hide' : 'Edit'}</button>
+                <label class="cd-switch" title="Toggle match availability"><input type="checkbox" ${avOn ? 'checked' : ''} onchange="cdScoutQuickToggleAvail(this.checked)"><span class="cd-switch-track"></span></label>
+            </div>
+        </div>
+        ${st.editAvail ? `<form class="cd-comm-form mt-2 pt-2" style="border-top:1px solid #1E293B;" onsubmit="return cdScoutSaveAvail(event)">
+            <div class="row g-2">
+                <div class="col-6"><label style="margin-top:4px;color:#CBD5E1;">When Available</label><select name="availability_days"><option value="Weekends" ${av.availability_days === 'Weekends' ? 'selected' : ''}>Weekends</option><option value="Daily / Flexible" ${av.availability_days === 'Daily / Flexible' ? 'selected' : ''}>Daily / Flexible</option><option value="Weekdays" ${av.availability_days === 'Weekdays' ? 'selected' : ''}>Weekdays</option><option value="Mornings Only" ${av.availability_days === 'Mornings Only' ? 'selected' : ''}>Mornings Only</option></select></div>
+                <div class="col-6"><label style="margin-top:4px;color:#CBD5E1;">Preferred Ball</label><select name="availability_formats"><option value="Tennis & Leather" ${av.availability_formats === 'Tennis & Leather' ? 'selected' : ''}>Tennis &amp; Leather</option><option value="Tennis Ball" ${av.availability_formats === 'Tennis Ball' ? 'selected' : ''}>Tennis Ball</option><option value="Leather Ball" ${av.availability_formats === 'Leather Ball' ? 'selected' : ''}>Leather Ball</option></select></div>
+            </div>
+            <div class="row g-2">
+                <div class="col-6"><label style="color:#CBD5E1;">City</label><input name="city" maxlength="100" value="${esc(av.city || '')}" placeholder="e.g. Nagpur"></div>
+                <div class="col-6"><label style="color:#CBD5E1;">Primary Role</label><input name="cricket_role" maxlength="50" value="${esc(av.cricket_role || '')}" placeholder="All Rounder"></div>
+            </div>
+            <label style="color:#CBD5E1;">Availability Note</label>
+            <input name="availability_note" maxlength="160" value="${esc(av.availability_note || '')}" placeholder="e.g. Ready for Sunday T20, open or #3 bat">
+            <div class="d-flex justify-content-end gap-2 mt-2">
+                <button type="submit" class="cd-comm-primary" style="padding:7px 14px;font-size:12px;">Save &amp; Set Available</button>
+            </div>
+        </form>` : ''}
+    </div>` : '';
+
+    const cityOpts = (st.cities || []).map(c => `<option value="${esc(c)}" ${st.city === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
+    const filterHtml = `<div class="cd-comm-card cd-comm-form mb-3" style="padding:12px 14px;">
+        <div class="cd-comm-filter-row">
+            <input type="search" id="cd-scout-search" placeholder="Name, city or Cricket ID (CD-P0012)…" value="${esc(st.q)}" oninput="clearTimeout(window._cdScoutTimer);window._cdScoutTimer=setTimeout(()=>{window.cdScoutState.q=this.value.trim();cdScoutLoad(document.getElementById('cd-community-panel'));},260)">
+            <select onchange="window.cdScoutState.sort=this.value;cdScoutLoad(document.getElementById('cd-community-panel'))">
+                <option value="impact" ${st.sort === 'impact' ? 'selected' : ''}>Top Impact</option>
+                <option value="available" ${st.sort === 'available' ? 'selected' : ''}>Available First</option>
+                <option value="runs" ${st.sort === 'runs' ? 'selected' : ''}>Most Runs</option>
+                <option value="wickets" ${st.sort === 'wickets' ? 'selected' : ''}>Most Wickets</option>
+                <option value="sr" ${st.sort === 'sr' ? 'selected' : ''}>Best SR</option>
+            </select>
+        </div>
+        <div class="row g-2 mb-2">
+            <div class="col-6"><select onchange="window.cdScoutState.city=this.value;cdScoutLoad(document.getElementById('cd-community-panel'))"><option value="">All cities</option>${cityOpts}</select></div>
+            <div class="col-6"><select onchange="window.cdScoutState.batHand=this.value;cdScoutLoad(document.getElementById('cd-community-panel'))"><option value="">Any batting hand</option><option value="right" ${st.batHand === 'right' ? 'selected' : ''}>Right-Hand Bat</option><option value="left" ${st.batHand === 'left' ? 'selected' : ''}>Left-Hand Bat</option></select></div>
+        </div>
+        <div class="cd-filter-chips">
+            <button type="button" class="cd-fchip ${st.availOnly ? 'active' : ''}" onclick="window.cdScoutState.availOnly=!window.cdScoutState.availOnly;cdScoutLoad(document.getElementById('cd-community-panel'))"><i class="fas fa-circle-check"></i><span>Available Now</span></button>
+            <button type="button" class="cd-fchip ${st.shortOnly ? 'active' : ''}" onclick="window.cdScoutState.shortOnly=!window.cdScoutState.shortOnly;cdScoutLoad(document.getElementById('cd-community-panel'))"><i class="fas fa-bookmark"></i><span>Shortlisted</span></button>
+            ${[['batsman', 'Batsman'], ['bowler', 'Bowler'], ['all_rounder', 'All-Rounder'], ['wicket_keeper', 'Keeper']].map(([rk, rl]) => `<button type="button" class="cd-fchip ${st.role === rk ? 'active' : ''}" onclick="window.cdScoutState.role=window.cdScoutState.role==='${rk}'?'':'${rk}';cdScoutLoad(document.getElementById('cd-community-panel'))">${rl}</button>`).join('')}
+        </div>
+    </div>`;
+
+    const teamOpts = (st.myTeams || []).map(t => `<option value="${Number(t.id)}" data-name="${esc(t.name)}">${esc(t.name)}</option>`).join('');
+    const playersHtml = (st.players || []).length ? st.players.map(p => {
+        const avBadge = p.is_available ? `<span class="cd-avail-pill"><i class="fas fa-circle" style="font-size:6px;"></i>Available</span>` : '';
+        const invOpen = st.openInviteId === p.id;
+        return `<article class="cd-comm-card">
+            <div class="d-flex align-items-center gap-2">
+                <img src="${esc(cdCommunityAvatar(p.profile_image))}" width="44" height="44" style="border-radius:50%;object-fit:cover;flex-shrink:0;border:1.5px solid #E2E8F0;cursor:pointer;" onclick="viewCareerProfile(${p.id})" onerror="this.onerror=null;this.src='${esc(cdCommunityAvatar(''))}'">
+                <div style="min-width:0;flex:1;">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span style="font-size:14px;font-weight:600;color:#202124;cursor:pointer;" onclick="viewCareerProfile(${p.id})">${esc(p.name)}</span>
+                        <span class="cd-id-pill" onclick="cdCopyCricketId('${esc(p.cricket_id)}')">${esc(p.cricket_id)}</span>
+                        ${avBadge}
+                    </div>
+                    <div class="small mt-1" style="font-size:11.5px;color:#5F6368;">${esc([p.cricket_role || 'Player', p.batting_style, p.city].filter(Boolean).join(' · ') || 'CricketDep Player')}</div>
+                </div>
+            </div>
+            ${p.is_available && (p.availability_days || p.availability_note) ? `<div class="mt-2 px-2 py-1 small" style="background:#F8FAFC;color:#1E293B;font-size:11.5px;border:1px solid #E2E8F0;border-left:3px solid #006837;border-radius:0 6px 6px 0;font-weight:500;">${esc([p.availability_days, p.availability_formats, p.availability_note].filter(Boolean).join(' · '))}</div>` : ''}
+            <div class="cd-scout-grid">
+                <div><small>Mat</small><strong>${p.bat_matches}</strong></div>
+                <div><small>Runs (Avg)</small><strong>${p.bat_runs} (${p.bat_avg})</strong></div>
+                <div><small>SR</small><strong>${p.bat_sr}</strong></div>
+                <div><small>Wkts (Econ)</small><strong>${p.bowl_wickets} (${p.bowl_econ})</strong></div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                <button type="button" class="cd-comm-ghost" style="padding:6px 12px;font-size:11.5px;border-color:${p.is_shortlisted ? '#0F172A' : '#CBD5E1'};color:${p.is_shortlisted ? '#FFFFFF' : '#0F172A'};background:${p.is_shortlisted ? '#0F172A' : '#FFFFFF'};" onclick="cdScoutToggleShortlist(${p.id},${p.is_shortlisted ? 'true' : 'false'})"><i class="${p.is_shortlisted ? 'fas' : 'far'} fa-bookmark"></i><span>${p.shortlist_status === 'invited' ? 'Invited' : (p.is_shortlisted ? 'Shortlisted' : 'Shortlist')}</span></button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="cd-comm-ghost" style="padding:6px 12px;font-size:11.5px;" onclick="viewCareerProfile(${p.id})">Profile</button>
+                    <button type="button" class="cd-comm-primary" style="padding:6px 14px;font-size:11.5px;" onclick="window.cdScoutState.openInviteId=${invOpen ? 'null' : p.id};cdScoutRender(document.getElementById('cd-community-panel'))"><i class="fas fa-paper-plane"></i><span>Recruit</span></button>
+                </div>
+            </div>
+            ${invOpen ? `<form class="cd-comm-form mt-2 p-2 rounded-3" style="background:#F8FAFC;border:1px solid #E2E8F0;" onsubmit="return cdScoutSendInvite(event,${p.id})">
+                ${st.myTeams.length ? `<select name="team_id" class="mb-1"><option value="">Personal Invite (no team selected)</option>${teamOpts}</select>` : ''}
+                <input name="note" maxlength="300" placeholder="Trial date, match format, or role offer…" class="mb-2">
+                <button type="submit" class="cd-comm-primary w-100" style="padding:7px;font-size:12px;">Send Recruitment Invite</button>
+            </form>` : ''}
+        </article>`;
+    }).join('') : `<div class="cd-comm-card text-center py-5 text-muted small">No players matched these scouting filters.</div>`;
+
+    panel.innerHTML = myAvailHtml + filterHtml + playersHtml;
+};
+
+window.cdScoutQuickToggleAvail = async checked => {
+    const av = window.cdScoutState.myAvail || {};
+    try {
+        const res = await cdCommunityApi('save_availability', 'POST', {
+            is_available: checked ? 1 : 0,
+            availability_days: av.availability_days || 'Weekends',
+            availability_formats: av.availability_formats || 'Tennis & Leather',
+            availability_note: av.availability_note || ''
+        });
+        window.cdScoutState.myAvail = res.availability;
+        cdCommunityToast(checked ? 'You are now marked Available!' : 'Availability turned OFF');
+        await window.cdScoutLoad(document.getElementById('cd-community-panel'));
+    } catch (err) { cdCommunityToast(err.message); }
+};
+
+window.cdScoutSaveAvail = async e => {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget);
+    try {
+        const res = await cdCommunityApi('save_availability', 'POST', {
+            is_available: 1,
+            availability_days: String(d.get('availability_days') || ''),
+            availability_formats: String(d.get('availability_formats') || ''),
+            city: String(d.get('city') || ''),
+            cricket_role: String(d.get('cricket_role') || ''),
+            availability_note: String(d.get('availability_note') || '')
+        });
+        window.cdScoutState.myAvail = res.availability;
+        window.cdScoutState.editAvail = false;
+        cdCommunityToast('Availability updated!');
+        await window.cdScoutLoad(document.getElementById('cd-community-panel'));
+    } catch (err) { cdCommunityToast(err.message); }
+    return false;
+};
+
+window.cdScoutToggleShortlist = async (playerId, isCurrentlyShortlisted) => {
+    try {
+        await cdCommunityApi('scout_shortlist', 'POST', { player_id: playerId, remove: !!isCurrentlyShortlisted });
+        cdCommunityToast(isCurrentlyShortlisted ? 'Removed from shortlist' : 'Player shortlisted!');
+        await window.cdScoutLoad(document.getElementById('cd-community-panel'));
+    } catch (err) { cdCommunityToast(err.message); }
+};
+
+window.cdScoutSendInvite = async (e, playerId) => {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget);
+    const sel = e.currentTarget.querySelector('select[name="team_id"]');
+    const teamName = sel && sel.selectedOptions[0] && sel.value ? (sel.selectedOptions[0].dataset.name || '') : '';
+    try {
+        await cdCommunityApi('scout_invite', 'POST', {
+            player_id: playerId,
+            team_id: sel && sel.value ? Number(sel.value) : null,
+            team_name: teamName,
+            note: String(d.get('note') || '')
+        });
+        window.cdScoutState.openInviteId = null;
+        cdCommunityToast('Recruitment invite sent!');
+        await window.cdScoutLoad(document.getElementById('cd-community-panel'));
+    } catch (err) { cdCommunityToast(err.message); }
+    return false;
+};
+</script>

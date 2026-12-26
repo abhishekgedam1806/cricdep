@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <!-- Subtle outer grey ring matching 1st image -->
+  <circle cx="50" cy="50" r="47" fill="none" stroke="#D1D5DB" stroke-width="1.8"/>
+  <!-- Tennis ball vibrant lime green body -->
+  <circle cx="50" cy="50" r="43" fill="#D4FF00"/>
+  <!-- Left curved white seam -->
+  <path d="M 33 11 A 41 41 0 0 1 33 89" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/>
+  <!-- Right curved white seam -->
+  <path d="M 67 11 A 41 41 0 0 0 67 89" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/>
+</svg>

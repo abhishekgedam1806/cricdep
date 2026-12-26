@@ -1,0 +1,602 @@
+<style>
+    /* ── CricketPro Elite Tournament Hub UI/UX (100% Mobile-Native) ── */
+    .tourn-hub-card {
+        background: #ffffff;
+        border: 1px solid #E2E8F0;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        transition: all 0.2s ease;
+        overflow: hidden;
+        margin-bottom: 14px;
+    }
+
+    .kpi-metric-card {
+        background: #ffffff;
+        border: 1.5px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 12px 14px 11px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .kpi-metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+        border-color: #CBD5E1;
+    }
+
+    .kpi-icon-pill {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+
+    .kpi-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #64748B;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        line-height: 1.25;
+        margin-top: 4px;
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    .kpi-value {
+        font-size: 24px;
+        font-weight: 800;
+        line-height: 1;
+        font-family: var(--font-outfit, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    }
+
+    .tourn-nav-pill-box {
+        background: rgba(0, 0, 0, 0.22);
+        padding: 4px;
+        border-radius: 14px;
+        display: flex;
+        gap: 4px;
+    }
+
+    .tourn-nav-btn {
+        flex: 1;
+        padding: 8px 12px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.85);
+        text-align: center;
+        border-radius: 10px;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .tourn-nav-btn.active {
+        background: #ffffff;
+        color: #124C3A !important;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+
+    .tourn-nav-btn:hover:not(.active) {
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.15);
+    }
+
+    .filter-pill-btn {
+        border: 1.5px solid #E2E8F0;
+        background: #ffffff;
+        color: #475569;
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 7px 18px;
+        border-radius: 50px;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+        cursor: pointer;
+        flex-shrink: 0;
+        user-select: none;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .filter-pill-btn.active {
+        background: #124C3A !important;
+        border-color: #124C3A !important;
+        color: #ffffff !important;
+        box-shadow: none !important;
+    }
+
+    .filter-pill-btn:hover:not(.active) {
+        background: #F8FAFC;
+        border-color: #CBD5E1;
+        color: #0F172A;
+    }
+
+    .tourn-slider-track {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        scroll-behavior: smooth;
+    }
+
+    .tourn-slider-track::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+    }
+
+    /* ── Image 2 Style Category Pills (Upcoming, Recent, Favorites) ── */
+    .tourn-discovery-bar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 2px 1px 6px;
+    }
+    .tourn-discovery-bar::-webkit-scrollbar { display: none; }
+    .tourn-disc-btn,
+    .tourn-disc-select {
+        flex-shrink: 0;
+        border: 1.5px solid #CBD5E1;
+        background: #FFFFFF;
+        color: #0B0B0B;
+        font-size: 12px;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 6px 12px;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+    .tourn-disc-select { padding-right: 26px; }
+    .tourn-disc-btn.active {
+        background: #006837 !important;
+        border-color: #006837 !important;
+        color: #FFFFFF !important;
+    }
+    .tourn-disc-reset {
+        flex-shrink: 0;
+        border: 0;
+        background: #FEF2F2;
+        color: #991B1B;
+        font-size: 11.5px;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 6px 11px;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+    .tourn-match-pill {
+        border: 1.5px solid #E2E8F0;
+        background: #ffffff;
+        color: #334155;
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 7px 16px;
+        border-radius: 50px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        transition: all 0.18s ease;
+        flex-shrink: 0;
+    }
+
+    .tourn-match-pill:hover:not(.active) {
+        background: #F8FAFC;
+        border-color: #CBD5E1;
+        color: #0F172A;
+    }
+
+    .tourn-match-pill.active {
+        background: #EAF3EE !important;
+        border-color: #124C3A !important;
+        color: #124C3A !important;
+        box-shadow: none !important;
+    }
+
+    #main-container:has(#tournaments-cards-list) .text-success {
+        color: #124C3A !important;
+    }
+
+    #main-container:has(#tournaments-cards-list) .bg-success {
+        background-color: #124C3A !important;
+    }
+
+    #main-container:has(#tournaments-cards-list) .live-btn-primary,
+    #main-container:has(#tournaments-cards-list) .live-btn-primary:hover {
+        background: #124C3A !important;
+        box-shadow: none !important;
+    }
+
+    #tourn-filter-pills::-webkit-scrollbar {
+        display: none;
+    }
+
+    .animate-pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes pulse {
+
+        0%,
+        100% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: .4;
+        }
+    }
+
+    /* Custom Spacing Utility Fallbacks */
+    .p-3\.5 {
+        padding: 14px !important;
+    }
+
+    .px-3\.5 {
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+    }
+
+    .px-2\.5 {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+
+    .gap-2\.5 {
+        gap: 10px !important;
+    }
+
+    .mb-1\.5 {
+        margin-bottom: 6px !important;
+    }
+
+    .mb-2\.5 {
+        margin-bottom: 10px !important;
+    }
+
+    .mb-3\.5 {
+        margin-bottom: 14px !important;
+    }
+</style>
+
+<div class="animate-fade-in pb-5">
+    <!-- Premium Header Banner -->
+    <div class="card border-0 rounded-4 mb-3 overflow-hidden shadow-sm"
+        style="background: #124C3A; color: #ffffff;">
+        <div style="padding: 16px 16px 14px;">
+            <!-- Title & Subtitle -->
+            <div class="d-flex align-items-center mb-3">
+                <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.18); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"
+                    class="me-3 shadow-sm border border-white border-opacity-25">
+                    <i class="fas fa-trophy fa-lg" style="color: #FCD34D;"></i>
+                </div>
+                <div style="min-width: 0; flex: 1;">
+                    <h4 class="fw-bold mb-0 text-white text-truncate" style="letter-spacing: -0.3px; font-size: 19px;">
+                        Tournament Hub</h4>
+                    <p class="mb-0 text-white text-opacity-80 small text-truncate" style="font-size: 11.5px;">Leagues,
+                        Berger Fixtures, Live Standings &amp; Awards</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons Row -->
+            <div class="d-flex align-items-center mb-3" style="gap: 12px;">
+                <button
+                    class="btn btn-sm text-white rounded-pill fw-bold d-inline-flex align-items-center justify-content-center shadow-none"
+                    onclick="refreshTournamentHub()"
+                    style="background: rgba(255,255,255,0.16); font-size: 12.5px; backdrop-filter: blur(4px); flex: 1; height: 38px; padding: 0 16px; gap: 8px; border: 1px solid rgba(255,255,255,0.3);">
+                    <i class="fas fa-rotate" style="font-size: 13px;"></i>
+                    <span>Refresh</span>
+                </button>
+                <button id="tourn-create-btn"
+                    class="btn btn-sm rounded-pill fw-bold d-none align-items-center justify-content-center shadow-sm text-nowrap"
+                    onclick="viewCreateTournamentWizard()"
+                    style="background: #124C3A; color: #ffffff; font-size: 12px; border: 1px solid rgba(255,255,255,0.25); box-shadow: none; flex: 1.4; height: 38px; padding: 0 12px; gap: 6px; white-space: nowrap;">
+                    <i class="fas fa-plus" style="font-size: 11px;"></i>
+                    <span>Create Tournament</span>
+                </button>
+            </div>
+
+            <!-- Mode Switcher Segmented Pills -->
+            <div class="tourn-nav-pill-box">
+                <a href="javascript:void(0)" class="tourn-nav-btn active" id="tourn-main-tab-dash"
+                    onclick="switchTournMainView('dashboard')">
+                    <i class="fas fa-gauge-high"></i> Dashboard
+                </a>
+                <a href="javascript:void(0)" class="tourn-nav-btn" id="tourn-main-tab-list"
+                    onclick="switchTournMainView('list')">
+                    <i class="fas fa-sitemap"></i> Browse Tournaments
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 1: TOURNAMENT MANAGEMENT DASHBOARD    -->
+    <!-- ========================================== -->
+    <div id="tourn-view-dashboard" class="animate-fade-in">
+
+        <!-- Primary 4 Tournament KPIs (2x2 Mobile Grid) -->
+        <div class="row g-2 mb-2.5">
+            <!-- 1. Total Tournaments -->
+            <div class="col-6">
+                <div class="kpi-metric-card">
+                    <div class="d-flex align-items-center justify-content-between mb-1.5">
+                        <div class="kpi-icon-pill"
+                            style="background: #EEF2FF; color: #4F46E5; border: 1px solid #E0E7FF;">
+                            <i class="fas fa-trophy"></i>
+                        </div>
+                        <div class="kpi-value text-dark" id="dash-stat-total-tourn">0</div>
+                    </div>
+                    <div class="kpi-label">Total Tourneys</div>
+                </div>
+            </div>
+
+            <!-- 2. Active / Live Tournaments -->
+            <div class="col-6">
+                <div class="kpi-metric-card">
+                    <div class="d-flex align-items-center justify-content-between mb-1.5">
+                        <div class="kpi-icon-pill"
+                            style="background: #EAF3EE; color: #124C3A; border: 1px solid #C7D8CD;">
+                            <i class="fas fa-tower-broadcast"></i>
+                        </div>
+                        <div class="kpi-value text-success" id="dash-stat-active-tourn">0</div>
+                    </div>
+                    <div class="kpi-label">Active / Live</div>
+                </div>
+            </div>
+
+            <!-- 3. Upcoming Tournaments -->
+            <div class="col-6">
+                <div class="kpi-metric-card">
+                    <div class="d-flex align-items-center justify-content-between mb-1.5">
+                        <div class="kpi-icon-pill"
+                            style="background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A;">
+                            <i class="fas fa-calendar-day"></i>
+                        </div>
+                        <div class="kpi-value" style="color: #D97706;" id="dash-stat-upcoming-tourn">0</div>
+                    </div>
+                    <div class="kpi-label">Upcoming</div>
+                </div>
+            </div>
+
+            <!-- 4. Completed Tournaments -->
+            <div class="col-6">
+                <div class="kpi-metric-card">
+                    <div class="d-flex align-items-center justify-content-between mb-1.5">
+                        <div class="kpi-icon-pill"
+                            style="background: #EAF3EE; color: #124C3A; border: 1px solid #C7D8CD;">
+                            <i class="fas fa-circle-check"></i>
+                        </div>
+                        <div class="kpi-value" style="color: #124C3A;" id="dash-stat-completed-tourn">0</div>
+                    </div>
+                    <div class="kpi-label">Completed</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secondary Match & Team Stats Strip -->
+        <div class="tourn-hub-card my-3 bg-white"
+            style="padding: 16px 10px; border-radius: 14px; border: 1.5px solid #E2E8F0; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);">
+            <div class="d-flex align-items-center justify-content-between text-center">
+                <div class="px-2" style="flex: 1; border-right: 1.5px solid #F1F5F9;">
+                    <div class="fw-bold text-dark mb-1"
+                        style="font-size: 18px; line-height: 1.1; font-variant-numeric: tabular-nums;"
+                        id="dash-stat-total-teams">0</div>
+                    <div class="text-muted fw-bold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">Teams
+                    </div>
+                </div>
+                <div class="px-2" style="flex: 1; border-right: 1.5px solid #F1F5F9;">
+                    <div class="fw-bold text-dark mb-1"
+                        style="font-size: 18px; line-height: 1.1; font-variant-numeric: tabular-nums;"
+                        id="dash-stat-total-matches">0</div>
+                    <div class="text-muted fw-bold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">
+                        Matches</div>
+                </div>
+                <div class="px-2" style="flex: 1; border-right: 1.5px solid #F1F5F9;">
+                    <div class="fw-bold text-danger mb-1"
+                        style="font-size: 18px; line-height: 1.1; font-variant-numeric: tabular-nums;"
+                        id="dash-stat-live-matches">0</div>
+                    <div class="text-muted fw-bold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">Live
+                    </div>
+                </div>
+                <div class="px-2" style="flex: 1;">
+                    <div class="fw-bold text-success mb-1"
+                        style="font-size: 18px; line-height: 1.1; font-variant-numeric: tabular-nums;"
+                        id="dash-stat-finished-matches">0</div>
+                    <div class="text-muted fw-bold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">
+                        Finished</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 0: Active / Live Tournaments -->
+        <div class="col-12 mb-3.5">
+            <div class="tourn-hub-card">
+                <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-circle"
+                            style="width: 26px; height: 26px; background: #EAF3EE; color: #124C3A; font-size: 11px;">
+                            <i class="fas fa-trophy"></i>
+                        </span>
+                        <span class="fw-bold text-dark" style="font-size: 14px;">Active / Live Tournaments</span>
+                    </div>
+                    <a href="javascript:void(0)"
+                        class="text-success fw-bold text-decoration-none d-inline-flex align-items-center gap-1"
+                        style="font-size: 12px;"
+                        onclick="switchTournMainView('list'); switchTournListFilter('active');">
+                        <span>View All</span> <i class="fas fa-arrow-right" style="font-size: 10px;"></i>
+                    </a>
+                </div>
+                <div class="p-3" id="dash-active-tourn-progress-container">
+                    <div class="text-center py-4 text-muted small">No active tournaments running right now.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 1: Live Tournament Matches (Priority 1) -->
+        <div class="col-12 mb-3.5">
+            <div class="tourn-hub-card">
+                <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-circle"
+                            style="width: 26px; height: 26px; background: #FEF2F2; color: #DC2626; font-size: 11px;">
+                            <i class="fas fa-tower-broadcast animate-pulse"></i>
+                        </span>
+                        <span class="fw-bold text-dark" style="font-size: 14px;">Live Matches</span>
+                    </div>
+                    <span class="badge rounded-pill px-2.5 py-1 text-uppercase fw-bold"
+                        style="background: #DC2626; color: #ffffff; font-size: 9.5px; letter-spacing: 0.5px;"
+                        id="dash-live-badge">0 Active</span>
+                </div>
+                <div class="p-3" id="dash-live-matches-container">
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-baseball-bat-ball fa-2x mb-2" style="color: #CBD5E1;"></i>
+                        <p class="mb-0 small fw-bold text-dark">No live tournament matches</p>
+                        <small class="text-muted" style="font-size: 11px;">Active scoring games appear here
+                            automatically.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Tournament Matches (Upcoming, Recent, Favorites Pills - Image 2 Style) -->
+        <div class="col-12 mb-3.5">
+            <div class="tourn-hub-card">
+                <div class="p-3 border-bottom bg-white">
+                    <div class="d-flex align-items-center justify-content-between mb-2.5">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle"
+                                style="width: 28px; height: 28px; background: #EAF3EE; color: #124C3A; font-size: 12px;">
+                                <i class="fas fa-baseball-bat-ball"></i>
+                            </span>
+                            <span class="fw-bold text-dark" style="font-size: 14.5px; letter-spacing: -0.2px;">Tournament Matches</span>
+                        </div>
+                    </div>
+
+                    <!-- Category Pills -->
+                    <div class="d-flex align-items-center gap-2 overflow-x-auto pb-1 flex-nowrap" id="tourn-match-filter-pills"
+                        style="-webkit-overflow-scrolling: touch; scrollbar-width: none;">
+                        <button type="button" class="tourn-match-pill active" id="pill-tourn-upcoming" onclick="switchTournMatchTab('upcoming')">
+                            <i class="far fa-calendar-days text-success"></i> <span>Upcoming</span> <span class="badge rounded-pill bg-light text-dark border ms-1" id="dash-upcoming-cnt">0</span>
+                        </button>
+                        <button type="button" class="tourn-match-pill" id="pill-tourn-recent" onclick="switchTournMatchTab('recent')">
+                            <i class="fas fa-clock-rotate-left text-secondary"></i> <span>Recent</span> <span class="badge rounded-pill bg-light text-dark border ms-1" id="dash-recent-cnt">0</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 1. Upcoming Matches Pane: DISPLAYED FIRST by default -->
+                <div class="p-3" id="dash-upcoming-fixtures-pane">
+                    <div id="dash-upcoming-fixtures-container">
+                        <div class="text-center py-4 text-muted">
+                            <i class="far fa-calendar-check fa-2x mb-2" style="color: #CBD5E1;"></i>
+                            <p class="mb-0 small fw-bold text-dark">No upcoming tournament matches</p>
+                            <small class="text-muted" style="font-size: 11px;">Scheduled matches will appear here.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Recent Matches Pane: HIDDEN by default until user clicks Recent tag -->
+                <div class="p-3 d-none" id="dash-recent-results-pane">
+                    <div id="dash-recent-results-container">
+                        <div class="text-center py-4 text-muted small">No completed tournament results yet.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 6: Activity Feed -->
+        <div class="col-12 mb-3.5">
+            <div class="tourn-hub-card">
+                <div class="p-3 border-bottom d-flex align-items-center gap-2 bg-white">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle"
+                        style="width: 26px; height: 26px; background: #F1F5F9; color: #475569; font-size: 11px;">
+                        <i class="fas fa-clock-rotate-left"></i>
+                    </span>
+                    <span class="fw-bold text-dark" style="font-size: 14px;">Activity Feed</span>
+                </div>
+                <div class="p-3" id="dash-activity-logs-container">
+                    <div class="text-center py-4 text-muted small">No recent activity.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 2: TOURNAMENTS DIRECTORY & FILTERS    -->
+    <!-- ========================================== -->
+    <div id="tourn-view-list" class="animate-fade-in d-none">
+        <!-- Search Bar: Standalone modern mobile pill search -->
+        <div class="mb-3">
+            <div class="input-group bg-white rounded-pill shadow-xs" style="border: 1.5px solid #E2E8F0; overflow: hidden; padding: 2px 4px;">
+                <span class="input-group-text bg-transparent border-0 text-muted ps-3 pe-2">
+                    <i class="fas fa-magnifying-glass text-secondary" style="font-size: 13px;"></i>
+                </span>
+                <input type="text" id="tourn-search-input"
+                    class="form-control bg-transparent border-0 shadow-none py-2"
+                    placeholder="Search tournaments..." onkeyup="filterTournamentsSearch()"
+                    style="font-size: 13px; color: #1E293B;">
+            </div>
+        </div>
+
+        <!-- Filter Pills: 100% Mobile Native Horizontal Slider -->
+        <div class="tourn-slider-wrapper mb-3 position-relative" style="margin-left: -4px; margin-right: -4px;">
+            <div class="d-flex align-items-center gap-2 overflow-x-auto py-1 px-1 flex-nowrap tourn-slider-track" id="tourn-filter-pills"
+                style="-webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: smooth;">
+                <button class="filter-pill-btn active" onclick="switchTournListFilter('all')">My Tourneys</button>
+                <button class="filter-pill-btn" onclick="switchTournListFilter('active')">Active</button>
+                <button class="filter-pill-btn" onclick="switchTournListFilter('upcoming')">Upcoming</button>
+                <button class="filter-pill-btn" onclick="switchTournListFilter('completed')">Completed</button>
+                <button class="filter-pill-btn" onclick="switchTournListFilter('draft')">Drafts</button>
+                <button class="filter-pill-btn" onclick="switchTournListFilter('archived')">Archived</button>
+                <button class="filter-pill-btn" onclick="switchTournListFilter('explore')">Explore All</button>
+            </div>
+        </div>
+
+        <!-- Discovery Filter Bar (GPS Nearby, City, Format, Ball Type, Overs) -->
+        <div class="tourn-discovery-bar mb-3" id="tourn-discovery-bar">
+            <button type="button" class="tourn-disc-btn" id="tourn-near-btn" onclick="toggleTournNearbyGps()">
+                <i class="fas fa-location-crosshairs me-1"></i>Near me
+            </button>
+            <select class="tourn-disc-select" id="tourn-filter-city" aria-label="Filter by city" onchange="applyTournDiscoveryFilters()">
+                <option value="">All cities</option>
+            </select>
+            <select class="tourn-disc-select" id="tourn-filter-format" aria-label="Filter by format" onchange="applyTournDiscoveryFilters()">
+                <option value="">All formats</option>
+            </select>
+            <select class="tourn-disc-select" id="tourn-filter-ball" aria-label="Filter by ball type" onchange="applyTournDiscoveryFilters()">
+                <option value="">All balls</option>
+            </select>
+            <select class="tourn-disc-select" id="tourn-filter-overs" aria-label="Filter by overs" onchange="applyTournDiscoveryFilters()">
+                <option value="">All overs</option>
+            </select>
+            <button type="button" class="tourn-disc-reset d-none" id="tourn-filter-reset" onclick="resetTournDiscoveryFilters()">Reset</button>
+        </div>
+
+        <!-- Tournaments Grid / Cards Container (Single Column Full Width for Mobile & Laptop) -->
+        <div id="tournaments-cards-list" class="row row-cols-1 g-3 mb-4">
+            <!-- Dynamically Loaded via API -->
+        </div>
+    </div>
+</div>

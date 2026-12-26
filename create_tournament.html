@@ -1,0 +1,2602 @@
+<style>
+    .wiz-progress-bar-container {
+        display: flex;
+        justify-content: space-between;
+        position: relative;
+        margin-bottom: 28px;
+    }
+
+    .wiz-progress-bar-container::before {
+        content: '';
+        position: absolute;
+        top: 21px;
+        left: 20px;
+        right: 20px;
+        height: 3px;
+        background-color: #E2E8F0;
+        z-index: 1;
+    }
+
+    .wiz-step-node {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        width: 68px;
+        cursor: pointer;
+    }
+
+    .wiz-step-bubble {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background-color: #FFFFFF;
+        border: 2px solid #CBD5E1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 6px auto;
+        font-weight: 800;
+        font-size: 13.5px;
+        color: #64748B;
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .wiz-step-node.active .wiz-step-bubble {
+        background-color: #047857;
+        border-color: #047857;
+        color: #FFFFFF;
+        box-shadow: none !important;
+        transform: none;
+    }
+
+    .wiz-step-node.completed .wiz-step-bubble {
+        background-color: #065F46;
+        border-color: #065F46;
+        color: #FFFFFF;
+        box-shadow: none !important;
+    }
+
+    .wiz-step-title {
+        font-size: 11px;
+        font-weight: 700;
+        color: #64748B;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .wiz-step-node.active .wiz-step-title {
+        color: #047857;
+    }
+
+    .wiz-step-node.completed .wiz-step-title {
+        color: #047857;
+    }
+
+    /* Option Cards System */
+    .wiz-card-option {
+        border: 1.5px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 16px;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        background: #FFFFFF;
+        position: relative;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .wiz-card-option:hover {
+        border-color: #047857;
+        transform: none;
+        box-shadow: none !important;
+    }
+
+    .wiz-card-option.selected {
+        border: 2px solid #047857;
+        background: #F0FDF4;
+        box-shadow: none !important;
+    }
+
+    .wiz-card-option.selected::after {
+        content: '\f00c';
+        font-family: 'Font Awesome 6 Free', 'Font Awesome 5 Free', 'FontAwesome';
+        font-weight: 900;
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        width: 22px;
+        height: 22px;
+        background: #047857;
+        color: #FFFFFF;
+        border: 2px solid #FFFFFF;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        box-shadow: none !important;
+        z-index: 5;
+    }
+
+    .wiz-card-option.selected .badge {
+        border-color: #A7F3D0 !important;
+        background-color: #FFFFFF !important;
+        color: #065F46 !important;
+    }
+
+    /* Icon Badges */
+    .fmt-icon-box {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    .struct-icon-box {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    /* Standardized Form Typography & Elements */
+    .form-label-custom {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #334155;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 6px;
+        line-height: 1.3;
+    }
+
+    .wiz-input-custom {
+        height: 42px;
+        font-size: 13px;
+        font-weight: 500;
+        border-radius: 8px;
+        border: 1px solid #CBD5E1;
+        padding: 8px 12px;
+        transition: border-color 0.15s ease;
+        background-color: #FFFFFF;
+        color: #0F172A;
+        box-shadow: none !important;
+    }
+
+    select.wiz-input-custom,
+    select.form-select.wiz-input-custom {
+        padding-right: 36px !important;
+        font-size: 12.5px !important;
+        background-position: right 12px center !important;
+        background-size: 14px 10px !important;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .wiz-input-custom:focus {
+        border-color: #047857;
+        box-shadow: none !important;
+        outline: none;
+    }
+
+    /* Wizard Footer Actions */
+    .wiz-footer-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 24px;
+        padding-top: 18px;
+        border-top: 1px solid #E2E8F0;
+    }
+
+    .wiz-btn-back {
+        min-width: 95px;
+        height: 42px;
+        padding: 0 16px;
+        border-radius: 9999px;
+        font-size: 13.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: 1.5px solid #CBD5E1;
+        background: #FFFFFF;
+        color: #475569;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+
+    .wiz-btn-back:hover {
+        background: #F1F5F9;
+        border-color: #94A3B8;
+        color: #1E293B;
+    }
+
+    .wiz-btn-next {
+        flex: 1;
+        max-width: 220px;
+        height: 42px;
+        padding: 0 20px;
+        border-radius: 8px;
+        font-size: 13.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: #047857;
+        color: #FFFFFF;
+        border: 1px solid #047857;
+        box-shadow: none !important;
+        transition: background 0.15s ease;
+        cursor: pointer;
+    }
+
+    .wiz-btn-next:hover {
+        background: #065F46;
+        border-color: #065F46;
+        color: #FFFFFF;
+        box-shadow: none !important;
+        transform: none;
+    }
+
+    /* CricPulse / Modern Modular Redesign Styles */
+    .cp-hero-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        padding: 16px 20px;
+        box-shadow: none !important;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .cp-hero-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        background: #DCFCE7;
+        color: #16A34A;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+
+    /* CricHeroes Clean Minimal Styling: No bulky nested cards */
+    .cp-section-card {
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none !important;
+        margin-bottom: 22px;
+    }
+
+    .cp-section-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #111827;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid #F1F5F9;
+        letter-spacing: -0.1px;
+    }
+
+    .cp-input-group {
+        display: flex;
+        align-items: center;
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-radius: 8px;
+        padding: 0 12px;
+        transition: border-color 0.15s ease;
+        height: 42px;
+    }
+
+    .cp-input-group:focus-within {
+        border-color: #047857;
+        background: #FFFFFF;
+        box-shadow: none !important;
+    }
+
+    .cp-input-icon {
+        color: #94A3B8;
+        font-size: 14px;
+        margin-right: 10px;
+        flex-shrink: 0;
+    }
+
+    .cp-input {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        font-size: 14px;
+        font-weight: 500;
+        color: #111827;
+        height: 100%;
+        padding: 0 !important;
+        width: 100%;
+    }
+
+    .cp-input:focus {
+        outline: none !important;
+    }
+
+    .cp-privacy-pill {
+        flex: 1;
+        height: 38px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        border: 1px solid transparent;
+        background: #F1F5F9;
+        color: #475569;
+        user-select: none;
+        box-shadow: none !important;
+    }
+
+    .cp-privacy-pill.active {
+        border-color: #047857;
+        background: #047857;
+        color: #FFFFFF;
+        font-weight: 600;
+        box-shadow: none !important;
+    }
+
+    .cp-privacy-pill.active i {
+        color: #FFFFFF !important;
+    }
+
+    .cp-timeline-strip {
+        background: #ECFDF5;
+        border: 1px solid #A7F3D0;
+        border-radius: 10px;
+        padding: 9px 14px;
+        color: #065F46;
+        font-size: 12.5px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: none !important;
+    }
+
+    .cp-upload-banner-box {
+        border: 2px dashed #CBD5E1;
+        border-radius: 12px;
+        padding: 16px;
+        text-align: center;
+        background: #F8FAFC;
+        cursor: pointer;
+        transition: border-color 0.15s ease;
+        box-shadow: none !important;
+    }
+
+    .cp-upload-banner-box:hover {
+        border-color: #006837;
+        background: #F0FDF4;
+    }
+
+    background: #F0FDF4;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+    box-shadow: none !important;
+    }
+
+    .cp-upload-banner-box:hover {
+        border-color: #047857;
+        background: #F0FDF4;
+    }
+
+    .cp-automation-card {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
+        padding: 14px 18px;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 20px;
+        box-shadow: none !important;
+    }
+
+    .cp-btn-next-main {
+        width: 100%;
+        height: 44px;
+        background: #047857;
+        color: #FFFFFF;
+        border: 1px solid #047857;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        box-shadow: none !important;
+        transition: background 0.15s ease;
+        cursor: pointer;
+    }
+
+    .cp-btn-next-main:hover {
+        background: #065F46;
+        border-color: #065F46;
+        color: #FFFFFF;
+        transform: none;
+        box-shadow: none !important;
+    }
+
+    .cp-sticky-bottom-bar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: #FFFFFF;
+        border-top: 1px solid #E2E8F0;
+        padding: 10px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: none !important;
+        z-index: 1040;
+    }
+
+    /* CricHeroes Mobile Layout System (Mockup Reference) */
+    .ch-form-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 16px;
+        padding: 20px 16px;
+        box-shadow: none !important;
+    }
+
+    .ch-sec-header {
+        font-size: 15px;
+        font-weight: 700;
+        color: #111827;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 22px 0 12px 0;
+    }
+
+    .ch-sec-header:first-child {
+        margin-top: 0;
+    }
+
+    .ch-field-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #1F2937;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .ch-field-label .req {
+        color: #DC2626;
+        margin-left: 2px;
+    }
+
+    .ch-mobile-input {
+        width: 100%;
+        height: 46px;
+        border: 1.5px solid #E2E8F0;
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #111827;
+        background: #FFFFFF;
+        outline: none;
+        box-shadow: none !important;
+        transition: border-color 0.15s ease;
+    }
+
+    .ch-mobile-input:focus {
+        border-color: #047857;
+        background: #FFFFFF;
+    }
+
+    .ch-pill-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .ch-pill {
+        padding: 7px 15px;
+        border-radius: 20px;
+        font-size: 12.5px;
+        font-weight: 500;
+        background: #F1F5F9;
+        color: #475569;
+        border: 1.5px solid transparent;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        user-select: none;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .ch-pill:hover {
+        background: #E2E8F0;
+        color: #0F172A;
+    }
+
+    .ch-pill.active {
+        background: #047857 !important;
+        color: #FFFFFF !important;
+        border-color: #047857 !important;
+        font-weight: 600;
+    }
+
+    .ch-pill.active i {
+        color: #FFFFFF !important;
+    }
+
+    .ch-upload-banner-tile {
+        flex: 1;
+        min-height: 96px;
+        background: #F0FDF4;
+        border: 1.5px dashed #86EFAC;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 12px 10px;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+
+    .ch-upload-banner-tile:hover {
+        border-color: #047857;
+        background: #DCFCE7;
+    }
+
+    .ch-upload-logo-tile {
+        width: 105px;
+        min-height: 96px;
+        background: #F8FAFC;
+        border: 1.5px solid #E2E8F0;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 10px 8px;
+        cursor: pointer;
+        transition: all 0.15s;
+        flex-shrink: 0;
+    }
+
+    .ch-upload-logo-tile:hover {
+        border-color: #CBD5E1;
+        background: #F1F5F9;
+    }
+
+    .ch-ball-circle-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        padding: 0;
+        user-select: none;
+        width: 60px;
+    }
+
+    .ch-ball-avatar-wrap {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid transparent;
+        background: transparent;
+        box-sizing: border-box;
+        transition: border-color 0.15s ease;
+    }
+
+    .ch-ball-avatar-img {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: block;
+        flex-shrink: 0;
+    }
+
+    .ch-ball-circle-item.active .ch-ball-avatar-wrap {
+        border-color: #047857;
+        background: transparent;
+    }
+
+    .ch-ball-circle-item .ch-ball-name {
+        font-size: 13px;
+        font-weight: 500;
+        color: #64748B;
+        text-align: center;
+        transition: color 0.15s ease;
+    }
+
+    .ch-ball-circle-item.active .ch-ball-name {
+        color: #0F172A;
+        font-weight: 700;
+    }
+
+    .ch-btn-next-sticky {
+        width: 100%;
+        height: 48px;
+        background: #047857;
+        color: #FFFFFF;
+        border: 1px solid #047857;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        box-shadow: none !important;
+        transition: background 0.15s ease;
+        cursor: pointer;
+    }
+
+    .ch-btn-next-sticky:hover {
+        background: #065F46;
+        color: #FFFFFF;
+    }
+
+    /* Enterprise Ball & Substitute Selectors */
+    .cp-ball-card {
+        border: 1.5px solid #E2E8F0;
+        border-radius: 8px;
+        padding: 12px 14px;
+        background: #FFFFFF;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transition: all 0.15s ease-in-out;
+        position: relative;
+        box-shadow: none !important;
+    }
+
+    .cp-ball-card:hover {
+        border-color: #94A3B8;
+        background: #F8FAFC;
+    }
+
+    .cp-ball-card.selected {
+        border: 2px solid #065F46;
+        background: #F0FDF4;
+    }
+
+    .cp-ball-img {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 1px solid #CBD5E1;
+        display: block;
+    }
+
+    .cp-radio-indicator {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 2px solid #CBD5E1;
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        background: #FFFFFF;
+    }
+
+    .cp-ball-card.selected .cp-radio-indicator,
+    .cp-sub-rule-card.selected .cp-radio-indicator {
+        border-color: #065F46;
+        background: #065F46;
+    }
+
+    .cp-ball-card.selected .cp-radio-indicator::after,
+    .cp-sub-rule-card.selected .cp-radio-indicator::after {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #FFFFFF;
+    }
+
+    .cp-sub-rule-card {
+        border: 1.5px solid #E2E8F0;
+        border-radius: 8px;
+        padding: 12px 14px;
+        background: #FFFFFF;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transition: all 0.15s ease-in-out;
+        margin-bottom: 8px;
+        box-shadow: none !important;
+    }
+
+    .cp-sub-rule-card:hover {
+        border-color: #94A3B8;
+        background: #F8FAFC;
+    }
+
+    .cp-sub-rule-card.selected {
+        border: 2px solid #065F46;
+        background: #F0FDF4;
+    }
+
+    .cp-sub-icon-box {
+        width: 36px;
+        height: 36px;
+        border-radius: 6px;
+        background: #F1F5F9;
+        color: #334155;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    .cp-sub-rule-card.selected .cp-sub-icon-box {
+        background: #DCFCE7;
+        color: #065F46;
+    }
+
+    /* Active Rule Tag Chips with Cross */
+    .cp-active-tag-chip {
+        background: #F1F5F9;
+        border: 1px solid #CBD5E1;
+        border-radius: 6px;
+        padding: 2px 8px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #1E293B;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .cp-active-tag-chip .chip-remove-btn {
+        color: #DC2626;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+    }
+
+    .cp-active-tag-chip .chip-remove-btn:hover {
+        color: #991B1B;
+    }
+
+    /* Linear 4-Tab Format Selector */
+    .cp-format-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+    }
+
+    .cp-format-card {
+        border: 1.5px solid #E2E8F0;
+        border-radius: 10px;
+        padding: 8px 4px 7px 4px;
+        background: #FFFFFF;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        transition: all 0.15s ease-in-out;
+        position: relative;
+        min-width: 0;
+    }
+
+    .cp-format-card:hover {
+        border-color: #94A3B8;
+        background: #F8FAFC;
+    }
+
+    .cp-format-card.selected {
+        border: 2px solid #065F46 !important;
+        background: #F0FDF4 !important;
+    }
+
+    .cp-format-card.selected::after {
+        content: '\f00c';
+        font-family: 'Font Awesome 6 Free', 'Font Awesome 5 Free', 'FontAwesome';
+        font-weight: 900;
+        position: absolute;
+        top: -6px;
+        right: -4px;
+        width: 16px;
+        height: 16px;
+        background: #065F46;
+        color: #FFFFFF;
+        border: 1.5px solid #FFFFFF;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 8px;
+    }
+
+    .cp-fmt-icon {
+        font-size: 13px;
+        margin-bottom: 2px;
+        line-height: 1;
+    }
+
+    .cp-fmt-title {
+        font-size: 12px;
+        font-weight: 800;
+        color: #0F172A;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .cp-fmt-badge {
+        font-size: 9.5px;
+        font-weight: 700;
+        color: #475569;
+        background: #F1F5F9;
+        border: 1px solid #CBD5E1;
+        border-radius: 4px;
+        padding: 0.5px 5px;
+        margin-top: 3px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .cp-format-card.selected .cp-fmt-badge {
+        background: #FFFFFF;
+        color: #065F46;
+        border-color: #A7F3D0;
+    }
+
+    /* Custom Spacing Fallbacks */
+    .g-2\.5 {
+        --bs-gutter-x: 10px;
+        --bs-gutter-y: 10px;
+    }
+
+    .py-2\.5 {
+        padding-top: 10px !important;
+        padding-bottom: 10px !important;
+    }
+
+    .pt-1\.5 {
+        padding-top: 6px !important;
+    }
+
+    .ms-1\.5 {
+        margin-left: 6px !important;
+    }
+
+    .gap-1\.5 {
+        gap: 6px !important;
+    }
+</style>
+
+<div class="animate-fade-in pb-5" style="max-width: 640px; margin: 0 auto;">
+    <!-- Modern Header Bar -->
+    <div class="d-flex align-items-center justify-content-between mb-3 px-1">
+        <div class="d-flex align-items-center gap-2">
+            <button id="cp-header-back-btn"
+                class="btn btn-white rounded-circle shadow-sm border d-flex align-items-center justify-content-center"
+                onclick="handleWizardHeaderBack()" style="width: 32px; height: 32px; padding: 0; background: #fff;"
+                title="Back">
+                <i class="fas fa-arrow-left text-dark" style="font-size: 12px;"></i>
+            </button>
+            <h5 class="fw-bold mb-0 text-dark" id="cp-wizard-header-title"
+                style="font-family: var(--font-outfit, sans-serif); font-size: 16px;">Basic Details</h5>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button"
+                class="btn btn-outline-secondary rounded-pill fw-bold d-inline-flex align-items-center gap-1.5"
+                onclick="submitTournamentWizard(true)"
+                style="height: 32px; padding: 0 14px; font-size: 12px; background: #fff; border: 1.5px solid #CBD5E1; color: #334155; box-shadow: none !important;">
+                <i class="fas fa-floppy-disk" style="font-size: 11px;"></i>
+                <span>Save Draft</span>
+            </button>
+            <div class="rounded-circle d-flex align-items-center justify-content-center text-white"
+                style="width: 32px; height: 32px; background: #065F46; font-size: 13px; box-shadow: none !important;">
+                <i class="fas fa-user"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wizard Steps Indicator with Modern Icons (4-Step Fast Onboarding) -->
+    <div class="card rounded-3 p-3 bg-white mb-3" style="border: 1px solid #E2E8F0; box-shadow: none !important;">
+        <div class="wiz-progress-bar-container" style="margin-bottom: 8px;">
+            <div class="wiz-step-node active" id="wiz-node-1" onclick="goToWizardStep(1)">
+                <div class="wiz-step-bubble"><i class="fas fa-trophy" style="font-size: 12px;"></i></div>
+                <div class="wiz-step-title">Essentials</div>
+            </div>
+            <div class="wiz-step-node" id="wiz-node-2" onclick="goToWizardStep(2)">
+                <div class="wiz-step-bubble"><i class="fas fa-sliders" style="font-size: 12px;"></i></div>
+                <div class="wiz-step-title">Rules</div>
+            </div>
+            <div class="wiz-step-node" id="wiz-node-3" onclick="goToWizardStep(3)">
+                <div class="wiz-step-bubble"><i class="fas fa-sitemap" style="font-size: 12px;"></i></div>
+                <div class="wiz-step-title">Format &amp; Capacity</div>
+            </div>
+            <div class="wiz-step-node" id="wiz-node-4" onclick="goToWizardStep(4)">
+                <div class="wiz-step-bubble"><i class="fas fa-check" style="font-size: 12px;"></i></div>
+                <div class="wiz-step-title">Review</div>
+            </div>
+        </div>
+    </div>
+
+    <form id="create-tournament-full-form" onsubmit="event.preventDefault(); submitTournamentWizard(false);">
+        <input type="hidden" id="wz-edit-tournament-id" value="">
+        <!-- ========================================== -->
+        <!-- STEP 1: BASIC DETAILS (CricPulse Redesign) -->
+        <!-- ========================================== -->
+        <div class="wiz-step-pane" id="wiz-pane-1">
+            <div class="ch-form-card">
+                <!-- 1. TOURNAMENT IDENTITY -->
+                <div class="ch-sec-header">
+                    <i class="fas fa-trophy text-success"></i> Tournament Identity
+                </div>
+
+                <!-- Top Upload Tiles (Banner + Logo Side-by-Side) -->
+                <div class="d-flex gap-2 mb-3">
+                    <div class="ch-upload-banner-tile" onclick="document.getElementById('wz-banner-file').click()">
+                        <div class="d-flex align-items-center gap-1.5 text-success fw-bold" style="font-size: 13px;">
+                            <i class="fas fa-image fs-6"></i>
+                            <span>Upload Banner</span>
+                        </div>
+                        <small class="text-muted" style="font-size: 11px;">(Recommended 1200 × 400)</small>
+                        <input type="file" id="wz-banner-file" accept="image/*" style="display:none;"
+                            onchange="handleTournamentBannerUpload(this)">
+                        <input type="hidden" id="wz-banner-url" value="">
+                    </div>
+
+                    <div class="ch-upload-logo-tile" onclick="document.getElementById('wz-logo-file').click()">
+                        <div class="text-secondary mb-0.5">
+                            <i class="fas fa-trophy" style="font-size: 20px; color: #64748B;"></i>
+                        </div>
+                        <div class="fw-bold text-dark" style="font-size: 12px;">Logo</div>
+                        <small class="text-muted" style="font-size: 10px;">(Optional)</small>
+                        <input type="file" id="wz-logo-file" accept="image/*" style="display:none;"
+                            onchange="handleTournamentLogoUpload(this)">
+                        <input type="hidden" id="wz-logo-url" value="">
+                        <img id="wz-logo-preview" src="assets/images/ground.jpg" class="d-none">
+                    </div>
+                </div>
+                <div id="wz-banner-preview-box" class="mb-3 d-none">
+                    <img id="wz-banner-preview" src="" class="w-100 rounded border"
+                        style="max-height: 120px; object-fit: cover;">
+                </div>
+
+                <!-- Tournament Name -->
+                <div class="mb-3">
+                    <label class="ch-field-label">Tournament / Series Name <span class="req">*</span></label>
+                    <input type="text" id="wz-name" class="ch-mobile-input" placeholder="Enter tournament name"
+                        required>
+                </div>
+
+                <!-- Visibility -->
+                <div class="mb-3">
+                    <label class="ch-field-label">Visibility</label>
+                    <select id="wz-privacy" class="d-none">
+                        <option value="public" selected>Public</option>
+                        <option value="private">Private</option>
+                    </select>
+                    <div class="d-flex gap-2">
+                        <div class="ch-pill active flex-fill justify-content-center" id="privacy-pill-public"
+                            onclick="setTournamentPrivacy('public')">
+                            <i class="fas fa-globe text-success"></i> <span>Public</span>
+                        </div>
+                        <div class="ch-pill flex-fill justify-content-center" id="privacy-pill-private"
+                            onclick="setTournamentPrivacy('private')">
+                            <i class="fas fa-lock"></i> <span>Private (Invite)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tournament Category -->
+                <div class="mb-3">
+                    <label class="ch-field-label">Tournament Category <span class="req">*</span></label>
+                    <input type="hidden" id="wz-category" value="Open">
+                    <div class="ch-pill-group" id="ch-category-pills">
+                        <div class="ch-pill active" onclick="setTournamentCategory('Open', this)">Open</div>
+                        <div class="ch-pill" onclick="setTournamentCategory('Corporate', this)">Corporate</div>
+                        <div class="ch-pill" onclick="setTournamentCategory('Community', this)">Community</div>
+                        <div class="ch-pill" onclick="setTournamentCategory('School', this)">School</div>
+                        <div class="ch-pill" onclick="setTournamentCategory('College', this)">College</div>
+                        <div class="ch-pill" onclick="setTournamentCategory('Other', this)">Other</div>
+                    </div>
+                </div>
+
+                <!-- 2. LOCATION & VENUE -->
+                <div class="ch-sec-header">
+                    <i class="fas fa-location-dot text-success"></i> Location &amp; Venue
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-12 col-md-6">
+                        <label class="ch-field-label">City / Town <span class="req">*</span></label>
+                        <input type="text" id="wz-city" class="ch-mobile-input" placeholder="e.g. Nagpur"
+                            value="Nagpur">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="ch-field-label">Ground / Venue <span class="req">*</span></label>
+                        <input type="text" id="wz-venue" class="ch-mobile-input" placeholder="Select ground / venue"
+                            value="" required autocomplete="off">
+                        <input type="hidden" id="wz-ground-id" value="">
+                    </div>
+                </div>
+
+                <!-- Ground Selected Badge Row (Matches CricHeroes Form Location Confirmation) -->
+                <div id="wz-ground-badge-box" class="mb-2"></div>
+
+                <!-- Compact Location Confirmation Bar -->
+                <div class="mb-3">
+                    <div class="d-flex align-items-center justify-content-between p-2 rounded-2 bg-light border"
+                        style="font-size: 11.5px;">
+                        <div class="d-flex align-items-center gap-1.5 text-success fw-bold">
+                            <i class="fas fa-location-crosshairs"></i>
+                            <span id="cp-geotag-coords">21.1458° N, 79.0882° E</span>
+                        </div>
+                        <div class="d-flex gap-1.5">
+                            <button type="button"
+                                class="btn btn-sm btn-white border rounded px-2.5 py-0.5 fw-bold text-dark"
+                                style="font-size: 11px; background:#fff;" onclick="locateUserTournamentGround()">My
+                                GPS</button>
+                            <button type="button"
+                                class="btn btn-sm btn-white border rounded px-2.5 py-0.5 fw-bold text-success"
+                                style="font-size: 11px; background:#fff;"
+                                onclick="let m = document.getElementById('ch-map-collapse'); m.classList.toggle('d-none'); if(!m.classList.contains('d-none')) { initTournamentMap(21.1458, 79.0882); }">Map
+                                View</button>
+                        </div>
+                    </div>
+                    <div id="ch-map-collapse" class="mt-2 d-none">
+                        <div id="tournament-ground-map"
+                            style="height: 140px; width: 100%; border-radius: 8px; border: 1px solid #CBD5E1; overflow: hidden; background: #F1F5F9;">
+                        </div>
+                    </div>
+                    <input type="hidden" id="wz-latitude" value="21.1458">
+                    <input type="hidden" id="wz-longitude" value="79.0882">
+                </div>
+
+                <!-- 3. TOURNAMENT DATES -->
+                <div class="ch-sec-header">
+                    <i class="fas fa-calendar-days text-success"></i> Tournament Dates
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="ch-field-label">Start Date <span class="req">*</span></label>
+                        <input type="date" id="wz-start-date" class="ch-mobile-input" required
+                            onchange="calculateTournamentTimeline()">
+                    </div>
+                    <div class="col-6">
+                        <label class="ch-field-label">End Date <span class="req">*</span></label>
+                        <input type="date" id="wz-end-date" class="ch-mobile-input" required
+                            onchange="calculateTournamentTimeline()">
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="ch-field-label" style="font-size: 11.5px; color: #64748B;">Team Sign-up</label>
+                        <input type="date" id="wz-reg-deadline" class="ch-mobile-input"
+                            style="height: 38px; font-size: 12px;">
+                    </div>
+                    <div class="col-6">
+                        <label class="ch-field-label" style="font-size: 11.5px; color: #64748B;">Squad Lock</label>
+                        <input type="date" id="wz-squad-lock-deadline" class="ch-mobile-input"
+                            style="height: 38px; font-size: 12px;">
+                    </div>
+                </div>
+                <div class="p-2 rounded-2 border d-flex align-items-center gap-2 mb-3"
+                    style="background: #F0FDF4; border-color: #BBF7D0; font-size: 11.5px; color: #065F46;">
+                    <i class="fas fa-clock text-success"></i>
+                    <span id="cp-timeline-text">15-day tournament window with planned group matches</span>
+                </div>
+
+                <!-- 4. MATCH TYPE -->
+                <div class="ch-sec-header">
+                    <i class="fas fa-cricket-bat-ball text-success"></i> Match Type <span class="req">*</span>
+                </div>
+                <div class="ch-pill-group mb-3">
+                    <div class="ch-pill active" id="chip-mt-limited"
+                        onclick="selectQuickMatchType('Limited Overs', 20, this)">Limited Overs</div>
+                    <div class="ch-pill" id="chip-mt-box" onclick="selectQuickMatchType('Box Cricket', 8, this)">
+                        Box/Turf Cricket</div>
+                    <div class="ch-pill" id="chip-mt-pair" onclick="selectQuickMatchType('Pair Cricket', 12, this)">Pair
+                        Cricket</div>
+                    <div class="ch-pill" id="chip-mt-test" onclick="selectQuickMatchType('Test Match', 90, this)">Test
+                        Match</div>
+                    <div class="ch-pill" id="chip-mt-hundred" onclick="selectQuickMatchType('The Hundred', 100, this)">
+                        The Hundred</div>
+                </div>
+
+                <!-- 5. BALL TYPE, WAGON WHEEL & PITCH TYPE (CricHeroes Style) -->
+                <div class="mb-3">
+                    <label class="ch-field-label">
+                        <span>Ball type <span class="req">*</span></span>
+                    </label>
+                    <select id="wz-ball-type" class="d-none">
+                        <option value="Tennis (Green)">Tennis</option>
+                        <option value="Leather (Red)" selected>Leather</option>
+                        <option value="Synthetic / Other">Other</option>
+                    </select>
+                    <div class="d-flex align-items-center gap-3 pt-1 pb-2">
+                        <div class="ch-ball-circle-item" id="bchip-tennis"
+                            onclick="selectBallTypeChip('Tennis (Green)', this)">
+                            <div class="ch-ball-avatar-wrap">
+                                <img src="assets/images/ch-tennis-ball-clean.png" class="ch-ball-avatar-img"
+                                    alt="Tennis Ball">
+                            </div>
+                            <span class="ch-ball-name">Tennis</span>
+                        </div>
+                        <div class="ch-ball-circle-item active" id="bchip-leather"
+                            onclick="selectBallTypeChip('Leather (Red)', this)">
+                            <div class="ch-ball-avatar-wrap">
+                                <img src="assets/images/ball-leather.svg" class="ch-ball-avatar-img" alt="Leather Ball">
+                            </div>
+                            <span class="ch-ball-name">Leather</span>
+                        </div>
+                        <div class="ch-ball-circle-item" id="bchip-other"
+                            onclick="selectBallTypeChip('Synthetic / Other', this)">
+                            <div class="ch-ball-avatar-wrap">
+                                <img src="assets/images/ball-other.svg" class="ch-ball-avatar-img" alt="Other Ball">
+                            </div>
+                            <span class="ch-ball-name">Other</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Wagon Wheel Setting Row -->
+                <div class="d-flex align-items-center justify-content-between py-2.5 mb-3 border-top border-bottom"
+                    style="border-color: #F1F5F9 !important;">
+                    <div>
+                        <div class="fw-bold text-dark" style="font-size: 14px;">Wagon Wheel</div>
+                        <div class="text-muted" style="font-size: 12px;">Show Wagon Wheel for 1s, 2s, &amp; 3s</div>
+                    </div>
+                    <div class="form-check form-switch m-0 p-0">
+                        <input class="form-check-input" type="checkbox" id="wz-wagon-wheel" checked
+                            style="width: 44px; height: 24px; cursor: pointer;">
+                    </div>
+                </div>
+
+                <!-- Pitch Type -->
+                <div class="mb-4">
+                    <label class="ch-field-label">
+                        <span>Pitch type</span>
+                    </label>
+                    <input type="hidden" id="wz-pitch-type" value="Turf">
+                    <div class="ch-pill-group pt-1">
+                        <div class="ch-pill" onclick="selectPitchTypeChip('Rough', this)">ROUGH</div>
+                        <div class="ch-pill" onclick="selectPitchTypeChip('Cement', this)">CEMENT</div>
+                        <div class="ch-pill active" onclick="selectPitchTypeChip('Turf', this)">TURF</div>
+                        <div class="ch-pill" onclick="selectPitchTypeChip('Astroturf', this)">ASTROTURF</div>
+                        <div class="ch-pill" onclick="selectPitchTypeChip('Matting', this)">MATTING</div>
+                    </div>
+                </div>
+
+                <!-- 5.5 YOUR TOURNAMENT RESPONSIBILITIES (MULTI-ROLE) -->
+                <div class="border rounded-3 p-3 bg-white mb-3" style="border-color: #E2E8F0 !important;">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <span class="fw-bold text-dark d-flex align-items-center gap-2" style="font-size: 13px;">
+                            <i class="fas fa-user-check text-success" style="font-size: 14px;"></i>
+                            <span>Your Tournament Responsibilities</span>
+                        </span>
+                        <span class="badge rounded-pill" style="background:#ECFDF5;color:#15803D;font-size:10px;font-weight:700;padding:4px 9px;">Multi-Select</span>
+                    </div>
+                    <p class="text-muted mb-2.5" style="font-size: 11.5px;">Select all roles that apply. You can hold multiple responsibilities.</p>
+                    <div class="d-flex flex-column gap-2" id="wz-roles-container">
+                        <label class="d-flex align-items-start rounded-3" style="cursor:pointer;gap:12px;padding:11px 13px;border:1.5px solid #16A34A;background:#F0FDF4;transition:all 0.15s ease;" id="wz-role-card-organizer">
+                            <input type="checkbox" class="d-none wz-role-cb" value="organizer" checked onchange="window.onWizRoleToggle && window.onWizRoleToggle()">
+                            <span id="wz-role-chk-organizer" class="d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-2" style="width:19px;height:19px;margin-top:1px;background:#16A34A;border:1.5px solid #16A34A;color:#fff;font-size:10px;"><i class="fas fa-check"></i></span>
+                            <div class="flex-grow-1" style="min-width:0;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fw-bold text-dark" style="font-size:13px;">Organizer</span>
+                                    <span class="badge rounded-pill" style="background:#16A34A;color:#fff;font-size:9.5px;padding:3px 8px;">Default</span>
+                                </div>
+                                <div class="text-muted" style="font-size:11.5px;margin-top:2px;line-height:1.35;">Manage tournament, teams, fixtures &amp; settings.</div>
+                            </div>
+                        </label>
+                        <label class="d-flex align-items-start rounded-3" style="cursor:pointer;gap:12px;padding:11px 13px;border:1.5px solid #E2E8F0;background:#F8FAFC;transition:all 0.15s ease;" id="wz-role-card-scorer">
+                            <input type="checkbox" class="d-none wz-role-cb" value="scorer" onchange="window.onWizRoleToggle && window.onWizRoleToggle()">
+                            <span id="wz-role-chk-scorer" class="d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-2" style="width:19px;height:19px;margin-top:1px;background:#fff;border:1.5px solid #CBD5E1;color:transparent;font-size:10px;"><i class="fas fa-check"></i></span>
+                            <div class="flex-grow-1" style="min-width:0;">
+                                <div class="fw-bold text-dark" style="font-size:13px;">Scorer</div>
+                                <div class="text-muted" style="font-size:11.5px;margin-top:2px;line-height:1.35;">Live scoring for assigned tournament matches.</div>
+                            </div>
+                        </label>
+                        <label class="d-flex align-items-start rounded-3" style="cursor:pointer;gap:12px;padding:11px 13px;border:1.5px solid #E2E8F0;background:#F8FAFC;transition:all 0.15s ease;" id="wz-role-card-player">
+                            <input type="checkbox" class="d-none wz-role-cb" value="player" onchange="window.onWizRoleToggle && window.onWizRoleToggle()">
+                            <span id="wz-role-chk-player" class="d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-2" style="width:19px;height:19px;margin-top:1px;background:#fff;border:1.5px solid #CBD5E1;color:transparent;font-size:10px;"><i class="fas fa-check"></i></span>
+                            <div class="flex-grow-1" style="min-width:0;">
+                                <div class="fw-bold text-dark" style="font-size:13px;">Player</div>
+                                <div class="text-muted" style="font-size:11.5px;margin-top:2px;line-height:1.35;">Participate as a player in a tournament team.</div>
+                            </div>
+                        </label>
+                    </div>
+                    <div id="wz-assign-organizer-box" class="mt-2.5 pt-2.5 border-top d-none" style="border-top-color:#E2E8F0 !important;">
+                        <label class="ch-field-label text-danger" style="font-size:11.5px;">Assign Tournament Organizer (Mobile Number) *</label>
+                        <input type="text" id="wz-assigned-organizer-mobile" class="ch-mobile-input" style="height:38px;font-size:12.5px;" placeholder="Enter registered organizer's 10-digit mobile">
+                        <small class="text-muted" style="font-size:10.5px;">Required when Organizer is unselected so someone can manage fixtures &amp; teams.</small>
+                    </div>
+                </div>
+
+                <!-- 6. ORGANIZER & GUIDELINES (COLLAPSIBLE / OPTIONAL) -->
+                <div class="border rounded-3 p-3 bg-light mb-3" style="border-color: #E2E8F0 !important;">
+                    <div class="d-flex align-items-center justify-content-between" style="cursor: pointer;"
+                        onclick="document.getElementById('ch-organizer-box').classList.toggle('d-none'); document.getElementById('ch-organizer-chevron').classList.toggle('fa-chevron-up'); document.getElementById('ch-organizer-chevron').classList.toggle('fa-chevron-down');">
+                        <span class="fw-bold text-dark d-flex align-items-center gap-2" style="font-size: 13px;">
+                            <i class="fas fa-building-user text-success" style="font-size: 14px;"></i>
+                            <span>Organizer &amp; Overview (Optional)</span>
+                        </span>
+                        <i id="ch-organizer-chevron" class="fas fa-chevron-down text-muted"
+                            style="font-size: 11px;"></i>
+                    </div>
+                    <div id="ch-organizer-box" class="mt-3 pt-3 border-top d-none"
+                        style="border-top-color: #E2E8F0 !important;">
+                        <div class="mb-3">
+                            <label class="ch-field-label" style="font-size: 12px;">Host Committee / Organizer</label>
+                            <input type="text" id="wz-organizer-name" class="ch-mobile-input"
+                                style="height: 40px; font-size: 13px;" placeholder="Vidarbha Cricket Association">
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="ch-field-label" style="font-size: 12px;">WhatsApp / Helpdesk</label>
+                                <input type="text" id="wz-organizer-contact" class="ch-mobile-input"
+                                    style="height: 40px; font-size: 13px;" placeholder="+91 98765 43210">
+                            </div>
+                            <div class="col-6">
+                                <label class="ch-field-label" style="font-size: 12px;">Support Email</label>
+                                <input type="email" id="wz-organizer-email" class="ch-mobile-input"
+                                    style="height: 40px; font-size: 13px;" placeholder="tourney@cricpulse.in">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="ch-field-label" style="font-size: 12px;">Tournament Overview</label>
+                            <textarea id="wz-description" class="form-control ch-mobile-input" rows="2"
+                                style="height: auto; font-size: 13px; resize: vertical;"
+                                placeholder="Cash prize, rules and sponsor perks..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. HELPER CHECKBOXES -->
+                <div class="mb-4">
+                    <label class="d-flex align-items-center gap-2 mb-2" style="cursor: pointer;">
+                        <input type="checkbox" id="wz-need-teams" class="form-check-input m-0"
+                            style="width: 1.1em; height: 1.1em;">
+                        <span class="text-dark" style="font-size: 13px; font-weight: 500;">Do you need more teams for
+                            your tournament?</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2" style="cursor: pointer;">
+                        <input type="checkbox" id="wz-need-officials" class="form-check-input m-0"
+                            style="width: 1.1em; height: 1.1em;">
+                        <span class="text-dark" style="font-size: 13px; font-weight: 500;">Do you need officials? (e.g.
+                            Umpire, Scorer)</span>
+                    </label>
+                </div>
+
+                <!-- 8. STICKY / PROMINENT NEXT BUTTON -->
+                <div class="mb-2">
+                    <button type="button" id="wz-step1-save-btn" class="ch-btn-next-sticky mb-2 d-none"
+                        style="background: #0F172A !important;" onclick="submitTournamentWizard(false)">
+                        <span>Save Changes</span>
+                        <i class="fas fa-check"></i>
+                    </button>
+                    <button type="button" class="ch-btn-next-sticky" onclick="goToWizardStep(2)">
+                        <span>Next: Rules (Step 2)</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- STEP 2: CONFIGURATION & CRICKET RULES      -->
+        <!-- ========================================== -->
+        <!-- ========================================== -->
+        <!-- STEP 2: CONFIGURATION & CRICKET RULES      -->
+        <!-- ========================================== -->
+        <div class="wiz-step-pane d-none" id="wiz-pane-2">
+            <!-- Step 2 Hero Card -->
+            <div class="cp-hero-card">
+                <div class="cp-hero-icon" style="background: #F1F5F9; color: #0F172A;">
+                    <i class="fas fa-sliders"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-1 text-dark" style="font-size: 16.5px;">Match Rules &amp; Ball Type</h5>
+                    <p class="text-muted mb-0 small" style="font-size: 11.5px; line-height: 1.35;">Define playing
+                        conditions, match ball standard, overs per innings, and substitution bylaws.</p>
+                </div>
+            </div>
+
+            <!-- CARD 1: Cricket Match Format -->
+            <div class="cp-section-card">
+                <div class="cp-section-title">
+                    <i class="fas fa-cricket-bat-ball text-success"></i> Cricket Match Format
+                </div>
+                <div class="cp-format-grid">
+                    <div class="wiz-card-option cp-format-card selected" id="opt-type-t20"
+                        onclick="selectFormatType('T20', 20)">
+                        <div class="cp-fmt-icon" style="color: #D97706;"><i class="fas fa-bolt"></i></div>
+                        <div class="cp-fmt-title">T20</div>
+                        <div class="cp-fmt-badge">20 Ov</div>
+                    </div>
+                    <div class="wiz-card-option cp-format-card" id="opt-type-t10" onclick="selectFormatType('T10', 10)">
+                        <div class="cp-fmt-icon" style="color: #DC2626;"><i class="fas fa-stopwatch-20"></i></div>
+                        <div class="cp-fmt-title">T10</div>
+                        <div class="cp-fmt-badge">10 Ov</div>
+                    </div>
+                    <div class="wiz-card-option cp-format-card" id="opt-type-odi"
+                        onclick="selectFormatType('One Day', 50)">
+                        <div class="cp-fmt-icon" style="color: #2563EB;"><i class="fas fa-trophy"></i></div>
+                        <div class="cp-fmt-title">ODI</div>
+                        <div class="cp-fmt-badge">50 Ov</div>
+                    </div>
+                    <div class="wiz-card-option cp-format-card" id="opt-type-custom"
+                        onclick="selectFormatType('Custom', 15)">
+                        <div class="cp-fmt-icon" style="color: #7C3AED;"><i class="fas fa-sliders"></i></div>
+                        <div class="cp-fmt-title">Custom</div>
+                        <div class="cp-fmt-badge">Flex</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 2: Numerical Match Parameters -->
+            <div class="cp-section-card">
+                <div class="cp-section-title">
+                    <i class="fas fa-users-gear text-success"></i> Squad &amp; Innings Length
+                </div>
+                <div class="row g-2.5">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label-custom mb-1.5"><i class="fas fa-baseball-bat-ball text-success"></i>
+                            Overs Per Innings *</label>
+                        <div class="cp-input-group">
+                            <i class="fas fa-list-ol cp-input-icon"></i>
+                            <input type="number" id="wz-overs" class="cp-input" value="20" min="1" max="100" required>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label-custom mb-1.5"><i class="fas fa-users text-success"></i> Playing XI
+                            Count *</label>
+                        <div class="cp-input-group">
+                            <i class="fas fa-users cp-input-icon"></i>
+                            <input type="number" id="wz-playing-xi" class="cp-input" value="11" min="5" max="15"
+                                required>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label-custom mb-1.5"><i class="fas fa-id-card-clip text-success"></i> Max
+                            Squad Size *</label>
+                        <div class="cp-input-group">
+                            <i class="fas fa-id-card-clip cp-input-icon"></i>
+                            <input type="number" id="wz-squad-size" class="cp-input" value="15" min="5" max="30"
+                                required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 4: Substitution & Playing Conditions (NO DROPDOWN) -->
+            <div class="cp-section-card">
+                <div class="cp-section-title">
+                    <i class="fas fa-arrows-rotate text-success"></i> Substitute &amp; Impact Player Regulations
+                </div>
+                <select id="wz-sub-rule" class="d-none">
+                    <option value="standard" selected>Standard Cricket Substitute (Fielding only)</option>
+                    <option value="impact_player">Impact Player Allowed (Can bat &amp; bowl)</option>
+                    <option value="concussion_only">Strict Concussion Substitute Only</option>
+                </select>
+                <div class="cp-sub-rule-card selected" data-sub-rule="standard"
+                    onclick="selectSubstituteRule('standard')">
+                    <div class="cp-sub-icon-box">
+                        <i class="fas fa-person-walking-arrow-right"></i>
+                    </div>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="fw-bold text-dark" style="font-size: 13px;">Standard Substitute (Fielding Only)
+                        </div>
+                        <div class="text-muted" style="font-size: 11px;">Injured fielders can be substituted; sub cannot
+                            bat or bowl (MCC Law 24).</div>
+                    </div>
+                    <div class="cp-radio-indicator"></div>
+                </div>
+                <div class="cp-sub-rule-card" data-sub-rule="impact_player"
+                    onclick="selectSubstituteRule('impact_player')">
+                    <div class="cp-sub-icon-box">
+                        <i class="fas fa-bolt-lightning"></i>
+                    </div>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="fw-bold text-dark" style="font-size: 13px;">Tactical Impact Player Allowed</div>
+                        <div class="text-muted" style="font-size: 11px;">1 tactical replacement per match who can both
+                            bat and bowl like full XI.</div>
+                    </div>
+                    <div class="cp-radio-indicator"></div>
+                </div>
+                <div class="cp-sub-rule-card" data-sub-rule="concussion_only"
+                    onclick="selectSubstituteRule('concussion_only')">
+                    <div class="cp-sub-icon-box">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="fw-bold text-dark" style="font-size: 13px;">Strict Playing XI (Concussion Only)
+                        </div>
+                        <div class="text-muted" style="font-size: 11px;">No tactical substitutes permitted; fixed
+                            playing XI for entire match.</div>
+                    </div>
+                    <div class="cp-radio-indicator"></div>
+                </div>
+            </div>
+
+            <!-- CARD 5: Specific Competition Rules (Optional) with Clear & Removable Chips -->
+            <div class="cp-section-card">
+                <div class="cp-section-title">
+                    <i class="fas fa-scale-balanced text-success"></i> Special Competition Bylaws (Optional)
+                </div>
+                <div>
+                    <div class="position-relative d-flex align-items-center">
+                        <input type="text" id="wz-match-rules" class="form-control"
+                            style="background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 8px; font-size: 12.5px; font-weight: 500; height: 40px; padding-right: 36px; box-shadow: none;"
+                            placeholder="e.g. 6-Over Powerplay, Max 2 Bouncers / Over..."
+                            oninput="toggleMatchRulesClearBtn()">
+                        <button type="button" id="wz-match-rules-clear"
+                            class="btn btn-sm text-muted position-absolute end-0 me-2 p-1 d-none"
+                            onclick="clearMatchRulesInput()" title="Clear all rules"
+                            style="background:none; border:none; line-height:1;">
+                            <i class="fas fa-times-circle" style="font-size: 14px; color: #94A3B8;"></i>
+                        </button>
+                    </div>
+
+                    <!-- Active Rule Tags with Cross (x) to easily delete -->
+                    <div id="wz-active-rule-chips" class="d-flex flex-wrap gap-1.5 mt-2"></div>
+
+                    <!-- Available Quick Tags to add -->
+                    <div class="d-flex flex-wrap gap-1.5 mt-2 pt-1 border-top">
+                        <span class="text-muted small me-1 align-self-center" style="font-size: 11px;">Quick add:</span>
+                        <button type="button" class="btn btn-sm border py-0.5 px-2 text-dark fw-semibold"
+                            style="font-size: 11px; border-radius: 6px; background:#F8FAFC; box-shadow: none;"
+                            onclick="toggleMatchRuleTag('6-Over Powerplay')">+ 6-Over Powerplay</button>
+                        <button type="button" class="btn btn-sm border py-0.5 px-2 text-dark fw-semibold"
+                            style="font-size: 11px; border-radius: 6px; background:#F8FAFC; box-shadow: none;"
+                            onclick="toggleMatchRuleTag('Max 2 Bouncers / Over')">+ 2 Bouncers / Over</button>
+                        <button type="button" class="btn btn-sm border py-0.5 px-2 text-dark fw-semibold"
+                            style="font-size: 11px; border-radius: 6px; background:#F8FAFC; box-shadow: none;"
+                            onclick="toggleMatchRuleTag('Mankading Allowed')">+ Mankad Allowed</button>
+                        <button type="button" class="btn btn-sm border py-0.5 px-2 text-dark fw-semibold"
+                            style="font-size: 11px; border-radius: 6px; background:#F8FAFC; box-shadow: none;"
+                            onclick="toggleMatchRuleTag('Super Over on Tie')">+ Super Over on Tie</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Navigation Buttons (Plain, No Gradients, No Shadows) -->
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <button type="button"
+                    class="btn btn-white border fw-bold rounded-2 px-4 py-2 d-inline-flex align-items-center gap-2 text-dark"
+                    onclick="goToWizardStep(1)" style="font-size: 13.5px; height: 44px; box-shadow: none;">
+                    <i class="fas fa-arrow-left"></i> <span>Back</span>
+                </button>
+                <button type="button" class="cp-btn-next-main flex-grow-1" onclick="goToWizardStep(3)"
+                    style="height: 44px; background: #047857; border: 1px solid #047857; border-radius: 8px; box-shadow: none;">
+                    <span>Next: Competition Format (Step 3)</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- STEP 3: TOURNAMENT FORMAT & BRACKETS       -->
+        <!-- ========================================== -->
+        <div class="wiz-step-pane d-none" id="wiz-pane-3">
+            <div class="border-bottom pb-2 mb-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-sitemap text-success me-2"></i>Step 3: Competition
+                    Structure</h6>
+                <span class="badge bg-light text-secondary border">Step 3 of 5</span>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label-custom mb-2"><i class="fas fa-diagram-project text-success"></i> Select
+                        Competition Structure</label>
+                    <div class="row g-2.5">
+                        <div class="col-12 col-md-6 d-flex align-items-stretch">
+                            <div class="wiz-card-option selected w-100" id="opt-fmt-league"
+                                onclick="selectCompFormat('League', this)">
+                                <div class="d-flex align-items-center">
+                                    <div class="struct-icon-box"
+                                        style="background: #ECFDF5; color: #059669; border: 1.5px solid #A7F3D0;">
+                                        <i class="fas fa-list-ol"></i>
+                                    </div>
+                                    <div class="flex-grow-1 ps-3 pe-2">
+                                        <h6 class="fw-bold mb-0.5 text-dark" style="font-size: 14px;">Round Robin League
+                                        </h6>
+                                        <small class="text-muted d-block"
+                                            style="font-size: 11.5px; line-height: 1.35;">Every team plays each other
+                                            once. Winner determined by points table.</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6 d-flex align-items-stretch">
+                            <div class="wiz-card-option w-100" id="opt-fmt-knockout"
+                                onclick="selectCompFormat('Knockout', this)">
+                                <div class="d-flex align-items-center">
+                                    <div class="struct-icon-box"
+                                        style="background: #FEF2F2; color: #DC2626; border: 1.5px solid #FECACA;">
+                                        <i class="fas fa-network-wired"></i>
+                                    </div>
+                                    <div class="flex-grow-1 ps-3 pe-2">
+                                        <h6 class="fw-bold mb-0.5 text-dark" style="font-size: 14px;">Single Knockout
+                                        </h6>
+                                        <small class="text-muted d-block"
+                                            style="font-size: 11.5px; line-height: 1.35;">Bracket elimination. Defeated
+                                            teams are eliminated immediately.</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6 d-flex align-items-stretch">
+                            <div class="wiz-card-option w-100" id="opt-fmt-league-knockout"
+                                onclick="selectCompFormat('League + Knockout', this)">
+                                <div class="d-flex align-items-center">
+                                    <div class="struct-icon-box"
+                                        style="background: #EFF6FF; color: #2563EB; border: 1.5px solid #BFDBFE;">
+                                        <i class="fas fa-medal"></i>
+                                    </div>
+                                    <div class="flex-grow-1 ps-3 pe-2">
+                                        <h6 class="fw-bold mb-0.5 text-dark" style="font-size: 14px;">League + Playoffs
+                                            (IPL Style)</h6>
+                                        <small class="text-muted d-block"
+                                            style="font-size: 11.5px; line-height: 1.35;">Round-robin stage followed by
+                                            Qualifier 1, Eliminator, Qualifier 2 &amp; Final.</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6 d-flex align-items-stretch">
+                            <div class="wiz-card-option w-100" id="opt-fmt-group-knockout"
+                                onclick="selectCompFormat('Group Stage + Knockout', this)">
+                                <div class="d-flex align-items-center">
+                                    <div class="struct-icon-box"
+                                        style="background: #FFFBEB; color: #D97706; border: 1.5px solid #FDE68A;">
+                                        <i class="fas fa-users-rectangle"></i>
+                                    </div>
+                                    <div class="flex-grow-1 ps-3 pe-2">
+                                        <h6 class="fw-bold mb-0.5 text-dark" style="font-size: 14px;">Group Stages +
+                                            Knockout</h6>
+                                        <small class="text-muted d-block"
+                                            style="font-size: 11.5px; line-height: 1.35;">Split into Group A &amp; Group
+                                            B. Top 2 from each group advance to Semis.</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label class="form-label-custom"><i class="fas fa-layer-group text-success"></i> Number of Groups
+                        (If Group Format)</label>
+                    <select id="wz-num-groups" class="form-select wiz-input-custom"
+                        onchange="if(typeof renderWizardTeamChecklist==='function'&&typeof wizAllTeams!=='undefined') renderWizardTeamChecklist(wizAllTeams);">
+                        <option value="1">1 Group (Single Table)</option>
+                        <option value="2" selected>2 Groups (Pool A &amp; B)</option>
+                        <option value="3">3 Groups (Pool A, B, C)</option>
+                        <option value="4">4 Groups (Pool A, B, C, D)</option>
+                        <option value="6">6 Groups (Pool A to F)</option>
+                        <option value="8">8 Groups (Pool A to H)</option>
+                        <option value="10">10 Groups (Pool A to J)</option>
+                        <option value="12">12 Groups (Pool A to L)</option>
+                        <option value="16">16 Groups (Mega Tournament)</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label class="form-label-custom"><i class="fas fa-calendar-days text-success"></i> Matches Per Day
+                        (Fixture Generator)</label>
+                    <select id="wz-matches-per-day" class="form-select wiz-input-custom">
+                        <option value="1">1 Match / Day</option>
+                        <option value="2" selected>2 Matches / Day (Morning &amp; Eve)</option>
+                        <option value="3">3 Matches / Day (Triple Header)</option>
+                        <option value="4">4 Matches / Day (Quad Blitz)</option>
+                        <option value="6">6 Matches / Day (Multi-Pitch)</option>
+                        <option value="8">8 Matches / Day (All-Day)</option>
+                        <option value="10">10 Matches / Day (Mega Carnival)</option>
+                        <option value="12">12+ Matches / Day</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Team Capacity & Registration Setting (CricHeroes Hybrid Model) -->
+            <div class="mt-3 pt-3 border-top">
+                <div class="mb-3">
+                    <label class="ch-field-label">
+                        <span class="d-flex align-items-center gap-1.5">
+                            <i class="fas fa-users-viewfinder text-success"></i>
+                            <span>Maximum Team Capacity <span class="req">*</span></span>
+                        </span>
+                        <span class="badge bg-light text-muted border px-2 py-0.5 rounded-pill"
+                            style="font-size: 10px;">Slots for Registration</span>
+                    </label>
+                    <select id="wz-total-teams-count" class="form-select ch-mobile-input" style="font-weight: 600;"
+                        onchange="toggleCustomTeamsInput(this.value)">
+                        <option value="4">4 Teams</option>
+                        <option value="6">6 Teams</option>
+                        <option value="8" selected>8 Teams (Recommended)</option>
+                        <option value="10">10 Teams</option>
+                        <option value="12">12 Teams</option>
+                        <option value="16">16 Teams</option>
+                        <option value="20">20 Teams</option>
+                        <option value="24">24 Teams</option>
+                        <option value="32">32 Teams (Mega)</option>
+                        <option value="custom">Custom Team Count...</option>
+                    </select>
+
+                    <!-- Custom Team Count Input Row -->
+                    <div id="wz-custom-teams-box" class="mt-2 d-none">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0" style="font-size: 13px;"><i
+                                    class="fas fa-pen me-1"></i> Custom Slots</span>
+                            <input type="number" id="wz-custom-teams-input"
+                                class="form-control ch-mobile-input border-start-0"
+                                placeholder="Enter team capacity (e.g. 14, 18)" min="2" max="128" style="height: 46px;">
+                        </div>
+                    </div>
+
+                    <small class="text-muted d-block mt-1.5" style="font-size: 11.5px;">
+                        <i class="fas fa-circle-check text-success me-1"></i>You can create the tournament now even with
+                        0 registered teams. Teams and match fixtures will be added inside the <b>Tournament
+                            Dashboard</b>.
+                    </small>
+                </div>
+            </div>
+
+            <!-- Hidden Defaults for Points (Configurable inside Tournament Hub) -->
+            <input type="hidden" id="wz-win-points" value="2">
+            <input type="hidden" id="wz-tie-points" value="1">
+            <input type="hidden" id="wz-nr-points" value="1">
+            <input type="hidden" id="wz-loss-points" value="0">
+            <input type="hidden" id="wz-tie-breaker" value="NRR">
+            <input type="checkbox" id="wz-super-over" checked class="d-none">
+
+            <div class="wiz-footer-nav">
+                <button type="button" class="wiz-btn-back" onclick="goToWizardStep(2)">
+                    <i class="fas fa-arrow-left"></i> <span>Back</span>
+                </button>
+                <button type="button" class="wiz-btn-next" onclick="goToWizardStep(4)">
+                    <span>Next: Review</span> <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- STEP 4: REVIEW & PUBLISH (Clean Summary)    -->
+        <!-- ========================================== -->
+        <div class="wiz-step-pane d-none" id="wiz-pane-4">
+            <div class="ch-sec-header d-flex justify-content-between align-items-center mt-0 mb-3">
+                <span class="d-flex align-items-center gap-2">
+                    <i class="fas fa-circle-check text-success"></i>
+                    <span>Review &amp; Publish</span>
+                </span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1"
+                    style="font-size: 11px;">Final Step (4 of 4)</span>
+            </div>
+
+            <!-- Clean CricHeroes Review Card -->
+            <div class="border rounded-3 p-3 bg-white mb-3" style="border-color: #E2E8F0 !important;">
+                <!-- Tournament Name & Header Badges -->
+                <div class="d-flex align-items-start justify-content-between gap-2 pb-3 border-bottom"
+                    style="border-bottom-color: #F1F5F9 !important;">
+                    <div>
+                        <span class="text-uppercase fw-bold text-muted d-block"
+                            style="font-size: 10px; letter-spacing: 0.5px;">Tournament Name</span>
+                        <h5 class="fw-bold text-dark mb-0" id="rv-name" style="font-size: 18px;">—</h5>
+                    </div>
+                    <div class="d-flex flex-column align-items-end gap-1">
+                        <span class="badge bg-light text-dark border px-2 py-1 rounded-pill" id="rv-category-badge"
+                            style="font-size: 10.5px;">Open</span>
+                        <span class="badge bg-success text-white px-2 py-0.5 rounded-pill" id="rv-privacy-badge"
+                            style="font-size: 10px;">Public</span>
+                    </div>
+                </div>
+
+                <!-- Clean Spec Rows -->
+                <div class="py-2.5 border-bottom d-flex align-items-center justify-content-between"
+                    style="border-bottom-color: #F8FAFC !important;">
+                    <span class="text-muted d-flex align-items-center gap-2" style="font-size: 13px;">
+                        <i class="fas fa-location-dot text-success" style="width: 16px;"></i> Location
+                    </span>
+                    <span class="fw-bold text-dark text-end" id="rv-venue" style="font-size: 13px;">—</span>
+                </div>
+
+                <div class="py-2.5 border-bottom d-flex align-items-center justify-content-between"
+                    style="border-bottom-color: #F8FAFC !important;">
+                    <span class="text-muted d-flex align-items-center gap-2" style="font-size: 13px;">
+                        <i class="fas fa-calendar-days text-success" style="width: 16px;"></i> Schedule
+                    </span>
+                    <span class="fw-bold text-dark text-end" id="rv-dates" style="font-size: 13px;">—</span>
+                </div>
+
+                <div class="py-2.5 border-bottom d-flex align-items-center justify-content-between"
+                    style="border-bottom-color: #F8FAFC !important;">
+                    <span class="text-muted d-flex align-items-center gap-2" style="font-size: 13px;">
+                        <i class="fas fa-cricket-bat-ball text-success" style="width: 16px;"></i> Match &amp; Overs
+                    </span>
+                    <span class="fw-bold text-dark text-end" id="rv-format-overs" style="font-size: 13px;">—</span>
+                </div>
+
+                <div class="py-2.5 border-bottom d-flex align-items-center justify-content-between"
+                    style="border-bottom-color: #F8FAFC !important;">
+                    <span class="text-muted d-flex align-items-center gap-2" style="font-size: 13px;">
+                        <i class="fas fa-baseball text-success" style="width: 16px;"></i> Ball &amp; Pitch
+                    </span>
+                    <span class="fw-bold text-dark text-end" id="rv-ball-pitch" style="font-size: 13px;">—</span>
+                </div>
+
+                <div class="py-2.5 border-bottom d-flex align-items-center justify-content-between"
+                    style="border-bottom-color: #F8FAFC !important;">
+                    <span class="text-muted d-flex align-items-center gap-2" style="font-size: 13px;">
+                        <i class="fas fa-sitemap text-success" style="width: 16px;"></i> Competition Format
+                    </span>
+                    <span class="fw-bold text-dark text-end" id="rv-structure" style="font-size: 13px;">—</span>
+                </div>
+
+                <div class="py-2.5 border-bottom d-flex align-items-center justify-content-between"
+                    style="border-bottom-color: #F8FAFC !important;">
+                    <span class="text-muted d-flex align-items-center gap-2" style="font-size: 13px;">
+                        <i class="fas fa-users text-success" style="width: 16px;"></i> Squad / Playing XI
+                    </span>
+                    <span class="fw-bold text-dark text-end" id="rv-squad" style="font-size: 13px;">—</span>
+                </div>
+
+                <div class="py-2.5 border-bottom d-flex align-items-center justify-content-between"
+                    style="border-bottom-color: #F8FAFC !important;">
+                    <span class="text-muted d-flex align-items-center gap-2" style="font-size: 13px;">
+                        <i class="fas fa-calculator text-success" style="width: 16px;"></i> Points System
+                    </span>
+                    <span class="fw-bold text-dark text-end" id="rv-points" style="font-size: 12.5px;">—</span>
+                </div>
+
+                <div class="pt-2.5 d-flex align-items-center justify-content-between">
+                    <span class="text-muted d-flex align-items-center gap-2" style="font-size: 13px;">
+                        <i class="fas fa-shield-halved text-success" style="width: 16px;"></i> Team Capacity
+                    </span>
+                    <span class="fw-bold text-success text-end" id="rv-teams-count" style="font-size: 13px;">8 Teams
+                        Capacity</span>
+                </div>
+            </div>
+
+            <div class="p-2.5 rounded-3 bg-light border d-flex align-items-center gap-2 mb-3"
+                style="font-size: 11.5px; color: #475569;">
+                <i class="fas fa-wand-magic-sparkles text-success flex-shrink-0" style="font-size: 13px;"></i>
+                <span>Once published, you can enroll team rosters and auto-generate fixtures inside the <b>Tournament
+                        Dashboard</b>.</span>
+            </div>
+
+            <div class="wiz-footer-nav flex-wrap">
+                <button type="button" class="wiz-btn-back" onclick="goToWizardStep(3)">
+                    <i class="fas fa-arrow-left"></i> <span>Back</span>
+                </button>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button"
+                        class="btn btn-outline-secondary rounded-pill px-3 py-2 fw-bold text-nowrap d-inline-flex align-items-center gap-1.5"
+                        onclick="submitTournamentWizard(true)" style="height: 42px; font-size: 13px;">
+                        <i class="fas fa-floppy-disk"></i> <span>Draft</span>
+                    </button>
+                    <button type="submit" class="wiz-btn-next" style="max-width: none;">
+                        <i class="fas fa-check-circle"></i> <span>Publish</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+</div>
+
+<script>
+    function updateTournamentLogoPreview(url) {
+        let prev = document.getElementById("wz-logo-preview");
+        if (prev) {
+            prev.src = url && url.trim() ? url.trim() : 'assets/images/ground.jpg';
+        }
+    }
+    window.updateTournamentLogoPreview = updateTournamentLogoPreview;
+
+    function handleTournamentLogoUpload(input) {
+        if (!input.files || !input.files[0]) return;
+        let file = input.files[0];
+        let reader = new FileReader();
+        reader.onload = function (e) {
+            let dataUrl = e.target.result;
+            let inp = document.getElementById("wz-logo-url");
+            if (inp) inp.value = dataUrl;
+            updateTournamentLogoPreview(dataUrl);
+        };
+        reader.readAsDataURL(file);
+    }
+    window.handleTournamentLogoUpload = handleTournamentLogoUpload;
+
+    function handleTournamentBannerUpload(input) {
+        if (!input.files || !input.files[0]) return;
+        let file = input.files[0];
+        let reader = new FileReader();
+        reader.onload = function (e) {
+            let dataUrl = e.target.result;
+            let inp = document.getElementById("wz-banner-url");
+            if (inp) inp.value = dataUrl;
+            let prevBox = document.getElementById("wz-banner-preview-box");
+            let prev = document.getElementById("wz-banner-preview");
+            if (prevBox && prev) {
+                prev.src = dataUrl;
+                prevBox.classList.remove("d-none");
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+    window.handleTournamentBannerUpload = handleTournamentBannerUpload;
+
+    function setTournamentPrivacy(val) {
+        let sel = document.getElementById("wz-privacy");
+        if (sel) sel.value = val;
+        let pPub = document.getElementById("privacy-pill-public");
+        let pPriv = document.getElementById("privacy-pill-private");
+        if (pPub) pPub.classList.toggle("active", val === 'public');
+        if (pPriv) pPriv.classList.toggle("active", val === 'private');
+        if (typeof autoSaveTournamentDraft === 'function') autoSaveTournamentDraft();
+    }
+    window.setTournamentPrivacy = setTournamentPrivacy;
+
+    function setTournamentCategory(cat, el) {
+        let inp = document.getElementById("wz-category");
+        if (inp) inp.value = cat;
+        if (el && el.parentElement) {
+            el.parentElement.querySelectorAll(".ch-pill").forEach(p => p.classList.remove("active"));
+            el.classList.add("active");
+        }
+        if (typeof autoSaveTournamentDraft === 'function') autoSaveTournamentDraft();
+    }
+    window.setTournamentCategory = setTournamentCategory;
+
+    function selectQuickMatchType(type, overs, el) {
+        if (typeof selectFormatType === 'function') {
+            selectFormatType(type, overs);
+        } else {
+            selectedWizardType = type;
+            let oEl = document.getElementById("wz-overs");
+            if (oEl && overs) oEl.value = overs;
+        }
+        if (el && el.parentElement) {
+            el.parentElement.querySelectorAll(".ch-pill").forEach(p => p.classList.remove("active"));
+            el.classList.add("active");
+        }
+        if (typeof autoSaveTournamentDraft === 'function') autoSaveTournamentDraft();
+    }
+    window.selectQuickMatchType = selectQuickMatchType;
+
+    function selectBallTypeChip(type, el) {
+        let sel = document.getElementById("wz-ball-type");
+        if (sel) sel.value = type;
+        document.querySelectorAll(".ch-ball-circle-item").forEach(item => item.classList.remove("active"));
+        if (el) el.classList.add("active");
+        if (typeof autoSaveTournamentDraft === 'function') autoSaveTournamentDraft();
+    }
+    window.selectBallTypeChip = selectBallTypeChip;
+
+    function selectPitchTypeChip(pitch, el) {
+        let inp = document.getElementById("wz-pitch-type");
+        if (inp) inp.value = pitch;
+        if (el && el.parentElement) {
+            el.parentElement.querySelectorAll(".ch-pill").forEach(p => p.classList.remove("active"));
+            el.classList.add("active");
+        }
+        if (typeof autoSaveTournamentDraft === 'function') autoSaveTournamentDraft();
+    }
+    window.selectPitchTypeChip = selectPitchTypeChip;
+
+    function toggleCustomTeamsInput(val) {
+        let box = document.getElementById("wz-custom-teams-box");
+        let inp = document.getElementById("wz-custom-teams-input");
+        if (!box) return;
+        if (val === 'custom') {
+            box.classList.remove('d-none');
+            if (inp) {
+                inp.focus();
+                if (!inp.value) inp.value = '14';
+            }
+        } else {
+            box.classList.add('d-none');
+        }
+        if (typeof autoSaveTournamentDraft === 'function') autoSaveTournamentDraft();
+    }
+    window.toggleCustomTeamsInput = toggleCustomTeamsInput;
+
+    function calculateTournamentTimeline() {
+        let s = document.getElementById("wz-start-date");
+        let e = document.getElementById("wz-end-date");
+        let strip = document.getElementById("cp-timeline-text");
+        if (!s || !e || !strip) return;
+        if (s.value && e.value) {
+            let start = new Date(s.value);
+            let end = new Date(e.value);
+            let diffDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+            if (diffDays > 0) {
+                strip.innerText = `${diffDays}-day tournament window with planned group matches`;
+            } else {
+                strip.innerText = `Tournament timeline schedule`;
+            }
+        }
+    }
+    window.calculateTournamentTimeline = calculateTournamentTimeline;
+
+    // ==========================================
+    // INTERACTIVE GROUND MAP ENGINE (Leaflet.js)
+    // ==========================================
+    let tournamentMap = null;
+    let tournamentMarker = null;
+
+    function ensureLeafletLoaded(callback) {
+        if (typeof L !== 'undefined') {
+            callback();
+            return;
+        }
+        if (!document.getElementById('leaflet-css-ct')) {
+            let link = document.createElement('link');
+            link.id = 'leaflet-css-ct';
+            link.rel = 'stylesheet';
+            link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+            document.head.appendChild(link);
+        }
+        let script = document.createElement('script');
+        script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+        script.onload = callback;
+        document.head.appendChild(script);
+    }
+
+    function initTournamentMap(lat, lng) {
+        ensureLeafletLoaded(function () {
+            let container = document.getElementById('tournament-ground-map');
+            if (!container) return;
+
+            let defaultLat = parseFloat(lat) || parseFloat(document.getElementById('wz-latitude')?.value) || 21.1458;
+            let defaultLng = parseFloat(lng) || parseFloat(document.getElementById('wz-longitude')?.value) || 79.0882;
+
+            if (tournamentMap) {
+                try {
+                    tournamentMap.remove();
+                } catch (e) { }
+                tournamentMap = null;
+            }
+
+            tournamentMap = L.map('tournament-ground-map', {
+                zoomControl: true,
+                attributionControl: false
+            }).setView([defaultLat, defaultLng], 14);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19
+            }).addTo(tournamentMap);
+
+            tournamentMarker = L.marker([defaultLat, defaultLng], {
+                draggable: true
+            }).addTo(tournamentMap);
+
+            updateMapCoordsUI(defaultLat, defaultLng);
+
+            tournamentMarker.on('dragend', function () {
+                let pos = tournamentMarker.getLatLng();
+                updateMapCoordsUI(pos.lat, pos.lng);
+            });
+
+            tournamentMap.on('click', function (e) {
+                let pLat = e.latlng.lat;
+                let pLng = e.latlng.lng;
+                tournamentMarker.setLatLng([pLat, pLng]);
+                updateMapCoordsUI(pLat, pLng);
+            });
+
+            setTimeout(function () {
+                if (tournamentMap) tournamentMap.invalidateSize();
+            }, 350);
+        });
+    }
+    window.initTournamentMap = initTournamentMap;
+
+    function updateMapCoordsUI(lat, lng) {
+        let latEl = document.getElementById('wz-latitude');
+        let lngEl = document.getElementById('wz-longitude');
+        if (latEl) latEl.value = lat.toFixed(6);
+        if (lngEl) lngEl.value = lng.toFixed(6);
+
+        let coordsEl = document.getElementById('cp-geotag-coords');
+        if (coordsEl) {
+            let latStr = Math.abs(lat).toFixed(4) + '° ' + (lat >= 0 ? 'N' : 'S');
+            let lngStr = Math.abs(lng).toFixed(4) + '° ' + (lng >= 0 ? 'E' : 'W');
+            coordsEl.innerText = `${latStr}, ${lngStr}`;
+        }
+
+        let gmapsLink = document.getElementById('cp-gmaps-link');
+        if (gmapsLink) {
+            gmapsLink.href = `https://www.google.com/maps?q=${lat},${lng}`;
+        }
+    }
+    window.updateMapCoordsUI = updateMapCoordsUI;
+
+    function locateUserTournamentGround() {
+        if (!navigator.geolocation) {
+            alert("Geolocation is not supported by your browser.");
+            return;
+        }
+        let coordsEl = document.getElementById('cp-geotag-coords');
+        if (coordsEl) coordsEl.innerText = "Locating via GPS...";
+
+        navigator.geolocation.getCurrentPosition(
+            function (pos) {
+                let lat = pos.coords.latitude;
+                let lng = pos.coords.longitude;
+                if (tournamentMap && tournamentMarker) {
+                    tournamentMap.setView([lat, lng], 15);
+                    tournamentMarker.setLatLng([lat, lng]);
+                } else {
+                    initTournamentMap(lat, lng);
+                }
+                updateMapCoordsUI(lat, lng);
+            },
+            function (err) {
+                alert("GPS location access denied or unavailable: " + err.message);
+                if (tournamentMarker) {
+                    let p = tournamentMarker.getLatLng();
+                    updateMapCoordsUI(p.lat, p.lng);
+                }
+            },
+            { enableHighAccuracy: true, timeout: 8000 }
+        );
+    }
+    window.locateUserTournamentGround = locateUserTournamentGround;
+
+    function updateTournamentMapLocation(lat, lng, name) {
+        if (!lat || !lng) return;
+        let nLat = parseFloat(lat);
+        let nLng = parseFloat(lng);
+        if (isNaN(nLat) || isNaN(nLng)) return;
+
+        if (tournamentMap && tournamentMarker) {
+            tournamentMap.setView([nLat, nLng], 15);
+            tournamentMarker.setLatLng([nLat, nLng]);
+            if (name) {
+                tournamentMarker.bindPopup(`<b>${name}</b>`).openPopup();
+            }
+        } else {
+            initTournamentMap(nLat, nLng);
+        }
+        updateMapCoordsUI(nLat, nLng);
+    }
+    window.updateTournamentMapLocation = updateTournamentMapLocation;
+
+    function selectBallType(type) {
+        let sel = document.getElementById('wz-ball-type');
+        if (sel) sel.value = type;
+        document.querySelectorAll('.cp-ball-card').forEach(c => {
+            c.classList.toggle('selected', c.getAttribute('data-ball-type') === type);
+        });
+        if (typeof autoSaveTournamentDraft === 'function') autoSaveTournamentDraft();
+    }
+    window.selectBallType = selectBallType;
+
+    function selectSubstituteRule(rule) {
+        let sel = document.getElementById('wz-sub-rule');
+        if (sel) sel.value = rule;
+        document.querySelectorAll('.cp-sub-rule-card').forEach(c => {
+            c.classList.toggle('selected', c.getAttribute('data-sub-rule') === rule);
+        });
+        if (typeof autoSaveTournamentDraft === 'function') autoSaveTournamentDraft();
+    }
+    window.selectSubstituteRule = selectSubstituteRule;
+
+    function toggleMatchRulesClearBtn() {
+        let inp = document.getElementById('wz-match-rules');
+        let btn = document.getElementById('wz-match-rules-clear');
+        if (!inp || !btn) return;
+        if (inp.value.trim().length > 0) {
+            btn.classList.remove('d-none');
+        } else {
+            btn.classList.add('d-none');
+        }
+        renderActiveRuleChips();
+        if (typeof autoSaveTournamentDraft === 'function') autoSaveTournamentDraft();
+    }
+    window.toggleMatchRulesClearBtn = toggleMatchRulesClearBtn;
+
+    function clearMatchRulesInput() {
+        let inp = document.getElementById('wz-match-rules');
+        if (inp) {
+            inp.value = '';
+            inp.focus();
+        }
+        toggleMatchRulesClearBtn();
+    }
+    window.clearMatchRulesInput = clearMatchRulesInput;
+
+    function toggleMatchRuleTag(text) {
+        let inp = document.getElementById('wz-match-rules');
+        if (!inp) return;
+        let parts = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+        let idx = parts.indexOf(text);
+        if (idx > -1) {
+            parts.splice(idx, 1);
+        } else {
+            parts.push(text);
+        }
+        inp.value = parts.join(', ');
+        toggleMatchRulesClearBtn();
+    }
+    window.toggleMatchRuleTag = toggleMatchRuleTag;
+
+    function removeMatchRuleTag(text) {
+        let inp = document.getElementById('wz-match-rules');
+        if (!inp) return;
+        let parts = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+        let idx = parts.indexOf(text);
+        if (idx > -1) {
+            parts.splice(idx, 1);
+            inp.value = parts.join(', ');
+            toggleMatchRulesClearBtn();
+        }
+    }
+    window.removeMatchRuleTag = removeMatchRuleTag;
+
+    function renderActiveRuleChips() {
+        let container = document.getElementById('wz-active-rule-chips');
+        let inp = document.getElementById('wz-match-rules');
+        if (!container || !inp) return;
+        let parts = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+        if (parts.length === 0) {
+            container.innerHTML = '';
+            return;
+        }
+        let html = '';
+        parts.forEach(p => {
+            let safeP = p.replace(/'/g, "\\'");
+            html += `<span class="cp-active-tag-chip"><span>${p}</span><i class="fas fa-times chip-remove-btn" onclick="removeMatchRuleTag('${safeP}')" title="Delete"></i></span>`;
+        });
+        container.innerHTML = html;
+    }
+    window.renderActiveRuleChips = renderActiveRuleChips;
+
+    function appendMatchRuleTag(text) {
+        toggleMatchRuleTag(text);
+    }
+    window.appendMatchRuleTag = appendMatchRuleTag;
+
+    let curWizardStep = 1;
+    function handleWizardHeaderBack() {
+        if (curWizardStep > 1) {
+            goToWizardStep(curWizardStep - 1);
+        } else {
+            loadTournaments();
+        }
+    }
+    window.handleWizardHeaderBack = handleWizardHeaderBack;
+
+    const DRAFT_KEY = "tournament_wizard_draft_data";
+
+    function autoSaveTournamentDraft() {
+        try {
+            let draft = {
+                step: curWizardStep || 1,
+                // Step 1
+                name: document.getElementById('wz-name')?.value || '',
+                privacy: document.getElementById('wz-privacy')?.value || 'public',
+                city: document.getElementById('wz-city')?.value || '',
+                venue: document.getElementById('wz-venue')?.value || '',
+                ground_id: document.getElementById('wz-ground-id')?.value || '',
+                latitude: document.getElementById('wz-latitude')?.value || '',
+                longitude: document.getElementById('wz-longitude')?.value || '',
+                start_date: document.getElementById('wz-start-date')?.value || '',
+                end_date: document.getElementById('wz-end-date')?.value || '',
+                reg_deadline: document.getElementById('wz-reg-deadline')?.value || '',
+                squad_lock_deadline: document.getElementById('wz-squad-lock-deadline')?.value || '',
+                organizer_name: document.getElementById('wz-organizer-name')?.value || '',
+                organizer_contact: document.getElementById('wz-organizer-contact')?.value || '',
+                organizer_email: document.getElementById('wz-organizer-email')?.value || '',
+                logo_url: document.getElementById('wz-logo-url')?.value || '',
+                banner_url: document.getElementById('wz-banner-url')?.value || '',
+                description: document.getElementById('wz-description')?.value || '',
+                category: document.getElementById('wz-category')?.value || 'Open',
+                pitch_type: document.getElementById('wz-pitch-type')?.value || 'Turf',
+
+                // Step 2
+                wizard_type: window.selectedWizardType || 'T20',
+                overs: document.getElementById('wz-overs')?.value || '20',
+                playing_xi: document.getElementById('wz-playing-xi')?.value || '11',
+                squad_size: document.getElementById('wz-squad-size')?.value || '15',
+                ball_type: document.getElementById('wz-ball-type')?.value || 'Leather',
+                sub_rule: document.getElementById('wz-sub-rule')?.value || 'Standard',
+                match_rules: document.getElementById('wz-match-rules')?.value || '',
+
+                // Step 3
+                format: window.selectedWizardFormat || 'League',
+                num_groups: document.getElementById('wz-num-groups')?.value || '2',
+                matches_per_day: document.getElementById('wz-matches-per-day')?.value || '2',
+                teams: window.wizSelectedTeams || [],
+                team_groups: window.wizTeamGroups || {},
+
+                // Step 4
+                win_points: document.getElementById('wz-win-points')?.value || '2',
+                tie_points: document.getElementById('wz-tie-points')?.value || '1',
+                nr_points: document.getElementById('wz-nr-points')?.value || '1',
+                loss_points: document.getElementById('wz-loss-points')?.value || '0',
+                tie_breaker: document.getElementById('wz-tie-breaker')?.value || 'NRR',
+                saved_at: Date.now()
+            };
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        } catch (e) {
+            console.warn("Auto-save draft error:", e);
+        }
+    }
+    window.autoSaveTournamentDraft = autoSaveTournamentDraft;
+
+    function restoreTournamentDraft() {
+        try {
+            let raw = localStorage.getItem(DRAFT_KEY);
+            if (!raw) return false;
+            let d = JSON.parse(raw);
+            if (!d) return false;
+
+            const setVal = (id, val) => {
+                let el = document.getElementById(id);
+                if (el && val !== undefined && val !== null && val !== '') el.value = val;
+            };
+
+            setVal('wz-name', d.name);
+            setVal('wz-city', d.city);
+            setVal('wz-venue', d.venue);
+            setVal('wz-ground-id', d.ground_id);
+            setVal('wz-latitude', d.latitude);
+            setVal('wz-longitude', d.longitude);
+            setVal('wz-start-date', d.start_date);
+            setVal('wz-end-date', d.end_date);
+            setVal('wz-reg-deadline', d.reg_deadline);
+            setVal('wz-squad-lock-deadline', d.squad_lock_deadline);
+            setVal('wz-organizer-name', d.organizer_name);
+            setVal('wz-organizer-contact', d.organizer_contact);
+            setVal('wz-organizer-email', d.organizer_email);
+            setVal('wz-logo-url', d.logo_url);
+            setVal('wz-banner-url', d.banner_url);
+            setVal('wz-description', d.description);
+            setVal('wz-category', d.category);
+            if (d.category && typeof setTournamentCategory === 'function') {
+                let catEl = Array.from(document.querySelectorAll("#ch-category-pills .ch-pill")).find(p => p.innerText.trim() === d.category);
+                if (catEl) setTournamentCategory(d.category, catEl);
+            }
+            setVal('wz-pitch-type', d.pitch_type);
+
+            if (d.privacy && typeof setTournamentPrivacy === 'function') {
+                setTournamentPrivacy(d.privacy);
+            }
+            if (d.latitude && d.longitude && typeof updateTournamentMapLocation === 'function') {
+                updateTournamentMapLocation(d.latitude, d.longitude, d.venue || d.name);
+            }
+            if (typeof calculateTournamentTimeline === 'function') {
+                calculateTournamentTimeline();
+            }
+
+            // Step 2
+            setVal('wz-overs', d.overs);
+            setVal('wz-playing-xi', d.playing_xi);
+            setVal('wz-squad-size', d.squad_size);
+            setVal('wz-match-rules', d.match_rules);
+            if (typeof toggleMatchRulesClearBtn === 'function') {
+                toggleMatchRulesClearBtn();
+            }
+
+            if (d.ball_type && typeof selectBallType === 'function') {
+                selectBallType(d.ball_type);
+            }
+            if (d.sub_rule && typeof selectSubstituteRule === 'function') {
+                selectSubstituteRule(d.sub_rule);
+            }
+            if (d.wizard_type && typeof selectFormatType === 'function') {
+                selectFormatType(d.wizard_type, d.overs ? parseInt(d.overs) : 20);
+            }
+
+            // Step 3
+            if (d.format && typeof selectCompFormat === 'function') {
+                selectCompFormat(d.format);
+            }
+            setVal('wz-num-groups', d.num_groups);
+            setVal('wz-matches-per-day', d.matches_per_day);
+            if (Array.isArray(d.teams)) {
+                window.wizSelectedTeams = d.teams;
+                let counter = document.getElementById("wz-selected-teams-counter");
+                if (counter) counter.innerText = `${d.teams.length} Teams Selected`;
+            }
+            window.wizTeamGroups = d.team_groups && typeof d.team_groups === 'object' ? d.team_groups : {};
+
+            // Step 4
+            setVal('wz-win-points', d.win_points);
+            setVal('wz-tie-points', d.tie_points);
+            setVal('wz-nr-points', d.nr_points);
+            setVal('wz-loss-points', d.loss_points);
+            setVal('wz-tie-breaker', d.tie_breaker);
+
+            // Navigate to saved step if > 1
+            if (d.step && d.step > 1 && typeof goToWizardStep === 'function') {
+                setTimeout(function () {
+                    goToWizardStep(d.step);
+                }, 100);
+            }
+            return true;
+        } catch (e) {
+            console.warn("Restore draft error:", e);
+            return false;
+        }
+    }
+    window.restoreTournamentDraft = restoreTournamentDraft;
+
+    function clearTournamentDraft() {
+        try {
+            localStorage.removeItem(DRAFT_KEY);
+        } catch (e) { }
+    }
+    window.clearTournamentDraft = clearTournamentDraft;
+
+    function loadTournamentForEditing(tournId) {
+        if (!tournId) return;
+        let user = JSON.parse(localStorage.getItem("user") || "{}");
+        let userId = user.id || 0;
+        fetch(`app/api.php?action=get_tournament_details&id=${tournId}&user_id=${userId}`)
+            .then(res => res.json())
+            .then(res => {
+                if (!res || res.status !== 'success' || !res.tournament) {
+                    alert("Unable to load tournament details for editing.");
+                    return;
+                }
+                let t = res.tournament;
+                let editInp = document.getElementById("wz-edit-tournament-id");
+                if (editInp) editInp.value = t.id;
+
+                let hTitle = document.getElementById("cp-wizard-header-title");
+                if (hTitle) hTitle.innerText = `Edit: ${t.name}`;
+
+                const setVal = (id, val) => {
+                    let el = document.getElementById(id);
+                    if (el && val !== undefined && val !== null) el.value = val;
+                };
+
+                // Step 1: Essentials
+                setVal('wz-name', t.name);
+                setVal('wz-city', t.city || 'Nagpur');
+                setVal('wz-venue', t.venue || '');
+                setVal('wz-ground-id', t.ground_id || '');
+                setVal('wz-latitude', t.latitude || '21.1458');
+                setVal('wz-longitude', t.longitude || '79.0882');
+                setVal('wz-start-date', t.start_date || '');
+                setVal('wz-end-date', t.end_date || '');
+                setVal('wz-reg-deadline', t.registration_deadline || '');
+                setVal('wz-squad-lock-deadline', t.squad_lock_deadline || '');
+                setVal('wz-organizer-name', t.organizer_name || '');
+                setVal('wz-organizer-contact', t.organizer_contact || '');
+                setVal('wz-organizer-email', t.organizer_email || '');
+                setVal('wz-logo-url', t.logo_url || '');
+                setVal('wz-banner-url', t.banner_url || '');
+                setVal('wz-description', t.description || '');
+
+                if (t.logo_url && typeof updateTournamentLogoPreview === 'function') {
+                    updateTournamentLogoPreview(t.logo_url);
+                }
+                if (t.banner_url) {
+                    let prevBox = document.getElementById("wz-banner-preview-box");
+                    let prev = document.getElementById("wz-banner-preview");
+                    if (prevBox && prev) {
+                        prev.src = t.banner_url;
+                        prevBox.classList.remove("d-none");
+                    }
+                }
+
+                if (t.category && typeof setTournamentCategory === 'function') {
+                    let catEl = Array.from(document.querySelectorAll("#ch-category-pills .ch-pill")).find(p => p.innerText.trim() === t.category);
+                    if (catEl) setTournamentCategory(t.category, catEl);
+                }
+                if (t.privacy && typeof setTournamentPrivacy === 'function') {
+                    setTournamentPrivacy(t.privacy);
+                }
+
+                // Step 2: Rules & Overs
+                setVal('wz-overs', t.overs || 20);
+                setVal('wz-playing-xi', t.playing_xi_count || 11);
+                setVal('wz-squad-size', t.squad_size || 15);
+                setVal('wz-match-rules', t.match_rules || '');
+                if (t.ball_type && typeof selectBallTypeChip === 'function') {
+                    let ballChip = document.getElementById(t.ball_type.toLowerCase().includes('tennis') ? 'bchip-tennis' : (t.ball_type.toLowerCase().includes('leather') ? 'bchip-leather' : 'bchip-other'));
+                    if (ballChip) selectBallTypeChip(t.ball_type, ballChip);
+                }
+                if (t.pitch_type && typeof selectPitchTypeChip === 'function') {
+                    let pitchEl = Array.from(document.querySelectorAll("#wiz-pane-1 .ch-pill")).find(p => p.innerText.trim().toUpperCase() === t.pitch_type.toUpperCase());
+                    if (pitchEl) selectPitchTypeChip(t.pitch_type, pitchEl);
+                }
+                if (t.type && typeof selectQuickMatchType === 'function') {
+                    let mtEl = Array.from(document.querySelectorAll("#wiz-pane-1 .ch-pill")).find(p => p.innerText.trim().toLowerCase().includes(t.type.toLowerCase()));
+                    if (mtEl) selectQuickMatchType(t.type, t.overs, mtEl);
+                }
+
+                // Step 3: Format
+                if (t.format && typeof selectCompFormat === 'function') {
+                    selectCompFormat(t.format);
+                }
+                setVal('wz-num-groups', t.num_groups || 2);
+                setVal('wz-matches-per-day', t.matches_per_day || 2);
+
+                // Step 4: Points
+                setVal('wz-win-points', t.win_points !== undefined ? t.win_points : 2);
+                setVal('wz-tie-points', t.tie_points !== undefined ? t.tie_points : 1);
+                setVal('wz-nr-points', t.nr_points !== undefined ? t.nr_points : 1);
+                setVal('wz-loss-points', t.loss_points !== undefined ? t.loss_points : 0);
+                setVal('wz-tie-breaker', t.tie_breaker || 'NRR');
+                let soEl = document.getElementById("wz-super-over");
+                if (soEl) soEl.checked = !!parseInt(t.super_over_enabled);
+
+                // Update UI Map & timeline
+                if (t.latitude && t.longitude && typeof updateTournamentMapLocation === 'function') {
+                    updateTournamentMapLocation(t.latitude, t.longitude, t.venue || t.name);
+                }
+                if (typeof calculateTournamentTimeline === 'function') {
+                    calculateTournamentTimeline();
+                }
+
+                // Update Publish button text to "Save Changes"
+                let pubBtn = document.querySelector("#wiz-pane-5 button[type='submit'] span");
+                if (pubBtn) pubBtn.innerText = "Save Changes";
+
+                goToWizardStep(1);
+            })
+            .catch(err => {
+                console.error("Error loading tournament for editing:", err);
+            });
+    }
+    window.loadTournamentForEditing = loadTournamentForEditing;
+
+    // Check if opened via edit request
+    if (window._pendingEditTournamentId) {
+        let editId = window._pendingEditTournamentId;
+        window._pendingEditTournamentId = null;
+        setTimeout(() => loadTournamentForEditing(editId), 100);
+    }
+
+    // Immediate fallback initialization for direct route visits
+    (function () {
+        let today = new Date().toISOString().split('T')[0];
+        let endDate = new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0];
+        let s = document.getElementById("wz-start-date");
+        let e = document.getElementById("wz-end-date");
+        let v = document.getElementById("wz-venue");
+        if (s && !s.value) s.value = today;
+        if (e && !e.value) e.value = endDate;
+        if (v && !v.value) v.value = "";
+
+        calculateTournamentTimeline();
+        initTournamentMap();
+
+        // Listen for form inputs to auto-save in background
+        let formEl = document.getElementById("create-tournament-full-form");
+        if (formEl) {
+            let _draftDebounce = null;
+            formEl.addEventListener("input", function () {
+                clearTimeout(_draftDebounce);
+                _draftDebounce = setTimeout(autoSaveTournamentDraft, 250);
+            });
+            formEl.addEventListener("change", function () {
+                autoSaveTournamentDraft();
+            });
+        }
+
+        // Restore saved draft if user previously refreshed the page
+        restoreTournamentDraft();
+
+        // Initialize Centralized Smart Ground Search with map synchronization
+        if (window.GroundManager) {
+            window.GroundManager.initAutocomplete({
+                inputId: 'wz-venue',
+                hiddenId: 'wz-ground-id',
+                cityInputId: 'wz-city',
+                badgeContainerId: 'wz-ground-badge-box',
+                onSelect: function (ground) {
+                    if (ground && ground.latitude && ground.longitude) {
+                        updateTournamentMapLocation(ground.latitude, ground.longitude, ground.name);
+                    } else if (ground && ground.name) {
+                        fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(ground.name + ', ' + (ground.city || 'Nagpur'))}&format=json&limit=1`)
+                            .then(res => res.json())
+                            .then(data => {
+                                if (data && data[0]) {
+                                    updateTournamentMapLocation(data[0].lat, data[0].lon, ground.name);
+                                }
+                            })
+                            .catch(function (err) { console.warn(err); });
+                    }
+                }
+            });
+        }
+
+        if (typeof initCreateTournament === 'function') {
+            initCreateTournament();
+        }
+
+        // Auto invalidate size when resizing or returning to step 1
+        window.addEventListener('resize', function () {
+            if (tournamentMap) tournamentMap.invalidateSize();
+        });
+
+        if (typeof window.goToWizardStep === 'function' && !window.goToWizardStep._hasStepHook) {
+            let origStepFn = window.goToWizardStep;
+            window.goToWizardStep = function (step) {
+                curWizardStep = step;
+                origStepFn(step);
+
+                const stepTitles = {
+                    1: 'Basic Details',
+                    2: 'Match Rules & Overs',
+                    3: 'Format & Capacity',
+                    4: 'Review & Publish'
+                };
+                let hTitle = document.getElementById('cp-wizard-header-title');
+                if (hTitle && stepTitles[step]) {
+                    hTitle.innerText = stepTitles[step];
+                }
+
+                if (step === 1 && tournamentMap) {
+                    setTimeout(function () { tournamentMap.invalidateSize(); }, 200);
+                }
+                if (typeof autoSaveTournamentDraft === 'function') {
+                    autoSaveTournamentDraft();
+                }
+            };
+            window.goToWizardStep._hasStepHook = true;
+        }
+    })();
+</script>

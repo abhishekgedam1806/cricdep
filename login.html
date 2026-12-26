@@ -1,0 +1,509 @@
+<style>
+	.cd-auth-wrap {
+		min-height: 100%;
+		padding: 12px 6px 28px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+	}
+	.cd-auth-wrap .auth-card {
+		width: 100%;
+		max-width: 430px;
+		background: #ffffff;
+		border: 1px solid #DDE7E1;
+		border-radius: 22px;
+		padding: 24px 20px;
+		box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+	}
+	.cd-auth-wrap .cd-brand-title {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: 20px;
+		font-weight: 900;
+		letter-spacing: 0.6px;
+		color: #0F172A;
+	}
+	.cd-auth-wrap .cd-brand-title span { color: #006837; }
+	.cd-auth-wrap .cd-auth-back {
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		background: #F0F7F4;
+		color: #006837;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		text-decoration: none;
+		transition: background 0.15s ease;
+	}
+	.cd-auth-wrap .cd-auth-back:hover { background: #E1F1E8; color: #00502a; }
+	.cd-auth-wrap .premium-auth-field,
+	.cd-auth-wrap .cd-simple-field {
+		position: relative;
+		background: #F8FAF9;
+		border: 1.5px solid #D5E0DA !important;
+		border-radius: 14px !important;
+		padding: 10px 14px 10px 44px !important;
+		margin-bottom: 12px !important;
+		transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+	}
+	.cd-auth-wrap .cd-simple-field {
+		padding-left: 14px !important;
+	}
+	.cd-auth-wrap .premium-auth-field:focus-within,
+	.cd-auth-wrap .cd-simple-field:focus-within {
+		background: #ffffff;
+		border-color: #006837 !important;
+		box-shadow: 0 0 0 3px rgba(0, 104, 55, 0.12) !important;
+	}
+	.cd-auth-wrap .premium-auth-field .field-icon-left {
+		position: absolute;
+		left: 15px;
+		top: 50%;
+		transform: translateY(-50%);
+		color: #006837;
+		font-size: 15px;
+		pointer-events: none;
+	}
+	.cd-auth-wrap .premium-auth-field label,
+	.cd-auth-wrap .cd-simple-field label {
+		display: block;
+		font-size: 11px;
+		font-weight: 700;
+		color: #4E625A;
+		margin-bottom: 2px;
+		letter-spacing: 0.2px;
+	}
+	.cd-auth-wrap .premium-auth-field input,
+	.cd-auth-wrap .cd-simple-field input {
+		width: 100%;
+		border: 0 !important;
+		outline: none !important;
+		box-shadow: none !important;
+		background: transparent !important;
+		padding: 2px 0 !important;
+		font-size: 14px;
+		font-weight: 600;
+		color: #0F172A;
+	}
+	.cd-auth-wrap .premium-auth-field input::placeholder,
+	.cd-auth-wrap .cd-simple-field input::placeholder {
+		color: #94A3B8;
+		font-weight: 500;
+	}
+	.cd-auth-wrap .cd-eye-btn {
+		position: absolute;
+		right: 10px;
+		top: 50%;
+		transform: translateY(-50%);
+		width: 32px;
+		height: 32px;
+		border: 0;
+		background: transparent;
+		color: #64748B;
+		border-radius: 50%;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+	}
+	.cd-auth-wrap .cd-eye-btn:hover { color: #006837; background: #E8F5EE; }
+	.cd-auth-wrap .cd-loc-box {
+		background: #F4F7F5;
+		border: 1px solid #DDE7E1;
+		border-radius: 16px;
+		padding: 12px;
+		margin-bottom: 16px;
+	}
+	.cd-auth-wrap .cd-loc-box legend {
+		font-size: 12px;
+		font-weight: 800;
+		color: #0F172A;
+		margin-bottom: 10px;
+	}
+	.cd-auth-wrap .cd-loc-box .form-control {
+		border-radius: 11px;
+		border: 1.5px solid #D5E0DA;
+		background: #ffffff;
+		font-size: 13.5px;
+		min-height: 40px;
+	}
+	.cd-auth-wrap .cd-loc-box .form-control:focus {
+		border-color: #006837;
+		box-shadow: 0 0 0 3px rgba(0, 104, 55, 0.12);
+	}
+	.cd-auth-wrap .btn-auth-red {
+		background: #006837 !important;
+		border: 0 !important;
+		color: #ffffff !important;
+		min-height: 48px;
+		border-radius: 14px !important;
+		font-size: 14.5px;
+		font-weight: 800;
+		letter-spacing: 0.2px;
+		box-shadow: 0 6px 16px rgba(0, 104, 55, 0.24);
+		transition: background 0.15s ease, transform 0.12s ease;
+	}
+	.cd-auth-wrap .btn-auth-red:hover { background: #00502a !important; }
+	.cd-auth-wrap .btn-auth-red:active { transform: scale(0.99); }
+	.cd-auth-wrap .cd-google-btn {
+		width: 100%;
+		min-height: 46px;
+		border-radius: 14px;
+		border: 1.5px solid #D5E0DA;
+		background: #ffffff;
+		color: #0F172A;
+		font-size: 14px;
+		font-weight: 700;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		cursor: pointer;
+		transition: border-color 0.15s ease, background 0.15s ease;
+	}
+	.cd-auth-wrap .cd-google-g-icon { width: 20px; height: 20px; object-fit: contain; flex: 0 0 auto; }
+	.cd-auth-wrap .cd-google-btn:hover { background: #F8FAF9; border-color: #94A3B8; }
+	.cd-auth-wrap .cd-otp-channel-label { margin: 0 0 8px; color: #4E625A; font-size: 12px; font-weight: 700; line-height: 1.4; }
+	.cd-auth-wrap .cd-otp-channel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+	.cd-auth-wrap .cd-otp-channel-btn {
+		min-width: 0; min-height: 50px; padding: 10px 12px;
+		border: 1.5px solid #D5E0DA; border-radius: 14px;
+		background: #F8FAF9; color: #334155; font-size: 14px; font-weight: 700; line-height: 1.2;
+		display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+		cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+	}
+	.cd-auth-wrap .cd-otp-channel-btn:hover:not(:disabled) { border-color: #8FB5A0; background: #F5FAF7; }
+	.cd-auth-wrap .cd-otp-channel-btn:focus-visible { outline: 3px solid rgba(0, 104, 55, 0.22); outline-offset: 2px; }
+	.cd-auth-wrap .cd-otp-channel-btn.is-active {
+		border-color: #006837; background: #E8F5EE; color: #006837;
+		box-shadow: 0 3px 10px rgba(0, 104, 55, 0.12);
+	}
+	.cd-auth-wrap .cd-otp-channel-btn.is-active::after {
+		content: "✓"; font-size: 11px; font-weight: 900;
+		width: 18px; height: 18px; border-radius: 50%;
+		background: #006837; color: #fff;
+		display: inline-flex; align-items: center; justify-content: center;
+	}
+	.cd-auth-wrap .cd-otp-channel-btn:disabled { opacity: 0.58; cursor: not-allowed; }
+	.cd-auth-wrap .cd-wa-badge {
+		width: 24px; height: 24px; border-radius: 50%;
+		background: #25D366; color: #ffffff;
+		display: inline-flex; align-items: center; justify-content: center;
+		font-size: 14px; flex: 0 0 24px;
+	}
+	.cd-auth-wrap .cd-wa-continue-btn {
+		width: 100%; min-height: 48px; border-radius: 14px;
+		border: 1.5px solid #E2E8F0; background: #F3F5F7; color: #1E293B;
+		font-size: 14.5px; font-weight: 700;
+		display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+		cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease;
+	}
+	.cd-auth-wrap .cd-wa-continue-btn:hover { background: #E8F5EE; border-color: #8FB5A0; color: #006837; }
+	.cd-auth-wrap .cd-demo-note {
+		display: flex; align-items: center; gap: 8px;
+		padding: 9px 12px; border-radius: 12px;
+		background: #F4F7F5; border: 1px solid #DDE7E1;
+		color: #4E625A; font-size: 12px; font-weight: 600;
+	}
+	.cd-auth-wrap .cd-btn-ghost {
+		width: 100%; min-height: 42px; border-radius: 12px;
+		border: 1px solid #D5E0DA; background: #FFFFFF; color: #334155;
+		font-size: 13.5px; font-weight: 700; text-decoration: none !important;
+		display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+		cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease;
+	}
+	.cd-auth-wrap .cd-btn-ghost:hover { background: #F4F7F5; border-color: #94A3B8; color: #0F172A; }
+	.cd-auth-wrap .cd-auth-divider {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: 14px 0;
+		color: #94A3B8;
+		font-size: 11.5px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+	}
+	.cd-auth-wrap .cd-auth-divider::before,
+	.cd-auth-wrap .cd-auth-divider::after {
+		content: "";
+		flex: 1;
+		height: 1px;
+		background: #E2E8F0;
+	}
+	.cd-auth-wrap .cd-link-green {
+		color: #006837 !important;
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.cd-auth-wrap .cd-link-green:hover { text-decoration: underline; }
+	.cd-auth-wrap .auth-input-group {
+		border: 1.5px solid #D5E0DA !important;
+		border-radius: 14px !important;
+		background: #F8FAF9;
+		padding: 4px 10px;
+	}
+	.cd-auth-wrap .auth-input-group:focus-within {
+		border-color: #006837 !important;
+		background: #ffffff;
+		box-shadow: 0 0 0 3px rgba(0, 104, 55, 0.12);
+	}
+	.cd-auth-wrap .auth-input-group input {
+		border: 0 !important;
+		box-shadow: none !important;
+		background: transparent !important;
+	}
+	.register-avatar-picker {
+		width: 92px;
+		height: 92px;
+		border-radius: 50%;
+		background: linear-gradient(135deg, #F0F7F4 0%, #E2EFE8 100%);
+		border: 2.5px dashed #9AC4AE;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin: 0 auto;
+		cursor: pointer;
+		position: relative;
+		transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+		overflow: visible;
+	}
+	.register-avatar-picker:hover {
+		border-color: #006837;
+		box-shadow: 0 0 0 4px rgba(0, 104, 55, 0.12);
+		transform: scale(1.03);
+	}
+	.register-avatar-picker.has-image {
+		border-style: solid;
+		border-color: #006837;
+		box-shadow: 0 0 0 4px rgba(0, 104, 55, 0.14);
+	}
+	.register-avatar-camera-badge {
+		position: absolute;
+		bottom: 0;
+		right: 0;
+		width: 28px;
+		height: 28px;
+		background: #006837;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: 2.5px solid #ffffff;
+		box-shadow: 0 2px 8px rgba(0, 104, 55, 0.35);
+	}
+</style>
+
+<div class="auth-container cd-auth-wrap animate-fade-in">
+	<div class="auth-card">
+		<!-- Step 1: Login -->
+		<div id="auth-step-mobile">
+			<div class="text-center mb-4">
+				<img src="assets/images/logo.png" width="64" height="64" class="mb-2 rounded-circle" alt="CricketDep" onerror="this.style.display='none'">
+				<div class="cd-brand-title">CRICKET<span>DEP</span></div>
+				<h4 class="fw-bold mt-3 mb-1" style="color:#0F172A;">Welcome Back</h4>
+				<p class="text-muted small mb-0">Sign in to manage matches, teams &amp; stats</p>
+			</div>
+
+			<form id="password-login-form" onsubmit="handlePasswordLogin(event)">
+				<div class="premium-auth-field">
+					<div class="field-icon-left"><i class="fa-solid fa-envelope"></i></div>
+					<label for="login-email">Email</label>
+					<input id="login-email" type="email" autocomplete="username" placeholder="Enter your email" required>
+				</div>
+				<div class="premium-auth-field" style="padding-right: 44px !important;">
+					<div class="field-icon-left"><i class="fa-solid fa-lock"></i></div>
+					<label for="login-password">Password</label>
+					<input id="login-password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+					<button type="button" class="cd-eye-btn" aria-label="Toggle password" onclick="var i=document.getElementById('login-password');i.type=i.type==='password'?'text':'password';this.querySelector('i').className=i.type==='password'?'fa-regular fa-eye':'fa-regular fa-eye-slash';">
+						<i class="fa-regular fa-eye"></i>
+					</button>
+				</div>
+				<div class="text-end mb-3">
+					<button type="button" class="btn btn-link btn-sm p-0 cd-link-green" onclick="showForgotPassword()">Forgot password?</button>
+				</div>
+				<button class="btn-auth-red w-100" type="submit">Sign in</button>
+				<div class="cd-auth-divider">Continue With</div>
+				<button type="button" class="cd-google-btn mb-2" onclick="startGoogleSignIn()">
+					<img class="cd-google-g-icon" src="https://developers.google.com/static/identity/images/g-logo.png" alt="" aria-hidden="true">
+					<span>Continue with Google</span>
+				</button>
+				<button type="button" class="cd-wa-continue-btn mb-2" onclick="showMobileLogin(); window.setAuthOtpChannel?.('whatsapp');">
+					<span class="cd-wa-badge" aria-hidden="true"><i class="fa-brands fa-whatsapp"></i></span>
+					<span>WhatsApp</span>
+				</button>
+				<button type="button" class="btn btn-link btn-sm w-100 cd-link-green mt-1" onclick="showMobileLogin(); window.setAuthOtpChannel?.('sms');">Sign in with SMS OTP</button>
+			</form>
+
+			<form id="forgot-password-form" class="d-none" onsubmit="handleForgotPassword(event)">
+				<div class="premium-auth-field">
+					<div class="field-icon-left"><i class="fa-solid fa-envelope"></i></div>
+					<label for="reset-email">Email</label>
+					<input id="reset-email" type="email" placeholder="Enter your registered email" required>
+				</div>
+				<button class="btn-auth-red w-100 mb-2" type="submit">Send reset link</button>
+				<button type="button" class="btn btn-link btn-sm w-100 cd-link-green" onclick="showPasswordLogin()">Back to sign in</button>
+			</form>
+
+			<div id="mobile-login-form" class="d-none">
+				<div class="mb-3">
+					<div class="auth-input-group d-flex align-items-center">
+						<span class="input-group-text d-flex align-items-center bg-transparent border-0 fw-bold" style="cursor: pointer; padding: 6px 8px;">
+							+91 <i class="fa-solid fa-chevron-down ms-1" style="font-size: 10px; color: #6B7280;"></i>
+						</span>
+						<div style="width: 1.5px; height: 22px; background-color: #D5E0DA; margin: 0 6px;"></div>
+						<input type="tel" id="auth-mobile-input" class="form-control fw-semibold" placeholder="Enter mobile number" maxlength="10">
+					</div>
+				</div>
+				<div class="cd-otp-channel-wrap mb-3">
+					<p class="cd-otp-channel-label">Choose how to receive your code</p>
+					<div class="cd-otp-channel" role="group" aria-label="Choose OTP delivery method">
+						<button type="button" id="otp-channel-whatsapp" class="cd-otp-channel-btn is-active" aria-pressed="true" onclick="setAuthOtpChannel('whatsapp')">
+							<span class="cd-wa-badge" aria-hidden="true"><i class="fa-brands fa-whatsapp"></i></span>
+							<span>WhatsApp</span>
+						</button>
+						<button type="button" id="otp-channel-sms" class="cd-otp-channel-btn" aria-pressed="false" onclick="setAuthOtpChannel('sms')">
+							<i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+							<span>SMS</span>
+						</button>
+					</div>
+				</div>
+				<div class="cd-demo-note mb-3">
+					<i class="fa-solid fa-circle-info" style="color:#006837;" aria-hidden="true"></i>
+					<span id="auth-phone-message">Local testing uses demo OTP 123456.</span>
+				</div>
+
+				<div id="otp-input-container" class="mb-3 d-none">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<label class="form-label fw-semibold text-secondary mb-0 small">Enter 6-Digit OTP</label>
+						<span class="text-danger small fw-bold" style="font-size: 11px;"></span>
+					</div>
+					<input type="text" id="auth-otp-input" class="form-control text-center fs-4 tracking-widest fw-bold border" placeholder="• • • • • •" maxlength="6" style="border-radius: 12px; height: 48px; border-color: #D5E0DA !important;">
+				</div>
+
+				<button type="button" id="auth-main-btn" class="btn-auth-red w-100 mb-2" onclick="handleAuthSubmit()">Send WhatsApp OTP</button>
+				<button type="button" id="auth-cancel-btn" class="cd-btn-ghost mb-2 d-none" onclick="resetAuthStep()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Change number</span></button>
+				<button type="button" class="btn btn-link btn-sm w-100 cd-link-green mt-1" onclick="showPasswordLogin()"><i class="fa-solid fa-envelope me-1" aria-hidden="true"></i>Back to email sign in</button>
+			</div>
+
+			<div class="text-center mt-4 small">
+				<span class="text-muted">New to CricketDep?</span>
+				<a href="javascript:void(0)" class="cd-link-green ms-1" onclick="showRegisterDirect()">Sign up</a>
+			</div>
+		</div>
+
+		<!-- Step 2: Register Profile Details -->
+		<div id="auth-step-profile" class="d-none">
+			<div class="d-flex align-items-center justify-content-between mb-3">
+				<a href="javascript:void(0)" onclick="showLoginDirect()" class="cd-auth-back" aria-label="Back to sign in">
+					<i class="fa-solid fa-arrow-left"></i>
+				</a>
+				<span class="badge rounded-pill" style="background:#E8F5EE;color:#006837;font-size:11px;font-weight:800;padding:6px 12px;">CRICKETDEP</span>
+				<span style="width:40px;"></span>
+			</div>
+
+			<div class="text-center mb-4">
+				<h4 class="fw-bold mb-1" style="color:#0F172A;">Create Your Account</h4>
+				<p class="text-muted small mb-0">Join the CricketDep community</p>
+			</div>
+
+			<!-- Full Name -->
+			<div class="premium-auth-field">
+				<div class="field-icon-left"><i class="fa-solid fa-user"></i></div>
+				<label for="profile-name-input">Full Name</label>
+				<input type="text" id="profile-name-input" placeholder="Enter your full name">
+			</div>
+
+			<!-- Mobile Number -->
+			<div class="premium-auth-field">
+				<div class="field-icon-left"><i class="fa-solid fa-phone"></i></div>
+				<label for="profile-mobile-input">Mobile Number <span class="text-muted fw-normal">(optional)</span></label>
+				<div class="d-flex align-items-center mt-1">
+					<span class="d-flex align-items-center fw-bold text-dark me-2" style="font-size: 14px; cursor: pointer;">
+						+91 <i class="fa-solid fa-chevron-down ms-1" style="font-size: 9px; color: #6B7280;"></i>
+					</span>
+					<div style="width: 1.5px; height: 16px; background-color: #E5E7EB; margin-right: 8px;"></div>
+					<input type="tel" id="profile-mobile-input" placeholder="Enter mobile number" maxlength="10" style="font-size: 14px; font-weight: 600;">
+				</div>
+			</div>
+
+			<!-- Email Address -->
+			<div class="premium-auth-field">
+				<div class="field-icon-left"><i class="fa-solid fa-envelope"></i></div>
+				<label for="profile-email-input">Email</label>
+				<input type="email" id="profile-email-input" placeholder="Enter your email">
+			</div>
+
+			<!-- Password -->
+			<div class="premium-auth-field" style="padding-right: 44px !important;">
+				<div class="field-icon-left"><i class="fa-solid fa-lock"></i></div>
+				<label for="register-password">Password</label>
+				<input id="register-password" type="password" placeholder="At least 12 characters" autocomplete="new-password" minlength="12">
+				<button type="button" class="cd-eye-btn" aria-label="Toggle password" onclick="var i=document.getElementById('register-password');i.type=i.type==='password'?'text':'password';this.querySelector('i').className=i.type==='password'?'fa-regular fa-eye':'fa-regular fa-eye-slash';">
+					<i class="fa-regular fa-eye"></i>
+				</button>
+			</div>
+
+			<!-- Location -->
+			<fieldset class="cd-loc-box">
+				<legend><i class="fa-solid fa-location-dot me-1" style="color:#006837;"></i>Location <span class="text-muted fw-normal">(optional)</span></legend>
+				<label class="form-label small mb-1 fw-semibold text-secondary" for="signup-country">Country</label>
+				<input type="text" id="signup-country" class="form-control mb-2" placeholder="e.g., India" maxlength="100" autocomplete="country-name">
+				<div class="row g-2">
+					<div class="col-6">
+						<label class="form-label small mb-1 fw-semibold text-secondary" for="signup-state">State or region</label>
+						<input type="text" id="signup-state" class="form-control" placeholder="e.g., Maharashtra" maxlength="100" autocomplete="address-level1">
+					</div>
+					<div class="col-6">
+						<label class="form-label small mb-1 fw-semibold text-secondary" for="signup-city">City</label>
+						<input type="text" id="signup-city" class="form-control" placeholder="e.g., Nagpur" maxlength="100" autocomplete="address-level2">
+					</div>
+				</div>
+			</fieldset>
+
+			<!-- Profile Photo -->
+			<div class="text-center mb-4">
+				<p class="text-muted mb-2" style="font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;">Profile Photo <span style="color: #94A3B8; font-weight: 500; text-transform: none;">(Optional · Max 2MB)</span></p>
+				<div class="register-avatar-picker" onclick="document.getElementById('profile-image-input').click()" title="Tap to add your photo">
+					<div id="reg-avatar-placeholder">
+						<i class="fa-solid fa-user" style="font-size: 34px; color: #6B8F7B;"></i>
+					</div>
+					<img id="reg-avatar-preview" src="" alt="Preview" style="display:none; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+					<div class="register-avatar-camera-badge">
+						<i class="fa-solid fa-camera" style="font-size: 11px; color: #ffffff;"></i>
+					</div>
+				</div>
+				<input type="file" id="profile-image-input" accept="image/*" class="d-none">
+				<p id="reg-avatar-label" class="mt-2 mb-0" style="font-size: 13px; font-weight: 700; color: #006837; cursor: pointer;" onclick="document.getElementById('profile-image-input').click()">
+					<i class="fa-solid fa-camera me-1"></i> Tap to Upload Photo
+				</p>
+				<p id="reg-avatar-filename" class="mb-0 mt-1" style="font-size: 11px; color: #64748B; display: none;"></p>
+			</div>
+			<div id="register-photo-warning" class="text-danger small fw-bold mb-3 d-none text-center" style="font-size: 11px; margin-top: -8px;"></div>
+
+			<div id="firebase-signup-recaptcha-container" class="d-flex justify-content-center mb-3"></div>
+			<div id="register-otp-container" class="mb-4 d-none">
+				<div class="d-flex justify-content-between align-items-center mb-2">
+					<label class="form-label fw-semibold text-secondary mb-0 small" style="font-size: 11px;">Enter 6-Digit OTP</label>
+					<span class="text-danger small fw-bold" style="font-size: 11px;"></span>
+				</div>
+				<input type="text" id="register-otp-input" class="form-control text-center fs-5 tracking-widest fw-bold border" placeholder="• • • • • •" maxlength="6" style="border-radius: 12px; height: 48px; border-color: #D5E0DA !important;">
+			</div>
+
+			<button type="button" id="profile-main-btn" class="btn-auth-red w-100" onclick="handleRegisterSubmit()">Create account</button>
+			<div class="cd-auth-divider">or</div>
+			<button type="button" class="cd-google-btn" onclick="startGoogleSignIn()">
+				<img class="cd-google-g-icon" src="https://developers.google.com/static/identity/images/g-logo.png" alt="" aria-hidden="true">
+				<span>Continue with Google</span>
+			</button>
+			<button type="button" class="btn btn-link btn-sm w-100 cd-link-green mt-2" onclick="showLoginDirect(); showMobileLogin();">Sign in or sign up with mobile OTP</button>
+		</div>
+	</div>
+
+	<p class="text-muted small text-center mt-3" style="max-width: 310px; font-size: 11.5px; line-height: 1.45;">
+		By continuing, you agree to our <a href="javascript:void(0)" class="cd-link-green">Terms &amp; Conditions</a> and <a href="javascript:void(0)" class="cd-link-green">Privacy Policy</a>
+	</p>
+</div>

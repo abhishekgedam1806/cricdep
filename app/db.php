@@ -1,0 +1,1039 @@
+<?php
+$host = "127.0.0.1";
+$username = "root";
+$password = "";
+$dbname = "cricketdep";
+
+try {
+    // Fast direct DB connect; only create database on initial bootstrap
+    try {
+        $pdo = new PDO("mysql:host=$host;dbname=$dbname", $username, $password);
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    } catch (PDOException $connectErr) {
+        $pdo = new PDO("mysql:host=$host", $username, $password);
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $pdo->exec("CREATE DATABASE IF NOT EXISTS `$dbname` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        $pdo = new PDO("mysql:host=$host;dbname=$dbname", $username, $password);
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    }
+
+    $dbSchemaVersion = '20261226_1';
+    $schemaReady = false;
+    try {
+        $verStmt = $pdo->query("SELECT `setting_value` FROM `system_settings` WHERE `setting_key` = 'db_schema_version' LIMIT 1");
+        if ($verStmt && $verStmt->fetchColumn() === $dbSchemaVersion) {
+            $schemaReady = true;
+        }
+    } catch (PDOException $e) {
+        $schemaReady = false;
+    }
+
+    if (!$schemaReady) {
+
+    // Create matches table if not exists
+    $tableSql = "CREATE TABLE IF NOT EXISTS `matches` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `title` VARCHAR(255) NOT NULL,
+        `team1` VARCHAR(100) NOT NULL,
+        `team2` VARCHAR(100) NOT NULL,
+        `venue` VARCHAR(255) NOT NULL,
+        `start_time` VARCHAR(50) NOT NULL,
+        `status` VARCHAR(20) DEFAULT 'upcoming',
+        `winner` VARCHAR(100) DEFAULT NULL,
+        `match_data` LONGTEXT NOT NULL,
+        `match_uuid` VARCHAR(100) UNIQUE DEFAULT NULL,
+        `is_finalized` TINYINT(1) DEFAULT 0,
+        `created_by` INT DEFAULT NULL,
+        `primary_scorer_id` INT DEFAULT NULL,
+        `assistant_scorer_ids` TEXT DEFAULT NULL,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    
+    $pdo->exec($tableSql);
+    
+    // Create users table if not exists
+    $usersTableSql = "CREATE TABLE IF NOT EXISTS `users` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `name` VARCHAR(100) NOT NULL,
+        `mobile` VARCHAR(20) UNIQUE NOT NULL,
+        `email` VARCHAR(100) DEFAULT NULL,
+        `profile_image` LONGTEXT DEFAULT NULL,
+        `role` VARCHAR(20) DEFAULT 'user',
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    
+    $pdo->exec($usersTableSql);
+
+    if (!$pdo->query("SHOW COLUMNS FROM matches LIKE 'umpire_user_id'")->fetch()) {
+        try {
+            $pdo->exec("ALTER TABLE matches ADD COLUMN umpire_user_id INT DEFAULT NULL,
+                ADD KEY matches_umpire_status (umpire_user_id, status),
+                ADD CONSTRAINT matches_umpire_user_fk FOREIGN KEY (umpire_user_id) REFERENCES users (id) ON DELETE SET NULL");
+        } catch (PDOException $error) {
+            if (($error->errorInfo[0] ?? '') !== '42S21') throw $error;
+        }
+    }
+
+    if (!$pdo->query("SHOW COLUMNS FROM matches LIKE 'stream_url'")->fetch()) {
+        try {
+            $pdo->exec("ALTER TABLE matches ADD COLUMN stream_url VARCHAR(500) DEFAULT NULL");
+        } catch (PDOException $error) {
+            if (($error->errorInfo[0] ?? '') !== '42S21') throw $error;
+        }
+    }
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS cricket_role_profiles (
+        user_id INT NOT NULL,
+        role ENUM('scorer', 'umpire', 'commentator') NOT NULL,
+        status ENUM('pending', 'approved', 'changes_requested') NOT NULL DEFAULT 'approved',
+        service_location VARCHAR(100) NOT NULL,
+        experience VARCHAR(400) NOT NULL,
+        availability VARCHAR(160) NOT NULL,
+        fees VARCHAR(100) NOT NULL DEFAULT '',
+        fees_per_match DECIMAL(10,2) DEFAULT NULL,
+        fees_per_day DECIMAL(10,2) DEFAULT NULL,
+        experience_years TINYINT UNSIGNED DEFAULT NULL,
+        qualification VARCHAR(200) NOT NULL DEFAULT '',
+        listing_photo MEDIUMTEXT DEFAULT NULL,
+        review_note VARCHAR(400) DEFAULT NULL,
+        submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        reviewed_at TIMESTAMP NULL DEFAULT NULL,
+        reviewed_by INT DEFAULT NULL,
+        PRIMARY KEY (user_id, role),
+        KEY cricket_role_directory (role, status),
+        KEY cricket_role_review_queue (status, submitted_at),
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+        FOREIGN KEY (reviewed_by) REFERENCES users (id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    $officialColumns = $pdo->query('SHOW COLUMNS FROM cricket_role_profiles')->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+    foreach (['fees_per_match' => 'DECIMAL(10,2)', 'fees_per_day' => 'DECIMAL(10,2)', 'experience_years' => 'TINYINT UNSIGNED', 'listing_photo' => 'MEDIUMTEXT'] as $column => $type) {
+        if (isset($officialColumns[$column])) continue;
+        try {
+            $pdo->exec("ALTER TABLE cricket_role_profiles ADD COLUMN $column $type DEFAULT NULL");
+        } catch (PDOException $error) {
+            if (($error->errorInfo[0] ?? '') !== '42S21') throw $error;
+        }
+    }
+    if (isset($officialColumns['role']) && strpos((string)$officialColumns['role']['Type'], "'commentator'") === false) {
+        $pdo->exec("ALTER TABLE cricket_role_profiles MODIFY COLUMN role ENUM('scorer', 'umpire', 'commentator') NOT NULL");
+    }
+    if (trim((string)$officialColumns['status']['Default'], "'") === 'pending') {
+        $pdo->exec("UPDATE cricket_role_profiles SET status = 'approved' WHERE status = 'pending'");
+        $pdo->exec("ALTER TABLE cricket_role_profiles ALTER COLUMN status SET DEFAULT 'approved'");
+    }
+
+    // Add role and player details columns to existing users table if they were created earlier without them
+    $columns = [
+        "role" => "VARCHAR(20) DEFAULT 'user'",
+        "status" => "VARCHAR(20) DEFAULT 'active'",
+        "batting_style" => "VARCHAR(50) DEFAULT ''",
+        "bowling_style" => "VARCHAR(50) DEFAULT ''",
+        "cricket_role" => "VARCHAR(50) DEFAULT ''",
+        "jersey_number" => "VARCHAR(10) DEFAULT ''",
+        "favorite_shot" => "VARCHAR(100) DEFAULT ''",
+        "city" => "VARCHAR(100) DEFAULT ''",
+        "state" => "VARCHAR(100) DEFAULT ''",
+        "country" => "VARCHAR(100) DEFAULT NULL",
+        "dob" => "VARCHAR(20) DEFAULT ''",
+        "cover_image" => "LONGTEXT DEFAULT NULL",
+        "privacy_profile" => "VARCHAR(20) DEFAULT 'public'",
+        "privacy_stats" => "VARCHAR(20) DEFAULT 'public'",
+        
+        // Batting stats
+        "bat_matches" => "INT DEFAULT 0",
+        "bat_innings" => "INT DEFAULT 0",
+        "bat_runs" => "INT DEFAULT 0",
+        "bat_balls" => "INT DEFAULT 0",
+        "bat_notouts" => "INT DEFAULT 0",
+        "bat_highest" => "INT DEFAULT 0",
+        "bat_hundreds" => "INT DEFAULT 0",
+        "bat_fifties" => "INT DEFAULT 0",
+        "bat_fours" => "INT DEFAULT 0",
+        "bat_sixes" => "INT DEFAULT 0",
+        
+        // Bowling stats
+        "bowl_wickets" => "INT DEFAULT 0",
+        "bowl_balls" => "INT DEFAULT 0",
+        "bowl_runs" => "INT DEFAULT 0",
+        "bowl_maidens" => "INT DEFAULT 0",
+        "bowl_best_w" => "INT DEFAULT 0",
+        "bowl_best_r" => "INT DEFAULT 0",
+        "strike_rate" => "DECIMAL(5,2) DEFAULT 0.00",
+        "economy" => "DECIMAL(5,2) DEFAULT 0.00",
+        "batting_average" => "DECIMAL(5,2) DEFAULT 0.00",
+        "bowling_average" => "DECIMAL(5,2) DEFAULT 0.00",
+        "mvp_points" => "INT DEFAULT 0",
+        "wins" => "INT DEFAULT 0",
+        "win_percentage" => "DECIMAL(5,2) DEFAULT 0.00"
+    ];
+
+    foreach ($columns as $col => $type) {
+        try {
+            $pdo->exec("ALTER TABLE `users` ADD COLUMN `$col` $type");
+        } catch (PDOException $e) {
+            // Ignore if column already exists
+        }
+    }
+
+    // Player availability columns on users
+    $availCols = [
+        "is_available" => "TINYINT(1) NOT NULL DEFAULT 0",
+        "availability_days" => "VARCHAR(80) NOT NULL DEFAULT ''",
+        "availability_formats" => "VARCHAR(80) NOT NULL DEFAULT ''",
+        "availability_note" => "VARCHAR(160) NOT NULL DEFAULT ''",
+        "availability_updated_at" => "TIMESTAMP NULL DEFAULT NULL"
+    ];
+    foreach ($availCols as $col => $type) {
+        try {
+            $pdo->exec("ALTER TABLE `users` ADD COLUMN `$col` $type");
+        } catch (PDOException $e) {
+            // Ignore if column already exists
+        }
+    }
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS `opponent_challenges` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        `user_id` INT NOT NULL,
+        `team_id` INT DEFAULT NULL,
+        `team_name` VARCHAR(120) NOT NULL DEFAULT '',
+        `city` VARCHAR(100) NOT NULL DEFAULT '',
+        `ground_name` VARCHAR(160) NOT NULL DEFAULT '',
+        `match_date` DATE NOT NULL,
+        `time_slot` ENUM('morning','afternoon','evening','flexible') NOT NULL DEFAULT 'morning',
+        `overs` VARCHAR(30) NOT NULL DEFAULT 'T20',
+        `ball_type` ENUM('tennis','leather','other') NOT NULL DEFAULT 'tennis',
+        `fee_split` VARCHAR(80) NOT NULL DEFAULT 'Split Ground Fee',
+        `notes` VARCHAR(500) NOT NULL DEFAULT '',
+        `status` ENUM('open','matched','closed') NOT NULL DEFAULT 'open',
+        `accepted_request_id` BIGINT UNSIGNED DEFAULT NULL,
+        `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY `idx_opp_status_date` (`status`, `match_date`),
+        KEY `idx_opp_city_ball` (`city`, `ball_type`),
+        CONSTRAINT `fk_opp_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS `opponent_challenge_requests` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        `challenge_id` BIGINT UNSIGNED NOT NULL,
+        `challenger_user_id` INT NOT NULL,
+        `challenger_team_id` INT DEFAULT NULL,
+        `challenger_team_name` VARCHAR(120) NOT NULL DEFAULT '',
+        `message` VARCHAR(300) NOT NULL DEFAULT '',
+        `status` ENUM('pending','accepted','declined') NOT NULL DEFAULT 'pending',
+        `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY `uniq_opp_req` (`challenge_id`, `challenger_user_id`),
+        CONSTRAINT `fk_oppr_challenge` FOREIGN KEY (`challenge_id`) REFERENCES `opponent_challenges` (`id`) ON DELETE CASCADE,
+        CONSTRAINT `fk_oppr_user` FOREIGN KEY (`challenger_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS `scouting_shortlists` (
+        `scout_user_id` INT NOT NULL,
+        `player_id` INT NOT NULL,
+        `target_team_id` INT DEFAULT NULL,
+        `note` VARCHAR(200) NOT NULL DEFAULT '',
+        `status` ENUM('shortlisted','invited','joined') NOT NULL DEFAULT 'shortlisted',
+        `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (`scout_user_id`, `player_id`),
+        CONSTRAINT `fk_scout_user` FOREIGN KEY (`scout_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+        CONSTRAINT `fk_scout_player` FOREIGN KEY (`player_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    // Seed users with full stats and details (disabled)
+
+
+    // Create teams table if not exists
+    $teamsTableSql = "CREATE TABLE IF NOT EXISTS `teams` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `name` VARCHAR(100) NOT NULL UNIQUE,
+        `abbreviation` VARCHAR(50) DEFAULT NULL,
+        `home_ground` VARCHAR(255) DEFAULT NULL,
+        `color` VARCHAR(50) DEFAULT '#dc2626',
+        `captain` VARCHAR(100) DEFAULT NULL,
+        `logo` LONGTEXT DEFAULT NULL,
+        `description` TEXT DEFAULT NULL,
+        `address` VARCHAR(255) DEFAULT NULL,
+        `city` VARCHAR(100) DEFAULT NULL,
+        `district` VARCHAR(100) DEFAULT NULL,
+        `matches_played` INT DEFAULT 0,
+        `wins` INT DEFAULT 0,
+        `win_percentage` DECIMAL(5,2) DEFAULT 0.00,
+        `is_verified` TINYINT(1) DEFAULT 0,
+        `status` VARCHAR(20) DEFAULT 'pending_approval',
+        `qr_code_id` VARCHAR(50) UNIQUE DEFAULT NULL,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($teamsTableSql);
+
+    // Add extra columns to existing teams table if they were created earlier without them
+    $teamExtraCols = [
+        "abbreviation" => "VARCHAR(50) DEFAULT NULL",
+        "home_ground" => "VARCHAR(255) DEFAULT NULL",
+        "color" => "VARCHAR(50) DEFAULT '#dc2626'",
+        "qr_code_id" => "VARCHAR(50) UNIQUE DEFAULT NULL",
+        "losses" => "INT DEFAULT 0",
+        "draws" => "INT DEFAULT 0",
+        "team_runs" => "INT DEFAULT 0",
+        "team_wicket" => "INT DEFAULT 0",
+        "runs_scored" => "INT DEFAULT 0",
+        "balls_faced" => "INT DEFAULT 0",
+        "runs_conceded" => "INT DEFAULT 0",
+        "balls_bowled" => "INT DEFAULT 0",
+        "nrr" => "DECIMAL(5,2) DEFAULT 0.00",
+        "owner_id" => "INT DEFAULT NULL",
+        "description" => "TEXT DEFAULT NULL",
+        "address" => "VARCHAR(255) DEFAULT NULL",
+        "city" => "VARCHAR(100) DEFAULT NULL",
+        "district" => "VARCHAR(100) DEFAULT NULL",
+        "latitude" => "DECIMAL(10,8) DEFAULT NULL",
+        "longitude" => "DECIMAL(11,8) DEFAULT NULL"
+    ];
+    foreach ($teamExtraCols as $col => $type) {
+        try {
+            $pdo->exec("ALTER TABLE `teams` ADD COLUMN `$col` $type");
+        } catch (PDOException $e) {
+            // Ignore if column already exists
+        }
+    }
+
+    // Create team_players table if not exists
+    $teamPlayersTableSql = "CREATE TABLE IF NOT EXISTS `team_players` (
+        `team_id` INT NOT NULL,
+        `player_id` INT NOT NULL,
+        `is_captain` TINYINT(1) DEFAULT 0,
+        `is_vice_captain` TINYINT(1) DEFAULT 0,
+        `is_bench` TINYINT(1) DEFAULT 0,
+        `role` VARCHAR(20) DEFAULT 'member',
+        `status` VARCHAR(20) DEFAULT 'approved',
+        PRIMARY KEY (`team_id`, `player_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($teamPlayersTableSql);
+
+    try {
+        $pdo->exec("ALTER TABLE `team_players` ADD COLUMN `is_vice_captain` TINYINT(1) DEFAULT 0");
+    } catch (PDOException $e) {
+        // Ignore if exists
+    }
+
+    // Add status column to existing team_players table if it was created earlier without it
+    try {
+        $pdo->exec("ALTER TABLE `team_players` ADD COLUMN `status` VARCHAR(20) DEFAULT 'approved'");
+    } catch (PDOException $e) {
+        // Ignore if column already exists
+    }
+
+    // Add role column to existing team_players table if it was created earlier without it
+    try {
+        $pdo->exec("ALTER TABLE `team_players` ADD COLUMN `role` VARCHAR(20) DEFAULT 'member'");
+    } catch (PDOException $e) {
+        // Ignore if column already exists
+    }
+
+    // Add status column to existing teams table if it was created earlier without it
+    try {
+        $pdo->exec("ALTER TABLE `teams` ADD COLUMN `status` VARCHAR(20) DEFAULT 'pending_approval'");
+    } catch (PDOException $e) {
+        // Ignore if column already exists
+    }
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS team_join_requests (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        team_id INT NOT NULL,
+        player_id INT NOT NULL,
+        status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+        requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        decided_by INT DEFAULT NULL,
+        decided_at TIMESTAMP NULL DEFAULT NULL,
+        pending_player_id INT AS (CASE WHEN status = 'pending' THEN player_id END) STORED,
+        UNIQUE KEY one_pending_request (team_id, pending_player_id),
+        KEY requester_inbox (player_id, status),
+        KEY team_requests (team_id, status, requested_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+    // Move legacy pending roster entries without changing approved memberships.
+    if ($pdo->query("SELECT 1 FROM team_players WHERE status = 'pending' LIMIT 1")->fetchColumn()) {
+        $pdo->beginTransaction();
+        try {
+            $pdo->exec("INSERT INTO team_join_requests (team_id, player_id)
+                SELECT team_id, player_id FROM team_players WHERE status = 'pending'
+                ON DUPLICATE KEY UPDATE id = team_join_requests.id");
+            $pdo->exec("DELETE FROM team_players WHERE status = 'pending'");
+            $pdo->commit();
+        } catch (PDOException $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    // Create tournaments table if not exists with extended columns
+    $tournamentsTableSql = "CREATE TABLE IF NOT EXISTS `tournaments` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `name` VARCHAR(150) NOT NULL UNIQUE,
+        `teams_count` INT DEFAULT 0,
+        `matches_count` INT DEFAULT 0,
+        `status` VARCHAR(20) DEFAULT 'upcoming',
+        `banner_url` VARCHAR(255) DEFAULT NULL,
+        `type` VARCHAR(50) DEFAULT 'T20',
+        `start_date` VARCHAR(50) DEFAULT NULL,
+        `end_date` VARCHAR(50) DEFAULT NULL,
+        `venue` VARCHAR(255) DEFAULT NULL,
+        `description` TEXT DEFAULT NULL,
+        `format` VARCHAR(50) DEFAULT 'League',
+        `win_points` INT DEFAULT 2,
+        `tie_points` INT DEFAULT 1,
+        `nr_points` INT DEFAULT 1,
+        `loss_points` INT DEFAULT 0,
+        `created_by` INT DEFAULT NULL,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($tournamentsTableSql);
+
+    // Apply column additions for tournaments table
+    $tournCols = [
+        "type" => "VARCHAR(50) DEFAULT 'T20'",
+        "start_date" => "VARCHAR(50) DEFAULT NULL",
+        "end_date" => "VARCHAR(50) DEFAULT NULL",
+        "venue" => "VARCHAR(255) DEFAULT NULL",
+        "description" => "TEXT DEFAULT NULL",
+        "format" => "VARCHAR(50) DEFAULT 'League'",
+        "win_points" => "INT DEFAULT 2",
+        "tie_points" => "INT DEFAULT 1",
+        "nr_points" => "INT DEFAULT 1",
+        "loss_points" => "INT DEFAULT 0",
+        "created_by" => "INT DEFAULT NULL",
+        "logo_url" => "VARCHAR(255) DEFAULT NULL",
+        "organizer_name" => "VARCHAR(100) DEFAULT NULL",
+        "organizer_contact" => "VARCHAR(50) DEFAULT NULL",
+        "organizer_email" => "VARCHAR(100) DEFAULT NULL",
+        "city" => "VARCHAR(100) DEFAULT NULL",
+        "privacy" => "VARCHAR(20) DEFAULT 'public'",
+        "registration_start" => "VARCHAR(50) DEFAULT NULL",
+        "registration_deadline" => "VARCHAR(50) DEFAULT NULL",
+        "squad_lock_deadline" => "VARCHAR(50) DEFAULT NULL",
+        "squad_size" => "INT DEFAULT 15",
+        "playing_xi_count" => "INT DEFAULT 11",
+        "overs" => "INT DEFAULT 20",
+        "ball_type" => "VARCHAR(50) DEFAULT 'Leather'",
+        "match_rules" => "TEXT DEFAULT NULL",
+        "super_over_enabled" => "TINYINT(1) DEFAULT 1",
+        "tie_breaker" => "VARCHAR(50) DEFAULT 'NRR'",
+        "is_archived" => "TINYINT(1) DEFAULT 0",
+        "current_stage" => "VARCHAR(50) DEFAULT 'Registration'",
+        "champion_team_id" => "INT DEFAULT NULL",
+        "runner_up_team_id" => "INT DEFAULT NULL",
+        "potm_player_id" => "INT DEFAULT NULL"
+    ];
+    foreach ($tournCols as $col => $type) {
+        try {
+            $pdo->exec("ALTER TABLE `tournaments` ADD COLUMN `$col` $type");
+        } catch (PDOException $e) {
+            // Ignore if column already exists
+        }
+    }
+
+    // Create tournament_teams table
+    $tournTeamsTableSql = "CREATE TABLE IF NOT EXISTS `tournament_teams` (
+        `tournament_id` INT NOT NULL,
+        `team_id` INT NOT NULL,
+        `status` VARCHAR(20) DEFAULT 'approved',
+        `group_name` VARCHAR(50) DEFAULT 'Group A',
+        `squad_locked` TINYINT(1) DEFAULT 0,
+        `registered_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (`tournament_id`, `team_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($tournTeamsTableSql);
+
+    // Apply column additions for tournament_teams table
+    $tournTeamExtraCols = [
+        "status" => "VARCHAR(20) DEFAULT 'approved'",
+        "group_name" => "VARCHAR(50) DEFAULT 'Group A'",
+        "squad_locked" => "TINYINT(1) DEFAULT 0",
+        "registered_at" => "TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
+        "manual_points" => "INT DEFAULT 0",
+        "manual_nrr" => "DECIMAL(6,3) DEFAULT 0.000",
+        "adjustment_note" => "VARCHAR(255) DEFAULT NULL"
+    ];
+    foreach ($tournTeamExtraCols as $col => $type) {
+        try {
+            $pdo->exec("ALTER TABLE `tournament_teams` ADD COLUMN `$col` $type");
+        } catch (PDOException $e) {
+            // Ignore if exists
+        }
+    }
+
+    // Add tournament fixture columns to matches table
+    $matchTournCols = [
+        "tournament_id" => "INT DEFAULT NULL",
+        "stage" => "VARCHAR(50) DEFAULT 'League'",
+        "round_name" => "VARCHAR(50) DEFAULT 'Round 1'",
+        "group_name" => "VARCHAR(50) DEFAULT NULL",
+        "match_order" => "INT DEFAULT 1"
+    ];
+    foreach ($matchTournCols as $col => $type) {
+        try {
+            $pdo->exec("ALTER TABLE `matches` ADD COLUMN `$col` $type");
+        } catch (PDOException $e) {
+            // Ignore if column already exists
+        }
+    }
+
+    // Create tournament_awards table if not exists
+    $tournAwardsSql = "CREATE TABLE IF NOT EXISTS `tournament_awards` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `tournament_id` INT NOT NULL,
+        `award_name` VARCHAR(100) NOT NULL,
+        `winner_name` VARCHAR(100) DEFAULT NULL,
+        `winner_team` VARCHAR(100) DEFAULT NULL,
+        `winner_player_id` INT DEFAULT NULL,
+        `stats_summary` VARCHAR(255) DEFAULT NULL,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($tournAwardsSql);
+
+    // Create tournament_announcements table if not exists
+    $tournAnnouncementsSql = "CREATE TABLE IF NOT EXISTS `tournament_announcements` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `tournament_id` INT NOT NULL,
+        `title` VARCHAR(255) NOT NULL,
+        `content` TEXT NOT NULL,
+        `pinned` TINYINT(1) DEFAULT 0,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($tournAnnouncementsSql);
+
+    // Create series table if not exists
+    $seriesTableSql = "CREATE TABLE IF NOT EXISTS `series` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `name` VARCHAR(150) NOT NULL UNIQUE,
+        `team1` VARCHAR(120) DEFAULT NULL,
+        `team2` VARCHAR(120) DEFAULT NULL,
+        `team1_id` INT DEFAULT NULL,
+        `team2_id` INT DEFAULT NULL,
+        `total_matches` INT NOT NULL DEFAULT 3,
+        `overs` INT NOT NULL DEFAULT 20,
+        `format` VARCHAR(40) DEFAULT 'Bilateral',
+        `match_type` VARCHAR(40) DEFAULT 'Limited Overs',
+        `balls_per_over` INT NOT NULL DEFAULT 6,
+        `ball_type` VARCHAR(40) DEFAULT 'Leather',
+        `pitch_type` VARCHAR(40) DEFAULT 'Turf',
+        `category` VARCHAR(40) DEFAULT 'Open',
+        `visibility` VARCHAR(20) DEFAULT 'public',
+        `city` VARCHAR(80) DEFAULT NULL,
+        `ground_id` INT DEFAULT NULL,
+        `venue` VARCHAR(150) DEFAULT NULL,
+        `rules_json` TEXT DEFAULT NULL,
+        `umpire_user_id` INT DEFAULT NULL,
+        `organizer_name` VARCHAR(120) DEFAULT NULL,
+        `organizer_contact` VARCHAR(40) DEFAULT NULL,
+        `start_date` VARCHAR(20) DEFAULT NULL,
+        `start_time` VARCHAR(10) DEFAULT '09:00',
+        `match_gap_days` INT NOT NULL DEFAULT 1,
+        `description` TEXT DEFAULT NULL,
+        `created_by` INT DEFAULT NULL,
+        `status` VARCHAR(20) DEFAULT 'active',
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($seriesTableSql);
+
+    // Upgrade existing series table columns idempotently
+    foreach ([
+        "ALTER TABLE `series` ADD COLUMN `team1` VARCHAR(120) DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `team2` VARCHAR(120) DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `team1_id` INT DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `team2_id` INT DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `total_matches` INT NOT NULL DEFAULT 3",
+        "ALTER TABLE `series` ADD COLUMN `overs` INT NOT NULL DEFAULT 20",
+        "ALTER TABLE `series` ADD COLUMN `format` VARCHAR(40) DEFAULT 'Bilateral'",
+        "ALTER TABLE `series` ADD COLUMN `match_type` VARCHAR(40) DEFAULT 'Limited Overs'",
+        "ALTER TABLE `series` ADD COLUMN `balls_per_over` INT NOT NULL DEFAULT 6",
+        "ALTER TABLE `series` ADD COLUMN `ball_type` VARCHAR(40) DEFAULT 'Leather'",
+        "ALTER TABLE `series` ADD COLUMN `pitch_type` VARCHAR(40) DEFAULT 'Turf'",
+        "ALTER TABLE `series` ADD COLUMN `category` VARCHAR(40) DEFAULT 'Open'",
+        "ALTER TABLE `series` ADD COLUMN `visibility` VARCHAR(20) DEFAULT 'public'",
+        "ALTER TABLE `series` ADD COLUMN `city` VARCHAR(80) DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `ground_id` INT DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `venue` VARCHAR(150) DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `rules_json` TEXT DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `umpire_user_id` INT DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `organizer_name` VARCHAR(120) DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `organizer_contact` VARCHAR(40) DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `start_date` VARCHAR(20) DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `start_time` VARCHAR(10) DEFAULT '09:00'",
+        "ALTER TABLE `series` ADD COLUMN `match_gap_days` INT NOT NULL DEFAULT 1",
+        "ALTER TABLE `series` ADD COLUMN `description` TEXT DEFAULT NULL",
+        "ALTER TABLE `series` ADD COLUMN `created_by` INT DEFAULT NULL"
+    ] as $alterSeriesSql) {
+        try {
+            $pdo->exec($alterSeriesSql);
+        } catch (PDOException $e) {
+            // Ignore if column already exists
+        }
+    }
+
+    // Add series_id to matches table
+    try {
+        $pdo->exec("ALTER TABLE `matches` ADD COLUMN `series_id` INT DEFAULT NULL");
+    } catch (PDOException $e) {
+        // Ignore if column already exists
+    }
+    try {
+        $pdo->exec("ALTER TABLE `matches` ADD INDEX `idx_matches_series_id` (`series_id`)");
+    } catch (PDOException $e) {
+        // Ignore if index already exists
+    }
+
+    // Create venues table if not exists
+    $venuesTableSql = "CREATE TABLE IF NOT EXISTS `venues` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `name` VARCHAR(150) NOT NULL UNIQUE,
+        `location` VARCHAR(255) DEFAULT NULL,
+        `status` VARCHAR(20) DEFAULT 'active',
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($venuesTableSql);
+
+    // Create centralized grounds table
+    $groundsTableSql = "CREATE TABLE IF NOT EXISTS `grounds` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `name` VARCHAR(150) NOT NULL,
+        `normalized_name` VARCHAR(150) NOT NULL,
+        `area` VARCHAR(100) DEFAULT NULL,
+        `city` VARCHAR(100) DEFAULT 'Nagpur',
+        `address` VARCHAR(255) DEFAULT NULL,
+        `latitude` DECIMAL(10, 8) DEFAULT NULL,
+        `longitude` DECIMAL(11, 8) DEFAULT NULL,
+        `photo` LONGTEXT DEFAULT NULL,
+        `pitch_type` VARCHAR(50) DEFAULT 'Turf',
+        `facilities` TEXT DEFAULT NULL,
+        `contact_details` VARCHAR(100) DEFAULT NULL,
+        `created_by` INT DEFAULT NULL,
+        `status` VARCHAR(20) DEFAULT 'approved',
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_grounds_norm` (`normalized_name`),
+        INDEX `idx_grounds_name` (`name`),
+        INDEX `idx_grounds_city` (`city`),
+        INDEX `idx_grounds_status` (`status`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($groundsTableSql);
+
+    // Add ground_id column to matches and tournaments
+    try {
+        $pdo->exec("ALTER TABLE `matches` ADD COLUMN `ground_id` INT DEFAULT NULL");
+    } catch (PDOException $e) {}
+    try {
+        $pdo->exec("ALTER TABLE `tournaments` ADD COLUMN `ground_id` INT DEFAULT NULL");
+    } catch (PDOException $e) {}
+    try {
+        $pdo->exec("ALTER TABLE `teams` ADD COLUMN `ground_id` INT DEFAULT NULL");
+    } catch (PDOException $e) {}
+
+    // Seed Initial Grounds if empty
+    try {
+        $checkCount = $pdo->query("SELECT COUNT(*) FROM `grounds`")->fetchColumn();
+        if ($checkCount == 0) {
+            $seedGrounds = [
+                ['SBCA Pratap Nagar Nagpur', 'sbcapratapnagarnagpur', 'Pratap Nagar', 'Nagpur', 'SBCA Cricket Ground, Ring Road, Pratap Nagar', 'Turf'],
+                ['Pratap Nagar Ground', 'pratapnagarground', 'Pratap Nagar', 'Nagpur', 'Near Orange City Hospital, Pratap Nagar', 'Turf'],
+                ['pratishruti ground', 'pratishrutiground', 'Pratishruti', 'Nagpur', 'Pratishruti Complex Ground', 'Cement'],
+                ['shiv sambhaji pratistsn graund', 'shivsambhajipratistsngraund', 'Sambhaji Nagar', 'Nagpur', 'Shiv Sambhaji Pratishthan Ground', 'Rough'],
+                ['Pratap Nagar, Pani Tanki', 'pratapnagarpanitanki', 'Pani Tanki, Pratap Nagar', 'Nagpur', 'Opposite Water Tank, Pratap Nagar', 'Turf'],
+                ['Pratigrham Sports Academy', 'pratigrhamsportsacademy', 'Wardha Road', 'Nagpur', 'Pratigrah Sports Arena, Wardha Road', 'Turf'],
+                ['Greenfield Cricket Ground', 'greenfieldcricketground', 'Civil Lines', 'Nagpur', 'Greenfield Arena, Civil Lines', 'Turf'],
+                ['VCA Stadium (Nagpur)', 'vcastadiumnagpur', 'Civil Lines', 'Nagpur', 'Vidarbha Cricket Association Stadium, Civil Lines', 'Turf'],
+                ['Reshimbagh Ground (Nagpur)', 'reshimbaghgroundnagpur', 'Reshimbagh', 'Nagpur', 'Reshimbagh Cricket Ground', 'Rough']
+            ];
+            $stmtSeed = $pdo->prepare("INSERT INTO `grounds` (`name`, `normalized_name`, `area`, `city`, `address`, `pitch_type`, `status`) VALUES (?, ?, ?, ?, ?, ?, 'approved')");
+            foreach ($seedGrounds as $sg) {
+                $stmtSeed->execute($sg);
+            }
+        }
+    } catch (Exception $e) {}
+
+    // Create announcements table if not exists
+    $announcementsTableSql = "CREATE TABLE IF NOT EXISTS `announcements` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `title` VARCHAR(255) NOT NULL,
+        `content` TEXT NOT NULL,
+        `status` VARCHAR(20) DEFAULT 'active',
+        `target_role` VARCHAR(50) DEFAULT 'all',
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($announcementsTableSql);
+
+    // Create banners table if not exists
+    $bannersTableSql = "CREATE TABLE IF NOT EXISTS `banners` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `image_url` VARCHAR(255) NOT NULL,
+        `link` VARCHAR(255) DEFAULT NULL,
+        `status` VARCHAR(20) DEFAULT 'active',
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($bannersTableSql);
+
+    // Create reports table if not exists
+    $reportsTableSql = "CREATE TABLE IF NOT EXISTS `reports` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `type` VARCHAR(50) NOT NULL,
+        `item_id` INT DEFAULT NULL,
+        `description` TEXT NOT NULL,
+        `reported_by` VARCHAR(100) DEFAULT NULL,
+        `status` VARCHAR(20) DEFAULT 'pending',
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($reportsTableSql);
+
+    // Create activity_logs table if not exists
+    $activityLogsTableSql = "CREATE TABLE IF NOT EXISTS `activity_logs` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `user_id` INT DEFAULT NULL,
+        `action` VARCHAR(255) NOT NULL,
+        `ip_address` VARCHAR(50) DEFAULT NULL,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($activityLogsTableSql);
+
+    // Create system_settings table if not exists
+    $settingsTableSql = "CREATE TABLE IF NOT EXISTS `system_settings` (
+        `setting_key` VARCHAR(100) PRIMARY KEY,
+        `setting_value` TEXT NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($settingsTableSql);
+
+    // Create errors table if not exists
+    $errorsTableSql = "CREATE TABLE IF NOT EXISTS `errors` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `user_id` INT DEFAULT NULL,
+        `message` TEXT NOT NULL,
+        `source` VARCHAR(255) DEFAULT NULL,
+        `lineno` INT DEFAULT NULL,
+        `colno` INT DEFAULT NULL,
+        `stack_trace` TEXT DEFAULT NULL,
+        `status` VARCHAR(20) DEFAULT 'pending',
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($errorsTableSql);
+
+    // Create user_followers table if not exists
+    $followersTableSql = "CREATE TABLE IF NOT EXISTS `user_followers` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `follower_id` INT NOT NULL,
+        `following_id` INT NOT NULL,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY `unique_follow` (`follower_id`, `following_id`),
+        INDEX `idx_follower` (`follower_id`),
+        INDEX `idx_following` (`following_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+    $pdo->exec($followersTableSql);
+
+    // Populate seed data
+    try {
+        // Seed Series
+        $pdo->exec("INSERT INTO `series` (id, name, status) VALUES 
+            (1, 'Nagpur Premier Series 2026', 'active'),
+            (2, 'Vidarbha T20 Championship', 'active'),
+            (3, 'Central India Corporate Series', 'active'),
+            (4, 'Nagpur Junior Cricket League', 'active'),
+            (5, 'Winter Clash Series', 'active')
+        ON DUPLICATE KEY UPDATE 
+            name = VALUES(name), status = VALUES(status)");
+
+        // Seed Venues (only once when empty)
+        if ((int)$pdo->query("SELECT COUNT(*) FROM `venues`")->fetchColumn() === 0) {
+            $pdo->exec("INSERT INTO `venues` (name, location, status) VALUES 
+                ('Wankhede Stadium', 'Mumbai, India', 'active'),
+                ('Eden Gardens', 'Kolkata, India', 'active'),
+                ('M. Chinnaswamy Stadium', 'Bengaluru, India', 'active'),
+                ('Melbourne Cricket Ground', 'Melbourne, Australia', 'active')
+            ");
+        }
+
+        // Seed Reports (only once when empty)
+        if ((int)$pdo->query("SELECT COUNT(*) FROM `reports`")->fetchColumn() === 0) {
+            $pdo->exec("INSERT INTO `reports` (type, item_id, description, reported_by, status) VALUES 
+                ('abuse', 1, 'Inappropriate team logo for Royal Strikers', 'John Doe', 'pending'),
+                ('fake', 3, 'Fake statistics entered for KL Rahul', 'Jane Doe', 'pending'),
+                ('score_error', 12, 'Scorer logged 6 runs instead of a wide ball in Match #12', 'System Auditor', 'resolved')
+            ");
+        }
+
+        // Seed Errors (only once when empty)
+        if ((int)$pdo->query("SELECT COUNT(*) FROM `errors`")->fetchColumn() === 0) {
+            $pdo->exec("INSERT INTO `errors` (user_id, message, source, lineno, colno, stack_trace, status) VALUES 
+                (3, 'TypeError: Cannot read properties of undefined (reading ''name'')', 'app/scoreboard.js', 152, 24, 'TypeError: Cannot read properties of undefined (reading ''name'')\\n  at loadScore (app/scoreboard.js:152:24)\\n  at showScorerPanel (app/route.js:345:12)', 'pending'),
+                (3, 'ReferenceError: showRegisterDirect is not defined', 'login.html', 57, 1, 'ReferenceError: showRegisterDirect is not defined\\n  at HTMLAnchorElement.onclick (login.html:57:1)', 'pending')
+            ");
+        }
+
+        // Seed Settings
+        $pdo->exec("INSERT IGNORE INTO `system_settings` (setting_key, setting_value) VALUES 
+            ('wide_ball_runs', '1'),
+            ('no_ball_runs', '1'),
+            ('free_hit_enabled', 'true'),
+            ('powerplay_overs', '6'),
+            ('super_over_enabled', 'true'),
+            ('sms_gateway_active', 'false'),
+            ('email_broadcast_sender', 'admin@noobscricboard.com')
+        ");
+
+        // Seed Activity Logs
+        $pdo->exec("INSERT IGNORE INTO `activity_logs` (user_id, action, ip_address) VALUES 
+            (2, 'Super Admin initialized the operating panel', '127.0.0.1'),
+            (2, 'Seeded initial cricket database statistics', '127.0.0.1')
+        ");
+    } catch (PDOException $e) {
+        // Ignore seed fail
+    }
+
+    $pdo->exec("ALTER TABLE teams MODIFY COLUMN logo LONGTEXT");
+    $pdo->exec("ALTER TABLE users MODIFY COLUMN profile_image LONGTEXT");
+
+    // Add match_uuid column to existing table if it was created earlier without it
+    try {
+        $pdo->exec("ALTER TABLE `matches` ADD COLUMN `match_uuid` VARCHAR(100) UNIQUE DEFAULT NULL");
+    } catch (PDOException $e) {
+        // Ignore if column already exists
+    }
+
+    // Add is_finalized column to existing matches table if it was created earlier without it
+    try {
+        $pdo->exec("ALTER TABLE `matches` ADD COLUMN `is_finalized` TINYINT(1) DEFAULT 0");
+    } catch (PDOException $e) {
+        // Ignore if column already exists
+    }
+
+    try {
+        $pdo->exec("ALTER TABLE `matches` ADD COLUMN `created_by` INT DEFAULT NULL");
+    } catch (PDOException $e) {}
+
+    try {
+        $pdo->exec("ALTER TABLE `matches` ADD COLUMN `primary_scorer_id` INT DEFAULT NULL");
+    } catch (PDOException $e) {}
+
+    try {
+        $pdo->exec("ALTER TABLE `matches` ADD COLUMN `assistant_scorer_ids` TEXT DEFAULT NULL");
+    } catch (PDOException $e) {}
+
+    // DATA MIGRATION: Convert any legacy 'finalized' status matches to 'completed'
+    // This fixes matches that were saved with the old 'finalized' status and were
+    // invisible in match history, dashboard, filters, and statistics.
+    try {
+        $pdo->exec("UPDATE `matches` SET status = 'completed' WHERE status = 'finalized'");
+    } catch (PDOException $e) {
+        // Ignore migration errors
+    }
+
+    // Seed mockup completed matches (disabled for clean fresh database)
+    try {
+        // Mock seeding disabled
+    } catch (PDOException $e) {
+        // Ignore
+    }
+
+    // BUG-019 FIX: Run demo cleanup only once (guarded by system_settings flag)
+    // Clean up demo/sample teams, players, and matches to ensure real database records only
+    try {
+        $cleanupDone = $pdo->query("SELECT value FROM system_settings WHERE `key` = 'demo_cleanup_done'")->fetchColumn();
+        if (!$cleanupDone) {
+            $pdo->beginTransaction();
+        
+        // Remove known demo teams
+        $pdo->exec("DELETE FROM team_players WHERE team_id IN (SELECT id FROM teams WHERE name IN ('Sky Riders', 'Blue Tigers', 'Royal Strikers', 'Thunder Titans', 'Warriors', 'Avengers', 'Delhi Daredevils', 'Kolkata Knight Riders', 'Nagpur Warriors', 'Skywalkers'))");
+        $pdo->exec("DELETE FROM teams WHERE name IN ('Sky Riders', 'Blue Tigers', 'Royal Strikers', 'Thunder Titans', 'Warriors', 'Avengers', 'Delhi Daredevils', 'Kolkata Knight Riders', 'Nagpur Warriors', 'Skywalkers')");
+        
+        // Remove known demo players and auto-seeded dummy players
+        $pdo->exec("DELETE FROM users WHERE name LIKE 'Nagpur Player%' OR name LIKE 'Skywalker%' OR name LIKE '% Player %' OR mobile LIKE 'AUTO%' OR name IN ('Virat Kohli', 'Rishabh Pant')");
+        
+        // Remove matches with mock teams
+        $pdo->exec("DELETE FROM matches WHERE team1 IN ('Sky Riders', 'Blue Tigers', 'Royal Strikers', 'Thunder Titans', 'Warriors', 'Avengers', 'Delhi Daredevils', 'Kolkata Knight Riders', 'Nagpur Warriors', 'Skywalkers', 'Titans', 'Strikers', 'Super Kings', 'Challengers') OR team2 IN ('Sky Riders', 'Blue Tigers', 'Royal Strikers', 'Thunder Titans', 'Warriors', 'Avengers', 'Delhi Daredevils', 'Kolkata Knight Riders', 'Nagpur Warriors', 'Skywalkers', 'Titans', 'Strikers', 'Super Kings', 'Challengers')");
+        
+        $pdo->commit();
+        // Mark cleanup as done so it doesn't re-run on every request
+        $pdo->exec("INSERT IGNORE INTO system_settings (`key`, `value`) VALUES ('demo_cleanup_done', '1')");
+        }
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        // Ignore migration/cleanup errors
+    }
+    // --- END SEED TEAMS AND TEAM_PLAYERS ---
+
+        try {
+            require_once __DIR__ . '/notify-helper.php';
+            cricEnsureNotificationTables($pdo);
+        } catch (Throwable $e) {
+            // Ignore notification schema migration errors
+        }
+
+        try {
+            $verUpsert = $pdo->prepare("INSERT INTO `system_settings` (`setting_key`, `setting_value`) VALUES ('db_schema_version', ?) ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)");
+            $verUpsert->execute([$dbSchemaVersion]);
+        } catch (PDOException $e) {
+            // Ignore schema version store errors
+        }
+    }
+
+    if (!function_exists('cricRollbackDeletedMatchStats')) {
+        /**
+         * Roll back accumulated global player & team career stats when a finalized match is deleted.
+         */
+        function cricRollbackDeletedMatchStats($pdo, array $matchRow) {
+            if ((int)($matchRow['is_finalized'] ?? 0) !== 1) return;
+            $data = json_decode((string)($matchRow['match_data'] ?? ''), true);
+            if (!is_array($data)) return;
+
+            $teams = is_array($data['teams'] ?? null) ? $data['teams'] : [$matchRow['team1'] ?? '', $matchRow['team2'] ?? ''];
+            $winner = trim((string)($matchRow['winner'] ?? ($data['winner'] ?? '')));
+            $isAband = stripos($winner, 'abandon') !== false || stripos($winner, 'no result') !== false
+                || in_array(strtolower(trim((string)($matchRow['status'] ?? ''))), ['abandoned', 'cancelled'], true);
+            if ($isAband) return;
+
+            // 1. Roll back player career counters in users table
+            if (is_array($data['teamLineUp'] ?? null)) {
+                $stUserDec = $pdo->prepare("UPDATE users SET
+                    bat_matches = GREATEST(0, bat_matches - ?),
+                    bat_innings = GREATEST(0, bat_innings - ?),
+                    bat_runs = GREATEST(0, bat_runs - ?),
+                    bat_balls = GREATEST(0, bat_balls - ?),
+                    bat_notouts = GREATEST(0, bat_notouts - ?),
+                    bat_fours = GREATEST(0, bat_fours - ?),
+                    bat_sixes = GREATEST(0, bat_sixes - ?),
+                    bat_hundreds = GREATEST(0, bat_hundreds - ?),
+                    bat_fifties = GREATEST(0, bat_fifties - ?),
+                    bowl_wickets = GREATEST(0, bowl_wickets - ?),
+                    bowl_balls = GREATEST(0, bowl_balls - ?),
+                    bowl_runs = GREATEST(0, bowl_runs - ?),
+                    bowl_maidens = GREATEST(0, bowl_maidens - ?),
+                    wins = GREATEST(0, wins - ?)
+                    WHERE id = ?");
+
+                foreach ($data['teamLineUp'] as $teamIdx => $teamArr) {
+                    if (!is_array($teamArr)) continue;
+                    $playerTeamName = trim((string)($teams[$teamIdx] ?? ''));
+                    $isWinForPlayer = ($winner !== '' && strcasecmp($winner, 'tied') !== 0 && strcasecmp($winner, $playerTeamName) === 0) ? 1 : 0;
+
+                    foreach ($teamArr as $p) {
+                        $pid = (int)($p['player_id'] ?? 0);
+                        if ($pid <= 0) continue;
+                        $bRuns = (int)($p['runScored'] ?? 0);
+                        $bBalls = (int)($p['ballFaced'] ?? 0);
+                        $bFours = (int)($p['fourHitted'] ?? 0);
+                        $bSixes = (int)($p['sixHitted'] ?? 0);
+                        $bInns = (!empty($p['hasBatted'])) ? 1 : 0;
+                        $bNotOut = (isset($p['status']) && in_array(strtolower((string)$p['status']), ['not out', 'playing'], true)) ? 1 : 0;
+                        $bHundreds = $bRuns >= 100 ? 1 : 0;
+                        $bFifties = ($bRuns >= 50 && $bRuns < 100) ? 1 : 0;
+
+                        $bwlBalls = (int)($p['ballBowled'] ?? 0);
+                        $bwlRuns = (int)($p['runGiven'] ?? 0);
+                        $bwlWkts = (int)($p['wicketTaken'] ?? 0);
+                        $bwlMaidens = (int)($p['maidenOver'] ?? ($p['maidenGiven'] ?? 0));
+
+                        $stUserDec->execute([
+                            $bInns > 0 ? 1 : 0, $bInns, $bRuns, $bBalls, $bNotOut, $bFours, $bSixes,
+                            $bHundreds, $bFifties, $bwlWkts, $bwlBalls, $bwlRuns, $bwlMaidens,
+                            $isWinForPlayer, $pid
+                        ]);
+
+                        $uQ = $pdo->prepare("SELECT bat_matches, bat_innings, bat_runs, bat_balls, bat_notouts, bat_highest, bowl_wickets, bowl_balls, bowl_runs, wins FROM users WHERE id = ? LIMIT 1");
+                        $uQ->execute([$pid]);
+                        if ($uRow = $uQ->fetch(PDO::FETCH_ASSOC)) {
+                            $uMatches = (int)$uRow['bat_matches'];
+                            $uInns = (int)$uRow['bat_innings'];
+                            $uRuns = (int)$uRow['bat_runs'];
+                            $uBalls = (int)$uRow['bat_balls'];
+                            $uNo = (int)$uRow['bat_notouts'];
+                            $uWkts = (int)$uRow['bowl_wickets'];
+                            $uBBalls = (int)$uRow['bowl_balls'];
+                            $uBRuns = (int)$uRow['bowl_runs'];
+                            $uWins = (int)$uRow['wins'];
+                            $uHigh = min((int)$uRow['bat_highest'], $uRuns);
+
+                            $sr = $uBalls > 0 ? ($uRuns / $uBalls) * 100 : 0.00;
+                            $econ = $uBBalls > 0 ? ($uBRuns / ($uBBalls / 6)) : 0.00;
+                            $bAvg = ($uInns - $uNo) > 0 ? ($uRuns / ($uInns - $uNo)) : ($uInns > 0 ? $uRuns : 0.00);
+                            $bwAvg = $uWkts > 0 ? ($uBRuns / $uWkts) : 0.00;
+                            $mvp = $uRuns + $uWkts * 25 + $uNo * 10;
+                            $winPct = $uMatches > 0 ? ($uWins / $uMatches) * 100 : 0.00;
+
+                            $pdo->prepare("UPDATE users SET bat_highest = ?, strike_rate = ?, economy = ?, batting_average = ?, bowling_average = ?, mvp_points = ?, win_percentage = ? WHERE id = ?")
+                                ->execute([$uHigh, $sr, $econ, $bAvg, $bwAvg, $mvp, $winPct, $pid]);
+                        }
+                    }
+                }
+            }
+
+            // 2. Roll back global team stats in teams table
+            $teamIds = is_array($data['teamIds'] ?? null) ? $data['teamIds'] : [0, 0];
+            $noOfOvers = max(1, (int)($data['noOfOvers'] ?? 20));
+            $maxBalls = $noOfOvers * 6;
+            for ($i = 0; $i < 2; $i++) {
+                $tId = (int)($teamIds[$i] ?? 0);
+                $tName = trim((string)($teams[$i] ?? ''));
+                if ($tId <= 0 && $tName !== '') {
+                    $tLookup = $pdo->prepare("SELECT id FROM teams WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1");
+                    $tLookup->execute([$tName]);
+                    $tId = (int)$tLookup->fetchColumn();
+                }
+                if ($tId <= 0) continue;
+
+                $isWin = ($winner !== '' && strcasecmp($winner, 'tied') !== 0 && strcasecmp($winner, $tName) === 0) ? 1 : 0;
+                $isLoss = ($winner !== '' && strcasecmp($winner, 'tied') !== 0 && strcasecmp($winner, $tName) !== 0) ? 1 : 0;
+                $isDraw = (strcasecmp($winner, 'tied') === 0) ? 1 : 0;
+
+                $runsScored = (int)($data['teamScoreboard'][$i]['totalRunScored'] ?? 0);
+                $wktsLost = (int)($data['teamScoreboard'][$i]['wicketFall'] ?? ($data['teamScoreboard'][$i]['totalWicket'] ?? 0));
+                $ballsFaced = (int)($data['teamScoreboard'][$i]['ballsPlayed'] ?? 0);
+                if ($wktsLost >= 10) $ballsFaced = $maxBalls;
+
+                $oppIdx = 1 - $i;
+                $runsConc = (int)($data['teamScoreboard'][$oppIdx]['totalRunScored'] ?? 0);
+                $oppWkts = (int)($data['teamScoreboard'][$oppIdx]['wicketFall'] ?? ($data['teamScoreboard'][$oppIdx]['totalWicket'] ?? 0));
+                $ballsBowled = (int)($data['teamScoreboard'][$oppIdx]['ballsPlayed'] ?? 0);
+                if ($oppWkts >= 10) $ballsBowled = $maxBalls;
+
+                $pdo->prepare("UPDATE teams SET
+                    matches_played = GREATEST(0, matches_played - 1),
+                    wins = GREATEST(0, wins - ?),
+                    losses = GREATEST(0, losses - ?),
+                    draws = GREATEST(0, draws - ?),
+                    team_runs = GREATEST(0, team_runs - ?),
+                    team_wicket = GREATEST(0, team_wicket - ?),
+                    runs_scored = GREATEST(0, runs_scored - ?),
+                    balls_faced = GREATEST(0, balls_faced - ?),
+                    runs_conceded = GREATEST(0, runs_conceded - ?),
+                    balls_bowled = GREATEST(0, balls_bowled - ?)
+                    WHERE id = ?")->execute([
+                        $isWin, $isLoss, $isDraw,
+                        $runsScored, $wktsLost,
+                        $runsScored, $ballsFaced,
+                        $runsConc, $ballsBowled,
+                        $tId
+                    ]);
+
+                $tq = $pdo->prepare("SELECT matches_played, wins, runs_scored, balls_faced, runs_conceded, balls_bowled FROM teams WHERE id = ?");
+                $tq->execute([$tId]);
+                if ($tRow = $tq->fetch(PDO::FETCH_ASSOC)) {
+                    $tm = (int)$tRow['matches_played'];
+                    $tw = (int)$tRow['wins'];
+                    $winPct = $tm > 0 ? ($tw / $tm) * 100 : 0.00;
+                    $ovF = (int)$tRow['balls_faced'] / 6;
+                    $ovB = (int)$tRow['balls_bowled'] / 6;
+                    $nrr = 0.00;
+                    if ($ovF > 0 && $ovB > 0) $nrr = ((int)$tRow['runs_scored'] / $ovF) - ((int)$tRow['runs_conceded'] / $ovB);
+                    elseif ($ovF > 0) $nrr = ((int)$tRow['runs_scored'] / $ovF);
+                    $pdo->prepare("UPDATE teams SET win_percentage = ?, nrr = ? WHERE id = ?")->execute([$winPct, $nrr, $tId]);
+                }
+            }
+        }
+    }
+
+    
+} catch (PDOException $e) {
+    header("Content-Type: application/json");
+    echo json_encode(["status" => "error", "message" => "Database connection failed: " . $e->getMessage()]);
+    exit();
+}
+?>

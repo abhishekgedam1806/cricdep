@@ -1,0 +1,83 @@
+<script>
+    document.querySelector("#admin-current-module").innerText = "Roles & Permissions Matrix";
+</script>
+
+<div class="admin-card">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <div>
+            <h5 class="admin-card-title mb-1">Platform Administrative Roles Authorization Matrix</h5>
+            <div class="text-muted small">Toggle capability permissions per role and save directly to the database.</div>
+        </div>
+        <span class="badge bg-light text-dark border" id="admin-roles-sync-status">Synced with database</span>
+    </div>
+    
+    <div class="admin-table-wrapper">
+        <table class="admin-table" id="admin-roles-matrix-table">
+            <thead>
+                <tr>
+                    <th>Capability Permission Module</th>
+                    <th>Super Admin</th>
+                    <th>Admin</th>
+                    <th>Organizer</th>
+                    <th>Scorer</th>
+                    <th>Player</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr data-perm-key="platform_settings">
+                    <td class="fw-bold">Platform Settings &amp; Rules Override</td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="super_admin" checked disabled><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="admin"><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="organizer"><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="scorer"><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="player"><span class="admin-switch-slider"></span></label></td>
+                </tr>
+                <tr data-perm-key="manage_users">
+                    <td class="fw-bold">Ban or Delete User Accounts</td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="super_admin" checked disabled><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="admin" checked><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="organizer"><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="scorer"><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="player"><span class="admin-switch-slider"></span></label></td>
+                </tr>
+                <tr data-perm-key="force_score_edit">
+                    <td class="fw-bold">Force Match Score Corrections</td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="super_admin" checked disabled><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="admin" checked><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="organizer"><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="scorer"><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="player"><span class="admin-switch-slider"></span></label></td>
+                </tr>
+                <tr data-perm-key="create_tournaments">
+                    <td class="fw-bold">Create Tournaments &amp; Fixtures</td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="super_admin" checked disabled><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="admin" checked><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="organizer" checked><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="scorer"><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="player"><span class="admin-switch-slider"></span></label></td>
+                </tr>
+                <tr data-perm-key="score_live_matches">
+                    <td class="fw-bold">Edit Active Scorecards (Live)</td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="super_admin" checked disabled><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="admin" checked><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="organizer" checked><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="scorer" checked><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="player"><span class="admin-switch-slider"></span></label></td>
+                </tr>
+                <tr data-perm-key="view_scorecards">
+                    <td class="fw-bold">View Scorecards &amp; Standings</td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="super_admin" checked disabled><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="admin" checked><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="organizer" checked><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="scorer" checked><span class="admin-switch-slider"></span></label></td>
+                    <td><label class="admin-switch"><input type="checkbox" data-role="player" checked><span class="admin-switch-slider"></span></label></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mt-4 d-flex align-items-center gap-3 flex-wrap">
+        <button type="button" class="btn-admin-action-primary px-4 py-2" id="btn-save-roles-matrix" onclick="saveAdminRolesMatrix()">Save Permissions Matrix</button>
+        <span class="small text-muted" id="admin-roles-save-msg"></span>
+    </div>
+</div>

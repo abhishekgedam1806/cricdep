@@ -1,0 +1,1154 @@
+<style>
+/* ─── MATCHES PAGE DESIGN SYSTEM ──────────────────── */
+#mp{font-family:'Ubuntu Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--cric-bg,#F5F7FA);min-height:100vh;padding:0 0 88px;color:var(--cric-text-primary,#0F172A);position:relative;overflow-x:hidden}
+
+/* ─── GREETING BAR ─────────────────────────────────── */
+.mpg{padding:16px 16px 12px;position:relative;z-index:1050}
+.mpg-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mpg-left{display:flex;align-items:center;gap:12px;min-width:0}
+.mpg-av{width:44px;height:44px;border-radius:50%;border:2px solid var(--cric-brand-border,#BBF7D0);object-fit:cover;object-position:top center;cursor:pointer;flex-shrink:0;background:#FFFFFF}
+.mpg-hi{font-size:12px;line-height:16px;color:var(--cric-text-muted,#64748B);font-weight:500}
+.mpg-name{font-size:18px;line-height:24px;font-weight:700;color:var(--cric-text-primary,#0F172A);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpg-icons{display:flex;gap:8px;flex-shrink:0}
+.mpg-ib{width:40px;height:40px;border-radius:12px;background:#FFFFFF;border:1px solid var(--cric-border,#E2E8F0);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--cric-text-secondary,#334155);font-size:15px;position:relative;transition:border-color .18s,color .18s,background-color .18s}
+.mpg-ib:hover{background:var(--cric-brand-subtle,#ECFDF5);color:var(--cric-brand-primary,#006837);border-color:var(--cric-brand-border,#BBF7D0)}
+
+/* ─── SEARCH ───────────────────────────────────────── */
+.mps-wrap{position:relative;margin:0 0 14px;z-index:1055}
+.mps-bar{width:100%;height:42px;padding:10px 16px 10px 40px;background:#ffffff;border:1px solid var(--cric-border,#E2E8F0);border-radius:12px;color:#0F172A;font-size:13.5px;font-weight:500;font-family:'Ubuntu Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;outline:none;transition:border-color .2s;box-sizing:border-box}
+.mps-bar::placeholder{color:#64748B}
+.mps-bar:focus{border-color:#006837;background:#ffffff}
+.mps-ic{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#64748B;font-size:13.5px;pointer-events:none}
+.mps-drop{position:absolute;top:calc(100% + 8px);left:0;right:0;background:#ffffff;border:1px solid #E2E8F0;border-radius:16px;box-shadow:0 12px 32px rgba(15,23,42,.12) !important;z-index:1060;max-height:320px;overflow-y:auto;display:none}
+.mps-drop.show{display:block}
+.mps-cat{padding:8px 14px 5px;font-size:12px;font-weight:600;color:#006837;text-transform:uppercase;letter-spacing:.04em;background:#F8FAFC;border-bottom:1px solid #F1F5F9}
+.mps-row{display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;transition:background .15s;border-bottom:1px solid #F1F5F9;background:#ffffff}
+.mps-row:last-child{border-bottom:none}
+.mps-row:hover{background:#F8FAFC}
+.mps-ri{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.mps-rt{font-size:14px;font-weight:600;color:#0F172A;line-height:1.25}
+.mps-rs{font-size:12px;color:#64748B;margin-top:2px}
+.mps-over{position:fixed;inset:0;z-index:1040;background:rgba(15,23,42,0.08);display:none}
+.mps-over.show{display:block}
+
+/* ─── FILTER PILLS ─────────────────────────────────── */
+.mpf-controls{display:flex;align-items:center;padding:0 16px 12px;position:relative;z-index:2}
+.mpf{display:flex;flex:1;min-width:0;gap:8px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;padding-right:4px}
+.mpf::-webkit-scrollbar{display:none}
+@media (any-pointer:fine){
+  .mpf{cursor:grab;user-select:none}
+  .mpf.is-dragging,.mpf.is-dragging .mpf-p{cursor:grabbing}
+}
+.mpf-p:focus-visible{outline:2px solid var(--cric-brand-primary,#006837);outline-offset:2px}
+.mpf-p{flex:0 0 auto;height:34px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--cric-border,#E2E8F0);color:var(--cric-text-supporting,#475569);background:#FFFFFF;font-family:'Ubuntu Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;white-space:nowrap;display:inline-flex;align-items:center;transition:background-color .16s,color .16s,border-color .16s}
+.mpf-p:hover:not(.active){border-color:var(--cric-brand-border,#BBF7D0);background:var(--cric-brand-subtle,#ECFDF5);color:var(--cric-brand-primary,#006837)}
+.mpf-p.active{background:var(--cric-brand-primary,#006837);border-color:var(--cric-brand-primary,#006837);color:#ffffff;box-shadow:none}
+#mp .mp-disc-wrap{padding:0 16px 14px;display:grid;gap:10px;position:relative;z-index:2}
+#mp .mp-disc-wrap.d-none{display:none!important}
+#mp .mp-disc-search{position:relative;width:100%}
+#mp .mp-disc-search i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#64748B;font-size:13px;pointer-events:none}
+#mp .mp-disc-search input{width:100%;height:42px;padding:0 14px 0 38px;border-radius:12px;border:1px solid var(--cric-border,#E2E8F0);background:#FFFFFF;font-size:13px;font-weight:500;color:#0F172A;outline:none;font-family:'Ubuntu Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:border-color .18s,box-shadow .18s}
+#mp .mp-disc-search input::placeholder{color:#64748B}
+#mp .mp-disc-search input:focus{border-color:#006837;box-shadow:0 0 0 3px rgba(0,104,55,.12)}
+#mp .mp-disc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;padding:0}
+#mp .mp-disc-btn,#mp .mp-disc-sel{height:36px;border-radius:10px;border:1px solid var(--cric-border,#E2E8F0);background-color:#FFFFFF;color:var(--cric-text-primary,#0F172A);font-size:12px;font-weight:600;padding:0 12px;white-space:nowrap;cursor:pointer;font-family:'Ubuntu Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:border-color .16s,background-color .16s,color .16s}
+#mp .mp-disc-btn{flex:0 0 auto}
+#mp .mp-disc-btn i{color:var(--cric-brand-primary,#006837);font-size:12px}
+#mp .mp-disc-btn.active{background-color:var(--cric-brand-primary,#006837);border-color:var(--cric-brand-primary,#006837);color:#fff}
+#mp .mp-disc-btn.active i{color:#fff}
+#mp .mp-disc-sel{flex:1 1 96px;min-width:0;padding:0 28px 0 12px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.2 4.2 3.8 3.8 3.8-3.8' fill='none' stroke='%23475569' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:10px;text-overflow:ellipsis;overflow:hidden}
+#mp .mp-disc-sel[data-active="true"]{background-color:var(--cric-brand-subtle,#ECFDF5);border-color:var(--cric-brand-primary,#006837);color:var(--cric-brand-primary,#006837)}
+#mp .mp-disc-reset{flex:0 0 auto;height:36px;border:1px solid var(--cric-brand-border,#BBF7D0);border-radius:10px;background:var(--cric-brand-subtle,#ECFDF5);color:var(--cric-brand-primary,#006837);font-size:12px;font-weight:600;padding:0 12px;cursor:pointer;text-decoration:none}
+
+/* ─── SECTION TITLE ────────────────────────────────── */
+.mp-sec{display:flex;align-items:center;justify-content:space-between;padding:2px 16px 10px;position:relative;z-index:2}
+.mp-sec-t{font-size:12px;font-weight:600;color:var(--cric-text-muted,#64748B);text-transform:uppercase;letter-spacing:.6px}
+.mp-sec-ct{background:var(--cric-brand-light,#E6F4EE);padding:3px 10px;border-radius:999px;font-size:12px;color:var(--cric-brand-primary,#006837);font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ─── MATCH LIST ───────────────────────────────────── */
+.mpl{padding:0 16px;display:flex;flex-direction:column;gap:12px;position:relative;z-index:2}
+
+/* ─── MATCH CARD ───────────────────────────────────── */
+.mpc{background:var(--cric-white);border:1px solid var(--cric-border);border-radius:16px;overflow:hidden;transition:transform .25s,box-shadow .25s;position:relative;box-shadow:var(--cric-shadow)}
+.mpc:hover{transform:translateY(-2px);box-shadow:var(--cric-shadow-lg)}
+.mpc.live{border-color:rgba(34,197,94,.4);box-shadow:0 0 20px rgba(34,197,94,.08),0 0 40px rgba(34,197,94,.04);animation:glowPulse 2.5s ease-in-out infinite}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 20px rgba(34,197,94,.08),0 0 40px rgba(34,197,94,.04)}50%{box-shadow:0 0 30px rgba(34,197,94,.16),0 0 60px rgba(34,197,94,.08)}}
+
+/* Card Header */
+.mpc-head{display:flex;align-items:center;justify-content:space-between;padding:10px 13px 6px}
+.mpc-tourn{font-size:10px;font-weight:700;color:#F59E0B;display:flex;align-items:center;gap:4px;padding:0 13px 4px;text-transform:uppercase;letter-spacing:.4px}
+
+/* Status badge */
+.mpbadge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:50px;font-size:10px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
+.mpbadge.live{background:rgba(34,197,94,.1);color:#16A34A;border:1px solid rgba(34,197,94,.2)}
+.mpbadge.live::before{content:'';width:6px;height:6px;border-radius:50%;background:#16A34A;animation:bdot .8s ease-in-out infinite alternate;flex-shrink:0}
+@keyframes bdot{from{opacity:1;transform:scale(1)}to{opacity:.3;transform:scale(.6)}}
+.mpbadge.done{background:rgba(107,114,128,.1);color:#6B7280;border:1px solid rgba(107,114,128,.2)}
+.mpbadge.up{background:rgba(37,99,235,.1);color:#2563EB;border:1px solid rgba(37,99,235,.2)}
+.mpbadge.run{background:rgba(245,158,11,.1);color:#D97706;border:1px solid rgba(245,158,11,.2)}
+.mpc-time{font-size:10px;color:var(--cric-text-muted)}
+
+/* Score row */
+.mpc-scores{display:flex;align-items:center;justify-content:space-between;padding:10px 13px 4px;gap:6px}
+.mpc-team{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.mpc-logo{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--cric-border);background:var(--cric-gray)}
+.mpc-logo-fb{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;border:2px solid var(--cric-border)}
+.mpc-tname{font-size:11px;font-weight:700;color:var(--cric-text-dark);text-align:center;max-width:85px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:capitalize}
+.mpc-sc{font-size:20px;font-weight:800;color:var(--cric-text-dark);letter-spacing:-.5px;line-height:1}
+.mpc-ov{font-size:10px;color:var(--cric-text-muted);font-weight:600}
+.mpc-vs{display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0}
+.mpc-vsl{width:1px;height:26px;background:var(--cric-border)}
+.mpc-vst{font-size:10px;font-weight:800;color:var(--cric-text-muted)}
+
+/* Result ribbon */
+.mpc-result{margin:5px 13px 6px;background:var(--cric-green-soft);border:1px solid var(--cric-green);border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700;color:var(--cric-green);display:flex;align-items:center;gap:5px;text-transform:capitalize}
+.mpc-result.loss{background:var(--cric-red-soft);border-color:var(--cric-red);color:var(--cric-red)}
+.mpc-result.tie{background:#FEF3C7;border-color:#F59E0B;color:#D97706}
+
+/* Countdown */
+.mpc-cd{display:flex;align-items:center;justify-content:center;gap:6px;margin:5px 13px 8px;padding:9px 13px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px}
+.mpc-cdi{display:flex;flex-direction:column;align-items:center}
+.mpc-cdv{font-size:18px;font-weight:800;color:#2563EB;line-height:1}
+.mpc-cdl{font-size:9px;font-weight:700;color:var(--cric-text-muted);text-transform:uppercase}
+.mpc-cds{font-size:16px;font-weight:800;color:#2563EB;margin-bottom:9px}
+
+/* Chips */
+.mpc-chips{display:flex;gap:5px;padding:0 13px 8px;flex-wrap:wrap}
+.mpc-chip{padding:3px 9px;border-radius:50px;background:var(--cric-gray);border:1px solid var(--cric-border);font-size:10px;font-weight:700;color:var(--cric-text-muted)}
+.mpc-chip span{color:var(--cric-text-dark)}
+
+/* Info row */
+.mpc-info{display:flex;align-items:center;justify-content:space-between;padding:7px 13px 9px;border-top:1px solid var(--cric-border);gap:6px}
+.mpc-iit{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--cric-text-muted)}
+
+/* Actions */
+.mpc-acts{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--cric-border);background:#fff}
+.mpc-act{flex:1;height:42px;padding:0 16px;border-radius:50px;font-size:13px;font-weight:600;cursor:pointer;border:none;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:8px;font-family:'Ubuntu Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:all .2s;text-decoration:none;box-sizing:border-box}
+.mpc-act.resume{background:var(--cric-brand-primary,#006837);color:#fff}
+.mpc-act.resume:hover{background:var(--cric-brand-primary-hover,#00502A);transform:translateY(-1px)}
+.mpc-act.mpc-card-btn{background:#fff;color:var(--cric-text-primary,#0f172a);border:1px solid #e2e8f0}
+.mpc-act.mpc-card-btn:hover{background:#f8fafc;border-color:#cbd5e1;transform:translateY(-1px)}
+.mpc-act.wait{background:var(--cric-gray);color:var(--cric-text-muted);border:1px solid var(--cric-border)}
+.mpc-del-top{width:28px;height:28px;border-radius:50%;border:none;background:rgba(239,68,68,0.06);color:#94a3b8;display:inline-flex;align-items:center;justify-content:center;transition:all .2s ease;cursor:pointer;padding:0;margin-left:6px;vertical-align:middle}
+.mpc-del-top:hover{background:rgba(239,68,68,0.18);color:#DC2626;transform:scale(1.1)}
+
+/* ─── LOADING ──────────────────────────────────────── */
+.mp-load{text-align:center;padding:50px 20px;position:relative;z-index:2}
+.mp-spin{width:36px;height:36px;border-radius:50%;border:3px solid var(--cric-border,#E2E8F0);border-top-color:var(--cric-brand-primary,#006837);animation:spin .7s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mp-load-t{font-size:13px;color:var(--cric-text-muted,#64748B)}
+
+/* ─── EMPTY ────────────────────────────────────────── */
+.mp-empty{text-align:center;padding:50px 24px;position:relative;z-index:2;display:none}
+.mp-em-ico{font-size:64px;animation:floatE 3s ease-in-out infinite;display:block;margin-bottom:12px}
+@keyframes floatE{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(5deg)}}
+.mp-em-t{font-size:18px;font-weight:700;color:var(--cric-text-primary,#0F172A);margin-bottom:8px}
+.mp-em-s{font-size:13px;color:var(--cric-text-muted,#64748B);margin-bottom:20px;line-height:1.6}
+.mp-em-btn{display:inline-flex;align-items:center;gap:7px;padding:11px 22px;background:var(--cric-brand-primary,#006837);color:#fff;border-radius:50px;font-size:13px;font-weight:600;border:none;cursor:pointer;font-family:'Ubuntu Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:all .2s}
+.mp-em-btn:hover{background:var(--cric-brand-primary-hover,#00502A);transform:translateY(-1px)}
+
+/* ─── TOAST ────────────────────────────────────────── */
+#mp-toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(12px);background:var(--cric-text-dark);border:1px solid var(--cric-border);border-radius:50px;padding:9px 18px;font-size:13px;font-weight:600;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.08);z-index:9999;opacity:0;transition:all .3s;white-space:nowrap;pointer-events:none}
+#mp-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ─── LIVE DOT ─────────────────────────────────────── */
+.mp-ldot{width:5px;height:5px;border-radius:50%;background:#16A34A;animation:bdot .8s ease-in-out infinite alternate;display:inline-block}
+/* Flat Clean Topology Override: no gradients, keep dropdown chevron & subtle card surface */
+#mp *:not(.mp-disc-sel) { background-image: none !important; }
+#mp .mpg { position: relative !important; z-index: 1050 !important; }
+#mp .mps-wrap { position: relative !important; z-index: 1055 !important; }
+#mp .mps-drop { z-index: 1060 !important; background: #FFFFFF !important; border: 1px solid #E2E8F0 !important; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12) !important; }
+#mp .mpf-p.active, #mp .mpf-p.on { background: #006837 !important; border-color: #006837 !important; color: #FFFFFF !important; }
+#mp .mpc-logo, #mp .mpc-logo-fb { width: 100% !important; height: 100% !important; aspect-ratio: 1 / 1 !important; flex-shrink: 0 !important; object-fit: cover !important; object-position: center !important; display: flex; align-items: center; justify-content: center; margin: 0 !important; border: 1px solid #E2E8F0 !important; }
+#mp img.mpc-logo { display: block !important; min-width: 0 !important; min-height: 0 !important; }
+#mp .mp-cnt { background: #E6F4EE !important; color: #006837 !important; }
+#mp .mpc { background: #FFFFFF !important; border: 1px solid #E2E8F0 !important; border-radius: 16px !important; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03) !important; font-variant-numeric: tabular-nums; }
+#mp .mpc:hover { border-color: #006837 !important; }
+#mp .mpc-sbtn { background: transparent !important; border: 0 !important; color: #006837 !important; font-weight: 700 !important; padding: 4px 6px !important; }
+</style>
+
+<div id="mp">
+
+<!-- GREETING -->
+<div class="mpg">
+  <div class="mpg-row">
+    <div class="mpg-left">
+      <img id="mp-av" class="mpg-av"
+        src="assets/images/avatars/avatar_batsman.png?v=4"
+        alt="Avatar" onclick="toggleGlobalSidebar(true)">
+      <div>
+        <div class="mpg-hi" id="mp-greet">Good Evening</div>
+        <div class="mpg-name" id="mp-uname">Abhishek</div>
+      </div>
+    </div>
+    <div class="mpg-icons">
+      <button type="button" class="mpg-ib" onclick="openNotificationInbox()" title="Notifications" aria-label="Notifications">
+        <i class="far fa-bell" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- FILTERS -->
+<div class="mpf-controls">
+  <div class="mpf" id="mp-filters" role="group" aria-label="Match filters">
+  <button class="mpf-p active" data-match-filter="my" onclick="mpFilter('my',this)">My Matches</button>
+  <button class="mpf-p" data-match-filter="running" onclick="mpFilter('running',this)">My Live</button>
+  <button class="mpf-p" data-match-filter="upcoming" onclick="mpFilter('upcoming',this)">My Upcoming</button>
+  <button class="mpf-p" data-match-filter="completed" onclick="mpFilter('completed',this)">My Completed</button>
+  <button class="mpf-p" data-match-filter="tournament" onclick="mpFilter('tournament',this)">My Tournaments</button>
+  <button class="mpf-p" data-match-filter="all" onclick="mpFilter('all',this)">Explore Matches</button>
+  <button class="mpf-p" data-match-filter="public-live" onclick="mpFilter('public-live',this)">Explore Live</button>
+  </div>
+</div>
+
+<!-- SEARCH + CITY + BALL + GPS NEAR ME -->
+<div class="mp-disc-wrap" id="mp-disc-wrap">
+  <div class="mp-disc-search">
+    <i class="fas fa-search" aria-hidden="true"></i>
+    <input type="search" id="mp-disc-search" placeholder="Search team, ground, tournament or code..." aria-label="Search matches" oninput="mpOnDiscoveryChange()">
+  </div>
+  <div class="mp-disc-bar">
+    <button type="button" class="mp-disc-btn" id="mp-near-btn" onclick="mpToggleNearbyGps()">
+      <i class="fas fa-location-crosshairs" aria-hidden="true"></i><span>Near me</span>
+    </button>
+    <select class="mp-disc-sel" id="mp-filter-city" aria-label="Filter by city" onchange="mpOnDiscoveryChange()">
+      <option value="">All cities</option>
+    </select>
+    <select class="mp-disc-sel" id="mp-filter-ball" aria-label="Filter by ball type" onchange="mpOnDiscoveryChange()">
+      <option value="">All balls</option>
+    </select>
+    <button type="button" class="mp-disc-reset d-none" id="mp-disc-reset" onclick="mpResetDiscoveryFilters()">Reset</button>
+  </div>
+</div>
+
+<!-- SECTION TITLE -->
+<div class="mp-sec">
+  <span class="mp-sec-t">Match History</span>
+  <span class="mp-sec-ct" id="mp-cnt">0</span>
+</div>
+
+<!-- LOADING -->
+<div class="mp-load" id="mp-loading">
+  <div class="mp-spin"></div>
+  <div class="mp-load-t">Loading your matches...</div>
+</div>
+
+<!-- EMPTY -->
+<div class="mp-empty" id="mp-empty">
+  <span class="mp-em-ico"><i class="fa-solid fa-baseball-bat-ball" style="color:var(--cric-brand-primary,#006837)"></i></span>
+  <div class="mp-em-t">No Matches Yet</div>
+  <div class="mp-em-s">Create your first match<br>and start scoring live!</div>
+  <button class="mp-em-btn" id="history-create-first-match-btn" style="display:none;" onclick="newMatch()"><i class="fas fa-plus"></i> Create First Match</button>
+</div>
+
+<!-- MATCH LIST -->
+<div class="mpl" id="mp-list"></div>
+
+</div>
+
+<!-- TOAST -->
+<div id="mp-toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   MY MATCHES CONTROLLER
+═══════════════════════════════════════════════ */
+(function(){
+  var _mpAll=[], _mpMine=[], _mpCdTimers=[], _mpFilter='my', _mpGps=null;
+
+  // ── BOOT ───────────────────────────────────────
+  mpGreet();
+  mpUserInfo();
+  // set nav active
+  try{
+    document.querySelectorAll('.nav-tab-item').forEach(function(t){t.classList.remove('active');});
+    var nm=document.getElementById('nav-matches');
+    if(nm) nm.classList.add('active');
+  }catch(e){}
+
+function mpGreet(){
+  var h=new Date().getHours();
+  var g=h<12?'Good Morning':h<17?'Good Afternoon':'Good Evening';
+  var el=document.getElementById('mp-greet');
+  if(el) el.textContent=g;
+}
+
+function mpUserInfo(){
+  try{
+    var u=JSON.parse(localStorage.getItem('user')||'{}');
+    var n=document.getElementById('mp-uname');
+    if(n&&u.name) n.textContent=u.name.split(' ')[0];
+    var a=document.getElementById('mp-av');
+    if(a) a.src=(u.profile_image&&u.profile_image.trim()!=='')?u.profile_image:'assets/images/avatars/avatar_batsman.png?v=4';
+  }catch(e){}
+}
+
+// ── LOAD MATCHES ────────────────────────────────
+function mpLoad(filter){
+  if (['my','running','upcoming','completed','tournament','all','public-live'].includes(filter)) _mpFilter=filter;
+  var ld = document.getElementById('mp-loading');
+  if (ld) ld.style.display='block';
+  var em = document.getElementById('mp-empty');
+  if (em) em.style.display='none';
+  var ml = document.getElementById('mp-list');
+  if (ml) ml.innerHTML='';
+
+  var xhr=new XMLHttpRequest();
+  xhr.open('GET','app/api.php?action=list&_cb='+Date.now());
+  xhr.onreadystatechange=function(){
+    if(xhr.readyState!==4 || !ml?.isConnected) return;
+    var ld2 = document.getElementById('mp-loading');
+    if (ld2) ld2.style.display='none';
+    try{
+      var text = (xhr.responseText || '').replace(/^\uFEFF/, '').trim();
+      var res=JSON.parse(text);
+      if(res.status==='success'){
+        mpApplyMatches(res.data||[]);
+        mpStartLivePolling();
+      } else {
+        mpShowEmpty();
+      }
+    }catch(e){ 
+      console.error("mpLoad parse error:", e);
+      mpShowEmpty(); 
+    }
+  };
+  xhr.send();
+}
+// expose globally so deleteMatchFromHistory can call it
+window.mhLoadMatches=mpLoad;
+
+window._historyLiveInterval = null;
+function mpStartLivePolling() {
+  if (window._historyLiveInterval) clearInterval(window._historyLiveInterval);
+  window._historyLiveInterval = setInterval(function() {
+    var ml = document.getElementById('mp-list');
+    if (!ml) {
+      clearInterval(window._historyLiveInterval);
+      window._historyLiveInterval = null;
+      return;
+    }
+    var hasRunning = (_mpFilter==='all'?_mpAll:_mpMine).some(function(m){ return m.status === 'running'; });
+    if (!hasRunning && _mpFilter !== 'running' && _mpFilter !== 'public-live') return;
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'app/api.php?action=list&_cb=' + Date.now());
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState !== 4 || xhr.status !== 200) return;
+      try {
+        var text = (xhr.responseText || '').replace(/^\uFEFF/, '').trim();
+        var res = JSON.parse(text);
+        if (res.status === 'success' && res.data) {
+          if (ml.isConnected) mpApplyMatches(res.data);
+        }
+      } catch(e) {}
+    };
+    xhr.send();
+  }, 3500);
+}
+
+function mpHasDiscoveryFilters(){
+  var q=(document.getElementById('mp-disc-search')?.value||'').trim();
+  var c=(document.getElementById('mp-filter-city')?.value||'').trim();
+  var b=(document.getElementById('mp-filter-ball')?.value||'').trim();
+  return Boolean(q || c || b || _mpGps);
+}
+
+function mpUpdateEmptyState(){
+  var em = document.getElementById('mp-empty');
+  if (!em) return;
+  var tEl = em.querySelector('.mp-em-t');
+  var sEl = em.querySelector('.mp-em-s');
+  var btn = document.getElementById('history-create-first-match-btn');
+  var hasCreatedBefore = Array.isArray(_mpMine) && _mpMine.length > 0;
+  var hasSearchFilter = _mpFilter !== 'tournament' && mpHasDiscoveryFilters();
+  var canCreate = false;
+  try {
+    canCreate = (typeof window.isOrganizerOrAdminUser === 'function')
+      ? window.isOrganizerOrAdminUser()
+      : Boolean(JSON.parse(localStorage.getItem('user') || '{}')?.id);
+  } catch (e) {}
+
+  var title = 'No Matches Yet';
+  var sub = 'Create your first match<br>and start scoring live!';
+  var btnHtml = '<i class="fas fa-plus"></i> Create First Match';
+  var btnAction = function(){ if (typeof newMatch === 'function') newMatch(); };
+  var showBtn = canCreate;
+
+  if (hasSearchFilter) {
+    title = 'No Matching Matches';
+    sub = 'No matches match your search or selected filters.';
+    btnHtml = '<i class="fas fa-rotate-left"></i> Clear Filters';
+    btnAction = function(){ mpResetDiscoveryFilters(); };
+    showBtn = true;
+  } else if (_mpFilter === 'tournament') {
+    title = 'No Tournaments Yet';
+    sub = 'Create a tournament to manage fixtures, squads &amp; points.';
+    btnHtml = '<i class="fas fa-trophy"></i> Create Tournament';
+    btnAction = function(){ if (typeof viewCreateTournamentWizard === 'function') viewCreateTournamentWizard(); };
+  } else if (_mpFilter === 'upcoming') {
+    title = 'No Upcoming Matches';
+    sub = hasCreatedBefore
+      ? 'You have no upcoming or scheduled fixtures right now.'
+      : 'Schedule your first upcoming match to track toss &amp; start time.';
+    btnHtml = hasCreatedBefore ? '<i class="fas fa-plus"></i> Schedule Match' : '<i class="fas fa-plus"></i> Schedule First Match';
+  } else if (_mpFilter === 'running') {
+    title = 'No Live Matches';
+    sub = hasCreatedBefore
+      ? 'None of your matches are currently live.'
+      : 'Start a match to score ball-by-ball live!';
+    btnHtml = hasCreatedBefore ? '<i class="fas fa-plus"></i> Start New Match' : '<i class="fas fa-plus"></i> Create First Match';
+  } else if (_mpFilter === 'completed') {
+    title = 'No Completed Matches';
+    sub = hasCreatedBefore
+      ? 'You do not have any completed matches yet.'
+      : 'Complete a match to see results &amp; scorecards here.';
+    btnHtml = hasCreatedBefore ? '<i class="fas fa-plus"></i> Start New Match' : '<i class="fas fa-plus"></i> Create First Match';
+  } else if (_mpFilter === 'public-live') {
+    title = 'No Public Live Matches';
+    sub = 'Check back soon or start scoring your own match!';
+    btnHtml = '<i class="fas fa-plus"></i> Start a Match';
+  } else if (_mpFilter === 'all') {
+    title = 'No Public Matches Found';
+    sub = 'No matches are available to explore right now.';
+    btnHtml = '<i class="fas fa-plus"></i> Start a Match';
+  } else if (hasCreatedBefore) {
+    title = 'No Matches Found';
+    sub = 'Create a new match and start scoring live!';
+    btnHtml = '<i class="fas fa-plus"></i> Create New Match';
+  }
+
+  if (tEl) tEl.textContent = title;
+  if (sEl) sEl.innerHTML = sub;
+  if (btn) {
+    btn.innerHTML = btnHtml;
+    btn.onclick = btnAction;
+    btn.style.display = showBtn ? '' : 'none';
+  }
+}
+
+function mpShowEmpty(){
+  mpUpdateEmptyState();
+  var em = document.getElementById('mp-empty');
+  if (em) em.style.display='block';
+  var ml = document.getElementById('mp-list');
+  if (ml) ml.innerHTML='';
+  ['s-tot','s-won','s-lost','s-draw','s-pct'].forEach(function(id){
+    var el=document.getElementById(id); if(el) el.textContent='0';
+  });
+}
+
+// ── NORMALISE STATUS ────────────────────────────
+// Treat 'finalized' as 'completed' so old matches are always visible
+function mpNormStatus(s){ return s==='finalized'?'completed':s; }
+
+// ── STATS ───────────────────────────────────────
+function mpMatchMeta(m){
+  var md=m._mdObj;
+  if(!md){
+    try{ md=typeof m.match_data==='string'?JSON.parse(m.match_data||'{}'):(m.match_data||{}); }catch(e){ md={}; }
+    m._mdObj=md;
+  }
+  var city=String(m.ground_city||(md&&md.city)||'').trim();
+  if(!city&&m.venue){
+    var vp=String(m.venue).split(',');
+    if(vp.length>1) city=vp[vp.length-1].trim();
+  }
+  var ball=String((md&&(md.ballType||md.ball_type))||m.ball_type||'').trim();
+  return { md: md, city: city, ball: ball };
+}
+
+function mpHaversineKm(lat1,lon1,lat2,lon2){
+  var R=6371, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
+  var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+function mpPopulateDiscoveryFilters(matches){
+  var citySel=document.getElementById('mp-filter-city');
+  var ballSel=document.getElementById('mp-filter-ball');
+  if(!citySel||!ballSel) return;
+  var curC=citySel.value, curB=ballSel.value;
+  var cities={}, balls={};
+  (matches||[]).forEach(function(m){
+    var meta=mpMatchMeta(m);
+    if(meta.city) cities[meta.city.toLowerCase()]=meta.city;
+    if(meta.ball) balls[meta.ball.toLowerCase()]=meta.ball;
+  });
+  var cList=Object.keys(cities).sort().map(function(k){return cities[k];});
+  var bList=Object.keys(balls).sort().map(function(k){return balls[k];});
+  citySel.innerHTML='<option value="">All cities</option>'+cList.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join('');
+  ballSel.innerHTML='<option value="">All balls</option>'+bList.map(function(b){return '<option value="'+esc(b)+'">'+esc(b)+'</option>';}).join('');
+  if(curC) citySel.value=curC;
+  if(curB) ballSel.value=curB;
+}
+
+function mpApplyDiscoveryFilters(arr){
+  var qEl=document.getElementById('mp-disc-search');
+  var cEl=document.getElementById('mp-filter-city');
+  var bEl=document.getElementById('mp-filter-ball');
+  var rBtn=document.getElementById('mp-disc-reset');
+  var nBtn=document.getElementById('mp-near-btn');
+  var q=(qEl?qEl.value:'').trim().toLowerCase();
+  var c=(cEl?cEl.value:'').trim().toLowerCase();
+  var b=(bEl?bEl.value:'').trim().toLowerCase();
+  if(cEl) cEl.dataset.active=c?'true':'false';
+  if(bEl) bEl.dataset.active=b?'true':'false';
+  if(nBtn) nBtn.classList.toggle('active',Boolean(_mpGps));
+  if(rBtn) rBtn.classList.toggle('d-none',!(q||c||b||_mpGps));
+
+  var out=(arr||[]).filter(function(m){
+    var meta=mpMatchMeta(m);
+    if(c && meta.city.toLowerCase()!==c && String(m.venue||'').toLowerCase().indexOf(c)===-1) return false;
+    if(b && meta.ball.toLowerCase()!==b) return false;
+    if(q){
+      var hay=[m.title,m.team1,m.team2,m.venue,meta.city,meta.ball,m.tournament_name,m.match_code,m.id].join(' ').toLowerCase();
+      if(hay.indexOf(q)===-1) return false;
+    }
+    return true;
+  });
+
+  if(_mpGps){
+    out=out.map(function(m){
+      var lat=parseFloat(m.ground_lat), lng=parseFloat(m.ground_lng);
+      var d=(!isNaN(lat)&&!isNaN(lng))?mpHaversineKm(_mpGps.lat,_mpGps.lng,lat,lng):null;
+      return Object.assign({}, m, { _distKm: d });
+    });
+    out.sort(function(a,b){
+      if(a._distKm!=null&&b._distKm!=null) return a._distKm-b._distKm;
+      if(a._distKm!=null) return -1;
+      if(b._distKm!=null) return 1;
+      return 0;
+    });
+  }
+  return out;
+}
+
+function mpOnDiscoveryChange(){
+  mpFilter(_mpFilter, document.querySelector('[data-match-filter="'+_mpFilter+'"]'));
+}
+
+function mpResetDiscoveryFilters(){
+  var qEl=document.getElementById('mp-disc-search');
+  var cEl=document.getElementById('mp-filter-city');
+  var bEl=document.getElementById('mp-filter-ball');
+  if(qEl) qEl.value='';
+  if(cEl) cEl.value='';
+  if(bEl) bEl.value='';
+  _mpGps=null;
+  mpOnDiscoveryChange();
+}
+
+function mpToggleNearbyGps(){
+  if(_mpGps){ _mpGps=null; mpOnDiscoveryChange(); return; }
+  if(!navigator.geolocation){ mpToast('Location not supported'); return; }
+  mpToast('Getting your location...');
+  navigator.geolocation.getCurrentPosition(function(pos){
+    _mpGps={ lat: pos.coords.latitude, lng: pos.coords.longitude };
+    mpToast('Sorted by nearest ground');
+    mpOnDiscoveryChange();
+  }, function(){ mpToast('Allow location permission for nearby matches'); }, { enableHighAccuracy: true, timeout: 10000 });
+}
+
+function mpApplyMatches(matches){
+  var id=Number(JSON.parse(localStorage.getItem('user')||'{}')?.id);
+  _mpAll=matches;
+  _mpMine=matches.filter(function(m){return isAccountMatch(m,id);});
+  mpPopulateDiscoveryFilters(matches);
+  mpStats(_mpMine,id);
+  if (_mpFilter !== 'tournament') mpFilter(_mpFilter,document.querySelector('[data-match-filter="'+_mpFilter+'"]'));
+  else if (!document.querySelector('[data-match-filter="tournament"].active')) mpFilter('tournament',document.querySelector('[data-match-filter="tournament"]'));
+}
+
+function mpStats(arr,userId){
+  var total=0, won=0, lost=0, draw=0;
+  arr.forEach(function(m){
+    var st=mpNormStatus(m.status);
+    if(st!=='completed') return;
+    var entry=getAccountMatchEntry(m,userId);
+    if(!entry) return;
+    total++;
+    var winner=String(m.winner||'').trim().toLowerCase();
+    var team=String(entry.teamIndex===0 ? m.team1 : m.team2).trim().toLowerCase();
+    var opponent=String(entry.teamIndex===0 ? m.team2 : m.team1).trim().toLowerCase();
+    if(winner==='tied'||winner==='draw') draw++;
+    else if(winner && winner===team) won++;
+    else if(winner && winner===opponent) lost++;
+  });
+  var decided=won+lost+draw;
+  var pct=decided?Math.round(won/decided*100):0;
+  mpCount('s-tot',total);
+  mpCount('s-won',won);
+  mpCount('s-lost',lost);
+  mpCount('s-draw',draw);
+  var sp = document.getElementById('s-pct');
+  if (sp) sp.textContent=pct+'%';
+}
+
+function mpCount(id,target){
+  var el=document.getElementById(id); if(!el) return;
+  el.textContent=target;
+}
+
+// ── FILTER ──────────────────────────────────────
+function mpFilter(f,btn){
+  _mpFilter=f;
+  document.querySelectorAll('.mpf-p').forEach(function(p){p.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+  var discWrap=document.getElementById('mp-disc-wrap');
+  if(discWrap) discWrap.classList.toggle('d-none', f==='tournament');
+  var secTitle=document.querySelector('#mp .mp-sec-t');
+  if(f==='tournament'){
+    if(secTitle) secTitle.textContent='My Tournaments';
+    mpRenderTournaments();
+    return;
+  }
+  if(secTitle) secTitle.textContent=f==='public-live'?'Public Live Matches':f==='all'?'Explore Matches':'My Match History';
+  var filtered=f==='all'?_mpAll:_mpMine;
+  if(f==='public-live') filtered=_mpAll.filter(function(m){return m.status==='running';});
+  else if(f==='running') filtered=_mpMine.filter(function(m){return m.status==='running';});
+  else if(f==='upcoming') filtered=_mpMine.filter(function(m){return m.status==='upcoming'||m.status==='scheduled';});
+  else if(f==='completed') filtered=_mpMine.filter(function(m){return mpNormStatus(m.status)==='completed';});
+  mpRender(mpApplyDiscoveryFilters(filtered));
+}
+
+function mpRenderTournaments(){
+  _mpCdTimers.forEach(function(t){clearInterval(t);});
+  _mpCdTimers=[];
+  var list=document.getElementById('mp-list');
+  var empty=document.getElementById('mp-empty');
+  var cnt=document.getElementById('mp-cnt');
+  if(!list) return;
+  list.innerHTML='<div class="text-center py-4 text-muted small"><i class="fas fa-spinner fa-spin me-2"></i>Loading tournaments...</div>';
+  if(empty) empty.style.display='none';
+  var u={}; try{u=JSON.parse(localStorage.getItem('user')||'{}')}catch(e){};
+  var uId=parseInt(u.id||0, 10);
+  var url='app/api.php?action=list_tournaments&filter='+(uId>0?'my&user_id='+uId:'explore');
+  fetch(url)
+    .then(function(r){return r.json();})
+    .then(function(res){
+      if(_mpFilter!=='tournament') return;
+      var items=(res&&Array.isArray(res.data))?res.data:[];
+      if(cnt) cnt.textContent=items.length;
+      if(items.length===0){
+        list.innerHTML='';
+        mpUpdateEmptyState();
+        if(empty) empty.style.display='block';
+        return;
+      }
+      if(empty) empty.style.display='none';
+      list.innerHTML=items.map(function(t){
+        var stRaw=String(t.status||'upcoming').toLowerCase();
+        var liveMatchCnt=parseInt(t.live_matches_count||0,10);
+        var hasLiveMatch=liveMatchCnt>0;
+        var isOngoing=/live|ongoing|running|active/.test(stRaw);
+        var isDone=/comp|finish|ended|past/.test(stRaw);
+        var stCls=isDone?'is-done':(hasLiveMatch?'is-live':'is-up');
+        var stLbl=isDone?'Completed':(hasLiveMatch?'Live':(isOngoing?'Ongoing':'Upcoming'));
+        var b=String(t.banner_url||'').trim();
+        var bannerSrc=(b&&!/ground\.jpg/i.test(b)&&!(b.indexOf('data:image/')===0&&b.length<300))?b:'assets/images/ground.jpg';
+        var l=String(t.logo_url||'').trim();
+        var hasLogo=Boolean(l&&!/ground\.jpg/i.test(l)&&!(l.indexOf('data:image/')===0&&l.length<300));
+        var tName=String(t.name||'Tournament');
+        var fmt=t.format||'League';
+        var tCnt=parseInt(t.approved_teams_count||t.teams_count||0,10);
+        var sub=fmt+(tCnt>0?(' • '+tCnt+' Teams'):'');
+        var venue=t.venue||t.city||'Cricket Ground';
+        var fmtD=function(d){return (d&&typeof window.formatCricDateTime==='function')?window.formatCricDateTime(d,false):(d||'');};
+        var dTxt=(t.start_date&&t.end_date)?(fmtD(t.start_date)+' to '+fmtD(t.end_date)):fmtD(t.start_date||t.end_date||'');
+        return '<div class="tourn-card cd-tourn-banner-card" data-cd-tourn="1" data-cd-banner-checked="1" style="cursor:pointer;margin-bottom:12px;" onclick="if(typeof viewTournamentDetail===\'function\')viewTournamentDetail('+Number(t.id)+');">'
+          +'<div class="cd-tb-media">'
+            +'<span class="cd-tb-pill '+stCls+'">'+(isDone?'&#10003; ':(hasLiveMatch?'&#9679; ':''))+stLbl+'</span>'
+            +'<img src="'+bannerSrc.replace(/"/g,'&quot;')+'" alt="'+tName.replace(/"/g,'&quot;')+'" onerror="this.onerror=null;this.src=\'assets/images/ground.jpg\';">'
+          +'</div>'
+          +'<div class="cd-tb-body">'
+            +'<div class="cd-tb-idrow">'
+              +(hasLogo?'<div class="cd-tb-logo"><img src="'+l.replace(/"/g,'&quot;')+'" alt="" onerror="this.onerror=null;this.parentNode.style.display=\'none\';"></div>':'')
+              +'<div style="min-width:0;flex:1;">'
+                +'<div class="cd-tb-title">'+tName.replace(/</g,'&lt;')+'</div>'
+                +'<div class="cd-tb-sub">'+sub.replace(/</g,'&lt;')+'</div>'
+              +'</div>'
+            +'</div>'
+            +'<div class="cd-tb-action-row">'
+              +'<button type="button" class="cd-tb-cta" style="width:100%;justify-content:center;">Open Tournament &rarr;</button>'
+            +'</div>'
+            +'<div class="cd-tb-footer">'
+              +'<span><i class="fas fa-location-dot me-1"></i>'+String(venue).replace(/</g,'&lt;')+'</span>'
+              +(dTxt?'<span><i class="far fa-calendar me-1"></i>'+String(dTxt).replace(/</g,'&lt;')+'</span>':'')
+            +'</div>'
+          +'</div>'
+        +'</div>';
+      }).join('');
+    })
+    .catch(function(){
+      if(_mpFilter==='tournament'){
+        list.innerHTML='';
+        if(empty) empty.style.display='block';
+      }
+    });
+}
+
+// ── RENDER ──────────────────────────────────────
+function mpRender(arr){
+  _mpCdTimers.forEach(function(t){clearInterval(t);});
+  _mpCdTimers=[];
+
+  var list=document.getElementById('mp-list');
+  var empty=document.getElementById('mp-empty');
+  var cnt=document.getElementById('mp-cnt');
+  if(cnt) cnt.textContent=arr.length;
+
+  if(arr.length===0){
+    list.innerHTML='';
+    mpUpdateEmptyState();
+    empty.style.display='block';
+    return;
+  }
+  empty.style.display='none';
+  list.innerHTML=arr.map(mpCard).join('');
+
+  arr.forEach(function(m,i){
+    if(m.status==='upcoming'&&m.start_time) mpCountdown(i,m.start_time);
+  });
+}
+
+// ── VERDICT FORMATTER (WON BY RUNS / WICKETS) ───
+function mpVerdictText(m, md){
+  if(m.winner==='tied'||(md&&md.verdict&&/tied/i.test(md.verdict))){
+    return 'Match Tied';
+  }
+  if(m.status==='abandoned'||(md&&/abandoned|cancelled|no result/i.test((md.verdict||'')+(m.winner||'')))){
+    return 'Match Abandoned';
+  }
+
+  // 1. Check md.verdict if it has "won by"
+  if(md&&md.verdict&&typeof md.verdict==='string'){
+    var rawV=md.verdict.trim();
+    var mWon=rawV.match(/(.+?)\s+won by\s+(\d+)\s*(runs?|wickets?)/i);
+    if(mWon){
+      var team=mWon[1].trim();
+      var count=mWon[2];
+      var unit=mWon[3].toLowerCase();
+      unit=unit.startsWith('run')?(count==='1'?'run':'runs'):(count==='1'?'wicket':'wickets');
+      return team+' won by '+count+' '+unit;
+    }
+    if(/won/i.test(rawV)){
+      return rawV.replace(/\s+with\s+\d+\s+balls?\s+remaining\.?/i,'').replace(/\.$/,'').trim();
+    }
+  }
+
+  // 2. Fallback: Calculate from scoreboard data & winner
+  var winner=m.winner||(md?md.winner:'');
+  if(!winner) return '';
+
+  if(md&&md.teamScoreboard&&md.teamScoreboard.length>=2){
+    var teams=[m.team1||'Team A', m.team2||'Team B'];
+    var firstBatTrack=0;
+    if(md.firstBatTrack!==undefined&&md.firstBatTrack!==null){
+      firstBatTrack=parseInt(md.firstBatTrack,10)||0;
+    } else if(md.firstBat){
+      firstBatTrack=(m.team2&&md.firstBat.toLowerCase()===m.team2.toLowerCase())?1:0;
+    } else if(md.tossWonBy&&md.tossDecision){
+      var tossIdx=(m.team2&&md.tossWonBy.toLowerCase()===m.team2.toLowerCase())?1:0;
+      firstBatTrack=(md.tossDecision==='bat')?tossIdx:(1-tossIdx);
+    }
+    var secondBatTrack=1-firstBatTrack;
+
+    var t1data=md.teamScoreboard[firstBatTrack]||{};
+    var t2data=md.teamScoreboard[secondBatTrack]||{};
+    var r1=parseInt(t1data.totalRunScored!==undefined?t1data.totalRunScored:0, 10);
+    var r2=parseInt(t2data.totalRunScored!==undefined?t2data.totalRunScored:0, 10);
+    var w2=parseInt(t2data.wicketFall||t2data.totalWicket||0, 10);
+
+    var maxPlayers=parseInt(md.noOfPlayers||11, 10);
+    var maxWkts=Math.max(1, maxPlayers-1);
+
+    var firstTeam=teams[firstBatTrack];
+    var secondTeam=teams[secondBatTrack];
+
+    if(r2>r1||(winner&&secondTeam&&winner.toLowerCase()===secondTeam.toLowerCase())){
+      var wktsLeft=Math.max(1, maxWkts-w2);
+      return (winner||secondTeam)+' won by '+wktsLeft+(wktsLeft===1?' wicket':' wickets');
+    } else if(r1>r2||(winner&&firstTeam&&winner.toLowerCase()===firstTeam.toLowerCase())){
+      var runDiff=Math.max(1, r1-r2);
+      return (winner||firstTeam)+' won by '+runDiff+(runDiff===1?' run':' runs');
+    }
+  }
+
+  return winner+' Won';
+}
+
+// ── CARD ────────────────────────────────────────
+function mpFormatDateTime(raw){
+  if(!raw) return '';
+  var str=String(raw).trim();
+  var d=new Date(str.replace(' ','T'));
+  if(isNaN(d.getTime())) return str;
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var day=d.getDate();
+  var mon=months[d.getMonth()];
+  var yr=String(d.getFullYear()).slice(-2);
+  var hrs=d.getHours();
+  var mins=d.getMinutes();
+  var ampm=hrs>=12?'PM':'AM';
+  hrs=hrs%12; if(hrs===0) hrs=12;
+  var minStr=mins<10?'0'+mins:''+mins;
+  return day+' '+mon+' '+yr+' • '+hrs+':'+minStr+' '+ampm;
+}
+
+function mpCard(m,idx){
+  var normSt=mpNormStatus(m.status);
+  var isLive=normSt==='running';
+  var isDone=normSt==='completed';
+  var isUp=normSt==='upcoming';
+
+  var statusPill=isLive
+    ?'<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#FEE2E2;color:#E21C28;font-size:11px;font-weight:700;letter-spacing:0.3px;"><span style="width:6px;height:6px;border-radius:50%;background:#E21C28;"></span>LIVE</span>'
+    :isDone?'<span style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#F1F5F9;color:#475569;font-size:11px;font-weight:700;letter-spacing:0.3px;">COMPLETED</span>'
+    :isUp?'<span style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#ECFDF5;color:#006837;font-size:11px;font-weight:700;letter-spacing:0.3px;">UPCOMING</span>'
+    :'<span style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#F1F5F9;color:#475569;font-size:11px;font-weight:700;letter-spacing:0.3px;">IN PROGRESS</span>';
+
+  var logo1=mpLogo(m.team1_logo||'',m.team1||'Team A','#0F9D58,#0B7A44');
+  var logo2=mpLogo(m.team2_logo||'',m.team2||'Team B','#2563EB,#1d4ed8');
+
+  var sc1='', sc2='', ov1='', ov2='';
+  var md=null;
+  try{
+    md=typeof m.match_data==='string'?JSON.parse(m.match_data):m.match_data;
+    if(md){
+      if(md.teamScoreboard){
+        var t0=md.teamScoreboard[0]||{}, t1=md.teamScoreboard[1]||{};
+        if(t0.totalRunScored!==undefined){
+          sc1=t0.totalRunScored+'/'+(t0.wicketFall||t0.totalWicket||0);
+          var b0=t0.ballsPlayed||0; ov1='('+Math.floor(b0/6)+'.'+b0%6+' Ov)';
+        }
+        if(t1.totalRunScored!==undefined){
+          sc2=t1.totalRunScored+'/'+(t1.wicketFall||t1.totalWicket||0);
+          var b1=t1.ballsPlayed||0; ov2='('+Math.floor(b1/6)+'.'+b1%6+' Ov)';
+        }
+      }
+    }
+  }catch(e){}
+
+  var vText=isDone?(mpVerdictText(m, md)||'Match Completed'):(isLive?'Match in progress':'Scheduled');
+  var isTie=/tied/i.test(vText);
+
+  var loggedUser={};
+  try{ loggedUser=JSON.parse(localStorage.getItem("user")||"{}"); }catch(e){}
+  var hasPerm=false;
+  if(typeof hasScoringPermission==='function'){
+    try{
+      var mdPerm=md?Object.assign({},md):{};
+      mdPerm.created_by=m.created_by;
+      mdPerm.primary_scorer_id=m.primary_scorer_id;
+      mdPerm.assistant_scorer_ids=m.assistant_scorer_ids;
+      mdPerm.tournament_created_by=m.tournament_created_by;
+      hasPerm=hasScoringPermission(mdPerm, loggedUser);
+    }catch(e){ hasPerm=false; }
+  }else{ hasPerm=true; }
+
+  var actionBtn='';
+  if(isLive){
+    actionBtn=hasPerm
+      ?'<button type="button" onclick="event.stopPropagation();loadAndResumeMatch('+m.id+')" style="padding:7px 18px;border-radius:999px;border:none;background:#16A34A;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Resume</button>'
+      :'<button type="button" onclick="event.stopPropagation();viewSavedScorecard('+m.id+')" style="padding:7px 18px;border-radius:999px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font-size:12px;font-weight:700;cursor:pointer;">View Live</button>';
+  }else if(isDone){
+    actionBtn='<button type="button" onclick="event.stopPropagation();viewSavedScorecard('+m.id+')" style="padding:7px 18px;border-radius:999px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font-size:12px;font-weight:700;cursor:pointer;">Scorecard</button>';
+  }else{
+    actionBtn='<button type="button" style="padding:7px 16px;border-radius:999px;border:1px solid #E2E8F0;background:#F8FAFC;color:#64748B;font-size:12px;font-weight:700;cursor:default;">Starts Soon</button>';
+  }
+
+  var delBtn=hasPerm?'<button class="mpc-del-top" onclick="event.stopPropagation();deleteMatchFromHistory('+m.id+')" title="Delete Match" style="border:none;background:transparent;color:#94A3B8;padding:2px 6px;cursor:pointer;"><i class="fas fa-trash-can" style="font-size:12px;"></i></button>':'';
+
+  var isTournamentMatch=Number(m.tournament_id)>0;
+  var isSeriesMatch=!isTournamentMatch&&(Number(m.series_id||(md&&(md.series_id||md.seriesId)))>0||Boolean(m.series_name||(md&&md.seriesName)));
+  var savedMatchType=String(m.match_type||(md&&(md.matchType||md.match_type))||'').trim();
+  var headTitle=isTournamentMatch
+    ?(m.round_name||(md&&md.round_name)||m.tournament_name||'Tournament Match')
+    :(isSeriesMatch
+      ?(m.series_name||(md&&md.seriesName)||'Bilateral Series')
+      :(/^friendly(?: match)?$/i.test(savedMatchType)?'Friendly Match':'Individual Match'));
+  var fixtureNumber=Number(m.match_order||(md&&md.seriesMatchNo));
+  var matchNumLabel=(isTournamentMatch||isSeriesMatch)&&Number.isInteger(fixtureNumber)&&fixtureNumber>0
+    ?('M'+fixtureNumber):String(m.match_code||'').trim();
+  var formattedDate=mpFormatDateTime(m.start_time||m.created_at||m.updated_at);
+  var venueTxt=m.venue||'Ground';
+  var distTxt=(m._distKm!=null)?(m._distKm<1?(Math.round(m._distKm*1000)+' m away'):(m._distKm.toFixed(1)+' km away')):'';
+  var metaLine=[matchNumLabel, formattedDate, venueTxt, distTxt].filter(Boolean).map(esc).join(' &nbsp;|&nbsp; ');
+
+  var cdHtml=isUp
+    ?'<div class="mpc-cd mt-2" id="cd-'+idx+'">'
+      +'<div class="mpc-cdi"><div class="mpc-cdv" id="cdh-'+idx+'">--</div><div class="mpc-cdl">Hrs</div></div>'
+      +'<div class="mpc-cds">:</div>'
+      +'<div class="mpc-cdi"><div class="mpc-cdv" id="cdm-'+idx+'">--</div><div class="mpc-cdl">Min</div></div>'
+      +'<div class="mpc-cds">:</div>'
+      +'<div class="mpc-cdi"><div class="mpc-cdv" id="cds-'+idx+'">--</div><div class="mpc-cdl">Sec</div></div>'
+    +'</div>':'';
+
+  var cardClick=isDone||isLive?('onclick="viewSavedScorecard('+m.id+')"'):'';
+
+  var pillCls=isLive?'is-live':(isUp?'is-up':'is-done');
+  var pillLbl=isLive?'<span class="cd-vs-dot"></span>Live':(isUp?'Upcoming':'Result');
+  var ctaLbl=isLive?'Live Scorecard':(isUp?'View Match':'Scorecard');
+  var ctaAct=isLive?'loadAndResumeMatch('+m.id+')':(isDone?'viewSavedScorecard('+m.id+')':'');
+
+  return '<div class="mpc cd-compact-card'+(isLive?' live':'')+(isDone?' done':'')+'" id="mpc-'+idx+'" '+cardClick+'>'
+    +'<div class="cd-cmp-head">'
+      +'<div style="min-width:0;flex:1;">'
+        +'<div class="cd-cmp-title">'+esc(headTitle)+'</div>'
+        +'<div class="cd-cmp-meta">'+metaLine+'</div>'
+      +'</div>'
+      +'<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;"><span class="cd-vs-pill '+pillCls+'">'+pillLbl+'</span>'+delBtn+'</div>'
+    +'</div>'
+    +'<div class="cd-cmp-div"></div>'
+    +'<div class="cd-cmp-teams">'
+      +'<div class="cd-cmp-row">'
+        +'<span class="cd-cmp-name">'+esc(m.team1||'Team A')+'</span>'
+        +'<span class="cd-cmp-score">'+(sc1?esc(sc1):'—')+(ov1?'<em>'+esc(ov1)+'</em>':'')+'</span>'
+      +'</div>'
+      +'<div class="cd-cmp-row">'
+        +'<span class="cd-cmp-name">'+esc(m.team2||'Team B')+'</span>'
+        +'<span class="cd-cmp-score">'+(sc2?esc(sc2):'—')+(ov2?'<em>'+esc(ov2)+'</em>':'')+'</span>'
+      +'</div>'
+    +'</div>'
+    +cdHtml
+    +'<div class="cd-cmp-div"></div>'
+    +'<div class="cd-cmp-foot">'
+      +'<span class="cd-cmp-verdict">'+esc(vText)+'</span>'
+      +(ctaAct?'<div class="cd-cmp-links"><button type="button" class="cd-cmp-link" onclick="event.stopPropagation();'+ctaAct+'">'+ctaLbl+' &rsaquo;</button></div>':'')
+    +'</div>'
+  +'</div>';
+}
+
+// ── LOGO HELPER ─────────────────────────────────
+var _mpColors=[['#0F9D58','#0B7A44'],['#2563EB','#1d4ed8'],['#EF4444','#dc2626'],['#F59E0B','#d97706'],['#7C3AED','#6d28d9'],['#06B6D4','#0891b2']];
+function mpLogo(url,name,fallback){
+  var initials=mpInit(name);
+  var h=mpHash(name);
+  var c=_mpColors[Math.abs(h)%_mpColors.length];
+  if(url && typeof url === 'string' && url.trim() !== '' && !url.includes('unsplash.com') && !url.includes('placeholder')) {
+    return '<img class="mpc-logo" src="'+url+'" alt="'+esc(name)+'" onerror="this.style.display=\'none\';if(this.nextElementSibling) this.nextElementSibling.style.display=\'flex\';">'
+      +'<div class="mpc-logo-fb" style="display:none;background:linear-gradient(135deg,'+c[0]+','+c[1]+')">'+initials+'</div>';
+  }
+  return '<div class="mpc-logo-fb" style="background:linear-gradient(135deg,'+c[0]+','+c[1]+')">'+initials+'</div>';
+}
+function mpInit(n){
+  if(!n) return '??';
+  var w=n.trim().split(/\s+/);
+  return w.length===1?w[0].substring(0,2).toUpperCase():(w[0][0]+w[w.length-1][0]).toUpperCase();
+}
+function mpHash(s){var h=0;for(var i=0;i<s.length;i++) h=((Math.imul(31,h)+s.charCodeAt(i))|0);return h;}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ── COUNTDOWN ───────────────────────────────────
+function mpCountdown(idx,ts){
+  function upd(){
+    var diff=new Date(ts).getTime()-Date.now();
+    var el=document.getElementById('cd-'+idx);
+    if(!el) return;
+    if(diff<=0){el.innerHTML='<span style="color:#22C55E;font-weight:700;font-size:13px">Starting Now!</span>';return;}
+    var h=Math.floor(diff/3600000);
+    var m=Math.floor((diff%3600000)/60000);
+    var s=Math.floor((diff%60000)/1000);
+    var eh=document.getElementById('cdh-'+idx);
+    var em=document.getElementById('cdm-'+idx);
+    var es=document.getElementById('cds-'+idx);
+    if(eh) eh.textContent=String(h).padStart(2,'0');
+    if(em) em.textContent=String(m).padStart(2,'0');
+    if(es) es.textContent=String(s).padStart(2,'0');
+  }
+  upd();
+  _mpCdTimers.push(setInterval(upd,1000));
+}
+
+// ── SEARCH ──────────────────────────────────────
+function mpGetRecentSearches(){
+  try { return JSON.parse(localStorage.getItem('mp_recent_searches') || '[]'); } catch(e){ return []; }
+}
+function mpSaveRecentSearch(q){
+  q = String(q || '').trim();
+  if (!q) return;
+  var arr = mpGetRecentSearches().filter(function(x){ return x.toLowerCase() !== q.toLowerCase(); });
+  arr.unshift(q);
+  try { localStorage.setItem('mp_recent_searches', JSON.stringify(arr.slice(0, 5))); } catch(e){}
+}
+function mpRenderRecentSearches(){
+  var drop = document.getElementById('mp-drop');
+  if (!drop) return false;
+  var recent = mpGetRecentSearches();
+  if (!recent.length) { drop.innerHTML = ''; return false; }
+  drop.innerHTML = '<div class="mps-cat">Recent Searches</div>' + recent.map(function(q){
+    var safe = q.replace(/'/g, "\\'");
+    return '<div class="mps-row" onclick="document.getElementById(\'mp-srch\').value=\''+safe+'\';mpFilterSearch(\''+safe+'\')">'
+      +'<div class="mps-ri" style="background:#F1F5F9;color:#475569"><i class="fas fa-clock-rotate-left"></i></div>'
+      +'<div><div class="mps-rt">'+esc(q)+'</div><div class="mps-rs">Tap to search again</div></div>'
+      +'</div>';
+  }).join('');
+  return true;
+}
+function mpOpenSearch(){
+  var inp = document.getElementById('mp-srch');
+  var val = inp ? inp.value.trim() : '';
+  if (!val) {
+    if (!mpRenderRecentSearches()) { mpCloseSearch(); return; }
+  }
+  var d = document.getElementById('mp-drop');
+  if (d) d.classList.add('show');
+  var s = document.getElementById('mp-sover');
+  if (s) s.classList.add('show');
+}
+function mpCloseSearch(){
+  var d = document.getElementById('mp-drop');
+  if (d) d.classList.remove('show');
+  var s = document.getElementById('mp-sover');
+  if (s) s.classList.remove('show');
+}
+function mpFilterSearch(v){
+  var q = String(v || '').trim().toLowerCase();
+  if (!q) {
+    if (mpRenderRecentSearches()) {
+      var d = document.getElementById('mp-drop'); if (d) d.classList.add('show');
+      var s = document.getElementById('mp-sover'); if (s) s.classList.add('show');
+    } else {
+      mpCloseSearch();
+    }
+    return;
+  }
+  var d = document.getElementById('mp-drop'); if (d) d.classList.add('show');
+  var s = document.getElementById('mp-sover'); if (s) s.classList.add('show');
+  var source = _mpFilter==='public-live' ? _mpAll.filter(function(m){return m.status==='running';})
+    : _mpFilter==='all' ? _mpAll : _mpMine;
+  var res = source.filter(function(m){
+    return (m.title||'').toLowerCase().includes(q)
+      || (m.team1||'').toLowerCase().includes(q)
+      || (m.team2||'').toLowerCase().includes(q)
+      || (m.venue||'').toLowerCase().includes(q)
+      || (m.tournament_name||'').toLowerCase().includes(q);
+  });
+  if (d) {
+    if (res.length > 0) {
+      d.innerHTML = '<div class="mps-cat">Matching Matches ('+res.length+')</div>' + res.slice(0, 6).map(function(m){
+        var teamsLabel = (m.team1 && m.team2) ? (m.team1 + ' vs ' + m.team2) : (m.title || 'Match');
+        var sub = [m.venue, m.status].filter(Boolean).join(' • ');
+        var safeQ = v.trim().replace(/'/g, "\\'");
+        return '<div class="mps-row" onclick="mpSaveRecentSearch(\''+safeQ+'\');mpCloseSearch();if(typeof viewSavedScorecard===\'function\'){viewSavedScorecard('+Number(m.id)+');}">'
+          +'<div class="mps-ri" style="background:#ECFDF5;color:#006837"><i class="fa-solid fa-baseball-bat-ball"></i></div>'
+          +'<div><div class="mps-rt">'+esc(teamsLabel)+'</div>'
+          +'<div class="mps-rs">'+esc(sub || 'Tap to view scorecard')+'</div></div>'
+          +'</div>';
+      }).join('');
+    } else {
+      d.innerHTML = '<div style="padding:16px;text-align:center;color:#64748B;font-size:13px">No matching matches found</div>';
+    }
+  }
+}
+
+// ── TOAST ────────────────────────────────────────
+function mpToast(msg,ms){
+  var t=document.getElementById('mp-toast');
+  if(!t){if(typeof showMicroToast==='function') showMicroToast(msg);return;}
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},ms||2500);
+}
+
+// Expose necessary functions to window
+window.mpLoad = mpLoad;
+window.mhLoadMatches = mpLoad;
+window.mpFilter = mpFilter;
+window.mpStats = mpStats;
+window.mpRender = mpRender;
+window.mpShowEmpty = mpShowEmpty;
+window.mpOpenSearch = mpOpenSearch;
+window.mpCloseSearch = mpCloseSearch;
+window.mpFilterSearch = mpFilterSearch;
+window.mpOnDiscoveryChange = mpOnDiscoveryChange;
+window.mpResetDiscoveryFilters = mpResetDiscoveryFilters;
+window.mpToggleNearbyGps = mpToggleNearbyGps;
+window.showMicroToast = mpToast;
+
+// Swipe left/right on Match History list to switch filter tabs (All <-> Live <-> Upcoming <-> Completed <-> My Matches <-> Tournament)
+(function initMpSwipe() {
+  var mpRoot = document.getElementById('mp');
+  if (!mpRoot) return;
+  var sx = 0, sy = 0, skipSwipe = false;
+  mpRoot.addEventListener('touchstart', function (e) {
+    if (!e.touches || !e.touches.length) return;
+    skipSwipe = !!(e.target && e.target.closest && e.target.closest('.mpf-controls, input, select, textarea'));
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+  }, { passive: true });
+  mpRoot.addEventListener('touchend', function (e) {
+    if (skipSwipe || !e.changedTouches || !e.changedTouches.length) return;
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) < 55 || Math.abs(dx) <= Math.abs(dy) * 1.4) return;
+    var pills = Array.prototype.slice.call(document.querySelectorAll('#mp .mpf-p'));
+    if (!pills.length) return;
+    var curIdx = pills.findIndex(function (p) { return p.classList.contains('active'); });
+    if (curIdx < 0) curIdx = 0;
+    var nextIdx = dx < 0 ? Math.min(pills.length - 1, curIdx + 1) : Math.max(0, curIdx - 1);
+    if (nextIdx !== curIdx) pills[nextIdx].click();
+  }, { passive: true });
+  // Mouse drag-to-slide & auto-center clicked pill on #mp-filters
+  var mpfEl = document.getElementById('mp-filters');
+  if (mpfEl && !mpfEl.dataset.dragInit) {
+    mpfEl.dataset.dragInit = '1';
+    const scrollLimit = () => mpfEl.scrollWidth - mpfEl.clientWidth;
+    const scrollBehavior = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+
+    mpfEl.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaX) >= Math.abs(e.deltaY) || e.ctrlKey) return;
+      const position = mpfEl.scrollLeft;
+      if ((e.deltaY < 0 && position <= 1) || (e.deltaY > 0 && position >= scrollLimit() - 1)) return;
+      const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? mpfEl.clientWidth : 1;
+      mpfEl.scrollLeft += e.deltaY * scale;
+      e.preventDefault();
+    }, { passive: false });
+
+    let drag = null;
+    let suppressClick = false;
+    mpfEl.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || scrollLimit() <= 0) return;
+      suppressClick = false;
+      drag = { id: e.pointerId, startX: e.clientX, startScroll: mpfEl.scrollLeft, moved: false };
+    });
+    mpfEl.addEventListener('pointermove', e => {
+      if (drag?.id !== e.pointerId || !e.buttons) return;
+      const distance = e.clientX - drag.startX;
+      if (!drag.moved) {
+        if (Math.abs(distance) < 6) return;
+        drag.moved = true;
+        mpfEl.setPointerCapture(e.pointerId);
+        mpfEl.classList.add('is-dragging');
+      }
+      mpfEl.scrollLeft = drag.startScroll - distance;
+    });
+    const endDrag = e => {
+      if (drag?.id !== e.pointerId) return;
+      suppressClick = drag.moved && e.type === 'pointerup';
+      drag = null;
+      mpfEl.classList.remove('is-dragging');
+    };
+    mpfEl.addEventListener('pointerup', endDrag);
+    mpfEl.addEventListener('pointercancel', endDrag);
+    mpfEl.addEventListener('lostpointercapture', endDrag);
+    mpfEl.addEventListener('click', function (e) {
+      if (suppressClick && e.detail > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        suppressClick = false;
+        return;
+      }
+      const pill = e.target.closest('.mpf-p');
+      if (pill) {
+        const track = mpfEl.getBoundingClientRect();
+        const button = pill.getBoundingClientRect();
+        mpfEl.scrollBy({ left: button.left + button.width / 2 - (track.left + track.width / 2), behavior: scrollBehavior() });
+      }
+    }, true);
+  }
+})();
+
+})();
+</script>

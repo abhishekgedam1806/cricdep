@@ -1,0 +1,2375 @@
+// Super Admin Panel SPA Routing Controller
+
+let currentAdminView = "";
+
+let adminView = (url, initFunc, params) => {
+    // Check administrative authorization
+    let adminUser = localStorage.getItem("admin_user");
+    if (!adminUser) {
+        window.location.href = "admin-login.html";
+        return;
+    }
+
+    // Update active state in sidebar
+    updateAdminSidebarActive(url);
+
+    // Fetch view template
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", url);
+    xhr.send();
+    xhr.addEventListener("readystatechange", () => {
+        if (xhr.readyState == 4) {
+            if (xhr.status == 200) {
+                document.querySelector("#admin-viewport").innerHTML = xhr.responseText;
+                if (initFunc) initFunc(params);
+            } else {
+                document.querySelector("#admin-viewport").innerHTML = `
+                    <div class="alert alert-danger m-4">
+                        <h4><i class="fas fa-exclamation-circle"></i> View Load Error</h4>
+                        <p class="mb-0">Failed to load administrative module template: ${url}</p>
+                    </div>`;
+            }
+        }
+    });
+};
+
+let updateAdminSidebarActive = (url) => {
+    document.querySelectorAll(".admin-menu-item").forEach(item => item.classList.remove("active"));
+    
+    let map = {
+        "admin_dashboard.html": "#menu-dashboard",
+        "admin_users.html": "#menu-users",
+        "admin_teams.html": "#menu-teams",
+        "admin_matches.html": "#menu-matches",
+        "admin_tournaments.html": "#menu-tournaments",
+        "admin_venues.html": "#menu-venues",
+        "admin_announcements.html": "#menu-announcements",
+        "admin_banners.html": "#menu-banners",
+        "admin_reports.html": "#menu-reports",
+        "admin_roles.html": "#menu-roles",
+        "admin_settings.html": "#menu-settings",
+        "admin_broadcast.html": "#menu-broadcast",
+        "admin_logs.html": "#menu-logs",
+        "admin_approvals.html": "#menu-approvals",
+        "admin_errors.html": "#menu-errors"
+    };
+
+    let selector = map[url];
+    if (selector) {
+        let el = document.querySelector(selector);
+        if (el) el.classList.add("active");
+    }
+};
+
+let checkAdminSession = () => {
+    let adminUserStr = localStorage.getItem("admin_user");
+    if (!adminUserStr) {
+        window.location.href = "admin-login.html";
+        return false;
+    }
+    
+    let user = JSON.parse(adminUserStr);
+    
+    // Set admin name/details in header
+    let nameEl = document.querySelector("#admin-profile-name");
+    if (nameEl) nameEl.innerText = user.name;
+    
+    let roleEl = document.querySelector("#admin-role-breadcrumbs");
+    if (roleEl) {
+        roleEl.innerText = user.role === "super_admin" ? "Super Admin" : "Administrator";
+    }
+
+    let avatarEl = document.querySelector("#admin-header-avatar");
+    if (avatarEl && user.profile_image) {
+        avatarEl.src = user.profile_image;
+    }
+    
+    // Hide super admin exclusive sidebar elements if standard admin
+    if (user.role !== "super_admin") {
+        let excl = ["#menu-roles", "#menu-logs", "#menu-settings"];
+        excl.forEach(id => {
+            let el = document.querySelector(id);
+            if (el) el.classList.add("d-none");
+        });
+    }
+
+    initAdminNotifications();
+    return true;
+};
+
+let _adminNotifTimer = null;
+let _adminNotifBound = false;
+
+function initAdminNotifications() {
+    refreshAdminNotifications();
+    if (!_adminNotifTimer) {
+        _adminNotifTimer = setInterval(refreshAdminNotifications, 25000);
+    }
+    if (!_adminNotifBound) {
+        _adminNotifBound = true;
+        document.addEventListener("click", (ev) => {
+            const dd = document.getElementById("admin-notif-dropdown");
+            const btn = document.getElementById("admin-notif-btn");
+            if (dd && !dd.classList.contains("d-none") && !dd.contains(ev.target) && (!btn || !btn.contains(ev.target))) {
+                dd.classList.add("d-none");
+            }
+        });
+    }
+}
+
+function refreshAdminNotifications() {
+    const badge = document.getElementById("admin-notif-badge");
+    const listEl = document.getElementById("admin-notif-list");
+    fetch("app/admin-api.php?action=list_admin_notifications&_t=" + Date.now(), { cache: "no-store" })
+        .then(r => r.json())
+        .then(res => {
+            if (!res || res.status !== "success") return;
+            const unread = Number(res.unread || 0);
+            if (badge) {
+                badge.textContent = unread > 99 ? "99+" : String(unread);
+                badge.classList.toggle("d-none", unread < 1);
+            }
+            if (listEl) {
+                const items = Array.isArray(res.data) ? res.data : [];
+                if (!items.length) {
+                    listEl.innerHTML = '<div style="padding:20px 14px;text-align:center;color:#64748B;font-size:12.5px;">No notifications yet.</div>';
+                    return;
+                }
+                const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+                listEl.innerHTML = items.map(n => {
+                    const isUnread = !Number(n.is_read);
+                    const bg = isUnread ? '#F0FDF4' : '#FFFFFF';
+                    const dt = String(n.created_at || '').slice(0, 16).replace('T', ' ');
+                    return `<div onclick="openAdminNotification(${Number(n.id)}, '${esc(n.kind)}', ${Number(n.ref_id || 0)})" style="padding:11px 14px;border-bottom:1px solid #F1F5F9;background:${bg};cursor:pointer;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;">
+                            <strong style="font-size:12.5px;color:#0F172A;">${isUnread ? '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#006837;margin-right:6px;"></span>' : ''}${esc(n.title)}</strong>
+                            <span style="font-size:10.5px;color:#64748B;flex-shrink:0;">${esc(dt)}</span>
+                        </div>
+                        <div style="font-size:12px;color:#334155;line-height:1.35;">${esc(n.message)}</div>
+                    </div>`;
+                }).join("");
+            }
+        })
+        .catch(() => {});
+}
+
+function toggleAdminNotifications(ev) {
+    if (ev) ev.stopPropagation();
+    const dd = document.getElementById("admin-notif-dropdown");
+    if (!dd) return;
+    dd.classList.toggle("d-none");
+    if (!dd.classList.contains("d-none")) refreshAdminNotifications();
+}
+
+function markAllAdminNotificationsRead() {
+    fetch("app/admin-api.php?action=mark_admin_notifications_read", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({})
+    }).then(() => refreshAdminNotifications()).catch(() => {});
+}
+
+function openAdminNotification(notifId, kind, refId) {
+    document.getElementById("admin-notif-dropdown")?.classList.add("d-none");
+    fetch("app/admin-api.php?action=mark_admin_notifications_read", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: notifId })
+    }).then(() => refreshAdminNotifications()).catch(() => {});
+    if (kind === "ground_added" || kind === "ground_booking") {
+        adminView("admin_venues.html", () => {
+            initAdminVenues();
+            if (refId > 0) setTimeout(() => { if (window._adminVenuesMap && window._adminVenuesMap[refId]) editVenueModalOpen(refId); }, 450);
+        });
+    } else if (kind === "tournament_added") {
+        adminView("admin_tournaments.html", initAdminTournaments);
+    } else if (kind === "official_opportunity" || kind === "official_role") {
+        adminView("admin_roles.html", initAdminRoles);
+    }
+}
+
+// Initial View Loaders
+
+let loadAdminDashboard = () => {
+    adminView("admin_dashboard.html", initAdminDashboard);
+};
+
+let loadAdminUsers = () => {
+    adminView("admin_users.html", initAdminUsers);
+};
+
+let loadAdminTeams = () => {
+    adminView("admin_teams.html", initAdminTeams);
+};
+
+let loadAdminMatches = () => {
+    adminView("admin_matches.html", initAdminMatches);
+};
+
+let loadAdminTournaments = () => {
+    adminView("admin_tournaments.html", initAdminTournaments);
+};
+
+let loadAdminVenues = () => {
+    adminView("admin_venues.html", initAdminVenues);
+};
+
+let loadAdminAnnouncements = () => {
+    adminView("admin_announcements.html", initAdminAnnouncements);
+};
+
+let loadAdminBanners = () => {
+    adminView("admin_banners.html", initAdminBanners);
+};
+
+let loadAdminReports = () => {
+    adminView("admin_reports.html", initAdminReports);
+};
+
+let loadAdminRoles = () => {
+    adminView("admin_roles.html", initAdminRoles);
+};
+
+let loadAdminSettings = () => {
+    adminView("admin_settings.html", initAdminSettings);
+};
+
+let loadAdminBroadcast = () => {
+    adminView("admin_broadcast.html", initAdminBroadcast);
+};
+
+let loadAdminLogs = () => {
+    adminView("admin_logs.html", initAdminLogs);
+};
+
+let loadAdminApprovals = () => {
+    adminView("admin_approvals.html", initAdminApprovals);
+};
+
+let loadAdminErrors = () => {
+    adminView("admin_errors.html", initAdminErrors);
+};
+
+let logoutAdmin = async () => {
+    const button = document.querySelector('.btn-admin-logout');
+    const status = document.getElementById('admin-logout-status');
+    button.disabled = true;
+    status.textContent = '';
+    try {
+        const response = await fetch('app/api.php?action=logout', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+        });
+        if (!response.ok) throw new Error('Logout failed');
+        localStorage.removeItem('admin_user');
+        localStorage.removeItem('user');
+        window.location.href = 'admin-login.html';
+    } catch {
+        status.textContent = 'Could not sign out. Try again.';
+        button.disabled = false;
+    }
+};
+
+// Module Visual Initialization Logic
+
+function initAdminDashboard() {
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=dashboard_stats", true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                // Populate TOP CARDS
+                document.querySelector("#val-total-users").innerText = res.stats.total_users;
+                document.querySelector("#val-total-teams").innerText = res.stats.total_teams;
+                document.querySelector("#val-live-matches").innerText = res.stats.live_matches;
+                document.querySelector("#val-tournaments").innerText = res.stats.tournaments;
+                document.querySelector("#val-total-matches").innerText = res.stats.total_matches;
+                document.querySelector("#val-reports").innerText = res.stats.reports;
+
+                // Render Live Matches
+                let liveList = document.querySelector("#live-matches-ticker");
+                if (liveList) {
+                    liveList.innerHTML = "";
+                    if (res.live_matches.length === 0) {
+                        liveList.innerHTML = `<p class="text-muted small text-center p-3">No active live matches</p>`;
+                    } else {
+                        res.live_matches.forEach(m => {
+                            let matchData = JSON.parse(m.match_data);
+                            let score1 = matchData.teamScoreboard ? matchData.teamScoreboard[0].totalRunScored + '/' + matchData.teamScoreboard[0].wicketFall : '0/0';
+                            let score2 = matchData.teamScoreboard ? matchData.teamScoreboard[1].totalRunScored + '/' + matchData.teamScoreboard[1].wicketFall : '0/0';
+                            let currentOvers = matchData.teamScoreboard ? (matchData.teamScoreboard[matchData.runningInnings].ballsPlayed / 6).toFixed(1) : '0.0';
+                            
+                            let card = `
+                                <div class="live-match-ticker-card">
+                                    <div class="live-ticker-teams">
+                                        <div class="live-ticker-team-row">
+                                            <span class="live-ticker-team-name">
+                                                <img src="https://images.unsplash.com/photo-1540747737956-37872404f802?auto=format&fit=crop&w=30&h=30&q=80" alt="team">
+                                                ${m.team1}
+                                            </span>
+                                            <span class="live-ticker-score">${score1}</span>
+                                        </div>
+                                        <div class="live-ticker-team-row">
+                                            <span class="live-ticker-team-name">
+                                                <img src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=30&h=30&q=80" alt="team">
+                                                ${m.team2}
+                                            </span>
+                                            <span class="live-ticker-score">${score2}</span>
+                                        </div>
+                                    </div>
+                                    <div class="live-ticker-info">
+                                        <span class="live-ticker-type">Overs: ${currentOvers}</span>
+                                        <span class="badge-live-pulse">LIVE</span>
+                                    </div>
+                                </div>`;
+                            liveList.innerHTML += card;
+                        });
+                    }
+                }
+
+                // Render Recent Activities
+                let activityList = document.querySelector("#recent-activity-list");
+                if (activityList) {
+                    activityList.innerHTML = "";
+                    res.activities.forEach(act => {
+                        let bulletClass = "register";
+                        let bulletIcon = "fa-user-plus";
+                        if (act.action.includes("team")) { bulletClass = "team"; bulletIcon = "fa-users"; }
+                        else if (act.action.includes("match")) { bulletClass = "match"; bulletIcon = "fa-baseball-bat-ball"; }
+                        else if (act.action.includes("tournament")) { bulletClass = "tournament"; bulletIcon = "fa-trophy"; }
+                        else if (act.action.includes("Settings") || act.action.includes("permissions")) { bulletClass = "report"; bulletIcon = "fa-shield-halved"; }
+
+                        let item = `
+                            <div class="activity-feed-item">
+                                <div class="activity-icon-bullet ${bulletClass}">
+                                    <i class="fas ${bulletIcon}"></i>
+                                </div>
+                                <div class="activity-feed-details">
+                                    <p class="activity-feed-text">${act.action}</p>
+                                    <p class="activity-feed-time">${act.created_at}</p>
+                                </div>
+                            </div>`;
+                        activityList.innerHTML += item;
+                    });
+                }
+
+                // Render Top Tournaments
+                let tournamentList = document.querySelector("#tournaments-table-tbody");
+                if (tournamentList) {
+                    tournamentList.innerHTML = "";
+                    res.tournaments_list.forEach((t, index) => {
+                        let tCode = t.tournament_code || (t.id ? adminFormatCode('CD-T', t.id, 4) : `#${index + 1}`);
+                        let row = `
+                            <tr>
+                                <td>${adminCopyIdPill(tCode)}</td>
+                                <td class="fw-bold">${adminEsc(t.name)}</td>
+                                <td>${t.teams_count}</td>
+                                <td>${t.matches_count}</td>
+                                <td><span class="admin-badge ${t.status}">${t.status}</span></td>
+                            </tr>`;
+                        tournamentList.innerHTML += row;
+                    });
+                }
+
+                // Render Top Teams
+                let teamsList = document.querySelector("#teams-table-tbody");
+                if (teamsList) {
+                    teamsList.innerHTML = "";
+                    res.teams_list.forEach((team, index) => {
+                        let tmCode = team.team_code || (team.id ? adminFormatCode('CD-TM', team.id, 4) : `#${index + 1}`);
+                        let row = `
+                            <tr>
+                                <td>${adminCopyIdPill(tmCode)}</td>
+                                <td class="fw-bold">${adminEsc(team.name)}</td>
+                                <td>${team.matches_played}</td>
+                                <td>${team.win_percentage}%</td>
+                            </tr>`;
+                        teamsList.innerHTML += row;
+                    });
+                }
+            }
+        }
+    };
+}
+
+function adminEsc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function adminFormatCode(prefix, id, pad = 4) {
+    const n = parseInt(id || 0, 10);
+    return n > 0 ? `${prefix}${String(n).padStart(pad, '0')}` : '—';
+}
+
+function adminCopyIdPill(code, extraStyle = '') {
+    if (!code || code === '—') return '<span class="text-muted small">—</span>';
+    const safe = adminEsc(code);
+    return `<button type="button" onclick="event.stopPropagation();navigator.clipboard?.writeText('${safe}').then(()=>{const s=this.querySelector('span');const o=s.textContent;s.textContent='Copied!';setTimeout(()=>s.textContent=o,900);}).catch(()=>{})" title="Copy Unique ID ${safe}" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#F1F5F9;border:1px solid #CBD5E1;color:#0F172A;font-size:11px;font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;white-space:nowrap;${extraStyle}"><span>${safe}</span><i class="far fa-copy" style="font-size:10px;opacity:.65;"></i></button>`;
+}
+
+window._adminUsersCache = [];
+window._adminTeamsCache = [];
+window._adminMatchesCache = [];
+window._adminTournsCache = [];
+window._adminVenuesCache = [];
+window._adminPendingFilter = null;
+
+function initAdminUsers() {
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=list_users", true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                window._adminUsersCache = res.data || [];
+                const inp = document.getElementById("users-search-input");
+                if (inp && window._adminPendingFilter) {
+                    inp.value = window._adminPendingFilter;
+                    window._adminPendingFilter = null;
+                }
+                filterAdminUsers(inp ? inp.value : '');
+            }
+        }
+    };
+}
+
+function filterAdminUsers(rawQ = '') {
+    const tbody = document.querySelector("#users-table-tbody");
+    if (!tbody) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const list = (window._adminUsersCache || []).filter(u => {
+        if (!q) return true;
+        const cid = (u.cricket_id || adminFormatCode('CD-P', u.id, 4)).toLowerCase();
+        const offCodes = (u.official_ids || []).map(o => String(o.code || '').toLowerCase()).join(' ');
+        return cid.includes(q) || String(u.id) === q || offCodes.includes(q)
+            || String(u.name || '').toLowerCase().includes(q)
+            || String(u.mobile || '').toLowerCase().includes(q)
+            || String(u.email || '').toLowerCase().includes(q)
+            || String(u.role || '').toLowerCase().includes(q);
+    });
+    tbody.innerHTML = "";
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No matching users found.</td></tr>';
+        return;
+    }
+    list.forEach(user => {
+        let avatar = user.profile_image ? user.profile_image : 'assets/images/logo.png';
+        let cid = user.cricket_id || adminFormatCode('CD-P', user.id, 4);
+        let offHtml = (user.official_ids || []).map(o => {
+            const clr = o.status === 'approved' ? 'background:#ECFDF5;border-color:#A7F3D0;color:#047857;' : 'background:#FEF3C7;border-color:#FDE68A;color:#92400E;';
+            return adminCopyIdPill(o.code, clr + 'font-size:10px;padding:1px 6px;margin-left:4px;');
+        }).join('');
+        let row = `
+            <tr>
+                <td>
+                    <div class="admin-table-avatar-info">
+                        <img src="${avatar}" alt="user">
+                        <div>
+                            <div class="fw-bold">${adminEsc(user.name)}</div>
+                            <div class="mt-1 d-flex flex-wrap align-items-center">${adminCopyIdPill(cid)}${offHtml}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${adminEsc(user.mobile)}</td>
+                <td><span class="admin-badge ${user.role === 'super_admin'?'banned':(user.role==='admin'?'upcoming':'active')}" style="font-weight:700;">${adminEsc(user.role)}</span></td>
+                <td><span class="admin-badge ${user.status === 'banned' ? 'banned' : 'active'}">${adminEsc(user.status)}</span></td>
+                <td>
+                    <button class="btn-admin-action me-2" onclick="editUserModalOpen(${user.id}, '${String(user.name || '').replace(/'/g, "\\'")}', '${String(user.mobile || '')}', '${user.email ? String(user.email).replace(/'/g, "\\'") : ''}', '${user.role}', '${user.status}')">Edit</button>
+                    <button class="btn-admin-action ban" onclick="deleteUser(${user.id})" ${user.role === 'super_admin' ? 'disabled' : ''}>Delete</button>
+                </td>
+            </tr>`;
+        tbody.innerHTML += row;
+    });
+}
+
+function changeUserRole(userId, role) {
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=update_user", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: userId, role: role }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            initAdminUsers();
+        }
+    };
+}
+
+function toggleUserBan(userId, currentStatus) {
+    let newStatus = currentStatus === 'banned' ? 'active' : 'banned';
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=update_user", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: userId, status: newStatus }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            initAdminUsers();
+        }
+    };
+}
+
+function initAdminTeams() {
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=list_teams", true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                window._adminTeamsCache = res.data || [];
+                const inp = document.getElementById("teams-search-input");
+                if (inp && window._adminPendingFilter) {
+                    inp.value = window._adminPendingFilter;
+                    window._adminPendingFilter = null;
+                }
+                filterAdminTeams(inp ? inp.value : '');
+            }
+        }
+    };
+}
+
+function filterAdminTeams(rawQ = '') {
+    let tbody = document.querySelector("#teams-table-tbody");
+    if (!tbody) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const list = (window._adminTeamsCache || []).filter(t => {
+        if (!q) return true;
+        const tmCode = (t.team_code || adminFormatCode('CD-TM', t.id, 4)).toLowerCase();
+        const ownCode = String(t.owner_code || '').toLowerCase();
+        return tmCode.includes(q) || ownCode.includes(q) || String(t.id) === q
+            || String(t.name || '').toLowerCase().includes(q)
+            || String(t.captain || '').toLowerCase().includes(q)
+            || String(t.owner_name || '').toLowerCase().includes(q);
+    });
+    tbody.innerHTML = "";
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No matching teams found.</td></tr>';
+        return;
+    }
+    list.forEach(team => {
+        let logo = team.logo ? team.logo : 'https://images.unsplash.com/photo-1540747737956-37872404f802?auto=format&fit=crop&w=50&h=50&q=80';
+        let verifiedBadge = team.is_verified == 1 ? '<i class="fas fa-circle-check text-primary ms-1"></i>' : '';
+        let verifyBtnText = team.is_verified == 1 ? 'Unverify' : 'Verify';
+        let tmCode = team.team_code || adminFormatCode('CD-TM', team.id, 4);
+        let ownerSub = team.owner_name ? `<span class="text-muted small ms-1">Owner: ${adminEsc(team.owner_name)} (${adminEsc(team.owner_code || '')})</span>` : '';
+
+        let row = `
+            <tr>
+                <td>
+                    <div class="admin-table-avatar-info">
+                        <img src="${logo}" alt="logo">
+                        <div>
+                            <div class="fw-bold">${adminEsc(team.name)} ${verifiedBadge}</div>
+                            <div class="mt-1 d-flex flex-wrap align-items-center">${adminCopyIdPill(tmCode)}${ownerSub}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${adminEsc(team.captain || '—')}</td>
+                <td>${team.matches_played}</td>
+                <td>${team.wins}</td>
+                <td>${team.win_percentage}%</td>
+                <td>
+                    <button class="btn-admin-action verify me-2" onclick="toggleTeamVerify(${team.id}, ${team.is_verified})">${verifyBtnText}</button>
+                    <button class="btn-admin-action me-2" onclick="editTeamModalOpen(${team.id}, '${String(team.name || '').replace(/'/g, "\\'")}', '${String(team.captain || '').replace(/'/g, "\\'")}', '${team.logo ? team.logo.replace(/'/g, "\\'") : ''}', ${team.matches_played}, ${team.wins}, ${team.win_percentage})">Edit</button>
+                    <button class="btn-admin-action ban" onclick="deleteTeam(${team.id})">Delete</button>
+                </td>
+            </tr>`;
+        tbody.innerHTML += row;
+    });
+}
+
+function toggleTeamVerify(teamId, currentVal) {
+    let newVal = currentVal == 1 ? 0 : 1;
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=update_team", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: teamId, is_verified: newVal }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            initAdminTeams();
+        }
+    };
+}
+
+function deleteTeam(teamId) {
+    if (!confirm("Are you sure you want to delete this team?")) return;
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=delete_team", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: teamId }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            initAdminTeams();
+        }
+    };
+}
+
+function initAdminMatches() {
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=list_matches", true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                window._adminMatchesCache = res.data || [];
+                const inp = document.getElementById("matches-search-input");
+                if (inp && window._adminPendingFilter) {
+                    inp.value = window._adminPendingFilter;
+                    window._adminPendingFilter = null;
+                }
+                filterAdminMatches(inp ? inp.value : '');
+            }
+        }
+    };
+}
+
+function filterAdminMatches(rawQ = '') {
+    let tbody = document.querySelector("#matches-table-tbody");
+    if (!tbody) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const list = (window._adminMatchesCache || []).filter(m => {
+        if (!q) return true;
+        const mCode = (m.match_code || adminFormatCode('CD-M', m.id, 5)).toLowerCase();
+        const tCode = String(m.tournament_code || '').toLowerCase();
+        const oCode = String(m.organizer_code || '').toLowerCase();
+        const sCode = String(m.scorer_code || '').toLowerCase();
+        return mCode.includes(q) || tCode.includes(q) || oCode.includes(q) || sCode.includes(q) || String(m.id) === q
+            || String(m.title || '').toLowerCase().includes(q)
+            || String(m.team1 || '').toLowerCase().includes(q)
+            || String(m.team2 || '').toLowerCase().includes(q)
+            || String(m.venue || '').toLowerCase().includes(q)
+            || String(m.organizer_name || '').toLowerCase().includes(q)
+            || String(m.scorer_name || '').toLowerCase().includes(q);
+    });
+    tbody.innerHTML = "";
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No matching matches found.</td></tr>';
+        return;
+    }
+    list.forEach(m => {
+        let badgeClass = m.status === 'completed' ? 'active' : (m.status === 'running' ? 'upcoming' : 'banned');
+        let mCode = m.match_code || adminFormatCode('CD-M', m.id, 5);
+        let orgCode = m.organizer_code || (m.created_by ? adminFormatCode('CD-P', m.created_by, 4) : '');
+        let scCode = m.scorer_code || (m.primary_scorer_id ? adminFormatCode('CD-P', m.primary_scorer_id, 4) : orgCode);
+        let orgLabel = (m.organizer_name || 'Guest') + (orgCode ? ` <span class="text-muted">(${adminEsc(orgCode)})</span>` : '');
+        let scLabel = (m.scorer_name || m.organizer_name || 'Guest') + (scCode ? ` <span class="text-muted">(${adminEsc(scCode)})</span>` : '');
+        let tourSub = m.tournament_name ? `<div class="text-muted" style="font-size:11px;">🏆 ${adminEsc(m.tournament_name)}${m.tournament_code ? ` · ${adminEsc(m.tournament_code)}` : ''}</div>` : '';
+        let row = `
+            <tr>
+                <td>${adminCopyIdPill(mCode)}</td>
+                <td class="fw-bold">${adminEsc(m.title)}${tourSub}</td>
+                <td>${adminEsc(m.team1)} vs ${adminEsc(m.team2)}</td>
+                <td><div class="fw-semibold" style="font-size:12px;">Org: ${orgLabel}</div><div class="text-muted" style="font-size:11px;">Scorer: ${scLabel}</div></td>
+                <td>${adminEsc(m.venue)}</td>
+                <td><span class="admin-badge ${badgeClass}">${adminEsc(m.status)}</span></td>
+                <td>${m.winner ? adminEsc(m.winner) : '-'}</td>
+                <td>
+                    <button class="btn-admin-action me-2" onclick="editMatchModalOpen(${m.id}, '${String(m.title || '').replace(/'/g, "\\'")}', '${String(m.team1 || '').replace(/'/g, "\\'")}', '${String(m.team2 || '').replace(/'/g, "\\'")}', '${String(m.venue || '').replace(/'/g, "\\'")}', '${m.status}', '${m.winner ? String(m.winner).replace(/'/g, "\\'") : ''}', '${m.start_time}')">Edit</button>
+                    <button class="btn-admin-action me-2" onclick="editMatchScoreModal(${m.id})">Score</button>
+                    <button class="btn-admin-action ban me-2" onclick="forceStopMatch(${m.id})">Cancel</button>
+                    <button class="btn-admin-action ban" onclick="deleteMatch(${m.id})">Delete</button>
+                </td>
+            </tr>`;
+        tbody.innerHTML += row;
+    });
+}
+
+function forceStopMatch(matchId) {
+    if (!confirm("Are you sure you want to force cancel this match?")) return;
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=update_match", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: matchId, status: 'cancelled' }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            initAdminMatches();
+        }
+    };
+}
+
+function editMatchScoreModal(matchId) {
+    // Open dynamic editor overlay or alert for scorer
+    alert("Score Correction Panel: Selected Match #" + matchId + ". Fetching ball-by-ball inputs for correction.");
+}
+
+function initAdminTournaments() {
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=list_tournaments", true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                window._adminTournsCache = res.data || [];
+                const inp = document.getElementById("tournaments-search-input");
+                if (inp && window._adminPendingFilter) {
+                    inp.value = window._adminPendingFilter;
+                    window._adminPendingFilter = null;
+                }
+                filterAdminTournaments(inp ? inp.value : '');
+            }
+        }
+    };
+}
+
+function filterAdminTournaments(rawQ = '') {
+    let tbody = document.querySelector("#tournaments-table-tbody");
+    if (!tbody) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const list = (window._adminTournsCache || []).filter(t => {
+        if (!q) return true;
+        const tCode = (t.tournament_code || adminFormatCode('CD-T', t.id, 4)).toLowerCase();
+        const orgCode = String(t.organizer_code || '').toLowerCase();
+        return tCode.includes(q) || orgCode.includes(q) || String(t.id) === q
+            || String(t.name || '').toLowerCase().includes(q)
+            || String(t.organizer_name || '').toLowerCase().includes(q)
+            || String(t.status || '').toLowerCase().includes(q);
+    });
+    tbody.innerHTML = "";
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No matching tournaments found.</td></tr>';
+        return;
+    }
+    list.forEach(t => {
+        let tCode = t.tournament_code || adminFormatCode('CD-T', t.id, 4);
+        let orgSub = t.organizer_name ? `<div class="small text-muted fw-normal">Org: ${adminEsc(t.organizer_name)} (${adminEsc(t.organizer_code || '')})</div>` : '';
+        let row = `
+            <tr>
+                <td>${adminCopyIdPill(tCode)}</td>
+                <td class="fw-bold">${adminEsc(t.name)}${orgSub}</td>
+                <td>${t.teams_count}</td>
+                <td>${t.matches_count}</td>
+                <td><span class="admin-badge ${t.status}">${t.status}</span></td>
+                <td>
+                    <button class="btn-admin-action me-2" onclick="editTournamentModalOpen(${t.id}, '${String(t.name || '').replace(/'/g, "\\'")}', ${t.teams_count}, ${t.matches_count}, '${t.status}')">Edit</button>
+                    <button class="btn-admin-action me-2" onclick="changeTournamentStatus(${t.id}, 'live')">Start</button>
+                    <button class="btn-admin-action me-2" onclick="changeTournamentStatus(${t.id}, 'completed')">Close</button>
+                    <button class="btn-admin-action ban" onclick="deleteTournament(${t.id})">Delete</button>
+                </td>
+            </tr>`;
+        tbody.innerHTML += row;
+    });
+}
+
+function changeTournamentStatus(tournamentId, status) {
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=update_tournament", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: tournamentId, status: status }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            initAdminTournaments();
+        }
+    };
+}
+
+function createTournamentSubmit() {
+    let name = document.querySelector("#new-tourn-name").value.trim();
+    let teams = document.querySelector("#new-tourn-teams").value.trim();
+    if (!name) return alert("Tournament name required");
+    
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=create_tournament", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ name: name, teams_count: teams }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                document.querySelector("#new-tourn-name").value = "";
+                initAdminTournaments();
+            }
+        }
+    };
+}
+
+window._adminVenuesMap = {};
+
+function initAdminVenues() {
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=list_venues&_t=" + Date.now(), true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                window._adminVenuesCache = res.data || [];
+                window._adminVenuesMap = {};
+                window._adminVenuesCache.forEach(v => { window._adminVenuesMap[v.id] = v; });
+                const inp = document.getElementById("venues-search-input");
+                if (inp && window._adminPendingFilter) {
+                    inp.value = window._adminPendingFilter;
+                    window._adminPendingFilter = null;
+                }
+                filterAdminVenues(inp ? inp.value : '');
+            }
+        }
+    };
+}
+
+function filterAdminVenues(rawQ = '') {
+    let tbody = document.querySelector("#venues-table-tbody");
+    if (!tbody) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const list = (window._adminVenuesCache || []).filter(v => {
+        if (!q) return true;
+        const gCode = (v.ground_code || adminFormatCode('CD-G', v.id, 4)).toLowerCase();
+        const oCode = String(v.owner_code || '').toLowerCase();
+        return gCode.includes(q) || oCode.includes(q) || String(v.id) === q
+            || String(v.name || '').toLowerCase().includes(q)
+            || String(v.location || '').toLowerCase().includes(q)
+            || String(v.city || '').toLowerCase().includes(q)
+            || String(v.listed_by_name || '').toLowerCase().includes(q);
+    });
+    tbody.innerHTML = "";
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No matching venues found.</td></tr>';
+        return;
+    }
+    list.forEach(v => {
+        const isLive = (v.status === 'approved' || v.status === 'active');
+        const gCode = v.ground_code || adminFormatCode('CD-G', v.id, 4);
+        const ratesTxt = [
+            v.fee_per_hour != null ? `₹${v.fee_per_hour}/hr` : '',
+            v.fee_per_match != null ? `₹${v.fee_per_match}/match` : '',
+            v.fee_per_day != null ? `₹${v.fee_per_day}/day` : ''
+        ].filter(Boolean).join(' · ');
+        const newBadge = Number(v.match_count || 0) < 5
+            ? ` <span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:#006837;color:#fff;font-size:10px;font-weight:800;letter-spacing:0.4px;vertical-align:middle;margin-left:4px;">NEW</span>`
+            : '';
+        let row = `
+            <tr>
+                <td>${adminCopyIdPill(gCode)}</td>
+                <td class="fw-bold">${adminEsc(v.name)}${newBadge}${v.listed_by_name ? `<div class="small text-muted fw-normal">Owner: ${adminEsc(v.listed_by_name)}${v.owner_code ? ` (${adminEsc(v.owner_code)})` : ''}</div>` : ''}</td>
+                <td>${adminEsc(v.location || '—')}${ratesTxt ? `<div class="small text-success fw-bold">${adminEsc(ratesTxt)}</div>` : ''}</td>
+                <td><span class="badge rounded-pill bg-light text-success border fw-bold">${Number(v.match_count || 0)} Matches</span></td>
+                <td><span class="admin-badge ${isLive ? 'active' : 'banned'}">${adminEsc(v.status)}</span></td>
+                <td>
+                    <button class="btn-admin-action me-2" onclick="editVenueModalOpen(${Number(v.id)})">Edit</button>
+                    <button class="btn-admin-action ban" onclick="deleteVenue(${Number(v.id)})">Delete</button>
+                </td>
+            </tr>`;
+        tbody.innerHTML += row;
+    });
+}
+
+function deleteVenue(venueId) {
+    if (!confirm("Delete this venue?")) return;
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=delete_venue", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: venueId }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            initAdminVenues();
+        }
+    };
+}
+
+function createVenueSubmit() {
+    let name = document.querySelector("#new-venue-name").value.trim();
+    let location = document.querySelector("#new-venue-loc").value.trim();
+    if (!name) return alert("Venue name required");
+    
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=create_venue", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ name: name, location: location }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            document.querySelector("#new-venue-name").value = "";
+            document.querySelector("#new-venue-loc").value = "";
+            initAdminVenues();
+        }
+    };
+}
+
+function initAdminAnnouncements() {
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=list_announcements", true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                let tbody = document.querySelector("#ann-table-tbody");
+                tbody.innerHTML = "";
+                res.data.forEach(a => {
+                    let row = `
+                        <tr>
+                            <td class="fw-bold">${a.title}</td>
+                            <td>${a.content}</td>
+                            <td>${a.target_role}</td>
+                            <td><span class="admin-badge active">${a.status}</span></td>
+                        </tr>`;
+                    tbody.innerHTML += row;
+                });
+            }
+        }
+    };
+}
+
+function createAnnSubmit() {
+    let title = document.querySelector("#new-ann-title").value.trim();
+    let content = document.querySelector("#new-ann-content").value.trim();
+    let role = document.querySelector("#new-ann-role").value;
+    if (!title || !content) return alert("Title and content are required");
+    
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=create_announcement", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ title: title, content: content, target_role: role }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            document.querySelector("#new-ann-title").value = "";
+            document.querySelector("#new-ann-content").value = "";
+            initAdminAnnouncements();
+        }
+    };
+}
+
+let promoRows = [], promoImage = '', promoRevision = 0;
+async function bannerRequest(action, body) {
+    const response = await fetch('app/admin-api.php?action='+action, body ? {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+    } : {cache:'no-store'});
+    const result = await response.json();
+    if (result.status !== 'success') throw new Error(result.message || 'Banner request failed');
+    return result.data;
+}
+async function initAdminBanners() {
+    const tbody = document.getElementById('banners-table-tbody');
+    if (!tbody) return;
+    document.getElementById('admin-current-module').textContent = 'Marketing Banners';
+    tbody.textContent = 'Loading…';
+    try {
+        promoRows = await bannerRequest('list_banners');
+        tbody.replaceChildren();
+        if (!promoRows.length) tbody.textContent = 'No promotions yet.';
+        for (const b of promoRows) {
+            const row = tbody.insertRow(), cell = row.insertCell(), img = new Image();
+            img.width = 104;
+            img.loading = 'lazy';
+            img.src = b.image_url;
+            img.alt = '';
+            cell.append(img, document.createElement('br'), b.title || 'Untitled');
+            cell.title = b.link || '';
+            for (const value of [(b.start_date || 'Any')+' – '+(b.end_date || 'Any'),b.priority,b.status,b.clicks]) row.insertCell().textContent = value;
+            const actions = row.insertCell();
+            for (const label of ['Edit','Delete']) {
+                const button = document.createElement('button');
+                button.className = 'btn btn-sm '+(label==='Edit'?'btn-light':'btn-outline-danger');
+                button.textContent = label;
+                button.onclick = () => label==='Edit' ? editHomeBanner(b) : deleteBanner(b.id);
+                actions.append(button);
+            }
+        }
+    } catch (e) { tbody.textContent = e.message; }
+}
+function setPromoPreview(src) {
+    const img = document.getElementById('promo-preview');
+    promoImage = src;
+    img.hidden = !src;
+    if (src) img.src = src;
+    else img.removeAttribute('src');
+}
+function editHomeBanner(b={}) {
+    promoRevision++;
+    const f = document.getElementById('banner-editor');
+    f.reset();
+    f.dataset.id = b.id || '';
+    f.querySelector('[type=submit]').disabled = false;
+    document.getElementById('banner-error').textContent = '';
+    document.getElementById('banner-heading').textContent = b.id ? 'Edit promotion' : 'New promotion';
+    for (const key of ['title','link','start_date','end_date','priority','status']) {
+        if (b[key] != null && b[key] !== '#') f.elements.namedItem(key).value = b[key];
+    }
+    if (/^https?:/i.test(b.image_url)) f.elements.image_url.value = b.image_url;
+    setPromoPreview(b.image_url || '');
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('add-banner-modal')).show();
+}
+function previewBannerUrl(input) {
+    promoRevision++;
+    input.form.querySelector('[type=file]').value = '';
+    input.form.querySelector('[type=submit]').disabled = false;
+    setPromoPreview(/^https?:\/\//i.test(input.value) ? input.value : '');
+}
+async function previewUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const revision = ++promoRevision, save = input.form.querySelector('[type=submit]');
+    const error = document.getElementById('banner-error');
+    save.disabled = true;
+    error.textContent = '';
+    input.form.elements.image_url.value = '';
+    setPromoPreview('');
+    try {
+        if (file.size > 8*1024*1024 || !['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error();
+        const src = await createImageBitmap(file);
+        const canvas = document.createElement('canvas'), scale = Math.min(1,1200/src.width,1200/src.height);
+        canvas.width = Math.round(src.width*scale);
+        canvas.height = Math.round(src.height*scale);
+        canvas.getContext('2d').drawImage(src,0,0,canvas.width,canvas.height);
+        src.close();
+        const webp = canvas.toDataURL('image/webp',0.86);
+        if (!webp.startsWith('data:image/webp;') || webp.length>1398100) throw new Error();
+        if (revision === promoRevision) setPromoPreview(webp);
+    } catch {
+        if (revision === promoRevision) error.textContent = 'Choose a valid JPG, PNG or WebP under 8 MB.';
+    } finally { if (revision === promoRevision) save.disabled = false; }
+}
+async function createBannerSubmit() {
+    const f = document.getElementById('banner-editor'), save = f.querySelector('[type=submit]');
+    save.disabled = true;
+    try {
+        const data = Object.fromEntries(new FormData(f));
+        await bannerRequest(f.dataset.id ? 'update_banner' : 'create_banner',{...data,id:f.dataset.id,image_url:promoImage});
+        bootstrap.Modal.getInstance(document.getElementById('add-banner-modal')).hide();
+        initAdminBanners();
+    } catch (e) { document.getElementById('banner-error').textContent = e.message; }
+    finally { save.disabled = false; }
+}
+async function deleteBanner(id) {
+    if (!confirm('Delete this promotion?')) return;
+    try { await bannerRequest('delete_banner',{id}); initAdminBanners(); }
+    catch (e) { alert(e.message); }
+}
+
+let reportsCache = [];
+let reportsActiveTab = 'all';
+
+function initAdminReports() {
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=list_reports", true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                reportsCache = res.data || [];
+                
+                // Update KPI Cards
+                let total = reportsCache.length;
+                let pending = reportsCache.filter(r => r.status === 'pending').length;
+                let resolved = reportsCache.filter(r => r.status === 'resolved').length;
+                let abuse = reportsCache.filter(r => r.type === 'abuse').length;
+                let fake = reportsCache.filter(r => r.type === 'fake').length;
+                let score = reportsCache.filter(r => r.type === 'score_error').length;
+                
+                let elTotal = document.getElementById("reports-kpi-total");
+                let elPending = document.getElementById("reports-kpi-pending");
+                let elResolved = document.getElementById("reports-kpi-resolved");
+                let elAbuse = document.getElementById("reports-kpi-abuse");
+                let elFake = document.getElementById("reports-kpi-fake");
+                let elScore = document.getElementById("reports-kpi-score");
+                
+                if (elTotal) elTotal.innerText = total;
+                if (elPending) elPending.innerText = pending;
+                if (elResolved) elResolved.innerText = resolved;
+                if (elAbuse) elAbuse.innerText = abuse;
+                if (elFake) elFake.innerText = fake;
+                if (elScore) elScore.innerText = score;
+                
+                // Render table
+                filterReportsData();
+            }
+        }
+    };
+}
+
+function filterReportsTab(tab, btn) {
+    reportsActiveTab = tab;
+    // Remove active class from all tab buttons
+    document.querySelectorAll("#reports-tabs .nav-link").forEach(el => el.classList.remove("active"));
+    // Add active class to clicked button
+    if (btn) btn.classList.add("active");
+    filterReportsData();
+}
+
+function filterReportsData() {
+    let typeFilterEl = document.getElementById("reports-type-filter");
+    let searchInputEl = document.getElementById("reports-search-input");
+    let tbody = document.querySelector("#reports-table-tbody");
+    
+    if (!tbody) return;
+    
+    let typeFilter = typeFilterEl ? typeFilterEl.value : 'all';
+    let searchQuery = searchInputEl ? searchInputEl.value.toLowerCase().trim() : '';
+    
+    tbody.innerHTML = "";
+    
+    let filtered = reportsCache.filter(r => {
+        // Filter by tab status
+        if (reportsActiveTab !== 'all' && r.status !== reportsActiveTab) return false;
+        
+        // Filter by type
+        if (typeFilter !== 'all' && r.type !== typeFilter) return false;
+        
+        // Filter by search query
+        if (searchQuery !== '') {
+            let matchesId = r.id.toString().includes(searchQuery);
+            let matchesDesc = r.description.toLowerCase().includes(searchQuery);
+            let matchesReporter = r.reported_by.toLowerCase().includes(searchQuery);
+            let matchesTarget = r.target_name && r.target_name.toLowerCase().includes(searchQuery);
+            return matchesId || matchesDesc || matchesReporter || matchesTarget;
+        }
+        
+        return true;
+    });
+    
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4"><i class="fas fa-circle-info me-2"></i>No matching complaints found</td></tr>`;
+        return;
+    }
+    
+    filtered.forEach(r => {
+        let typeText = "Unknown";
+        let typeIcon = "fa-question-circle";
+        let typeColor = "var(--admin-text-muted)";
+        
+        if (r.type === 'abuse') {
+            typeText = "Abuse (Team)";
+            typeIcon = "fa-users-rectangle";
+            typeColor = "var(--admin-primary)";
+        } else if (r.type === 'fake') {
+            typeText = "Fake Stats (User)";
+            typeIcon = "fa-users-gear";
+            typeColor = "var(--admin-purple)";
+        } else if (r.type === 'score_error') {
+            typeText = "Score Error (Match)";
+            typeIcon = "fa-baseball-bat-ball";
+            typeColor = "var(--admin-blue)";
+        }
+        
+        let targetHtml = `<span class="text-muted small">None (ID #${r.item_id})</span>`;
+        if (r.target_details) {
+            let details = r.target_details;
+            if (r.type === 'abuse') {
+                let logo = details.logo ? details.logo : 'https://images.unsplash.com/photo-1540747737956-37872404f802?auto=format&fit=crop&w=50&h=50&q=80';
+                targetHtml = `
+                    <div class="admin-table-avatar-info">
+                        <img src="${logo}" alt="team" style="border-radius: 4px; border: 1px solid var(--admin-border);">
+                        <div>
+                            <div class="fw-bold text-dark">${details.name}</div>
+                            <div class="text-muted small" style="font-size: 10px;">Captain: ${details.captain}</div>
+                        </div>
+                    </div>`;
+            } else if (r.type === 'fake') {
+                let avatar = details.profile_image ? details.profile_image : 'assets/images/logo.png';
+                targetHtml = `
+                    <div class="admin-table-avatar-info">
+                        <img src="${avatar}" alt="user" style="border-radius: 50%;">
+                        <div>
+                            <div class="fw-bold text-dark">${details.name}</div>
+                            <div class="text-muted small" style="font-size: 10px;">Role: ${details.role} | ${details.status}</div>
+                        </div>
+                    </div>`;
+            } else if (r.type === 'score_error') {
+                targetHtml = `
+                    <div class="admin-table-avatar-info">
+                        <div class="d-flex align-items-center justify-content-center bg-light border text-primary rounded-circle" style="width: 32px; height: 32px;">
+                            <i class="fa-solid fa-baseball-bat-ball"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark">${details.title}</div>
+                            <div class="text-muted small" style="font-size: 10px;">${details.team1} vs ${details.team2}</div>
+                        </div>
+                    </div>`;
+            }
+        }
+        
+        let dateStr = r.created_at ? r.created_at : '-';
+        let actionButtons = "";
+        
+        if (r.status === 'pending') {
+            actionButtons = `
+                <button class="btn-admin-action me-1" onclick="moderateEntityOpen(${r.id})" title="Moderate Entity"><i class="fas fa-screwdriver-wrench me-1"></i>Moderate</button>
+                <button class="btn-admin-action verify" onclick="resolveReport(${r.id})" title="Resolve/Dismiss Complaint"><i class="fas fa-check me-1"></i>Dismiss</button>
+            `;
+        } else {
+            actionButtons = `
+                <button class="btn-admin-action me-1" onclick="moderateEntityOpen(${r.id})" title="View Entity"><i class="fas fa-eye me-1"></i>View Target</button>
+                <span class="text-success small fw-bold ms-2"><i class="fas fa-circle-check"></i> Resolved</span>
+            `;
+        }
+        
+        let row = `
+            <tr>
+                <td>#${r.id}</td>
+                <td>${targetHtml}</td>
+                <td>
+                    <span class="fw-bold small d-flex align-items-center gap-1" style="color: ${typeColor};">
+                        <i class="fas ${typeIcon}" style="width: 14px;"></i> ${typeText}
+                    </span>
+                </td>
+                <td style="max-width: 320px; white-space: normal; word-wrap: break-word;" class="small">${r.description}</td>
+                <td>${r.reported_by}</td>
+                <td class="text-muted small">${dateStr}</td>
+                <td><span class="admin-badge ${r.status}">${r.status}</span></td>
+                <td style="text-align: right;">
+                    <div class="d-flex justify-content-end gap-1">
+                        ${actionButtons}
+                    </div>
+                </td>
+            </tr>`;
+        tbody.innerHTML += row;
+    });
+}
+
+function resolveReport(reportId) {
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=update_report", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: reportId, status: 'resolved' }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            initAdminReports();
+        }
+    };
+}
+
+function moderateEntityOpen(reportId) {
+    let report = reportsCache.find(r => r.id === reportId);
+    if (!report) return;
+    
+    document.getElementById("mod-report-id").value = report.id;
+    document.getElementById("mod-target-id").value = report.item_id;
+    document.getElementById("mod-target-type").value = report.type;
+    
+    // Quick resolve button state
+    let qrBtn = document.getElementById("btn-mod-quick-resolve");
+    if (qrBtn) {
+        if (report.status === 'resolved') {
+            qrBtn.style.display = 'none';
+        } else {
+            qrBtn.style.display = 'block';
+        }
+    }
+    
+    let previewEl = document.getElementById("mod-target-preview");
+    let fieldsEl = document.getElementById("moderation-form-fields");
+    
+    if (!previewEl || !fieldsEl) return;
+    
+    previewEl.innerHTML = "";
+    fieldsEl.innerHTML = "";
+    
+    if (!report.target_details) {
+        previewEl.innerHTML = `
+            <div class="text-danger fw-bold w-100 text-center py-2">
+                <i class="fas fa-exclamation-triangle me-2"></i>Target entity (ID #${report.item_id}) could not be retrieved. It may have been deleted.
+            </div>`;
+        fieldsEl.innerHTML = `<p class="text-muted text-center py-3">No moderation updates available for deleted entities.</p>`;
+        
+        let modal = new bootstrap.Modal(document.getElementById('moderateReportModal'));
+        modal.show();
+        return;
+    }
+    
+    let target = report.target_details;
+    
+    if (report.type === 'abuse') {
+        // Team Moderation
+        let logo = target.logo ? target.logo : 'https://images.unsplash.com/photo-1540747737956-37872404f802?auto=format&fit=crop&w=80&h=80&q=80';
+        previewEl.innerHTML = `
+            <img src="${logo}" alt="Team Logo" class="rounded border" style="width: 60px; height: 60px; object-fit: cover; flex-shrink: 0;">
+            <div>
+                <h6 class="fw-bold mb-1 text-dark">${target.name}</h6>
+                <p class="mb-0 text-muted small">Captain: ${target.captain} | Verified: ${target.is_verified == 1 ? 'Yes' : 'No'}</p>
+                <p class="mb-0 text-muted small">Matches: ${target.matches_played} | Wins: ${target.wins}</p>
+            </div>`;
+            
+        fieldsEl.innerHTML = `
+            <div class="mb-3 text-start">
+                <label class="form-label text-muted small fw-bold mb-1">Team Name</label>
+                <input type="text" id="mod-team-name" class="form-control rounded-3" style="font-size: 14px;" value="${target.name.replace(/"/g, '&quot;')}" required>
+            </div>
+            <div class="mb-3 text-start">
+                <label class="form-label text-muted small fw-bold mb-1">Captain Name</label>
+                <input type="text" id="mod-team-captain" class="form-control rounded-3" style="font-size: 14px;" value="${target.captain.replace(/"/g, '&quot;')}" required>
+            </div>
+            <div class="mb-3 text-start">
+                <label class="form-label text-muted small fw-bold mb-1">Logo Image URL</label>
+                <input type="url" id="mod-team-logo" class="form-control rounded-3" style="font-size: 14px;" value="${target.logo ? target.logo.replace(/"/g, '&quot;') : ''}">
+            </div>
+            <div class="row">
+                <div class="col-4 mb-3 text-start">
+                    <label class="form-label text-muted small fw-bold mb-1">Played</label>
+                    <input type="number" id="mod-team-played" class="form-control rounded-3" style="font-size: 14px;" value="${target.matches_played}" required min="0">
+                </div>
+                <div class="col-4 mb-3 text-start">
+                    <label class="form-label text-muted small fw-bold mb-1">Wins</label>
+                    <input type="number" id="mod-team-wins" class="form-control rounded-3" style="font-size: 14px;" value="${target.wins}" required min="0">
+                </div>
+                <div class="col-4 mb-3 text-start">
+                    <label class="form-label text-muted small fw-bold mb-1">Win Ratio %</label>
+                    <input type="number" id="mod-team-percentage" class="form-control rounded-3" style="font-size: 14px;" value="${target.win_percentage}" required min="0" max="100" step="0.01">
+                </div>
+            </div>`;
+            
+    } else if (report.type === 'fake') {
+        // User Moderation
+        let avatar = target.profile_image ? target.profile_image : 'assets/images/logo.png';
+        previewEl.innerHTML = `
+            <img src="${avatar}" alt="User Avatar" class="rounded-circle" style="width: 60px; height: 60px; object-fit: cover; flex-shrink: 0;">
+            <div>
+                <h6 class="fw-bold mb-1 text-dark">${target.name}</h6>
+                <p class="mb-0 text-muted small">Mobile: ${target.mobile} | Role: ${target.role}</p>
+                <p class="mb-0 text-muted small">Status: <span class="badge ${target.status === 'banned' ? 'bg-danger':'bg-success'}">${target.status}</span></p>
+            </div>`;
+            
+        fieldsEl.innerHTML = `
+            <div class="mb-3 text-start">
+                <label class="form-label text-muted small fw-bold mb-1">Full Name</label>
+                <input type="text" id="mod-user-name" class="form-control rounded-3" style="font-size: 14px;" value="${target.name.replace(/"/g, '&quot;')}" required>
+            </div>
+            <div class="mb-3 text-start">
+                <label class="form-label text-muted small fw-bold mb-1">Mobile Number</label>
+                <input type="tel" id="mod-user-mobile" class="form-control rounded-3" style="font-size: 14px;" value="${target.mobile}" required maxlength="10">
+            </div>
+            <div class="mb-3 text-start">
+                <label class="form-label text-muted small fw-bold mb-1">Email Address</label>
+                <input type="email" id="mod-user-email" class="form-control rounded-3" style="font-size: 14px;" value="${target.email ? target.email.replace(/"/g, '&quot;') : ''}">
+            </div>
+            <div class="row">
+                <div class="col-6 mb-3 text-start">
+                    <label class="form-label text-muted small fw-bold mb-1">System Role</label>
+                    <select id="mod-user-role" class="form-select rounded-3" style="font-size: 14px;">
+                        <option value="player" ${target.role === 'player'?'selected':''}>Player</option>
+                        <option value="scorer" ${target.role === 'scorer'?'selected':''}>Scorer</option>
+                        <option value="organizer" ${target.role === 'organizer'?'selected':''}>Organizer</option>
+                        <option value="admin" ${target.role === 'admin'?'selected':''}>Admin</option>
+                        <option value="super_admin" ${target.role === 'super_admin'?'selected':''} ${target.role !== 'super_admin' ? 'disabled' : ''}>Super Admin</option>
+                    </select>
+                </div>
+                <div class="col-6 mb-3 text-start">
+                    <label class="form-label text-muted small fw-bold mb-1">Status</label>
+                    <select id="mod-user-status" class="form-select rounded-3" style="font-size: 14px;">
+                        <option value="active" ${target.status === 'active'?'selected':''}>Active</option>
+                        <option value="banned" ${target.status === 'banned'?'selected':''}>Banned</option>
+                    </select>
+                </div>
+            </div>`;
+            
+    } else if (report.type === 'score_error') {
+        // Match Moderation
+        previewEl.innerHTML = `
+            <div class="d-flex align-items-center justify-content-center bg-light border text-primary rounded-circle shadow-sm" style="width: 50px; height: 50px; flex-shrink: 0;">
+                <i class="fa-solid fa-baseball-bat-ball fa-lg"></i>
+            </div>
+            <div>
+                <h6 class="fw-bold mb-1 text-dark">${target.title}</h6>
+                <p class="mb-0 text-muted small">${target.team1} vs ${target.team2}</p>
+                <p class="mb-0 text-muted small">Venue: ${target.venue} | Winner: ${target.winner ? target.winner : '-'}</p>
+            </div>`;
+            
+        fieldsEl.innerHTML = `
+            <div class="mb-3 text-start">
+                <label class="form-label text-muted small fw-bold mb-1">Match Title</label>
+                <input type="text" id="mod-match-title" class="form-control rounded-3" style="font-size: 14px;" value="${target.title.replace(/"/g, '&quot;')}" required>
+            </div>
+            <div class="row">
+                <div class="col-6 mb-3 text-start">
+                    <label class="form-label text-muted small fw-bold mb-1">Team 1</label>
+                    <input type="text" id="mod-match-team1" class="form-control rounded-3" style="font-size: 14px;" value="${target.team1.replace(/"/g, '&quot;')}" required>
+                </div>
+                <div class="col-6 mb-3 text-start">
+                    <label class="form-label text-muted small fw-bold mb-1">Team 2</label>
+                    <input type="text" id="mod-match-team2" class="form-control rounded-3" style="font-size: 14px;" value="${target.team2.replace(/"/g, '&quot;')}" required>
+                </div>
+            </div>
+            <div class="mb-3 text-start">
+                <label class="form-label text-muted small fw-bold mb-1">Venue</label>
+                <input type="text" id="mod-match-venue" class="form-control rounded-3" style="font-size: 14px;" value="${target.venue.replace(/"/g, '&quot;')}" required>
+            </div>
+            <div class="row">
+                <div class="col-6 mb-3 text-start">
+                    <label class="form-label text-muted small fw-bold mb-1">Winner</label>
+                    <input type="text" id="mod-match-winner" class="form-control rounded-3" style="font-size: 14px;" value="${target.winner ? target.winner.replace(/"/g, '&quot;') : ''}">
+                </div>
+                <div class="col-6 mb-3 text-start">
+                    <label class="form-label text-muted small fw-bold mb-1">Status</label>
+                    <select id="mod-match-status" class="form-select rounded-3" style="font-size: 14px;">
+                        <option value="running" ${target.status === 'running'?'selected':''}>Running</option>
+                        <option value="completed" ${target.status === 'completed'?'selected':''}>Completed</option>
+                        <option value="cancelled" ${target.status === 'cancelled'?'selected':''}>Cancelled</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mb-3 text-start">
+                <label class="form-label text-muted small fw-bold mb-1">Start Time</label>
+                <input type="text" id="mod-match-time" class="form-control rounded-3" style="font-size: 14px;" value="${target.start_time.replace(/"/g, '&quot;')}" required>
+            </div>`;
+    }
+    
+    let modal = new bootstrap.Modal(document.getElementById('moderateReportModal'));
+    modal.show();
+}
+
+function submitReportModeration() {
+    let reportId = parseInt(document.getElementById("mod-report-id").value);
+    let targetId = parseInt(document.getElementById("mod-target-id").value);
+    let type = document.getElementById("mod-target-type").value;
+    
+    let xhr = new XMLHttpRequest();
+    let payload = {};
+    let url = "";
+    
+    if (type === 'abuse') {
+        url = "app/admin-api.php?action=edit_team";
+        payload = {
+            id: targetId,
+            name: document.getElementById("mod-team-name").value.trim(),
+            captain: document.getElementById("mod-team-captain").value.trim(),
+            logo: document.getElementById("mod-team-logo").value.trim(),
+            matches_played: parseInt(document.getElementById("mod-team-played").value),
+            wins: parseInt(document.getElementById("mod-team-wins").value),
+            win_percentage: parseFloat(document.getElementById("mod-team-percentage").value)
+        };
+    } else if (type === 'fake') {
+        url = "app/admin-api.php?action=edit_user_full";
+        payload = {
+            id: targetId,
+            name: document.getElementById("mod-user-name").value.trim(),
+            mobile: document.getElementById("mod-user-mobile").value.trim(),
+            email: document.getElementById("mod-user-email").value.trim(),
+            role: document.getElementById("mod-user-role").value,
+            status: document.getElementById("mod-user-status").value
+        };
+    } else if (type === 'score_error') {
+        url = "app/admin-api.php?action=edit_match_full";
+        payload = {
+            id: targetId,
+            title: document.getElementById("mod-match-title").value.trim(),
+            team1: document.getElementById("mod-match-team1").value.trim(),
+            team2: document.getElementById("mod-match-team2").value.trim(),
+            venue: document.getElementById("mod-match-venue").value.trim(),
+            status: document.getElementById("mod-match-status").value,
+            winner: document.getElementById("mod-match-winner").value.trim(),
+            start_time: document.getElementById("mod-match-time").value.trim()
+        };
+    }
+    
+    xhr.open("POST", url, true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify(payload));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                // Auto resolve/dismiss report if it's currently pending
+                let report = reportsCache.find(r => r.id === reportId);
+                if (report && report.status === 'pending') {
+                    // Let's resolve the complaint as well since we successfully updated it!
+                    let resXhr = new XMLHttpRequest();
+                    resXhr.open("POST", "app/admin-api.php?action=update_report", true);
+                    resXhr.setRequestHeader("Content-Type", "application/json");
+                    resXhr.send(JSON.stringify({ id: reportId, status: 'resolved' }));
+                    resXhr.onreadystatechange = function() {
+                        if (resXhr.readyState == 4) {
+                            closeModerationModal();
+                            initAdminReports();
+                        }
+                    };
+                } else {
+                    closeModerationModal();
+                    initAdminReports();
+                }
+            } else {
+                alert("Error updating entity: " + res.message);
+            }
+        }
+    };
+}
+
+function quickResolveCurrentReport() {
+    let reportId = parseInt(document.getElementById("mod-report-id").value);
+    if (!reportId) return;
+    
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=update_report", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: reportId, status: 'resolved' }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            closeModerationModal();
+            initAdminReports();
+        }
+    };
+}
+
+function closeModerationModal() {
+    let modalEl = document.getElementById('moderateReportModal');
+    if (modalEl) {
+        let modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) {
+            modal.hide();
+        }
+    }
+}
+
+function initAdminRoles() {
+    let table = document.getElementById("admin-roles-matrix-table");
+    if (!table) return;
+    let statusEl = document.getElementById("admin-roles-sync-status");
+    fetch("app/admin-api.php?action=list_settings")
+        .then(r => r.json())
+        .then(res => {
+            if (!res || res.status !== "success" || !Array.isArray(res.data)) return;
+            let row = res.data.find(s => s.setting_key === "role_permissions_matrix");
+            if (!row || !row.setting_value) return;
+            let matrix = null;
+            try { matrix = JSON.parse(row.setting_value); } catch (e) {}
+            if (!matrix || typeof matrix !== "object") return;
+            table.querySelectorAll("tbody tr[data-perm-key]").forEach(tr => {
+                let perm = tr.dataset.permKey;
+                let cfg = matrix[perm];
+                if (!cfg || typeof cfg !== "object") return;
+                tr.querySelectorAll("input[type='checkbox'][data-role]").forEach(cb => {
+                    let role = cb.dataset.role;
+                    if (role === "super_admin") { cb.checked = true; return; }
+                    if (Object.prototype.hasOwnProperty.call(cfg, role)) {
+                        cb.checked = Boolean(cfg[role]);
+                    }
+                });
+            });
+            if (statusEl) statusEl.innerText = "Loaded from database";
+        })
+        .catch(() => {
+            if (statusEl) statusEl.innerText = "Offline default";
+        });
+}
+
+function saveAdminRolesMatrix() {
+    let table = document.getElementById("admin-roles-matrix-table");
+    if (!table) return;
+    let matrix = {};
+    table.querySelectorAll("tbody tr[data-perm-key]").forEach(tr => {
+        let perm = tr.dataset.permKey;
+        let rowMap = {};
+        tr.querySelectorAll("input[type='checkbox'][data-role]").forEach(cb => {
+            rowMap[cb.dataset.role] = cb.dataset.role === "super_admin" ? true : Boolean(cb.checked);
+        });
+        matrix[perm] = rowMap;
+    });
+    let btn = document.getElementById("btn-save-roles-matrix");
+    let msg = document.getElementById("admin-roles-save-msg");
+    if (btn) btn.disabled = true;
+    fetch("app/admin-api.php?action=save_settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            settings: [{ key: "role_permissions_matrix", val: JSON.stringify(matrix) }]
+        })
+    })
+        .then(r => r.json())
+        .then(res => {
+            if (res && res.status === "success") {
+                if (msg) {
+                    msg.innerText = "Permissions matrix saved to database.";
+                    msg.className = "small text-success fw-semibold";
+                }
+                let statusEl = document.getElementById("admin-roles-sync-status");
+                if (statusEl) statusEl.innerText = "Saved cleanly";
+            } else {
+                alert((res && res.message) || "Could not save permissions matrix.");
+            }
+        })
+        .catch(() => alert("Network error saving permissions matrix."))
+        .finally(() => { if (btn) btn.disabled = false; });
+}
+
+function initAdminSettings() {
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=list_settings", true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                res.data.forEach(s => {
+                    let input = document.querySelector(`#setting-${s.setting_key}`);
+                    if (input) {
+                        if (input.type === 'checkbox') {
+                            input.checked = s.setting_value === 'true';
+                        } else {
+                            input.value = s.setting_value;
+                        }
+                    }
+                });
+            }
+        }
+    };
+}
+
+function saveSettingsSubmit() {
+    let settings = [
+        { key: 'wide_ball_runs', val: document.querySelector('#setting-wide_ball_runs').value },
+        { key: 'no_ball_runs', val: document.querySelector('#setting-no_ball_runs').value },
+        { key: 'free_hit_enabled', val: document.querySelector('#setting-free_hit_enabled').checked ? 'true' : 'false' },
+        { key: 'powerplay_overs', val: document.querySelector('#setting-powerplay_overs').value },
+        { key: 'super_over_enabled', val: document.querySelector('#setting-super_over_enabled').checked ? 'true' : 'false' }
+        ,{ key: 'support_email', val: document.querySelector('#setting-support_email')?.value.trim() || '' }
+        ,{ key: 'support_whatsapp', val: document.querySelector('#setting-support_whatsapp')?.value.trim() || '' }
+    ];
+
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=save_settings", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ settings: settings }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            alert("Cricket Operating Rules updated successfully!");
+        }
+    };
+}
+
+function initAdminLogs() {
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=list_logs", true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                let tbody = document.querySelector("#logs-table-tbody");
+                tbody.innerHTML = "";
+                res.data.forEach(l => {
+                    let row = `
+                        <tr>
+                            <td>#${l.id}</td>
+                            <td>${l.created_at}</td>
+                            <td class="fw-bold">${l.action}</td>
+                            <td><code>${l.ip_address}</code></td>
+                        </tr>`;
+                    tbody.innerHTML += row;
+                });
+            }
+        }
+    };
+}
+
+function initAdminBroadcast() {
+    // Set up broadcast handlers
+}
+
+function sendBroadcastSubmit() {
+    let type = document.querySelector("#broadcast-type").value;
+    let message = document.querySelector("#broadcast-msg").value.trim();
+    if (!message) return alert("Broadcast message cannot be empty");
+
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=broadcast", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ type: type, message: message }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            alert("Broadcast broadcasted successfully to all platform players via " + type.toUpperCase());
+            document.querySelector("#broadcast-msg").value = "";
+        }
+    };
+}
+
+async function loadCricketRoleApprovals() {
+    const panel = document.getElementById('cricket-role-approval');
+    if (!panel) return;
+    const status = panel.querySelector('[data-role-approval-status]');
+    const list = panel.querySelector('[data-role-approval-list]');
+    status.textContent = 'Loading cricket role applications…';
+    list.replaceChildren();
+    try {
+        const response = await fetch('app/api.php?action=pending_cricket_roles', { cache: 'no-store' });
+        const result = await response.json();
+        if (!response.ok || result.status !== 'success') throw new Error(result.message || 'Could not load applications.');
+        if (!panel.isConnected) return;
+        status.textContent = result.data.length ? '' : 'No pending Scorer or Umpire applications.';
+        for (const request of result.data) {
+            const card = document.createElement('article');
+            card.className = 'border rounded-3 p-3';
+            const title = document.createElement('h6');
+            title.className = 'fw-bold d-flex flex-wrap align-items-center gap-2';
+            const roleLbl = request.role === 'scorer' ? 'Scorer' : (request.role === 'commentator' ? 'Commentator' : 'Umpire');
+            const oCode = request.official_code || adminFormatCode('CD-OF', request.user_id, 4);
+            const pCode = request.cricket_id || adminFormatCode('CD-P', request.user_id, 4);
+            title.innerHTML = `<span>${adminEsc(request.name)} · ${roleLbl}</span> ${adminCopyIdPill(oCode)} ${adminCopyIdPill(pCode, 'background:#EFF6FF;border-color:#BFDBFE;color:#1D4ED8;')}`;
+            card.append(title);
+            for (const [name, value] of Object.entries({
+                'Service area': request.service_location, Experience: request.experience, Availability: request.availability,
+                'Experience in years': request.experience_years == null ? '' : String(request.experience_years),
+                'Fees per match': request.fees_per_match == null ? '' : `₹${request.fees_per_match}`,
+                'Fees per day': request.fees_per_day == null ? '' : `₹${request.fees_per_day}`,
+                Fees: request.fees_per_match == null && request.fees_per_day == null ? request.fees : '',
+                'Stated qualification': request.qualification
+            })) {
+                if (!value) continue;
+                const line = document.createElement('p');
+                line.className = 'small mb-1 text-break';
+                line.textContent = `${name} · ${value}`;
+                card.append(line);
+            }
+            const form = document.createElement('form');
+            form.className = 'mt-2';
+            form.innerHTML = `<label class="d-block small">Feedback to applicant
+                <textarea name="note" rows="2" maxlength="400" class="form-control mt-1" placeholder="Required when requesting changes"></textarea>
+                </label><div class="d-flex gap-2 flex-wrap mt-2">
+                <button type="submit" name="decision" value="approved" class="btn btn-sm btn-success">Approve</button>
+                <button type="submit" name="decision" value="changes_requested" class="btn btn-sm btn-outline-secondary">Request changes</button>
+                </div><p class="small mt-2 mb-0" role="status"></p>`;
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                const decision = event.submitter?.value;
+                if (!decision) return;
+                const buttons = form.querySelectorAll('button');
+                const feedback = form.querySelector('[role="status"]');
+                const note = form.elements.note.value.trim();
+                if (decision === 'changes_requested' && !note) {
+                    feedback.textContent = 'Enter feedback so the applicant knows what to update.';
+                    form.elements.note.focus();
+                    return;
+                }
+                buttons.forEach(button => { button.disabled = true; });
+                feedback.textContent = 'Saving…';
+                try {
+                    const review = await fetch('app/api.php?action=review_cricket_role', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: request.user_id, role: request.role, decision, note })
+                    });
+                    const result = await review.json();
+                    if (!review.ok || result.status !== 'success') throw new Error(result.message || 'Could not save review.');
+                    card.remove();
+                    status.textContent = `${request.name} · ${decision === 'approved' ? 'Approved' : 'Changes requested'}.`;
+                } catch (error) {
+                    feedback.textContent = error.message || 'Could not save review. Try again.';
+                    buttons.forEach(button => { button.disabled = false; });
+                }
+            });
+            card.append(form);
+            list.append(card);
+        }
+    } catch (error) {
+        status.textContent = error.message || 'Could not load applications.';
+    }
+}
+
+function initAdminApprovals() {
+    document.getElementById('cricket-role-approval-tab')?.addEventListener('shown.bs.tab', loadCricketRoleApprovals);
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=list_pending_approvals", true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                // Render Pending Teams
+                let teamsTbody = document.querySelector("#pending-teams-tbody");
+                if (teamsTbody) {
+                    teamsTbody.innerHTML = "";
+                    if (res.teams.length === 0) {
+                        teamsTbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-3">No pending team approvals</td></tr>`;
+                    } else {
+                        res.teams.forEach(team => {
+                            let logo = team.logo ? team.logo : 'https://images.unsplash.com/photo-1540747737956-37872404f802?auto=format&fit=crop&w=50&h=50&q=80';
+                            let tmCode = team.team_code || adminFormatCode('CD-TM', team.id, 4);
+                            let row = `
+                                <tr>
+                                    <td>
+                                        <div class="admin-table-avatar-info">
+                                            <img src="${logo}" alt="logo">
+                                            <div>
+                                                <div class="fw-bold">${adminEsc(team.name)}</div>
+                                                <div class="mt-1">${adminCopyIdPill(tmCode)}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>${adminEsc(team.captain)}</td>
+                                    <td><span class="admin-badge pending">${adminEsc(team.status)}</span></td>
+                                    <td>
+                                        <button class="btn-admin-action verify me-2" onclick="approveTeam(${team.id})"><i class="fas fa-check me-1"></i> Approve</button>
+                                        <button class="btn-admin-action ban" onclick="rejectTeam(${team.id})"><i class="fas fa-times me-1"></i> Reject</button>
+                                    </td>
+                                </tr>`;
+                            teamsTbody.innerHTML += row;
+                        });
+                    }
+                }
+
+                // Render Pending Tournaments
+                let tournTbody = document.querySelector("#pending-tournaments-tbody");
+                if (tournTbody) {
+                    tournTbody.innerHTML = "";
+                    if (res.tournaments.length === 0) {
+                        tournTbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No pending tournament approvals</td></tr>`;
+                    } else {
+                        res.tournaments.forEach(tourn => {
+                            let trCode = tourn.tournament_code || adminFormatCode('CD-T', tourn.id, 4);
+                            let row = `
+                                <tr>
+                                    <td class="fw-bold">${adminEsc(tourn.name)} <div class="mt-1">${adminCopyIdPill(trCode)}</div></td>
+                                    <td>${tourn.teams_count} Teams</td>
+                                    <td>${tourn.matches_count} Matches</td>
+                                    <td><span class="admin-badge pending">${adminEsc(tourn.status)}</span></td>
+                                    <td>
+                                        <button class="btn-admin-action verify me-2" onclick="approveTournament(${tourn.id})"><i class="fas fa-check me-1"></i> Approve</button>
+                                        <button class="btn-admin-action ban" onclick="rejectTournament(${tourn.id})"><i class="fas fa-times me-1"></i> Reject</button>
+                                    </td>
+                                </tr>`;
+                            tournTbody.innerHTML += row;
+                        });
+                    }
+                }
+            }
+        }
+    };
+}
+
+function approveTeam(id) {
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=approve_item", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: id, type: 'team' }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === 'success') {
+                initAdminApprovals();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+function rejectTeam(id) {
+    if (!confirm("Are you sure you want to reject and delete this team?")) return;
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=reject_item", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: id, type: 'team' }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === 'success') {
+                initAdminApprovals();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+function approveTournament(id) {
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=approve_item", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: id, type: 'tournament' }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === 'success') {
+                initAdminApprovals();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+function rejectTournament(id) {
+    if (!confirm("Are you sure you want to reject and delete this tournament?")) return;
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=reject_item", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: id, type: 'tournament' }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === 'success') {
+                initAdminApprovals();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+function initAdminErrors() {
+    let xhr = new XMLHttpRequest();
+    xhr.open("GET", "app/admin-api.php?action=list_errors", true);
+    xhr.send();
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                let tbody = document.querySelector("#errors-table-tbody");
+                if (tbody) {
+                    tbody.innerHTML = "";
+                    if (res.data.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">No active system exceptions logged</td></tr>`;
+                    } else {
+                        res.data.forEach(err => {
+                            let userId = err.user_id ? `User #${err.user_id}` : '<span class="text-muted">Anonymous</span>';
+                            let stackTraceContent = err.stack_trace ? `
+                                <button class="btn btn-sm btn-outline-secondary py-0.5 px-2 font-monospace" style="font-size: 11px;" onclick="toggleStackTraceView(${err.id})">
+                                    Show Stack
+                                </button>
+                                <pre id="stack-${err.id}" class="d-none bg-dark text-white p-2 rounded-2 mt-2 text-start font-monospace small" style="max-height: 150px; overflow: auto; white-space: pre-wrap; font-size: 10px;">${err.stack_trace}</pre>
+                            ` : '<span class="text-muted small">No Trace</span>';
+                            
+                            let row = `
+                                <tr>
+                                    <td><strong>#${err.id}</strong></td>
+                                    <td class="text-danger small fw-bold" style="max-width: 250px; word-wrap: break-word; white-space: normal;">${err.message}</td>
+                                    <td class="small text-muted font-monospace" style="max-width: 200px; word-wrap: break-word; white-space: normal;">
+                                        ${err.source}<br>
+                                        <span class="badge bg-light text-dark font-monospace border">Line ${err.lineno}:${err.colno}</span>
+                                    </td>
+                                    <td>${userId}</td>
+                                    <td class="small text-muted">${err.created_at}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            ${stackTraceContent}
+                                            <button class="btn-admin-action verify" onclick="resolveSystemError(${err.id})"><i class="fas fa-check-double me-1"></i> Resolve</button>
+                                        </div>
+                                    </td>
+                                </tr>`;
+                            tbody.innerHTML += row;
+                        });
+                    }
+                }
+            }
+        }
+    };
+}
+
+function toggleStackTraceView(id) {
+    let el = document.getElementById(`stack-${id}`);
+    if (el) {
+        el.classList.toggle("d-none");
+    }
+}
+
+function resolveSystemError(id) {
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=resolve_error", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: id }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === 'success') {
+                initAdminErrors();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+// Full Edit/Delete Client Side Controllers
+
+function editUserModalOpen(id, name, mobile, email, role, status) {
+    document.getElementById("edit-user-id").value = id;
+    document.getElementById("edit-user-name").value = name;
+    document.getElementById("edit-user-mobile").value = mobile;
+    document.getElementById("edit-user-email").value = (email === 'null' || email === 'undefined') ? '' : email;
+    document.getElementById("edit-user-role").value = role;
+    document.getElementById("edit-user-status").value = status;
+    
+    let modal = new bootstrap.Modal(document.getElementById('editUserModal'));
+    modal.show();
+}
+
+function submitEditUser() {
+    let id = document.getElementById("edit-user-id").value;
+    let name = document.getElementById("edit-user-name").value.trim();
+    let mobile = document.getElementById("edit-user-mobile").value.trim();
+    let email = document.getElementById("edit-user-email").value.trim();
+    let role = document.getElementById("edit-user-role").value;
+    let status = document.getElementById("edit-user-status").value;
+
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=edit_user_full", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id, name, mobile, email, role, status }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                let modalEl = document.getElementById('editUserModal');
+                let modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+                initAdminUsers();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+function deleteUser(userId) {
+    if (!confirm("Are you sure you want to permanently delete this user? This will revoke all platform access.")) return;
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=delete_user", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: userId }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                initAdminUsers();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+function editTeamModalOpen(id, name, captain, logo, played, wins, percentage) {
+    document.getElementById("edit-team-id").value = id;
+    document.getElementById("edit-team-name").value = name;
+    document.getElementById("edit-team-captain").value = captain;
+    document.getElementById("edit-team-logo").value = (logo === 'null' || logo === 'undefined') ? '' : logo;
+    document.getElementById("edit-team-played").value = played;
+    document.getElementById("edit-team-wins").value = wins;
+    document.getElementById("edit-team-percentage").value = percentage;
+    
+    let modal = new bootstrap.Modal(document.getElementById('editTeamModal'));
+    modal.show();
+}
+
+function submitEditTeam() {
+    let id = document.getElementById("edit-team-id").value;
+    let name = document.getElementById("edit-team-name").value.trim();
+    let captain = document.getElementById("edit-team-captain").value.trim();
+    let logo = document.getElementById("edit-team-logo").value.trim();
+    let matches_played = document.getElementById("edit-team-played").value;
+    let wins = document.getElementById("edit-team-wins").value;
+    let win_percentage = document.getElementById("edit-team-percentage").value;
+
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=edit_team", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id, name, captain, logo, matches_played, wins, win_percentage }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                let modalEl = document.getElementById('editTeamModal');
+                let modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+                initAdminTeams();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+function editMatchModalOpen(id, title, team1, team2, venue, status, winner, startTime) {
+    document.getElementById("edit-match-id").value = id;
+    document.getElementById("edit-match-title").value = title;
+    document.getElementById("edit-match-team1").value = team1;
+    document.getElementById("edit-match-team2").value = team2;
+    document.getElementById("edit-match-venue").value = venue;
+    document.getElementById("edit-match-status").value = status;
+    document.getElementById("edit-match-winner").value = (winner === 'null' || winner === 'undefined') ? '' : winner;
+    
+    let formattedTime = "";
+    if (startTime && startTime !== 'null' && startTime !== 'undefined') {
+        let d = new Date(startTime);
+        if (!isNaN(d.getTime())) {
+            d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+            formattedTime = d.toISOString().slice(0, 16);
+        } else {
+            formattedTime = startTime.slice(0, 16);
+        }
+    }
+    document.getElementById("edit-match-start-time").value = formattedTime;
+    
+    let modal = new bootstrap.Modal(document.getElementById('editMatchModal'));
+    modal.show();
+}
+
+function submitEditMatch() {
+    let id = document.getElementById("edit-match-id").value;
+    let title = document.getElementById("edit-match-title").value.trim();
+    let team1 = document.getElementById("edit-match-team1").value.trim();
+    let team2 = document.getElementById("edit-match-team2").value.trim();
+    let venue = document.getElementById("edit-match-venue").value.trim();
+    let status = document.getElementById("edit-match-status").value;
+    let winner = document.getElementById("edit-match-winner").value.trim();
+    let start_time = document.getElementById("edit-match-start-time").value;
+
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=edit_match_full", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id, title, team1, team2, venue, status, winner, start_time }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                let modalEl = document.getElementById('editMatchModal');
+                let modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+                initAdminMatches();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+function deleteMatch(matchId) {
+    if (!confirm("Are you sure you want to permanently delete this match? This cannot be undone.")) return;
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=delete_match", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: matchId }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                initAdminMatches();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+function editTournamentModalOpen(id, name, teamsCount, matchesCount, status) {
+    document.getElementById("edit-tourn-id").value = id;
+    document.getElementById("edit-tourn-name").value = name;
+    document.getElementById("edit-tourn-teams").value = teamsCount;
+    document.getElementById("edit-tourn-matches").value = matchesCount;
+    document.getElementById("edit-tourn-status").value = status;
+    
+    let modal = new bootstrap.Modal(document.getElementById('editTournamentModal'));
+    modal.show();
+}
+
+function submitEditTournament() {
+    let id = document.getElementById("edit-tourn-id").value;
+    let name = document.getElementById("edit-tourn-name").value.trim();
+    let teams_count = document.getElementById("edit-tourn-teams").value;
+    let matches_count = document.getElementById("edit-tourn-matches").value;
+    let status = document.getElementById("edit-tourn-status").value;
+
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=edit_tournament", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id, name, teams_count, matches_count, status }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                let modalEl = document.getElementById('editTournamentModal');
+                let modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+                initAdminTournaments();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+function deleteTournament(tournId) {
+    if (!confirm("Are you sure you want to permanently delete this tournament?")) return;
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=delete_tournament", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({ id: tournId }));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                initAdminTournaments();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+function editVenueModalOpen(id) {
+    const v = (window._adminVenuesMap && window._adminVenuesMap[id]) ? window._adminVenuesMap[id] : {};
+    const statusMap = { active: 'approved' };
+    const statusVal = statusMap[v.status] || (['approved', 'pending', 'hidden', 'suspended'].includes(v.status) ? v.status : 'approved');
+
+    document.getElementById("edit-venue-id").value = id;
+    document.getElementById("edit-venue-name-input").value = v.name || '';
+    document.getElementById("edit-venue-status-input").value = statusVal;
+    document.getElementById("edit-venue-area-input").value = v.area || '';
+    document.getElementById("edit-venue-city-input").value = v.city || 'Nagpur';
+    document.getElementById("edit-venue-address-input").value = v.address || '';
+
+    const pitchSel = document.getElementById("edit-venue-pitch-input");
+    const targetPitch = String(v.pitch_type || 'Turf').trim() || 'Turf';
+    let pOpt = Array.from(pitchSel.options).find(o => o.value.toLowerCase() === targetPitch.toLowerCase());
+    if (!pOpt) { pOpt = new Option(targetPitch, targetPitch); pitchSel.add(pOpt); }
+    pitchSel.value = pOpt.value;
+
+    document.getElementById("edit-venue-size-input").value = v.ground_size || '';
+    document.getElementById("edit-venue-fee-hour").value = v.fee_per_hour ?? '';
+    document.getElementById("edit-venue-fee-match").value = v.fee_per_match ?? '';
+    document.getElementById("edit-venue-fee-day").value = v.fee_per_day ?? '';
+    document.getElementById("edit-venue-facilities-input").value = v.facilities || '';
+    document.getElementById("edit-venue-services-input").value = v.services || '';
+    document.getElementById("edit-venue-availability-input").value = v.availability || '';
+    document.getElementById("edit-venue-contact-name").value = v.contact_name || '';
+    document.getElementById("edit-venue-contact-phone").value = v.contact_phone || v.contact_details || '';
+    document.getElementById("edit-venue-map-link").value = v.map_link || '';
+    document.getElementById("edit-venue-lat").value = v.latitude ?? '';
+    document.getElementById("edit-venue-lng").value = v.longitude ?? '';
+    document.getElementById("edit-venue-desc-input").value = v.description || '';
+
+    const ownerSel = document.getElementById("edit-venue-owner-input");
+    const curOwnerId = Number(v.owner_user_id || 0);
+    ownerSel.length = 1;
+    if (curOwnerId > 0 && v.listed_by_name) {
+        ownerSel.add(new Option(v.listed_by_name, String(curOwnerId)));
+        ownerSel.value = String(curOwnerId);
+    } else {
+        ownerSel.value = '';
+    }
+    fetch("app/admin-api.php?action=list_venue_owners&_t=" + Date.now())
+        .then(r => r.json())
+        .then(res => {
+            if (!res || res.status !== 'success' || !Array.isArray(res.data)) return;
+            ownerSel.length = 1;
+            res.data.forEach(u => {
+                const lbl = `${u.name}${u.city ? ` (${u.city})` : ''}${['admin', 'super_admin'].includes(u.role) ? ' · Admin' : ''}`;
+                ownerSel.add(new Option(lbl, String(u.id)));
+            });
+            ownerSel.value = curOwnerId > 0 ? String(curOwnerId) : '';
+        })
+        .catch(() => {});
+
+    let modal = new bootstrap.Modal(document.getElementById('editVenueModal'));
+    modal.show();
+}
+
+function submitEditVenue() {
+    const payload = {
+        id: document.getElementById("edit-venue-id").value,
+        name: document.getElementById("edit-venue-name-input").value.trim(),
+        status: document.getElementById("edit-venue-status-input").value,
+        area: document.getElementById("edit-venue-area-input").value.trim(),
+        city: document.getElementById("edit-venue-city-input").value.trim(),
+        address: document.getElementById("edit-venue-address-input").value.trim(),
+        pitch_type: document.getElementById("edit-venue-pitch-input").value,
+        ground_size: document.getElementById("edit-venue-size-input").value.trim(),
+        fee_per_hour: document.getElementById("edit-venue-fee-hour").value.trim(),
+        fee_per_match: document.getElementById("edit-venue-fee-match").value.trim(),
+        fee_per_day: document.getElementById("edit-venue-fee-day").value.trim(),
+        facilities: document.getElementById("edit-venue-facilities-input").value.trim(),
+        services: document.getElementById("edit-venue-services-input").value.trim(),
+        availability: document.getElementById("edit-venue-availability-input").value.trim(),
+        owner_user_id: document.getElementById("edit-venue-owner-input").value,
+        contact_name: document.getElementById("edit-venue-contact-name").value.trim(),
+        contact_phone: document.getElementById("edit-venue-contact-phone").value.trim(),
+        map_link: document.getElementById("edit-venue-map-link").value.trim(),
+        latitude: document.getElementById("edit-venue-lat").value.trim(),
+        longitude: document.getElementById("edit-venue-lng").value.trim(),
+        description: document.getElementById("edit-venue-desc-input").value.trim()
+    };
+
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", "app/admin-api.php?action=edit_venue", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify(payload));
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            let res = JSON.parse(xhr.responseText);
+            if (res.status === "success") {
+                let modalEl = document.getElementById('editVenueModal');
+                let modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+                initAdminVenues();
+            } else {
+                alert("Error: " + res.message);
+            }
+        }
+    };
+}
+
+/* ── Global Unified ID Search in Super Admin Topbar ── */
+(function initAdminGlobalSearch() {
+    let timer = null;
+    const typeLabels = {
+        user: ['User', '#EFF6FF', '#1D4ED8'],
+        team: ['Team', '#ECFDF5', '#047857'],
+        match: ['Match', '#FFF7ED', '#C2410C'],
+        tournament: ['Tournament', '#F5F3FF', '#6D28D9'],
+        venue: ['Venue', '#FEF2F2', '#B91C1C']
+    };
+
+    window.jumpToAdminEntity = (type, uniqueId) => {
+        const dd = document.getElementById('admin-global-search-dropdown');
+        if (dd) dd.classList.add('d-none');
+        window._adminPendingFilter = uniqueId || '';
+        if (type === 'user') loadAdminUsers();
+        else if (type === 'team') loadAdminTeams();
+        else if (type === 'match') loadAdminMatches();
+        else if (type === 'tournament') loadAdminTournaments();
+        else if (type === 'venue') loadAdminVenues();
+    };
+
+    document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+            const inp = document.getElementById('admin-global-search-input');
+            if (inp) { e.preventDefault(); inp.focus(); inp.select(); }
+        }
+    });
+
+    document.addEventListener('input', e => {
+        const inp = e.target;
+        if (!inp || inp.id !== 'admin-global-search-input') return;
+        const dd = document.getElementById('admin-global-search-dropdown');
+        if (!dd) return;
+        const q = inp.value.trim();
+        clearTimeout(timer);
+        if (!q) {
+            dd.classList.add('d-none');
+            dd.innerHTML = '';
+            return;
+        }
+        timer = setTimeout(async () => {
+            dd.classList.remove('d-none');
+            dd.innerHTML = '<div class="p-3 small text-muted text-center"><i class="fas fa-spinner fa-spin me-1"></i> Searching IDs...</div>';
+            try {
+                const r = await fetch(`app/admin-api.php?action=global_search&q=${encodeURIComponent(q)}&_t=${Date.now()}`, { cache: 'no-store' });
+                const j = await r.json();
+                const rows = (j && j.status === 'success' && Array.isArray(j.data)) ? j.data : [];
+                if (!rows.length) {
+                    dd.innerHTML = '<div class="p-3 small text-muted text-center">No entity matched that ID or name.</div>';
+                    return;
+                }
+                dd.innerHTML = rows.map(row => {
+                    const [lbl, bg, clr] = typeLabels[row.type] || ['ID', '#F1F5F9', '#0F172A'];
+                    return `<button type="button" onclick="jumpToAdminEntity('${adminEsc(row.type)}','${adminEsc(row.unique_id)}')" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:0;border-bottom:1px solid #F1F5F9;background:#fff;text-align:left;cursor:pointer;">
+                        <div style="min-width:0;flex:1;">
+                            <div style="font-size:13px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${adminEsc(row.title)}</div>
+                            <div style="font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${adminEsc(row.subtitle || '')}</div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                            <span style="padding:2px 7px;border-radius:999px;background:${bg};color:${clr};font-size:10px;font-weight:800;">${lbl}</span>
+                            <span style="padding:2px 8px;border-radius:999px;background:#F1F5F9;border:1px solid #CBD5E1;font-family:monospace;font-size:11px;font-weight:800;color:#0F172A;">${adminEsc(row.unique_id)}</span>
+                        </div>
+                    </button>`;
+                }).join('');
+            } catch (err) {
+                dd.innerHTML = '<div class="p-3 small text-danger text-center">Search unavailable.</div>';
+            }
+        }, 200);
+    });
+
+    document.addEventListener('click', e => {
+        const dd = document.getElementById('admin-global-search-dropdown');
+        if (dd && !e.target.closest('.admin-search-wrapper')) dd.classList.add('d-none');
+    });
+})();

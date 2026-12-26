@@ -1,0 +1,98 @@
+<section class="notification-inbox" id="notification-inbox" aria-labelledby="notification-inbox-title">
+	<div data-notification-view="inbox">
+		<header class="notification-page-header notification-header-with-settings">
+			<button type="button" class="notification-back" data-notification-back aria-label="Go back">
+				<i class="fas fa-arrow-left" aria-hidden="true"></i>
+			</button>
+			<h1 id="notification-inbox-title" tabindex="-1" style="outline:none;">Notifications</h1>
+			<div class="notification-header-actions">
+				<button type="button" class="notification-gear-btn" data-notification-open-settings aria-label="Notifications settings" title="Notifications settings">
+					<i class="fas fa-gear" aria-hidden="true"></i>
+				</button>
+				<details class="notification-options">
+					<summary aria-label="Notification options"><i class="fas fa-ellipsis-vertical" aria-hidden="true"></i></summary>
+					<div class="notification-options-panel">
+						<button type="button" data-notification-unread aria-pressed="false">
+							<i class="fas fa-circle" aria-hidden="true"></i> Unread only
+							<span class="notification-filter-count" data-notification-count hidden></span>
+						</button>
+						<button type="button" class="notification-mark-all" data-notification-read-all disabled>
+							<i class="fas fa-check-double" aria-hidden="true"></i> Mark all as read
+						</button>
+					</div>
+				</details>
+			</div>
+		</header>
+
+		<div class="notification-toolbar">
+			<div class="notification-filters" role="group" aria-label="Notification categories">
+				<button type="button" data-notification-filter="matches" aria-pressed="true">
+					Matches <span class="notification-tab-dot" data-notification-tab-unread hidden></span>
+				</button>
+				<button type="button" data-notification-filter="general" aria-pressed="false">
+					General <span class="notification-tab-dot" data-notification-tab-unread hidden></span>
+				</button>
+			</div>
+		</div>
+
+		<div class="notification-filter-banner" data-notification-unread-banner hidden>
+			<span>Showing unread only</span>
+			<button type="button" data-notification-clear-unread>Show all</button>
+		</div>
+		<div class="notification-feedback">
+			<p role="status">Loading notifications…</p>
+			<button type="button" data-notification-retry hidden>Try again</button>
+		</div>
+		<div data-notification-list></div>
+	</div>
+
+	<div data-notification-view="settings" hidden>
+		<header class="notification-page-header">
+			<button type="button" class="notification-back" data-settings-back aria-label="Back to notifications">
+				<i class="fas fa-arrow-left" aria-hidden="true"></i>
+			</button>
+			<h1 tabindex="-1" style="outline:none;">Notifications settings</h1>
+			<span></span>
+		</header>
+		<div class="notif-settings-body">
+			<div class="notif-settings-feedback" data-settings-status hidden></div>
+			<div class="notif-settings-menu" data-settings-menu></div>
+		</div>
+	</div>
+
+	<div data-notification-view="category" hidden>
+		<header class="notification-page-header">
+			<button type="button" class="notification-back" data-category-back aria-label="Back to notifications settings">
+				<i class="fas fa-arrow-left" aria-hidden="true"></i>
+			</button>
+			<h1 data-category-title tabindex="-1" style="outline:none;">Notifications</h1>
+			<span></span>
+		</header>
+		<div class="notif-settings-body notif-category-body">
+			<div class="notif-category-card" data-category-list></div>
+			<div class="notif-category-footer">
+				<button type="button" class="notif-apply-btn" data-category-apply disabled>Apply</button>
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+#notification-inbox [data-notification-view="inbox"] {
+    --inbox-accent:#bd1134; --inbox-accent-dark:#a30d2c; --inbox-accent-soft:#fff1f4;
+}
+#notification-inbox .notification-group {margin:0 10px 16px;padding:0;background:white;border:1px solid #e6eaf0;border-radius:15px}
+#notification-inbox .notification-group li+li {margin:0;border-top:1px solid #edf0f4}
+#notification-inbox .notification-row-card {border:0;border-radius:14px}
+#notification-inbox .notification-inbox-item {grid-template-columns:36px minmax(0,1fr);border:0;border-radius:14px;padding:13px 4px 13px 12px;gap:12px}
+#notification-inbox .notification-row-message {font-size:14px;line-height:1.42;color:#253149}
+#notification-inbox .is-unread .notification-row-message {font-weight:600!important;color:#101728}
+#notification-inbox .notification-icon-badge {background:#bd1134}
+#notification-inbox .notification-row-content time {font-size:12px;color:#64748b}
+#notification-inbox .notification-item-menu>summary {width:40px;height:44px}
+#notification-inbox .notification-item-menu {padding-right:2px}
+#notification-inbox .notification-item-menu-panel {width:min(230px,76vw);max-height:48dvh;overflow:auto}
+#notification-inbox .notification-related {border-bottom:1px solid #edf0f4;padding-bottom:4px;margin-bottom:4px}
+#notification-inbox .notification-related button {overflow-wrap:anywhere;text-align:left}
+#notification-inbox [data-notification-list] {padding-bottom:130px}
+</style>

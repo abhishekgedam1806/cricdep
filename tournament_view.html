@@ -1,0 +1,3670 @@
+<div class="animate-fade-in pb-5">
+    <style>
+        /* ── TOURNAMENT MATCH CENTER PROFESSIONAL STYLING ── */
+        .tv-pane {
+            padding-bottom: 95px !important;
+            /* Ensure content is never blocked by mobile bottom nav */
+        }
+
+        /* Tabs Bar */
+        #tv-tabs-nav-bar,
+        #tv-top-actions-bar {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        #tv-tabs-nav-bar::-webkit-scrollbar,
+        #tv-top-actions-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Smooth scrollbar for Playing 11 Squad list */
+        #mf-squad-list-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #mf-squad-list-container::-webkit-scrollbar-track {
+            background: #F1F5F9;
+            border-radius: 4px;
+        }
+
+        #mf-squad-list-container::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+
+        #mf-squad-list-container::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+
+        #tv-tabs-nav-bar a {
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            color: #64748B !important;
+            padding: 13px 18px !important;
+            border-bottom: 3px solid transparent !important;
+            transition: all 0.18s ease !important;
+            white-space: nowrap !important;
+            text-decoration: none !important;
+            flex: 0 0 auto !important;
+            outline: none;
+        }
+
+        #tv-tabs-nav-bar.dragging {
+            cursor: grabbing;
+            user-select: none;
+        }
+
+        #tv-tabs-nav-bar a:focus-visible {
+            outline: 2px solid #059669;
+            outline-offset: -3px;
+            border-radius: 4px;
+        }
+
+        #tv-tabs-nav-bar {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+            touch-action: pan-x;
+        }
+
+        #tv-tabs-nav-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        #tv-tabs-nav-bar a:hover {
+            color: #0F172A !important;
+            background: rgba(0, 0, 0, 0.02);
+        }
+
+        #tv-matches-list-container .tv-match-result-card {
+            border-left: 3px solid #D1FAE5 !important;
+            transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+        }
+
+        #tv-matches-list-container .tv-match-result-card:hover {
+            border-left-color: #059669 !important;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, .07) !important;
+            transform: translateY(-1px);
+        }
+
+        #tv-tabs-nav-bar a.border-success,
+        #tv-tabs-nav-bar a.active {
+            color: #059669 !important;
+            border-bottom: 3px solid #059669 !important;
+        }
+
+        .tourn-lb-role-pill {
+            min-height: 36px;
+            background: #F1F5F9;
+            color: #475569;
+            border: 1px solid transparent !important;
+            transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+        }
+
+        .tourn-lb-role-pill.is-active {
+            background: #006837 !important;
+            color: #FFFFFF !important;
+            border-color: #006837 !important;
+            box-shadow: 0 2px 5px rgba(15, 139, 125, .2);
+        }
+
+        .tourn-lb-role-pill:focus-visible {
+            outline: 2px solid #006837;
+            outline-offset: 2px;
+        }
+
+        /* Smart NRR Qualification Calculator (CricHeroes-style Clean UI) */
+        .tv-nrr-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            overflow: hidden;
+            margin-top: 14px;
+        }
+
+        .tv-nrr-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 16px;
+            background: #FFFFFF;
+            border-bottom: 1px solid #F1F5F9;
+        }
+
+        .tv-nrr-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 36px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: none;
+            background: var(--cric-brand-primary, #006837);
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .tv-nrr-toggle-btn i {
+            margin: 0 !important;
+            font-size: 12px;
+        }
+
+        .tv-nrr-body {
+            padding: 14px 16px 16px;
+            background: var(--cric-surface-secondary, #F8FAFC);
+        }
+
+        .tv-nrr-team-grid {
+            position: relative;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .tv-nrr-team-box {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 5px;
+            background: #FFFFFF;
+            border: none;
+            border-radius: 0;
+            padding: 10px 14px;
+            min-width: 0;
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .tv-nrr-team-box + .tv-nrr-team-box,
+        .tv-nrr-team-box.is-bottom {
+            border-top: 1px solid #F1F5F9;
+        }
+
+        .tv-nrr-team-box:hover,
+        .tv-nrr-team-box:focus-visible {
+            background: #F8FAFC;
+            outline: none;
+        }
+
+        .tv-nrr-team-head {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 6px;
+        }
+
+        .tv-nrr-team-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            width: 100%;
+            padding-right: 38px;
+        }
+
+        .tv-nrr-team-logo {
+            width: 26px;
+            height: 26px;
+            border-radius: 7px;
+            object-fit: cover;
+            border: 1px solid #E2E8F0;
+            flex-shrink: 0;
+        }
+
+        .tv-nrr-team-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #0F172A;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .tv-nrr-meta-line {
+            margin-top: 0;
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748B;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .tv-nrr-swap-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 2;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            color: #006837;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 11px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08);
+        }
+
+        .tv-nrr-swap-btn i {
+            margin: 0 !important;
+            transform: rotate(90deg);
+        }
+
+        .tv-nrr-picker-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border: none;
+            border-bottom: 1px solid #F1F5F9;
+            background: #FFFFFF;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.12s ease;
+        }
+
+        .tv-nrr-picker-item:last-child {
+            border-bottom: none;
+        }
+
+        .tv-nrr-picker-item:hover {
+            background: #F8FAFC;
+        }
+
+        .tv-nrr-picker-item.is-selected {
+            background: #ECFDF5;
+        }
+
+        .tv-nrr-field-lbl {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            color: #64748B;
+            margin: 0;
+        }
+
+        .tv-nrr-seg-wrap {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 4px;
+            padding: 3px;
+            background: #E2E8F0;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        .tv-nrr-seg-btn {
+            border: none;
+            border-radius: 9px;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .tv-nrr-seg-btn.active {
+            background: #FFFFFF;
+            color: #006837;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        }
+
+        .tv-nrr-inputs-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .tv-nrr-input-box {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 8px 12px;
+        }
+
+        .tv-nrr-input-box input {
+            width: 100%;
+            border: none;
+            outline: none;
+            font-size: 15px;
+            font-weight: 700;
+            color: #0F172A;
+            background: transparent;
+            padding: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tv-nrr-clash-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 9px 12px;
+            margin-bottom: 12px;
+        }
+
+        .tv-nrr-verdict-card {
+            background: #FFFFFF;
+            border: 1px solid #BBF7D0;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0, 104, 55, 0.06);
+        }
+
+        .tv-nrr-verdict-card.is-tight {
+            border-color: #FED7AA;
+            box-shadow: 0 2px 6px rgba(217, 119, 6, 0.06);
+        }
+
+        .tv-nrr-verdict-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 14px;
+            background: var(--cric-success-bg, #ECFDF5);
+            border-bottom: 1px solid var(--cric-brand-border, #BBF7D0);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--cric-success-text, #047857);
+            flex-wrap: wrap;
+        }
+
+        .tv-nrr-verdict-card.is-tight .tv-nrr-verdict-top {
+            background: var(--cric-warning-bg, #FFF7ED);
+            border-bottom-color: #FED7AA;
+            color: var(--cric-warning-text, #B45309);
+        }
+
+        .tv-nrr-verdict-main {
+            padding: 13px 14px 11px;
+        }
+
+        .tv-nrr-hero-line {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--cric-text-primary, #0F172A);
+            line-height: 1.35;
+            margin-bottom: 4px;
+        }
+
+        .tv-nrr-sub-line {
+            font-size: 13px;
+            color: var(--cric-text-muted, #64748B);
+            line-height: 1.4;
+        }
+
+        .tv-nrr-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            border-top: 1px solid var(--cric-divider, #F1F5F9);
+            background: var(--cric-surface-secondary, #F8FAFC);
+        }
+
+        .tv-nrr-strip-cell {
+            padding: 9px 6px;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tv-nrr-strip-cell+.tv-nrr-strip-cell {
+            border-left: 1px solid var(--cric-divider, #F1F5F9);
+        }
+
+        .tv-nrr-strip-lbl {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: var(--cric-text-muted, #64748B);
+        }
+
+        .tv-nrr-strip-val {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--cric-text-primary, #0F172A);
+            margin-top: 2px;
+        }
+
+        .tv-stats-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        #tv-pane-stats .ts-block{--line:var(--cric-border);--ink:var(--cric-text-primary);--green:#006b49;--red:#ba1235;background:white;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px;font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#tv-pane-stats .ts-totals{background:transparent;border:0;padding:0}
+.ts-block h2,.ts-block h3{font-weight:700;color:var(--cric-text-primary);line-height:1.3}
+.ts-block h2{font-size:17px;margin:0 0 12px}
+.ts-block h3{font-size:14px;margin:18px 0 9px}
+.ts-totals h2{margin:0}
+.ts-block small,.ts-empty{display:block;font-size:12px;color:#48586e}
+.ts-totals>small{margin:3px 0 12px}
+.ts-line,.ts-tiles,.ts-pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;text-align:center}
+.ts-line,.ts-pair{padding:13px 0;background:white}
+.ts-line>div+div,.ts-pair>div+div{border-left:1px solid var(--line)}
+.ts-totals .ts-line,.ts-tiles>div{border:1px solid var(--line);background:white;border-radius:12px;box-shadow:0 2px 4px #11213c0d}
+.ts-tiles{gap:8px;margin-top:9px}
+.ts-tiles>div{padding:12px 1px}
+.ts-line b,.ts-tiles b,.ts-pair b{display:block;font-size:19px;line-height:1.22;letter-spacing:-.4px}
+.ts-line b{font-size:23px}
+.ts-line small,.ts-tiles small,.ts-pair small{margin-top:5px;font-size:10px;font-weight:700;letter-spacing:.25px;text-transform:uppercase;color:#3e4d64}
+.ts-green,.ts-key span:first-child{color:var(--green)}
+.ts-red,.ts-key span:last-child{color:var(--red)}
+.ts-key{display:flex;justify-content:space-between;gap:5px;font-size:12px;font-weight:650;margin:10px 0 6px}
+.ts-key span:last-child{text-align:right}
+.ts-share{font-size:11px;margin:5px 0 14px}
+.ts-track,.ts-out div{height:7px;border-radius:6px;overflow:hidden;background:var(--red)}
+.ts-track div,.ts-out i{display:block;height:100%;background:var(--green)}
+.ts-pair{grid-template-columns:repeat(2,minmax(0,1fr));background:#f4f7f9;border-radius:10px}
+.ts-rank,.ts-extreme,.ts-out{display:grid;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid #e8edf1}
+.ts-rank{grid-template-columns:18px minmax(0,1fr) 9% 9% 15%;text-align:right}
+.ts-rank span:nth-child(-n+2){text-align:left}
+.ts-label,.ts-phases thead{color:#45566b;font-size:12px;font-weight:600}
+.ts-label{padding:6px 0}
+.ts-extreme{grid-template-columns:58px 1fr auto}
+.ts-extreme strong{font-size:17px}
+.ts-out{grid-template-columns:32% 1fr auto}
+.ts-out div{background:#e4eaf0}
+.ts-phases{width:100%;text-align:right}
+.ts-phases :is(td,th){padding:9px 3px;border-bottom:1px solid var(--line)}
+.ts-phases th:first-child{text-align:left}
+.ts-phases td:last-child{font-weight:700;color:var(--green)}
+
+.po-shell,#po-confirm{background:white;border:1px solid #dde4ea;border-radius:15px;padding:16px;color:#142239;box-shadow:0 2px 5px #12203609}
+.po-shell header{display:flex;gap:12px;align-items:flex-start}
+.po-shell header>i{color:var(--cric-brand-primary);font-size:19px;padding-top:2px}
+.po-shell h2,#po-confirm h3{font-size:17px;font-weight:700;margin:0 0 5px}
+#tv-playoff-guidance,#po-confirm p,.po-state{font-size:13px;color:#445469;line-height:1.5}
+#tv-pane-playoffs #tv-playoff-actions[hidden],#tv-pane-playoffs #tv-playoff-actions.d-none,#tv-pane-playoffs #tv-playoff-actions button[hidden]{display:none!important}
+#tv-playoff-actions{display:grid;gap:8px;margin-top:16px}
+#tv-playoff-actions button,#po-confirm button{display:flex;justify-content:center;align-items:center;gap:9px;background:var(--cric-brand-primary);color:white;border:0;border-radius:9px;min-height:44px;font-size:14px;font-weight:600;padding:9px 14px}
+#tv-playoff-actions button+button,#po-confirm button:first-child{background:white;color:var(--cric-brand-primary);border:1px solid #8aafa2}
+#tv-playoff-actions button:disabled{opacity:.55}
+#po-confirm{width:min(92vw,400px)}
+#po-confirm::backdrop{background:#0c172c88}
+#po-confirm form{display:flex;gap:10px;justify-content:flex-end}
+#po-message:not(:empty){font-size:13px;color:#ae1532;padding-top:12px}
+#po-message.busy{color:var(--cric-brand-primary)}
+#tv-playoffs-container{margin-top:16px;border-top:1px solid #e1e8ee;padding-top:14px}
+.po-state{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.po-state b{display:block;color:#142239;font-size:14px}
+.po-state button{border:none;background:transparent;color:var(--cric-brand-primary);font-weight:700;white-space:nowrap;min-height:44px}
+.tv-stats-summary-groups {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .tv-stats-summary-item,
+        .tv-stats-highlight-card {
+            background: var(--cric-surface, #FFFFFF);
+            border: 1px solid var(--cric-border, #E2E8F0);
+            border-radius: var(--cric-radius, 16px);
+        }
+
+        .tv-stats-summary-item {
+            padding: 12px;
+        }
+
+        .tv-stats-summary-group+.tv-stats-summary-group {
+            border-top: 1px solid var(--cric-divider, #F1F5F9);
+            margin-top: 14px;
+            padding-top: 14px;
+        }
+
+        .tv-stats-highlight-heading {
+            color: var(--cric-brand-primary, #006837);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .3px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .tv-stats-highlight-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+            gap: 12px;
+        }
+
+        .tv-stats-highlight-card {
+            padding: 12px;
+            min-width: 0;
+        }
+
+        .tv-stats-highlight-metric {
+            color: var(--cric-brand-primary, #006837);
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        .tv-stats-highlight-context {
+            font-size: 12px;
+            color: var(--cric-text-muted, #64748B);
+            margin-top: 4px;
+            line-height: 1.35;
+        }
+
+        .tv-stats-match-row+.tv-stats-match-row {
+            border-top: 1px solid #E2E8F0;
+        }
+
+        @media (max-width: 576px) {
+            .tv-stats-summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .tv-stats-summary-item {
+                padding: 10px;
+            }
+
+            .tv-stats-highlight-grid {
+                gap: 8px;
+            }
+
+            .tv-stats-highlight-card {
+                padding: 10px;
+            }
+        }
+
+        #tourn-lb-ranked-list .tourn-lb-player-row {
+            min-height: 78px;
+            padding: 13px 16px !important;
+            border-color: #E2E8F0 !important;
+            gap: 12px;
+        }
+
+        #tourn-lb-ranked-list .tourn-lb-player-stats {
+            font-size: 12px !important;
+            gap: 4px 9px !important;
+        }
+
+        @media (max-width: 420px) {
+            #tourn-lb-ranked-list .tourn-lb-player-row {
+                padding: 12px 12px !important;
+                gap: 8px;
+            }
+
+            #tourn-lb-ranked-list .tourn-lb-avatar {
+                width: 44px !important;
+                height: 44px !important;
+            }
+
+            #tourn-lb-ranked-list .tourn-lb-player-stats {
+                font-size: 12px !important;
+                column-gap: 7px !important;
+            }
+        }
+
+        /* Filter Pills */
+        .tv-filter-pill {
+            background: var(--cric-divider, #F1F5F9);
+            color: var(--cric-text-supporting, #475569);
+            border: 1px solid var(--cric-border, #E2E8F0);
+            border-radius: 30px;
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+            flex-shrink: 0;
+        }
+
+        .tv-filter-pill:hover:not(.active) {
+            background: #E2E8F0;
+            color: #0F172A;
+        }
+
+        .tv-filter-pill.active {
+            background: var(--cric-brand-primary, #006837) !important;
+            border-color: var(--cric-brand-primary, #006837) !important;
+            color: #FFFFFF !important;
+            box-shadow: none !important;
+        }
+
+        /* Filter Pills Scrollbar Hide */
+        #tv-fixture-filter-pills::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Tournament Specifications Tiles */
+        .tv-spec-tile {
+            background: var(--cric-surface-secondary, #F8FAFC);
+            border: 1px solid var(--cric-border, #E2E8F0);
+            border-radius: 12px;
+            padding: 12px;
+            height: 100%;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+            overflow: hidden;
+        }
+
+        .tv-spec-tile:hover {
+            background: var(--cric-surface, #FFFFFF);
+            border-color: #CBD5E1;
+            box-shadow: var(--cric-shadow-card, 0 2px 6px rgba(15, 23, 42, 0.03));
+        }
+
+        .tv-spec-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--cric-text-muted, #64748B);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 4px;
+            white-space: normal;
+            line-height: 1.25;
+            min-height: 18px;
+        }
+
+        .tv-spec-label i {
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .tv-spec-value {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--cric-text-primary, #0F172A);
+            display: block;
+            white-space: normal;
+            word-break: break-word;
+            overflow: hidden;
+            line-height: 1.35;
+        }
+
+
+        /* Match & Team Cards */
+        .tv-fixture-card {
+            background: var(--cric-surface, #FFFFFF);
+            border: 1px solid var(--cric-border, #E2E8F0);
+            border-radius: var(--cric-radius, 16px);
+            box-shadow: var(--cric-shadow-card, 0 2px 6px rgba(15, 23, 42, 0.03));
+            padding: 16px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            box-sizing: border-box;
+            width: 100%;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .tv-fixture-card:hover {
+            box-shadow: var(--cric-shadow-hover, 0 6px 18px rgba(15, 23, 42, 0.06));
+        }
+
+        .tv-team-card {
+            background: var(--cric-surface, #FFFFFF);
+            border: 1px solid var(--cric-border, #E2E8F0);
+            border-radius: var(--cric-radius, 16px);
+            box-shadow: var(--cric-shadow-card, 0 2px 6px rgba(15, 23, 42, 0.03));
+            padding: 16px;
+            height: 100%;
+            transition: border-color 0.18s ease;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        .tv-team-card:hover {
+            box-shadow: var(--cric-shadow-hover, 0 6px 18px rgba(15, 23, 42, 0.06));
+            border-color: var(--cric-brand-primary, #006837);
+        }
+
+        .tv-slot-summary {
+            display: inline-flex;
+            align-items: center;
+            flex-direction: row;
+            gap: 8px;
+            width: auto;
+            max-width: 100%;
+            padding: 7px 12px;
+            background: var(--cric-surface-secondary, #F8FAFC);
+            border: 1px solid var(--cric-border, #E2E8F0);
+            border-radius: 12px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .tv-slot-line {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tv-slot-line+.tv-slot-line::before {
+            content: "•";
+            color: #CBD5E1;
+            margin-right: 2px;
+        }
+
+        .tv-slot-line:nth-child(3)::before {
+            content: "|";
+        }
+
+        .tv-slot-separator {
+            color: #CBD5E1;
+        }
+
+        .tv-slot-label {
+            color: var(--cric-text-muted, #64748B);
+            font-weight: 600;
+        }
+
+        .tv-slot-value {
+            color: var(--cric-brand-primary, #006837);
+            font-weight: 700;
+        }
+
+        .tv-slot-value.is-low {
+            color: var(--cric-warning-text, #B45309);
+        }
+
+        .tv-slot-edit {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--cric-brand-primary, #006837);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .tv-team-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .tv-team-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 8px;
+        }
+
+        .tv-team-add-button {
+            min-height: 36px;
+            padding: 0 14px;
+            border: 1px solid #124C3A;
+            border-radius: 10px;
+            background: #124C3A;
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .tv-team-add-button:hover {
+            background: #0F3F30;
+            color: #FFFFFF;
+        }
+
+        .tv-team-filter-summary {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .tv-team-filter-button,
+        .tv-team-filter-select {
+            height: 36px;
+            border: 1px solid #D7E1DA;
+            border-radius: 10px;
+            background: #FFFFFF;
+            color: #124C3A;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .tv-team-filter-button {
+            padding: 0 12px;
+            white-space: nowrap;
+        }
+
+        .tv-team-filter-button.is-active {
+            background: #124C3A;
+            border-color: #124C3A;
+            color: #FFFFFF;
+        }
+
+        .tv-team-filter-select {
+            width: 142px;
+            padding: 0 28px 0 10px;
+        }
+
+        .tv-team-filter-select:focus {
+            border-color: #124C3A;
+            box-shadow: 0 0 0 2px rgba(18, 76, 58, 0.12);
+        }
+
+        .tv-team-help {
+            color: #64748B;
+            font-size: 11.5px;
+            line-height: 1.4;
+        }
+
+        .tv-team-help i {
+            color: #124C3A;
+            margin-right: 7px;
+        }
+
+        @media (max-width: 575.98px) {
+            .tv-slot-summary {
+                max-width: 100%;
+                gap: 6px;
+                padding: 7px 9px;
+                font-size: 11.5px;
+            }
+
+            .tv-team-toolbar {
+                justify-content: flex-start;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
+            }
+
+            .tv-team-toolbar::-webkit-scrollbar {
+                display: none;
+            }
+
+            #tv-teams-group-summary,
+            #tv-teams-slot-tracker {
+                flex: 0 0 auto;
+            }
+        }
+
+        /* VS Badge */
+        .tv-vs-badge {
+            background: #FFFFFF;
+            border: 1.5px solid #E2E8F0;
+            color: #D97706;
+            font-size: 10px;
+            font-weight: 800;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Points Table */
+        #tv-points-table thead tr th {
+            background: #EBF7F0;
+            border-top: 1.5px solid #D1FAE5;
+            border-bottom: 1.5px solid #D1FAE5;
+            color: #0F172A !important;
+        }
+
+        #tv-points-table tbody td {
+            color: #0F172A !important;
+        }
+
+        #tv-points-table .text-secondary,
+        #tv-points-table .text-muted {
+            color: #1E293B !important;
+        }
+
+        #tv-points-table table.table-sm thead th:nth-child(6),
+        #tv-points-table table.table-sm tbody td:nth-child(6) {
+            display: none !important;
+        }
+
+        #tv-points-table tbody tr:hover td {
+            background: rgba(241, 245, 249, 0.7) !important;
+        }
+
+        #tv-points-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        
+#tv-points-table-wrap{border:1px solid #dce5e1;border-radius:11px;background:white;container-type:inline-size}
+#tv-points-table{table-layout:fixed;font-variant-numeric:tabular-nums}
+#tv-points-table>thead>tr>th,#tv-points-table>tbody>tr[id^="team-row"]>td{padding:5px 1px!important;min-width:0!important;font-size:12px!important;text-align:center;vertical-align:middle}
+#tv-points-table>thead>tr>th{height:34px;background:#f1f5f8!important;color:#314059!important;font-size:11px!important;border:0!important;border-bottom:1px solid #d6e0e6!important;letter-spacing:0!important;width:8%!important}
+#tv-points-table>thead>tr>th:first-child{width:6%!important}
+#tv-points-table>thead>tr>th:nth-child(2){width:29%!important;text-align:left!important;padding-left:4px!important}
+#tv-points-table>thead>tr>th:nth-child(8){width:10%!important}
+#tv-points-table>thead>tr>th:nth-child(9){width:20%!important}
+#tv-points-table>thead>tr>th:last-child{width:5%!important}
+#tv-points-table>tbody>tr[id^="team-row"]>td{height:44px;border-bottom:1px solid #e7ecee}
+#tv-points-table>tbody>tr[id^="team-row"]>td:nth-child(8){color:var(--cric-brand-primary)!important;font-weight:800!important;font-size:14px!important}
+#tv-points-table>tbody>tr[id^="team-row"]>td:nth-child(8) span{display:block}
+#tv-points-table>tbody>tr[id^="team-row"]>td:nth-child(2) div{gap:4px!important}
+#tv-points-table>tbody>tr[id^="team-row"]>td:nth-child(2)>div>div>div>span:first-child{font-weight:700!important;font-size:12px!important}
+#tv-points-table img{width:23px!important;height:23px!important;object-fit:contain!important}
+
+#tv-points-table>tbody>tr[id^="team-row"]>td:nth-child(9){text-decoration:none!important}
+#tv-points-table>tbody>tr[id^="team-row"][aria-expanded=true]>td{background:#edf7f2!important}
+#tv-points-table>tbody>tr[id^="team-row"][aria-expanded=true]>td:first-child{box-shadow:inset 3px 0 var(--cric-brand-primary)}
+#tv-points-table .pt-details{border-bottom:1px solid #d6dfe7;background:#fff}
+#tv-points-table .pt-labels,#tv-points-table button.pt-fixture{display:grid!important;grid-template-columns:22% 25% 21% minmax(0,1fr) 9px;align-items:center;width:100%!important;max-width:none!important;gap:0!important;text-align:left!important;padding:10px 8px!important;font-size:12px;color:#142339;border:0;border-radius:0;line-height:1.4}
+#tv-points-table .pt-labels{background:#f0f3f6;font-size:11px;font-weight:600;color:#3e5064;padding:6px 8px!important}
+#tv-points-table button.pt-fixture{background:white;border-top:1px solid #e5eaf0}
+#tv-points-table button.pt-fixture:hover{background:#f5f9f7}
+.pt-rival{display:flex;gap:4px;align-items:center}
+.pt-fixture>span{overflow-wrap:anywhere;white-space:normal;text-align:left}
+.pt-fixture small{display:block;font-size:11px;color:#495a70;font-weight:500}
+.pt-score{font-weight:700}
+.pt-fixture i{font-size:10px;color:#425269}
+.pt-fixture .fw-bold[style*="059669"]{color:var(--cric-brand-primary)!important}
+@container(max-width:360px){#tv-points-table button.pt-fixture,#tv-points-table .pt-result span{font-size:11px!important}.pt-rival{flex-direction:column;align-items:start;gap:2px}}
+@container(max-width:360px){
+#tv-points-table>tbody>tr[id^="team-row"]>td{font-size:11px!important}
+#tv-points-table img{width:19px!important;height:19px!important}
+#tv-points-table td:nth-child(2) span[title]:not(:first-child){padding:1px 2px!important}
+#tv-points-table table.table-sm td:nth-child(2)>div{gap:3px!important}
+}
+        /* Crisp dark text for inactive tabs & fixture filter pills */
+        #tv-tabs-nav-bar a.text-muted {
+            color: #0F172A !important;
+        }
+
+        .tv-filter-pill:not(.active) {
+            color: #0F172A !important;
+        }
+
+        .tv-hero-card {
+            border: 1px solid #E5E7EB !important;
+            border-radius: 16px !important;
+            background: #FFFFFF !important;
+            overflow: visible;
+            box-shadow: none !important;
+        }
+
+        .tv-hero-card .tv-hero-banner {
+            border-radius: 15px 15px 0 0;
+        }
+
+        .tv-compact-topbar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 14px;
+            background: #102A24;
+            color: #FFFFFF;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .tv-compact-topbar .tv-compact-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #FFFFFF;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .tv-compact-topbar .tv-banner-icon-btn {
+            width: 34px;
+            height: 34px;
+            font-size: 13px;
+        }
+
+        .tv-hero-card.tv-collapsed .tv-hero-banner,
+        .tv-hero-card.tv-collapsed .tv-hero-main,
+        .tv-hero-card.tv-collapsed .tv-info-strip {
+            display: none !important;
+        }
+
+        .tv-hero-card.tv-collapsed .tv-compact-topbar {
+            display: flex !important;
+        }
+
+        .tv-sticky-nav-wrap {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: #FFFFFF;
+            border-radius: 0 0 15px 15px;
+            overflow: hidden;
+        }
+
+        
+body:has(#tv-pane-overview:not(.d-none)) #cric-top-header{display:none!important}
+#main-container:has(#tv-pane-overview:not(.d-none)){padding-top:0!important}
+.tv-hero-card.tv-collapsed .tv-compact-topbar{min-height:54px;padding:8px 12px!important;background:#10352c}
+#tv-tabs-nav-bar a{min-height:44px;display:inline-flex;align-items:center;gap:5px;padding:9px 12px!important}
+#tv-tabs-nav-bar a i{margin:0!important}
+#tv-pane-overview{color:#122036;font-variant-numeric:tabular-nums;container-type:inline-size}
+#tv-pane-overview>.row{--bs-gutter-y:12px;--bs-gutter-x:0}
+#tv-pane-overview .card{border:1px solid #dfe6eb!important;border-radius:14px!important;padding:14px!important;box-shadow:0 2px 4px #12203607!important}
+#tv-pane-overview .card h6{font-size:15px!important;line-height:1.35;color:#122036!important}
+#tv-pane-overview h6 i{color:var(--cric-brand-primary)!important}
+#tv-pane-overview .card h6.mb-3{margin-bottom:10px!important}
+#tv-pane-overview .card>div:has(>div>#tv-quality-total-pill){display:grid!important;grid-template-columns:1fr auto;gap:6px}
+#tv-pane-overview .card div:has(>#tv-quality-total-pill){display:contents!important}
+#tv-quality-golden-badge{grid-column:1/-1;justify-self:start}
+#tv-quality-total-pill{grid-column:2;grid-row:1;font-size:18px!important;color:var(--cric-brand-primary)!important;padding:6px 9px!important}
+#tv-quality-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:14px 0 0}
+#tv-quality-breakdown>div{padding:0;margin:0;width:auto}
+#tv-quality-breakdown>div:last-child:nth-child(odd){grid-column:1/-1}
+#tv-quality-breakdown .text-secondary{color:#36465c!important}
+#tv-quality-breakdown .progress{height:5px!important;background:#e3e9ef!important}
+#tv-quality-breakdown .progress-bar.bg-success{background:#00704c!important}
+#tv-overview-next-fixture-box>.text-center,#tv-overview-latest-result-box>.text-center{text-align:left!important;padding:0!important;color:#45556a!important;font-size:13px}
+#tv-pane-overview .tv-fixture-card{border:0!important;padding:0!important;box-shadow:none!important}
+#tv-pane-overview .row-cols-4>.col{width:50%}
+#tv-pane-overview .tv-spec-tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;background:#f5f7fa;border:none;border-radius:9px;padding:10px;overflow-wrap:anywhere}
+#tv-pane-overview .tv-spec-label{font-size:10px;color:#485970}
+#tv-pane-overview .tv-spec-label i{display:none}
+#tv-pane-overview .tv-spec-value{font-size:13px;color:#111e31}
+#tv-pane-overview .tv-admin-only.btn-outline-success{border-radius:8px!important;white-space:nowrap;min-height:36px}
+.ov-match-meta,.ov-team,.ov-verdict{display:flex;align-items:center;gap:9px}
+.ov-match-meta{justify-content:space-between;font-size:12px;color:#49596f;border-bottom:1px solid #e4e9ef;padding-bottom:8px;margin-bottom:6px}
+.ov-team{padding:6px 0;font-size:14px;overflow-wrap:anywhere}
+.ov-team img{width:32px;height:32px;border-radius:8px;object-fit:contain}
+.ov-team strong{margin-left:auto;white-space:nowrap;font-size:16px}
+.ov-team small{color:#46546a;font-size:11px;font-weight:500}
+.ov-verdict{border-top:1px solid #e4e9ef;margin-top:6px;padding-top:10px;color:var(--cric-brand-primary);font-weight:700;font-size:13px}
+#tv-pane-overview button.ov-link{display:flex;justify-content:center;align-items:center;gap:9px;background:var(--cric-brand-primary);color:white;font-weight:600;font-size:13px;border:0;border-radius:9px;width:100%;min-height:44px;margin-top:12px}
+#tv-pane-overview button.ov-link:hover{background:#004b35}
+@container(max-width:360px){#tv-quality-breakdown{grid-template-columns:1fr}.ov-team small{display:block;text-align:right}}
+        /* Sleek CricHeroes-style Leaderboard Cards */
+        #tourn-lb-ranked-list.cd-lb-upgraded {
+            background: #F8FAFC;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .cd-lb-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 14px 16px 14px 52px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            position: relative;
+            cursor: pointer;
+            transition: border-color 0.15s ease;
+        }
+
+        .cd-lb-card:hover {
+            border-color: #15803D;
+        }
+
+        .cd-lb-ribbon {
+            position: absolute;
+            top: 0;
+            left: 12px;
+            width: 30px;
+            padding: 7px 0 10px;
+            background: #0F6B4E;
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center;
+            line-height: 1.1;
+            clip-path: polygon(0 0, 100% 0, 100% 82%, 50% 100%, 0 82%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .cd-lb-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .cd-lb-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 2px solid #E2E8F0;
+            background: #F1F5F9;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .cd-lb-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .cd-lb-name {
+            font-size: 15.5px;
+            font-weight: 800;
+            color: #0F172A;
+            line-height: 1.2;
+        }
+
+        .cd-lb-team {
+            font-size: 12px;
+            font-weight: 500;
+            color: #64748B;
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .cd-lb-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(54px, auto));
+            gap: 8px 18px;
+            margin-top: 8px;
+        }
+
+        .cd-lb-stat-lbl {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            color: #94A3B8;
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+
+        .cd-lb-stat-val {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #0F172A;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 2px;
+        }
+
+        .cd-lb-right {
+            text-align: right;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+        }
+
+        .cd-lb-rank-big {
+            font-size: 24px;
+            font-weight: 800;
+            color: #1E293B;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .cd-lb-bar {
+            width: 52px;
+            height: 4px;
+            border-radius: 999px;
+            background: #E2E8F0;
+            overflow: hidden;
+        }
+
+        .cd-lb-bar>span {
+            display: block;
+            height: 100%;
+            background: #15803D;
+            border-radius: 999px;
+        }
+
+        .cd-lb-note {
+            text-align: center;
+            font-size: 11.5px;
+            color: #64748B;
+            padding: 6px 8px 2px;
+        }
+
+        @media (max-width: 640px) {
+            .cd-lb-card {
+                padding: 12px 12px 12px 46px;
+                gap: 10px;
+            }
+
+            .cd-lb-ribbon {
+                left: 8px;
+                width: 28px;
+                font-size: 11px;
+            }
+
+            .cd-lb-avatar {
+                width: 46px;
+                height: 46px;
+            }
+
+            .cd-lb-stats {
+                grid-template-columns: repeat(2, minmax(60px, 1fr));
+                gap: 6px 12px;
+            }
+
+            .cd-lb-rank-big {
+                font-size: 20px;
+            }
+
+            .cd-lb-bar {
+                width: 40px;
+            }
+        }
+
+        .tv-hero-banner {
+            position: relative;
+            height: 190px;
+            background: #102A24;
+            overflow: hidden;
+        }
+
+        .tv-hero-banner img#tv-banner-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .tv-hero-banner-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.04) 45%, rgba(0, 0, 0, 0.45) 100%);
+            pointer-events: none;
+        }
+
+        .tv-banner-icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            color: #0F172A;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+
+        .tv-banner-icon-btn:hover {
+            background: #FFFFFF;
+            transform: translateY(-1px);
+        }
+
+        .tv-banner-status-pill,
+        #tv-hero-banner #tv-status-badge {
+            position: absolute;
+            left: 16px;
+            bottom: 14px;
+            z-index: 3;
+            background: #15803D !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 999px !important;
+            padding: 5px 12px !important;
+            font-size: 10.5px !important;
+            font-weight: 800 !important;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tv-banner-status-pill::before,
+        #tv-hero-banner #tv-status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #86EFAC;
+            display: inline-block;
+        }
+
+        .tv-hero-main {
+            padding: 18px 22px 16px;
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .tv-hero-identity {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1 1 0%;
+            min-width: 0;
+        }
+
+        .tv-hero-logo-ring {
+            width: 86px;
+            height: 86px;
+            border-radius: 50%;
+            border: 2.5px solid #E2E8F0;
+            background: #FFFFFF;
+            padding: 3px;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .tv-hero-logo-ring img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            display: block;
+        }
+
+        .tv-hero-action-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid #CBD5E1;
+            background: #FFFFFF;
+            color: #0F172A;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .tv-hero-action-btn:hover {
+            border-color: #15803D;
+            color: #15803D;
+            background: #F0FDF4;
+        }
+
+        .tv-hero-action-btn.is-following {
+            border-color: #15803D;
+            background: #EAF3EE;
+            color: #15803D;
+        }
+
+        .tv-info-strip {
+            margin: 0 22px 18px;
+            padding: 12px 16px;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            background: #F8FAFC;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px 16px;
+        }
+
+        .tv-info-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+        }
+
+        .tv-info-ico {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #ECFDF5;
+            border: 1px solid #D1FAE5;
+            color: #15803D;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 10.5px;
+        }
+
+        .tv-info-lbl {
+            font-size: 9.5px;
+            font-weight: 600;
+            letter-spacing: 0.45px;
+            color: #64748B;
+            text-transform: uppercase;
+            line-height: 1.15;
+            white-space: nowrap;
+            margin-bottom: 1px;
+        }
+
+        .tv-info-val {
+            font-size: 11.5px;
+            font-weight: 500;
+            color: #1E293B;
+            line-height: 1.35;
+            word-break: normal;
+            overflow-wrap: normal;
+        }
+
+        @media (max-width: 991px) {
+            .tv-hero-banner {
+                height: 155px;
+            }
+
+            .tv-info-strip {
+                grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+                margin: 0 14px 14px;
+                padding: 10px 12px;
+                gap: 10px 12px;
+            }
+
+            .tv-hero-main {
+                padding: 14px;
+            }
+
+            .tv-hero-logo-ring {
+                width: 68px;
+                height: 68px;
+            }
+        }
+    </style>
+    <!-- Hidden placeholders for route.js compatibility -->
+    <div class="d-none" style="display:none !important;">
+        <span id="tv-header-name">Tournament Title</span>
+        <span id="tv-role-badge">VIEWER</span>
+        <small id="tv-header-sub"></small>
+    </div>
+
+    <!-- Public Viewer Guest Banner (Displayed when viewed by fans, players & public) -->
+    <div id="tv-public-guest-banner"
+        class="alert alert-light border border-success border-opacity-25 shadow-sm rounded-4 p-3 mb-3 d-none align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center">
+            <div class="rounded-circle p-2.5 me-3 d-flex align-items-center justify-content-center"
+                style="width: 44px; height: 44px; background: #ECFDF5; color: #059669; border: 1.5px solid #A7F3D0;">
+                <i class="fas fa-trophy fs-5"></i>
+            </div>
+            <div>
+                <div class="fw-bold text-dark mb-0.5" style="font-size: 13.5px;">Public Tournament Match Center</div>
+                <small class="text-muted" style="font-size: 11.5px;">You are viewing real-time fixtures, ball-by-ball
+                    live scoring, ICC standings and player leaderboards.</small>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-sm btn-outline-success rounded-pill fw-bold d-inline-flex align-items-center"
+                style="gap: 6px; padding: 6px 14px; font-size: 12px;" onclick="openShareTournamentModal()">
+                <i class="fas fa-share-nodes" style="font-size: 11.5px; flex-shrink: 0;"></i><span>Share
+                    Tournament</span>
+            </button>
+            <button class="btn btn-sm btn-success rounded-pill fw-bold d-inline-flex align-items-center"
+                style="gap: 6px; padding: 6px 14px; font-size: 12px;" onclick="view('login.html')">
+                <span>Sign In</span><i class="fas fa-arrow-right" style="font-size: 11px; flex-shrink: 0;"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Tournament Hero Banner & Overview Card -->
+    <div class="card tv-hero-card mb-3">
+        <div class="tv-hero-banner" id="tv-hero-banner">
+            <img src="assets/images/ground.jpg" id="tv-banner-img" alt="Tournament Banner"
+                onerror="this.onerror=null;this.src='assets/images/ground.jpg';">
+            <div class="tv-hero-banner-scrim"></div>
+            <div style="position: absolute; top: 14px; left: 16px; z-index: 3;">
+                <button type="button" class="tv-banner-icon-btn" title="Back to Tournaments"
+                    onclick="loadTournaments()">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+            </div>
+            <div style="position: absolute; top: 14px; right: 16px; z-index: 3; display: flex; gap: 8px;">
+                <button type="button" class="tv-banner-icon-btn" title="Refresh" onclick="refreshCurrentTournament()">
+                    <i class="fas fa-rotate"></i>
+                </button>
+                <button type="button" class="tv-banner-icon-btn" title="Tournament QR Code"
+                    onclick="window.openTournamentQrCard && window.openTournamentQrCard()">
+                    <i class="fas fa-qrcode"></i>
+                </button>
+                <button type="button" class="tv-banner-icon-btn" title="Share Tournament"
+                    onclick="openShareTournamentModal()">
+                    <i class="fas fa-share-nodes"></i>
+                </button>
+            </div>
+            <span class="tv-banner-status-pill" id="tv-status-badge">UPCOMING</span>
+            <button type="button" class="tv-banner-icon-btn tv-admin-only"
+                style="position: absolute; right: 16px; bottom: 14px; z-index: 3; display: none;"
+                title="Tournament Settings" onclick="switchTournInnerTab('settings')">
+                <i class="fas fa-gear"></i>
+            </button>
+        </div>
+
+        <div class="tv-hero-main">
+            <div class="tv-hero-identity">
+                <div class="tv-hero-logo-ring d-none" id="tv-hero-logo-ring">
+                    <img src="assets/images/ground.jpg" id="tv-logo-img" alt="Tournament Logo"
+                        onerror="this.onerror=null;document.getElementById('tv-hero-logo-ring')?.classList.add('d-none');">
+                </div>
+                <div style="min-width: 0; flex: 1;">
+                    <h4 class="fw-bold text-dark mb-1" id="tv-card-name"
+                        style="font-size: 20px; font-weight: 800; line-height: 1.2;">Tournament Title</h4>
+                    <p class="text-muted mb-0" id="tv-card-desc" style="font-size: 13px;">Official tournament match
+                        center</p>
+                </div>
+            </div>
+            <div class="flex-shrink-0">
+                <button type="button" class="tv-hero-action-btn" id="tv-follow-btn"
+                    onclick="window.toggleFollowTournament && window.toggleFollowTournament()">
+                    <i class="far fa-star"></i><span>Follow</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="tv-info-strip">
+            <div class="tv-info-item">
+                <div class="tv-info-ico"><i class="fas fa-location-dot"></i></div>
+                <div style="min-width: 0;">
+                    <div class="tv-info-lbl">Venue</div>
+                    <div class="tv-info-val" id="tv-card-venue">—</div>
+                </div>
+            </div>
+            <div class="tv-info-item">
+                <div class="tv-info-ico"><i class="far fa-calendar"></i></div>
+                <div style="min-width: 0;">
+                    <div class="tv-info-lbl">Dates</div>
+                    <div class="tv-info-val" id="tv-card-dates">—</div>
+                </div>
+            </div>
+            <div class="tv-info-item">
+                <div class="tv-info-ico"><i class="fas fa-shield-halved"></i></div>
+                <div style="min-width: 0;">
+                    <div class="tv-info-lbl">Format</div>
+                    <div class="tv-info-val" id="tv-card-format">—</div>
+                </div>
+            </div>
+            <div class="tv-info-item">
+                <div class="tv-info-ico"><i class="fas fa-users"></i></div>
+                <div style="min-width: 0;">
+                    <div class="tv-info-lbl">Teams</div>
+                    <div class="tv-info-val" id="tv-card-teams-count">0 Teams</div>
+                </div>
+            </div>
+            <div class="tv-info-item">
+                <div class="tv-info-ico"><i class="fas fa-baseball"></i></div>
+                <div style="min-width: 0;">
+                    <div class="tv-info-lbl">Ball Type</div>
+                    <div class="tv-info-val" id="tv-card-ball-type">Leather Ball</div>
+                </div>
+            </div>
+            <div class="tv-info-item">
+                <div class="tv-info-ico"><i class="far fa-eye"></i></div>
+                <div style="min-width: 0;">
+                    <div class="tv-info-lbl">Views</div>
+                    <div class="tv-info-val" id="tv-card-views">0 Views</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sticky Compact Topbar (shown when tab != matches) + Navigation Tabs -->
+        <div class="tv-sticky-nav-wrap">
+            <div class="tv-compact-topbar" id="tv-compact-topbar">
+                <button type="button" class="tv-banner-icon-btn" title="Back to Matches / Overview"
+                    onclick="switchTournInnerTab('matches')">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="tv-compact-title" id="tv-compact-title" onclick="switchTournInnerTab('matches')"
+                    style="cursor:pointer;">Tournament Title</div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <button type="button" class="tv-banner-icon-btn" title="Refresh"
+                        onclick="refreshCurrentTournament()">
+                        <i class="fas fa-rotate"></i>
+                    </button>
+                    <button type="button" class="tv-banner-icon-btn" title="Share Tournament"
+                        onclick="openShareTournamentModal()">
+                        <i class="fas fa-share-nodes"></i>
+                    </button>
+                    <button type="button" class="tv-banner-icon-btn tv-admin-only" style="display:none;"
+                        title="Tournament Settings" onclick="switchTournInnerTab('settings')">
+                        <i class="fas fa-gear"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Cricket-first tournament navigation -->
+            <div class="border-top bg-light">
+                <div class="d-flex text-center overflow-x-auto"
+                    style="-webkit-overflow-scrolling: touch; scrollbar-width: none;" id="tv-tabs-nav-bar"
+                    onwheel="if (this.scrollWidth > this.clientWidth) { this.scrollLeft += event.deltaY || event.deltaX; event.preventDefault(); }">
+                    <a href="javascript:void(0)"
+                        class="py-3 px-3 fw-bold text-decoration-none border-bottom border-3 text-success border-success text-nowrap"
+                        id="tv-tab-matches" onclick="switchTournInnerTab('matches')"><span data-icon="bat"
+                            data-icon-size="14" class="me-1"></span> Matches</a>
+                    <a href="javascript:void(0)" class="py-3 px-3 fw-bold text-decoration-none text-muted text-nowrap"
+                        id="tv-tab-points" onclick="switchTournInnerTab('points')"><i
+                            class="fas fa-table-list me-1"></i>
+                        Points Table</a>
+                    <a href="javascript:void(0)" class="py-3 px-3 fw-bold text-decoration-none text-muted text-nowrap"
+                        id="tv-tab-teams" onclick="switchTournInnerTab('teams')"><span data-icon="team"
+                            data-icon-size="14" class="me-1"></span> Teams</a>
+                    <a href="javascript:void(0)" class="py-3 px-3 fw-bold text-decoration-none text-muted text-nowrap"
+                        id="tv-tab-fixtures" onclick="switchTournInnerTab('fixtures')"><span data-icon="calendar"
+                            data-icon-size="14" class="me-1"></span> Fixtures</a>
+                    <a href="javascript:void(0)" class="py-3 px-3 fw-bold text-decoration-none text-muted text-nowrap"
+                        id="tv-tab-overview" onclick="switchTournInnerTab('overview')"><i
+                            class="fas fa-circle-info me-1"></i> Overview</a>
+                    <a href="javascript:void(0)" class="py-3 px-3 fw-bold text-decoration-none text-muted text-nowrap"
+                        id="tv-tab-leaderboard" onclick="switchTournInnerTab('leaderboard')"><i
+                            class="fas fa-ranking-star me-1"></i> Leaderboard</a>
+                    <a href="javascript:void(0)" class="py-3 px-3 fw-bold text-decoration-none text-muted text-nowrap"
+                        id="tv-tab-live" onclick="switchTournInnerTab('live')"><span data-icon="live"
+                            data-icon-size="14" data-icon-color="#E21C28" class="me-1"></span> Live Matches</a>
+                    <a href="javascript:void(0)" class="py-3 px-3 fw-bold text-decoration-none text-muted text-nowrap"
+                        id="tv-tab-stats" onclick="switchTournInnerTab('stats')"><span data-icon="stats"
+                            data-icon-size="14" class="me-1"></span>
+                        Statistics</a>
+                    <a href="javascript:void(0)" class="py-3 px-3 fw-bold text-decoration-none text-muted text-nowrap"
+                        id="tv-tab-playoffs" onclick="switchTournInnerTab('playoffs')"><span data-icon="trophy"
+                            data-icon-size="14" data-icon-color="#CB8E40" class="me-1"></span> Playoffs</a>
+                    <a href="javascript:void(0)" class="py-3 px-3 fw-bold text-decoration-none text-muted text-nowrap"
+                        id="tv-tab-awards" onclick="switchTournInnerTab('awards')"><span data-icon="award"
+                            data-icon-size="14" data-icon-color="#CB8E40" class="me-1"></span> Awards</a>
+                    <a href="javascript:void(0)" class="py-3 px-3 fw-bold text-decoration-none text-muted text-nowrap"
+                        id="tv-tab-rules" onclick="switchTournInnerTab('rules')"><i
+                            class="fas fa-scale-balanced me-1"></i>
+                        Rules</a>
+                    <a href="javascript:void(0)"
+                        class="py-3 px-3 fw-bold text-decoration-none text-muted text-nowrap tv-admin-only"
+                        id="tv-tab-settings" onclick="switchTournInnerTab('settings')"><i class="fas fa-gear me-1"></i>
+                        Settings</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 1: OVERVIEW                                                -->
+    <!-- ============================================================== -->
+    <div class="tv-pane d-none" id="tv-pane-overview">
+        <div class="row g-4">
+            <!-- Tournament Quality Score (60% Golden Standard) -->
+            <div class="col-12" id="tv-quality-score-col">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white" id="tv-quality-score-card">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <div>
+                            <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-award text-warning me-2"></i>Tournament quality</h6>
+                            <div class="text-muted" style="font-size:11.5px;">Golden Standard at 60%</div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span id="tv-quality-golden-badge" class="badge rounded-pill d-none"
+                                style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff;font-size:10.5px;padding:5px 10px;">
+                                <i class="fas fa-crown me-1"></i>Golden Standard
+                            </span>
+                            <span id="tv-quality-total-pill"
+                                class="badge rounded-pill bg-success-subtle text-success fw-bold"
+                                style="font-size:13px;padding:6px 12px;">0%</span>
+                        </div>
+                    </div>
+                    <div id="tv-quality-breakdown" class="row g-2 mt-1"></div>
+                </div>
+            </div>
+
+            <!-- Next Match Card -->
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                    <h6 class="fw-bold mb-3 text-dark"><i class="fas fa-forward text-success me-2"></i>Next fixture</h6>
+                    <div id="tv-overview-next-fixture-box">
+                        <div class="text-center py-4 text-muted small">No upcoming fixtures scheduled yet.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Result Card -->
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                    <h6 class="fw-bold mb-3 text-dark"><i class="fas fa-flag-checkered text-primary me-2"></i>Latest result</h6>
+                    <div id="tv-overview-latest-result-box">
+                        <div class="text-center py-4 text-muted small">No completed matches recorded yet.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Full Details & Rules Specs -->
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0 text-dark" style="font-size: 13px;"><i
+                                class="fas fa-circle-info text-secondary me-2"></i>Tournament details</h6>
+                        <button
+                            class="btn btn-sm btn-outline-success rounded-pill fw-bold d-inline-flex align-items-center tv-admin-only"
+                            style="gap: 5px; font-size: 11px; padding: 4px 12px;" onclick="openEditSpecsModal()">
+                            <i class="fas fa-pen-to-square"></i><span>Edit</span>
+                        </button>
+                    </div>
+                    <div class="row row-cols-4 g-2">
+                        <div class="col">
+                            <div class="tv-spec-tile">
+                                <small class="tv-spec-label"><i class="fas fa-trophy text-warning"></i>Type</small>
+                                <span class="tv-spec-value" id="tv-spec-type">T20</span>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="tv-spec-tile">
+                                <small class="tv-spec-label"><i class="fas fa-sitemap text-primary"></i>Format</small>
+                                <span class="tv-spec-value" id="tv-spec-format">League</span>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="tv-spec-tile">
+                                <small class="tv-spec-label"><i class="fas fa-clock text-success"></i>Overs</small>
+                                <span class="tv-spec-value" id="tv-spec-overs">20 Overs</span>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="tv-spec-tile">
+                                <small class="tv-spec-label"><i class="fas fa-baseball text-danger"></i>Ball</small>
+                                <span class="tv-spec-value" id="tv-spec-ball">Leather</span>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="tv-spec-tile">
+                                <small class="tv-spec-label"><i class="fas fa-users text-info"></i>Playing XI</small>
+                                <span class="tv-spec-value" id="tv-spec-squad">11 / 15</span>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="tv-spec-tile">
+                                <small class="tv-spec-label"><i class="fas fa-bolt text-warning"></i>Super Over</small>
+                                <span class="tv-spec-value" id="tv-spec-superover">Enabled</span>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="tv-spec-tile">
+                                <small class="tv-spec-label"><i
+                                        class="fas fa-user-shield text-secondary"></i>Organizer</small>
+                                <span class="tv-spec-value text-capitalize" id="tv-spec-organizer">—</span>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="tv-spec-tile">
+                                <small class="tv-spec-label"><i class="fas fa-phone text-success"></i>Contact</small>
+                                <span class="tv-spec-value" id="tv-spec-contact"
+                                    style="font-size: 9.5px; letter-spacing: -0.5px; word-break: break-all;">—</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 2: FIXTURES MANAGEMENT                                     -->
+    <!-- ============================================================== -->
+    <div class="tv-pane d-none" id="tv-pane-fixtures">
+        <div class="card border-0 shadow-sm rounded-4 p-3 bg-white mb-3" style="overflow: hidden;">
+            <!-- Filters: Horizontal Scrollable Bar -->
+            <div class="d-flex align-items-center gap-2 overflow-x-auto pb-1 flex-nowrap" id="tv-fixture-filter-pills"
+                style="-webkit-overflow-scrolling: touch; scrollbar-width: none; min-width: 0; width: 100%;">
+                <button class="tv-filter-pill active" onclick="filterTournamentFixtures('all')">All</button>
+                <button class="tv-filter-pill" onclick="filterTournamentFixtures('today')">Today</button>
+                <button class="tv-filter-pill" onclick="filterTournamentFixtures('upcoming')">Upcoming</button>
+                <button class="tv-filter-pill" onclick="filterTournamentFixtures('completed')">Completed</button>
+                <button class="tv-filter-pill" onclick="filterTournamentFixtures('live')">Live</button>
+                <button class="tv-filter-pill" onclick="filterTournamentFixtures('playoff')">Playoffs</button>
+            </div>
+
+            <!-- Admin Actions: Mobile-Friendly Action Dock with clean separation -->
+            <div class="tv-admin-only pt-2.5 mt-2 border-top">
+                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                    <span class="text-muted small fw-bold text-uppercase d-inline-flex align-items-center"
+                        style="font-size: 10.5px; letter-spacing: 0.5px; gap: 4px;">
+                        <i class="fas fa-screwdriver-wrench text-secondary"></i> Admin Controls
+                    </span>
+                    <div class="d-flex align-items-center gap-2 ms-auto" id="tv-fixture-admin-btns-dock">
+                        <button
+                            class="btn btn-sm btn-success rounded-pill fw-bold d-inline-flex align-items-center shadow-xs justify-content-center"
+                            onclick="openManualFixtureModal()"
+                            style="gap: 6px; padding: 7px 16px; font-size: 12px; white-space: nowrap;">
+                            <i class="fas fa-play" style="font-size: 10px; flex-shrink: 0;"></i><span>Start Match</span>
+                        </button>
+                        <button
+                            class="btn btn-sm btn-outline-success rounded-pill fw-bold d-inline-flex align-items-center justify-content-center"
+                            onclick="openManualFixtureModal('schedule')"
+                            style="gap: 6px; padding: 7px 16px; font-size: 12px; white-space: nowrap;">
+                            <i class="fas fa-calendar-plus" style="font-size: 11px; flex-shrink: 0;"></i><span>Schedule
+                                Fixture</span>
+                        </button>
+                        <button
+                            class="btn btn-sm btn-outline-secondary rounded-pill fw-bold d-inline-flex align-items-center justify-content-center"
+                            onclick="openAutomaticFixtureModal()"
+                            style="gap: 6px; padding: 7px 16px; font-size: 12px; white-space: nowrap;">
+                            <i class="fas fa-wand-magic-sparkles"
+                                style="font-size: 11px; flex-shrink: 0;"></i><span>Auto-Schedule</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tv-fixtures-list-container">
+            <!-- Loaded dynamically -->
+        </div>
+    </div>
+
+    <!-- Recent completed tournament matches -->
+    <div class="tv-pane" id="tv-pane-matches">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+                <h6 class="fw-bold text-dark mb-0">Tournament Matches</h6>
+                <small class="text-muted">View results or start a match.</small>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button"
+                    class="btn btn-outline-success rounded-pill fw-semibold align-items-center gap-1 tv-admin-only d-none"
+                    style="font-size: 11.5px; padding: 5px 11px;" onclick="openAutomaticFixtureModal()">
+                    <i class="fas fa-wand-magic-sparkles" style="font-size: 10.5px;"></i>
+                    <span>Generate Fixtures</span>
+                </button>
+                <button type="button"
+                    class="btn btn-success rounded-pill fw-bold align-items-center gap-1 tv-admin-only d-none"
+                    style="font-size: 11.5px; padding: 5px 11px;" onclick="openManualFixtureModal()">
+                    <i class="fas fa-play" style="font-size: 10px;"></i>
+                    <span>Start Match</span>
+                </button>
+            </div>
+        </div>
+        <div id="tv-matches-list-container" class="d-grid gap-2">
+            <!-- Loaded dynamically -->
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 3: POINTS TABLE & ICC NET RUN RATE                         -->
+    <!-- ============================================================== -->
+    <div class="tv-pane d-none" id="tv-pane-points">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white mb-4">
+
+            <!-- Header -->
+            <div class="px-3 px-md-4 pt-3 pt-md-4 pb-3">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-0 flex-nowrap">
+                    <div style="min-width: 0; flex: 1;">
+                        <h6 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2" style="font-size: 15px;">
+                            <i class="fas fa-ranking-star text-success flex-shrink-0" style="font-size: 15px;"></i>
+                            <span class="text-truncate">Official Tournament Standings</span>
+                        </h6>
+                        <small class="text-muted d-block" style="font-size: 11px; line-height: 1.35;">Accurate ICC Net
+                            Run Rate (Legal balls based,
+                            all-out full overs rule applied)</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <select id="tv-points-group-filter"
+                            class="form-select form-select-sm rounded-pill fw-semibold border shadow-none"
+                            style="font-size: 11.5px; min-width: 115px; padding: 5px 12px; background-color: #F8FAFC; border-color: #E2E8F0;"
+                            onchange="renderTournamentPointsTableFiltered()">
+                            <option value="all">All Groups Combined</option>
+                        </select>
+                        <button id="tv-points-adjust-btn"
+                            class="btn btn-sm border rounded-pill fw-semibold align-items-center text-nowrap shadow-xs d-none"
+                            style="gap: 5px; font-size: 12px; min-height: 34px; padding: 6px 12px; border-color: var(--cric-brand-border, #BBF7D0); color: var(--cric-brand-primary, #006837); background: var(--cric-brand-subtle, #ECFDF5);"
+                            onclick="openAdjustPointsModal()">
+                            <i class="fas fa-sliders" style="font-size: 12px; flex-shrink: 0;"></i><span>Adjust Pts</span>
+                        </button>
+                        <button id="tv-points-export-btn"
+                            class="btn btn-sm btn-white border rounded-pill fw-semibold d-inline-flex align-items-center text-nowrap shadow-xs"
+                            style="gap: 5px; font-size: 12px; min-height: 34px; padding: 6px 12px; border-color: var(--cric-border, #E2E8F0); color: var(--cric-text-secondary, #334155); background: var(--cric-surface, #FFFFFF);"
+                            onclick="exportPointsTableCSV()">
+                            <i class="fas fa-file-arrow-down text-secondary"
+                                style="font-size: 12px; flex-shrink: 0;"></i><span>Export CSV</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clean Knockout Empty State (hidden for League/Group) -->
+            <div id="tv-points-knockout-empty" class="text-center py-5 px-4 d-none">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                    style="width:52px;height:52px;background:#EAF3EE;color:#146B4A;font-size:20px;">
+                    <i class="fas fa-sitemap"></i>
+                </div>
+                <h6 class="fw-bold text-dark mb-1">Knockout Format</h6>
+                <p class="text-muted small mb-3" style="max-width:340px;margin:0 auto;">
+                    Knockout tournaments do not use a points table. Teams advance by winning their fixtures.
+                </p>
+                <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold"
+                    onclick="switchTournamentTab('fixtures')">
+                    <i class="fas fa-calendar-days me-1"></i><span>View Fixtures</span>
+                </button>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive" id="tv-points-table-wrap">
+                <table class="table mb-0 align-middle" id="tv-points-table"
+                    style="border-collapse: separate; border-spacing: 0; width: 100%;">
+                    <thead>
+                        <tr style="background: #F8FAFC; border-bottom: 1px solid #E2E8F0;">
+                            <th
+                                style="width:44px; padding: 12px 6px 12px 16px; font-size: 12px; font-weight: 600; color: #64748B; letter-spacing: 0.4px; text-align: center; white-space: nowrap; border-bottom: 1px solid #E2E8F0;">
+                                #</th>
+                            <th
+                                style="padding: 12px 10px; font-size: 12px; font-weight: 600; color: #475569; letter-spacing: 0.4px; text-align: left; min-width: 155px; border-bottom: 1px solid #E2E8F0;">
+                                TEAMS</th>
+                            <th
+                                style="width:44px; padding: 12px 6px; font-size: 12px; font-weight: 600; color: #64748B; letter-spacing: 0.4px; text-align: center; border-bottom: 1px solid #E2E8F0;">
+                                P</th>
+                            <th
+                                style="width:44px; padding: 12px 6px; font-size: 12px; font-weight: 600; color: #047857; letter-spacing: 0.4px; text-align: center; border-bottom: 1px solid #E2E8F0;">
+                                W</th>
+                            <th
+                                style="width:44px; padding: 12px 6px; font-size: 12px; font-weight: 600; color: #B91C1C; letter-spacing: 0.4px; text-align: center; border-bottom: 1px solid #E2E8F0;">
+                                L</th>
+                            <th
+                                style="width:44px; padding: 12px 6px; font-size: 12px; font-weight: 600; color: #B45309; letter-spacing: 0.4px; text-align: center; border-bottom: 1px solid #E2E8F0;">
+                                T</th>
+                            <th
+                                style="width:44px; padding: 12px 6px; font-size: 12px; font-weight: 600; color: #64748B; letter-spacing: 0.4px; text-align: center; border-bottom: 1px solid #E2E8F0;">
+                                NR</th>
+                            <th
+                                style="width:54px; padding: 12px 6px; font-size: 12px; font-weight: 700; color: #0F172A; letter-spacing: 0.4px; text-align: center; border-bottom: 1px solid #E2E8F0;">
+                                PTS</th>
+                            <th
+                                style="width:82px; padding: 12px 8px 12px 6px; font-size: 12px; font-weight: 600; color: #64748B; letter-spacing: 0.4px; text-align: center; border-bottom: 1px solid #E2E8F0;">
+                                NRR</th>
+                            <th
+                                style="width:36px; padding: 12px 14px 12px 0px; text-align: center; border-bottom: 1px solid #E2E8F0;">
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="tv-points-table-tbody">
+                        <!-- Loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Footer Legend -->
+            <div id="tv-points-legend" class="px-4 py-3 border-top bg-white" style="font-size: 12px;">
+                <div class="d-flex align-items-center gap-1.5 mb-1">
+                    <span
+                        style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#16A34A; flex-shrink:0;"></span>
+                    <span style="color: #16A34A; font-weight: 600;">Top positions advance to Playoffs / Finals</span>
+                </div>
+                <div style="color: #64748B; font-size: 11.5px;">
+                    <b>P</b>: Played &nbsp;·&nbsp; <b>W</b>: Won &nbsp;·&nbsp; <b>L</b>: Lost &nbsp;·&nbsp; <b>T</b>:
+                    Tied &nbsp;·&nbsp; <b>NR</b>: No Result &nbsp;·&nbsp; <b>PTS</b>: Points &nbsp;·&nbsp; <b>NRR</b>:
+                    Net Run Rate
+                </div>
+            </div>
+        </div>
+
+        <!-- Smart NRR Qualification Calculator -->
+        <div id="tv-nrr-calc-card" class="tv-nrr-card d-none">
+            <div class="tv-nrr-head">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                        style="width: 34px; height: 34px; background: #ECFDF5; color: #006837; border: 1px solid #D1FAE5;">
+                        <i class="fas fa-calculator" style="font-size: 13px; margin: 0 !important;"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h6 class="fw-bold text-dark mb-0 text-truncate" style="font-size: 13.5px;">NRR Qualification
+                            Calculator</h6>
+                        <small class="text-muted d-block text-truncate" style="font-size: 11px;">Find exact win margin
+                            or chase overs needed</small>
+                    </div>
+                </div>
+                <button type="button" id="tv-nrr-toggle-btn" class="tv-nrr-toggle-btn"
+                    onclick="toggleTournamentNrrCalculator()">
+                    <i class="fas fa-sliders"></i><span>Simulate</span>
+                </button>
+            </div>
+            <div id="tv-nrr-calc-body" class="tv-nrr-body d-none">
+                <input type="hidden" id="tv-nrr-my-team">
+                <input type="hidden" id="tv-nrr-target-team">
+                <div class="tv-nrr-team-grid">
+                    <button type="button" class="tv-nrr-team-box" onclick="openTournamentNrrTeamPicker('my')">
+                        <div class="tv-nrr-team-head">
+                            <span class="tv-nrr-field-lbl">Your Team</span>
+                            <i class="fas fa-chevron-down text-muted" style="font-size: 9.5px; margin: 0 !important;"></i>
+                        </div>
+                        <div class="tv-nrr-team-row">
+                            <img id="tv-nrr-my-logo" src="" alt=""
+                                class="tv-nrr-team-logo" style="display:none;">
+                            <span id="tv-nrr-my-name" class="tv-nrr-team-name">Select Team</span>
+                            <span id="tv-nrr-my-meta" class="tv-nrr-meta-line">—</span>
+                        </div>
+                    </button>
+                    <button type="button" class="tv-nrr-swap-btn" onclick="swapTournamentNrrTeams()" title="Swap teams"
+                        aria-label="Swap teams">
+                        <i class="fas fa-right-left"></i>
+                    </button>
+                    <button type="button" class="tv-nrr-team-box is-bottom" onclick="openTournamentNrrTeamPicker('target')">
+                        <div class="tv-nrr-team-head">
+                            <span class="tv-nrr-field-lbl">To Overtake</span>
+                            <i class="fas fa-chevron-down text-muted" style="font-size: 9.5px; margin: 0 !important;"></i>
+                        </div>
+                        <div class="tv-nrr-team-row">
+                            <img id="tv-nrr-tgt-logo" src="" alt=""
+                                class="tv-nrr-team-logo" style="display:none;">
+                            <span id="tv-nrr-tgt-name" class="tv-nrr-team-name">Select Team</span>
+                            <span id="tv-nrr-tgt-meta" class="tv-nrr-meta-line">—</span>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="tv-nrr-seg-wrap" role="tablist" aria-label="Innings scenario">
+                    <button type="button" class="tv-nrr-seg-btn active" data-nrr-mode="bat"
+                        onclick="setTournamentNrrMode('bat')">Batting 1st</button>
+                    <button type="button" class="tv-nrr-seg-btn" data-nrr-mode="chase"
+                        onclick="setTournamentNrrMode('chase')">Chasing (2nd)</button>
+                </div>
+
+                <div class="tv-nrr-inputs-row">
+                    <div class="tv-nrr-input-box">
+                        <label id="tv-nrr-runs-label" for="tv-nrr-runs" class="tv-nrr-field-lbl">Your 1st Inn
+                            Score</label>
+                        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="tv-nrr-runs"
+                            value="160" placeholder="Score"
+                            oninput="this.value=this.value.replace(/[^0-9]/g,''); this.dataset.userEdited='1'; calculateTournamentNrrScenario()">
+                    </div>
+                    <div class="tv-nrr-input-box">
+                        <label for="tv-nrr-overs" class="tv-nrr-field-lbl">Match Overs</label>
+                        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="tv-nrr-overs"
+                            value="20" placeholder="Overs"
+                            oninput="this.value=this.value.replace(/[^0-9]/g,''); this.dataset.userEdited='1'; calculateTournamentNrrScenario()">
+                    </div>
+                </div>
+
+                <div class="tv-nrr-clash-row">
+                    <label class="small fw-semibold text-dark m-0" for="tv-nrr-direct-clash"
+                        style="font-size: 12px;">Next match is directly vs target team</label>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" id="tv-nrr-direct-clash"
+                            onchange="calculateTournamentNrrScenario()">
+                    </div>
+                </div>
+
+                <div id="tv-nrr-result-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB: LEADERBOARD (MATCHING OFFICIAL DESIGN)                      -->
+    <!-- ============================================================== -->
+    <div class="tv-pane d-none" id="tv-pane-leaderboard">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white mb-4">
+
+            <!-- Filter Controls Bar -->
+            <div class="p-3 bg-white border-bottom">
+                <!-- Role Filter Pills: Bat / Bowl / Field / MVP (Full width grid) -->
+                <div class="row g-2 mb-3 px-1" id="tourn-lb-role-pills">
+                    <div class="col-3">
+                        <button type="button"
+                            class="btn tourn-lb-role-pill is-active w-100 rounded-pill fw-semibold text-center py-1.5 px-0"
+                            id="tourn-lb-pill-bat" onclick="switchLeaderboardCategory('bat')" style="font-size: 13px;">
+                            Bat
+                        </button>
+                    </div>
+                    <div class="col-3">
+                        <button type="button"
+                            class="btn tourn-lb-role-pill w-100 rounded-pill fw-semibold text-center py-1.5 px-0"
+                            id="tourn-lb-pill-bowl" onclick="switchLeaderboardCategory('bowl')"
+                            style="font-size: 13px;">
+                            Bowl
+                        </button>
+                    </div>
+                    <div class="col-3">
+                        <button type="button"
+                            class="btn tourn-lb-role-pill w-100 rounded-pill fw-semibold text-center py-1.5 px-0"
+                            id="tourn-lb-pill-field" onclick="switchLeaderboardCategory('field')"
+                            style="font-size: 13px;">
+                            Field
+                        </button>
+                    </div>
+                    <div class="col-3">
+                        <button type="button"
+                            class="btn tourn-lb-role-pill w-100 rounded-pill fw-semibold text-center py-1.5 px-0"
+                            id="tourn-lb-pill-mvp" onclick="switchLeaderboardCategory('mvp')" style="font-size: 13px;">
+                            MVP
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dropdown Selectors: Team Filter & Metric Filter -->
+                <div class="d-flex align-items-center justify-content-between pt-2 border-top" style="font-size: 13px;">
+                    <!-- Team Filter -->
+                    <div class="position-relative d-inline-flex align-items-center" style="max-width: 46%;">
+                        <select id="tourn-lb-team-filter" onchange="onLeaderboardFilterChange()"
+                            class="form-select form-select-sm border-0 bg-transparent fw-semibold text-dark ps-0 shadow-none"
+                            style="cursor: pointer; font-size: 13px; text-overflow: ellipsis; padding-right: 20px; background-position: right 2px center;">
+                            <option value="all">All Teams</option>
+                        </select>
+                    </div>
+
+                    <!-- Metric Filter -->
+                    <div class="position-relative d-inline-flex align-items-center justify-content-end"
+                        style="max-width: 52%;">
+                        <select id="tourn-lb-metric-filter" onchange="onLeaderboardFilterChange()"
+                            class="form-select form-select-sm border-0 bg-transparent fw-semibold text-dark shadow-none text-end"
+                            style="cursor: pointer; font-size: 13px; text-overflow: ellipsis; padding-right: 22px; padding-left: 6px; background-position: right 2px center;">
+                            <option value="runs">Top Runs Scorers</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ranked Players List Container -->
+            <div id="tourn-lb-ranked-list" class="divide-y divide-gray-100 flex-column" style="display: flex;">
+                <!-- Populated dynamically -->
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 4: TEAMS & SQUADS REGISTRATION                             -->
+    <!-- ============================================================== -->
+    <div class="tv-pane d-none" id="tv-pane-teams">
+        <div class="tv-team-actions">
+            <button id="tv-teams-add-team-btn" class="tv-team-add-button" type="button" onclick="openEnrollTeamModal()"
+                style="display: none;">
+                <i class="fas fa-plus me-1"></i> Add Team
+            </button>
+        </div>
+        <div class="tv-team-toolbar">
+            <div id="tv-teams-group-summary"></div>
+            <div id="tv-teams-slot-tracker"></div>
+        </div>
+        <div class="tv-team-help mb-3"><i class="fas fa-users-gear"></i>Manage squads &amp; set the Playing XI for each
+            team below</div>
+        <div id="tv-teams-grid-container" class="row row-cols-1 g-3 mb-4">
+            <!-- Loaded dynamically -->
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 5: LIVE TOURNAMENT CENTER                                  -->
+    <!-- ============================================================== -->
+    <div class="tv-pane d-none" id="tv-pane-live">
+        <div class="card border-0 shadow-sm rounded-4 p-3 bg-white mb-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-tower-broadcast text-danger me-2"></i>Live
+                    Tournament
+                    Scoring Center</h6>
+                <span class="badge bg-danger rounded-pill px-3 py-1" id="tv-live-counter-badge">0 Matches Live</span>
+            </div>
+        </div>
+
+        <div id="tv-live-center-container">
+            <!-- Loaded dynamically -->
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 6: STATISTICS & LEADERBOARDS                               -->
+    <!-- ============================================================== -->
+    <div class="tv-pane d-none" id="tv-pane-stats">
+        <section class="ts-block ts-totals">
+            <h2>Tournament totals</h2><small>Completed matches only</small>
+            <div id="tv-stats-summary-container"></div>
+        </section>
+        <section class="ts-block d-none" id="tv-stats-boundary-section">
+            <h2>Boundary tracker</h2><div id="tv-stats-boundary-container"></div>
+        </section>
+        <section class="ts-block d-none" id="tv-stats-insights-section">
+            <h2>Tournament insights</h2><div id="tv-stats-insights-container"></div>
+        </section>
+        <section class="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white mb-4">
+            <div class="mb-3">
+                <h6 class="fw-bold text-dark mb-1">Tournament Highlights</h6>
+                <small class="text-muted">Standout player performances</small>
+            </div>
+            <div id="tv-stats-highlights-container" class="tv-stats-highlight-grid"></div>
+        </section>
+        <section class="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white mb-4">
+            <div class="mb-3">
+                <h6 class="fw-bold text-dark mb-1">Match Scorecards</h6>
+                <small class="text-muted">Open any completed match for its full innings stats</small>
+            </div>
+            <div id="tv-stats-matches-container"></div>
+        </section>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 7: PLAYOFFS MANAGEMENT                                     -->
+    <!-- ============================================================== -->
+    <div class="tv-pane d-none" id="tv-pane-playoffs">
+        <div class="po-shell">
+            <header><i class="fas fa-trophy"></i><div><h2>Playoffs &amp; finals</h2>
+            <div id="tv-playoff-guidance">Knockout matches and results</div></div></header>
+            <div id="tv-playoff-actions" style="display:none">
+                <button type="button" id="tv-generate-playoffs-primary"><i class="fas fa-sitemap"></i><span>Generate knockout</span></button>
+                <button type="button" id="tv-generate-playoffs-semis" onclick="generatePlayoffsAction('semis')"><i class="fas fa-diagram-project"></i>Semi-finals &amp; final</button>
+            </div>
+            <div id="po-message" role="status"></div>
+            <dialog id="po-confirm" aria-labelledby="po-question">
+              <h3 id="po-question"></h3><p>Fixtures will be created from the current standings. Check the points table before continuing.</p>
+              <form method="dialog"><button value="cancel">Cancel</button><button value="yes">Generate</button></form>
+            </dialog>
+            <div id="tv-playoffs-container">
+                <!-- Loaded dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 8: AWARDS & CEREMONY                                       -->
+    <!-- ============================================================== -->
+    <div class="tv-pane d-none" id="tv-pane-awards">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-medal text-warning me-2"></i>Official Tournament
+                    Awards
+                </h6>
+                <button class="btn btn-sm btn-success rounded-pill fw-bold d-inline-flex align-items-center"
+                    style="gap: 6px; padding: 6px 14px;" onclick="openConfigureAwardsModal()">
+                    <i class="fas fa-award" style="font-size: 11px; flex-shrink: 0;"></i><span>Configure Awards</span>
+                </button>
+            </div>
+
+            <div class="row row-cols-1 row-cols-md-3 g-3" id="tv-awards-cards-container">
+                <!-- Loaded dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 9: RULES & REGULATIONS                                     -->
+    <!-- ============================================================== -->
+    <div class="tv-pane d-none" id="tv-pane-rules">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+            <h6 class="fw-bold mb-3 text-dark"><i class="fas fa-scale-balanced text-success me-2"></i>Official
+                Tournament
+                Rules &amp; Regulations</h6>
+            <div class="p-3 bg-light rounded-3 mb-3">
+                <h6 class="fw-bold text-dark mb-1">Points Allocation System</h6>
+                <p class="text-secondary small mb-0" id="tv-rules-points-desc">Win: 2 points • Tie / No Result: 1 point
+                    •
+                    Loss: 0 points</p>
+            </div>
+            <div class="p-3 bg-light rounded-3 mb-3">
+                <h6 class="fw-bold text-dark mb-1">Tie-Breaker Hierarchy</h6>
+                <p class="text-secondary small mb-0">1. Total Points &gt; 2. ICC Net Run Rate (NRR) &gt; 3. Head-to-Head
+                    &gt; 4. Total Matches Won</p>
+            </div>
+            <div class="p-3 bg-light rounded-3 mb-3">
+                <h6 class="fw-bold text-dark mb-1">Super Over Regulation</h6>
+                <p class="text-secondary small mb-0">In knockout stages and playoffs, a tied match triggers an official
+                    1-over Super Over eliminator immediately.</p>
+            </div>
+            <div class="p-3 bg-light rounded-3">
+                <h6 class="fw-bold text-dark mb-1">Squad &amp; Playing XI Guidelines</h6>
+                <p class="text-secondary small mb-0">Playing XI must be submitted 30 minutes before toss. Once the
+                    squad-lock deadline expires, no roster changes are allowed.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 10: TOURNAMENT SETTINGS                                    -->
+    <!-- ============================================================== -->
+    <div class="tv-pane d-none" id="tv-pane-settings">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+            <h6 class="fw-bold mb-3 text-dark"><i class="fas fa-gear text-secondary me-2"></i>Tournament Management
+                &amp;
+                Administrative Controls</h6>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label class="form-label text-muted small fw-bold mb-1">Tournament Status</label>
+                    <select id="tv-setting-status" class="form-select rounded-3">
+                        <option value="upcoming">Upcoming</option>
+                        <option value="live">Live / Active</option>
+                        <option value="completed">Completed</option>
+                        <option value="draft">Draft</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label text-muted small fw-bold mb-1">Current Tournament Stage</label>
+                    <select id="tv-setting-stage" class="form-select rounded-3">
+                        <option value="Registration">Registration Phase</option>
+                        <option value="League">League Stage</option>
+                        <option value="Playoffs">Playoffs / Knockouts</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <button
+                        class="btn btn-success rounded-pill fw-bold d-inline-flex align-items-center justify-content-center text-nowrap"
+                        style="gap: 8px; min-height: 42px; min-width: 148px; padding: 8px 18px;"
+                        onclick="saveTournamentSettings()">
+                        <i class="fas fa-save" style="font-size: 13px; flex-shrink: 0;"></i><span>Save Settings</span>
+                    </button>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div
+                class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 mb-3">
+                <div class="flex-grow-1 min-w-0">
+                    <h6 class="fw-bold text-dark mb-0">Archive Tournament</h6>
+                    <small class="text-muted">Hide this tournament from public directory while preserving all historical
+                        match scores</small>
+                </div>
+                <button
+                    class="btn btn-outline-warning rounded-pill fw-bold d-inline-flex align-items-center justify-content-center text-dark text-nowrap flex-shrink-0"
+                    style="gap: 8px; min-height: 42px; min-width: 156px; padding: 8px 16px;"
+                    onclick="archiveCurrentTournament()">
+                    <i class="fas fa-box-archive" style="font-size: 13px; flex-shrink: 0;"></i><span>Archive
+                        Tournament</span>
+                </button>
+            </div>
+
+            <hr class="my-3">
+
+            <div
+                class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3">
+                <div class="flex-grow-1 min-w-0">
+                    <h6 class="fw-bold text-danger mb-0">Delete Tournament</h6>
+                    <small class="text-muted">Permanently delete this tournament, its teams enrollment, and unplayed
+                        schedules</small>
+                </div>
+                <button
+                    class="btn btn-danger rounded-pill fw-bold d-inline-flex align-items-center justify-content-center text-nowrap flex-shrink-0"
+                    style="gap: 8px; min-height: 42px; min-width: 156px; padding: 8px 16px;"
+                    onclick="deleteCurrentTournament()">
+                    <i class="fas fa-trash-can" style="font-size: 13px; flex-shrink: 0;"></i><span>Delete
+                        Tournament</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: AUTO-FIXTURE GENERATOR SETTINGS                         -->
+<!-- ============================================================== -->
+<div class="modal fade" id="autoFixtureModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom py-3">
+                <h5 class="modal-title fw-bold text-dark"><i
+                        class="fas fa-wand-magic-sparkles text-success me-2"></i>Automatic Fixture Generator</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Competition Format</label>
+                    <select id="afm-format" class="form-select rounded-3">
+                        <option value="League">Single Round Robin (All teams play once)</option>
+                        <option value="Double League">Double Round Robin (Home &amp; Away)</option>
+                        <option value="Knockout">Single Elimination Knockout</option>
+                        <option value="Group Stage">Group Stage Round Robin</option>
+                    </select>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label text-muted small fw-bold mb-1">First Match Date</label>
+                        <input type="date" id="afm-start-date" class="form-control rounded-3" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-muted small fw-bold mb-1">Matches / Day</label>
+                        <select id="afm-matches-per-day" class="form-select rounded-3">
+                            <option value="1">1 match / day</option>
+                            <option value="2" selected>2 matches / day</option>
+                            <option value="3">3 matches / day</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label text-muted small fw-bold mb-1">Primary Stadium Ground</label>
+                    <input type="text" id="afm-venue" class="form-control rounded-3"
+                        placeholder="e.g. Greenfield Cricket Ground">
+                </div>
+
+                <div class="alert alert-warning small rounded-3 py-2 px-3 mb-0">
+                    <i class="fas fa-triangle-exclamation me-1.5"></i> Existing unplayed matches will be rescheduled.
+                    Completed match results will <b>never</b> be overwritten.
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-3">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success rounded-pill px-4 fw-bold d-inline-flex align-items-center"
+                    style="gap: 6px;" onclick="executeAutoFixtureGeneration()">
+                    <i class="fas fa-calendar-check" style="font-size: 13px; flex-shrink: 0;"></i><span>Generate
+                        Schedule Now</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: RESCHEDULE FIXTURE                                      -->
+<!-- ============================================================== -->
+<div class="modal fade" id="rescheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom py-3">
+                <h6 class="modal-title fw-bold text-dark"><i
+                        class="fas fa-calendar-days text-primary me-2"></i>Reschedule Fixture</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <input type="hidden" id="rfm-match-id">
+                <label class="form-label text-muted small fw-bold mb-1">New Date &amp; Time</label>
+                <input type="datetime-local" id="rfm-new-time" class="form-control rounded-3 mb-3" required>
+            </div>
+            <div class="modal-footer border-0 p-3 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary rounded-pill px-3 fw-bold"
+                    onclick="submitFixtureReschedule()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: CONFIGURE AWARDS                                        -->
+<!-- ============================================================== -->
+<div class="modal fade" id="configureAwardsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom py-3">
+                <h6 class="modal-title fw-bold text-dark"><i class="fas fa-medal text-warning me-2"></i>Configure
+                    Tournament Awards</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Champion (Winning Team)</label>
+                    <input type="text" id="aw-champion" class="form-control rounded-3" placeholder="Winning team name">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Runner-up Team</label>
+                    <input type="text" id="aw-runnerup" class="form-control rounded-3"
+                        placeholder="Runner-up team name">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Player of the Tournament (POTM /
+                        MVP)</label>
+                    <input type="text" id="aw-potm" class="form-control rounded-3" placeholder="Player name">
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label text-muted small fw-bold mb-1">Best Batter</label>
+                        <input type="text" id="aw-best-batter" class="form-control rounded-3" placeholder="Player name">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-muted small fw-bold mb-1">Best Bowler</label>
+                        <input type="text" id="aw-best-bowler" class="form-control rounded-3" placeholder="Player name">
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label text-muted small fw-bold mb-1">Emerging Player</label>
+                    <input type="text" id="aw-emerging" class="form-control rounded-3" placeholder="Player name">
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-3">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success rounded-pill px-4 fw-bold"
+                    onclick="submitConfigureAwards()">Save Awards</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: SHARE TOURNAMENT PUBLIC PORTAL                          -->
+<!-- ============================================================== -->
+<div class="modal fade" id="shareTournamentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom py-3">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle p-2 me-2.5 d-flex align-items-center justify-content-center"
+                        style="width: 38px; height: 38px; background: #ECFDF5; color: #059669; border: 1.5px solid #A7F3D0;">
+                        <i class="fas fa-share-nodes"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold text-dark mb-0">Share Tournament</h6>
+                        <small class="text-muted" style="font-size: 11px;">Invite teams, players, fans &amp; followers
+                            to view live scores</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="text-center mb-3">
+                    <img id="share-modal-logo" src="assets/images/ground.jpg"
+                        class="rounded-circle border border-2 shadow-sm mb-2"
+                        style="width: 60px; height: 60px; object-fit: cover;"
+                        onerror="this.onerror=null;this.src='assets/images/ground.jpg';">
+                    <h6 class="fw-bold text-dark mb-0.5" id="share-modal-name">Tournament Title</h6>
+                    <small class="text-muted" id="share-modal-sub">Public Cricket Match Center</small>
+                </div>
+
+                <label class="form-label text-muted small fw-bold mb-1">Public Shareable Link</label>
+                <div class="input-group mb-3 shadow-sm">
+                    <input type="text" id="share-modal-url" class="form-control rounded-start-3 bg-light" readonly>
+                    <button class="btn btn-success rounded-end-3 px-3 fw-bold d-inline-flex align-items-center"
+                        style="gap: 6px;" id="share-modal-copy-btn" onclick="copyShareModalLink()">
+                        <i class="far fa-copy" style="font-size: 13px; flex-shrink: 0;"></i><span>Copy Link</span>
+                    </button>
+                </div>
+
+                <label class="form-label text-muted small fw-bold mb-1">Team Registration Link (Invite Teams)</label>
+                <div class="input-group mb-3 shadow-sm">
+                    <input type="text" id="share-modal-enroll-url" class="form-control rounded-start-3 bg-light"
+                        readonly>
+                    <button class="btn btn-outline-success rounded-end-3 px-3 fw-bold d-inline-flex align-items-center"
+                        style="gap: 6px;" id="share-modal-enroll-copy-btn" onclick="copyEnrollModalLink()">
+                        <i class="far fa-copy" style="font-size: 13px; flex-shrink: 0;"></i><span>Copy</span>
+                    </button>
+                </div>
+
+                <label class="form-label text-muted small fw-bold mb-2">Instant Social Share</label>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <a id="share-btn-whatsapp" href="#" target="_blank"
+                            class="btn btn-outline-success w-100 rounded-3 py-2 fw-bold small d-flex align-items-center justify-content-center"
+                            style="gap: 8px;">
+                            <i class="fab fa-whatsapp fs-5 text-success flex-shrink-0"></i><span>WhatsApp</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <button
+                            class="btn btn-outline-dark w-100 rounded-3 py-2 fw-bold small d-flex align-items-center justify-content-center"
+                            style="gap: 8px;" onclick="triggerNativeShare()">
+                            <i class="fas fa-arrow-up-right-from-square flex-shrink-0"></i><span>More Apps</span>
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <a id="share-btn-twitter" href="#" target="_blank"
+                            class="btn btn-outline-info w-100 rounded-3 py-2 fw-bold small d-flex align-items-center justify-content-center"
+                            style="gap: 8px;">
+                            <i class="fab fa-x-twitter fs-5 text-dark flex-shrink-0"></i><span>Twitter / X</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a id="share-btn-telegram" href="#" target="_blank"
+                            class="btn btn-outline-primary w-100 rounded-3 py-2 fw-bold small d-flex align-items-center justify-content-center"
+                            style="gap: 8px;">
+                            <i class="fab fa-telegram fs-5 text-primary flex-shrink-0"></i><span>Telegram</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-light rounded-3 border text-center">
+                    <small class="text-muted" style="font-size: 11.5px;">
+                        <i class="fas fa-shield-halved text-success me-1"></i> Public viewers can follow live
+                        ball-to-ball scores, inspect scorecards, and check standings without logging in.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: SET / EDIT TOURNAMENT TEAM CAPACITY (CRICHEROES STYLE) -->
+<!-- ============================================================== -->
+<div class="modal fade" id="tournCapacityModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0 pb-1 pt-3 px-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center"
+                        style="width: 32px; height: 32px; background: #E0F2FE; color: #0284C7;">
+                        <i class="fas fa-users" style="font-size: 13px;"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold text-dark mb-0" style="font-size: 15px;">Number of teams</h6>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-3 pt-2 pb-3">
+                <p class="text-muted small mb-3" style="font-size: 12px; line-height: 1.4;">How many teams are you
+                    expecting for this tournament?</p>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-secondary text-uppercase mb-1"
+                        style="font-size: 10.5px; letter-spacing: 0.5px;">Total number of teams</label>
+                    <input type="number" id="inp-tourn-modal-capacity"
+                        class="form-control form-control-lg rounded-3 fw-bold fs-5 text-center" min="2" max="128"
+                        placeholder="e.g. 8, 12, 16">
+                </div>
+                <button type="button" class="btn w-100 text-white fw-bold rounded-pill py-2 shadow-xs"
+                    style="background: linear-gradient(135deg, #006837, #006837); font-size: 13.5px;"
+                    onclick="saveTournamentCapacityFromModal()">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: ENROLL TEAM INTO TOURNAMENT                            -->
+<!-- ============================================================== -->
+<div class="modal fade" id="enrollTeamTournamentModal" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom py-3">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle p-2 me-2.5 d-flex align-items-center justify-content-center"
+                        style="width: 38px; height: 38px; background: #ECFDF5; color: #059669; border: 1.5px solid #A7F3D0;">
+                        <i class="fas fa-shield-halved"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold text-dark mb-0">Select Team to Add</h6>
+                        <small class="text-muted" style="font-size: 11px;">Add an existing team or create a new team for
+                            this tournament</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="input-group mb-3 border rounded-pill overflow-hidden bg-white px-2 py-1 shadow-xs">
+                    <span class="input-group-text bg-transparent border-0 text-muted"><i
+                            class="fas fa-search"></i></span>
+                    <input type="text" id="tourn-enroll-team-search"
+                        class="form-control bg-transparent border-0 shadow-none small" placeholder="Search teams..."
+                        onkeyup="filterTournEnrollTeams(this.value)">
+                </div>
+
+                <div id="tourn-enroll-teams-list" class="overflow-y-auto pe-1" style="max-height: 380px;">
+                    <!-- Loaded dynamically -->
+                </div>
+
+                <div class="pt-3 border-top mt-2">
+                    <button
+                        class="btn btn-outline-danger w-100 rounded-pill py-2 fw-bold d-inline-flex align-items-center justify-content-center gap-2"
+                        onclick="openCreateTeamFromTournamentModal()">
+                        <span>Create New Team</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: SQUAD & PLAYING XI SELECTION (TOURNAMENT)               -->
+<!-- ============================================================== -->
+<div class="modal fade" id="tournSquadSelectorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 py-3 px-4"
+                style="background: linear-gradient(135deg, #0F172A, #1E293B); color: white;">
+                <div class="d-flex align-items-center gap-3">
+                    <img id="tourn-squad-team-logo" src=""
+                        class="rounded-3 border border-secondary"
+                        style="width: 44px; height: 44px; object-fit: cover; flex-shrink: 0; display:none;">
+                    <div>
+                        <h5 class="fw-bold mb-0 text-white" id="tourn-squad-team-name"
+                            style="color: #FFFFFF !important; font-size: 17px; letter-spacing: -0.2px;">Team Squad</h5>
+                        <small style="font-size: 11.5px; color: #94A3B8;">Manage Playing XI and Registered
+                            Roster</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 p-md-4 bg-light">
+                <!-- Squad Switcher Tabs (Registered vs Playing XI) - Strict Single Row Alignment -->
+                <div class="d-flex justify-content-between align-items-center mb-3"
+                    style="gap: 10px; flex-wrap: nowrap;">
+                    <!-- Segmented Tab Capsule -->
+                    <div class="d-inline-flex align-items-center rounded-pill flex-shrink-0"
+                        style="background: #E2E8F0; padding: 3px; gap: 3px; height: 38px;">
+                        <button type="button"
+                            class="btn btn-sm rounded-pill fw-bold text-nowrap d-inline-flex align-items-center justify-content-center transition-all"
+                            id="btn-tourn-tab-reg" onclick="switchTournSquadTab('registered')"
+                            style="height: 32px; padding: 0 16px; font-size: 12.5px; border: none; background: #0F172A; color: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+                            <span>Registered</span>
+                        </button>
+                        <button type="button"
+                            class="btn btn-sm rounded-pill fw-bold text-nowrap d-inline-flex align-items-center justify-content-center transition-all"
+                            id="btn-tourn-tab-xi" onclick="switchTournSquadTab('playing_xi')"
+                            style="height: 32px; padding: 0 14px; font-size: 12.5px; border: none; background: transparent; color: #475569; gap: 6px;">
+                            <i class="fas fa-users" style="font-size: 11px;"></i>
+                            <span class="text-nowrap">Playing XI</span>
+                            <span
+                                class="rounded-pill fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                id="tourn-squad-xi-counter"
+                                style="min-width: 19px; height: 19px; padding: 0 5px; font-size: 11px; background: #0F172A; color: #FFFFFF;">0</span>
+                        </button>
+                    </div>
+
+                    <!-- Clean Single-Line Add Player Button (Matching Height 38px, Organizer/Admin only) -->
+                    <button type="button"
+                        class="btn btn-sm rounded-pill fw-bold text-nowrap d-inline-flex align-items-center justify-content-center shadow-xs flex-shrink-0 tv-admin-only"
+                        onclick="openTournAddPlayerMenu()"
+                        style="height: 38px; padding: 0 18px; background: #FFFFFF; border: 1.5px solid #006837; color: #059669; font-size: 12.5px; white-space: nowrap;">
+                        <span>+ Add Player</span>
+                    </button>
+                </div>
+
+                <!-- Search Input -->
+                <div class="input-group mb-3 border rounded-pill overflow-hidden bg-white px-2 py-1 shadow-xs">
+                    <span class="input-group-text bg-transparent border-0 text-muted"><i
+                            class="fas fa-search"></i></span>
+                    <input type="text" id="tourn-squad-search-input"
+                        class="form-control bg-transparent border-0 shadow-none small"
+                        placeholder="Search by name or mobile..." onkeyup="filterTournSquadPlayers(this.value)">
+                </div>
+
+                <!-- Squad List Container -->
+                <div id="tourn-squad-players-container" class="overflow-y-auto" style="max-height: 420px;">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+            <div class="modal-footer border-top bg-white p-3 d-flex justify-content-between align-items-center">
+                <span class="text-muted small" id="tourn-squad-footer-summary">11 Players required for Playing XI</span>
+                <button type="button" class="btn btn-success rounded-pill px-4 py-2 fw-bold shadow-xs"
+                    data-bs-dismiss="modal">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: ADD MANUAL FIXTURE (CRICHEROES STEP-BY-STEP WORKFLOW)   -->
+<!-- ============================================================== -->
+<div class="modal fade" id="manualFixtureModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow overflow-hidden" style="max-height: 90vh;">
+            <!-- Modal Header: Back button + Title + Close -->
+            <div
+                class="modal-header border-bottom py-3 px-4 d-flex align-items-center justify-content-between bg-light">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-light border rounded-circle p-0" id="mf-header-back-btn"
+                        onclick="mfPrevStep()" style="width: 32px; height: 32px; display: none;">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div>
+                        <h6 class="modal-title fw-bold text-dark mb-0" id="mf-modal-title">Select Round</h6>
+                        <small class="text-muted" id="mf-modal-subtitle" style="font-size: 11px;">Step 1 of 5: Choose
+                            competition round</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body p-3 p-md-4">
+                <!-- Preserved Hidden Selects & Inputs for Seamless API Compatibility -->
+                <select id="mf-team1" class="d-none"></select>
+                <select id="mf-team2" class="d-none"></select>
+                <select id="mf-stage" class="d-none">
+                    <option value="League" selected>League</option>
+                    <option value="Knockout">Knockout</option>
+                </select>
+                <input type="hidden" id="mf-round" value="Round 1">
+                <input type="hidden" id="mf-venue" value="Cricket Arena Ground">
+                <input type="hidden" id="mf-overs" value="20">
+
+                <!-- ═══════════════════════════════════════════════════════ -->
+                <!-- STEP 1: SELECT ROUND (CRICHEROES STYLE)                 -->
+                <!-- ═══════════════════════════════════════════════════════ -->
+                <div id="mf-view-step-1">
+                    <div class="mb-2">
+                        <small class="text-muted d-block mb-1" style="font-size: 11px;">*Scoring a match on this
+                            tournament is free.</small>
+                        <div class="d-flex align-items-center justify-content-between">
+                            <span class="text-dark small fw-bold">Select round</span>
+                            <span
+                                class="badge bg-success-subtle text-success border border-success border-opacity-25 rounded-pill px-2.5 py-1"
+                                id="mf-selected-round-pill">Round 1</span>
+                        </div>
+                    </div>
+
+                    <!-- Round Cards Grid: Active Rounds + Add New Round Card -->
+                    <div class="d-flex flex-wrap gap-2 mb-2" id="mf-rounds-card-grid">
+                        <!-- Injected dynamically via route.js -->
+                    </div>
+                    <small class="text-muted d-block mb-3 fst-italic" style="font-size: 10.5px;">*You will need to add
+                        rounds and groups to generate points table.</small>
+
+                    <!-- Add New Round Collapsible Box (Images 3, 4, 5, 6, 7) -->
+                    <div class="border rounded-3 p-3 bg-light" id="mf-add-round-box">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="fw-bold text-dark small d-inline-flex align-items-center" style="gap: 8px;"><i
+                                    class="fas fa-plus-circle text-success" style="font-size: 13px;"></i><span>Add /
+                                    Choose Another Round</span></span>
+                            <small class="text-muted" style="font-size: 10.5px;">Tap round to select</small>
+                        </div>
+
+                        <!-- Accordion for Round Robin vs Knockout -->
+                        <div class="accordion accordion-flush" id="mf-round-accordion">
+                            <!-- Section A: Round Robin (League Matches) -->
+                            <div class="accordion-item bg-white rounded-3 border mb-2 overflow-hidden shadow-2xs">
+                                <h2 class="accordion-header">
+                                    <button
+                                        class="accordion-button collapsed py-2.5 px-3 fw-bold small text-dark d-flex align-items-center"
+                                        type="button" data-bs-toggle="collapse" data-bs-target="#mf-acc-rr"
+                                        style="gap: 10px;">
+                                        <i class="fas fa-rotate text-success"
+                                            style="font-size: 13px; width: 18px; text-align: center; flex-shrink: 0;"></i>
+                                        <span>Round robin (league matches)</span>
+                                    </button>
+                                </h2>
+                                <div id="mf-acc-rr" class="accordion-collapse collapse"
+                                    data-bs-parent="#mf-round-accordion">
+                                    <div class="accordion-body p-2 overflow-y-auto" style="max-height: 180px;"
+                                        id="mf-rr-options-list">
+                                        <!-- Radio items loaded dynamically -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section B: Knockout -->
+                            <div class="accordion-item bg-white rounded-3 border overflow-hidden shadow-2xs">
+                                <h2 class="accordion-header">
+                                    <button
+                                        class="accordion-button collapsed py-2.5 px-3 fw-bold small text-dark d-flex align-items-center"
+                                        type="button" data-bs-toggle="collapse" data-bs-target="#mf-acc-ko"
+                                        style="gap: 10px;">
+                                        <i class="fas fa-sitemap text-danger"
+                                            style="font-size: 13px; width: 18px; text-align: center; flex-shrink: 0;"></i>
+                                        <span>Knock out</span>
+                                    </button>
+                                </h2>
+                                <div id="mf-acc-ko" class="accordion-collapse collapse"
+                                    data-bs-parent="#mf-round-accordion">
+                                    <div class="accordion-body p-2 overflow-y-auto" style="max-height: 180px;"
+                                        id="mf-ko-options-list">
+                                        <!-- Radio items loaded dynamically -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════════════════════════════════════════════════════ -->
+                <!-- STEP 2: SELECT PLAYING TEAMS (CRICHEROES STYLE)         -->
+                <!-- ═══════════════════════════════════════════════════════ -->
+                <div id="mf-view-step-2" style="display: none;">
+                    <p class="text-muted small text-center mb-3">Select two approved tournament teams to compete</p>
+
+                    <!-- Circular Selection Badges (Image 9) -->
+                    <div
+                        class="d-flex align-items-center justify-content-around py-4 px-2 mb-3 bg-light rounded-4 border">
+                        <!-- Team A Circle Card -->
+                        <div class="text-center position-relative" style="cursor: pointer; width: 42%;"
+                            onclick="mfOpenTeamPicker('A')">
+                            <!-- Cancel Cross Badge (visible ONLY when team is selected) -->
+                            <button type="button" id="mf-team-a-remove-btn"
+                                class="d-none position-absolute align-items-center justify-content-center p-0 border-0"
+                                style="width: 20px; height: 20px; top: -3px; right: calc(50% - 38px); background: #EF4444; color: #fff; border: 1.5px solid #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.25); z-index: 5; cursor: pointer;"
+                                onclick="event.stopPropagation(); mfClearSelectedTeam('A');" title="Remove Team A">
+                                <i class="fas fa-times" style="font-size: 10px; line-height: 1;"></i>
+                            </button>
+                            <div id="mf-team-a-circle"
+                                class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2 shadow-xs border border-2 border-dashed border-success"
+                                style="width: 70px; height: 70px; background: #fff; transition: all 0.2s;">
+                                <i class="fas fa-plus text-success fs-4"></i>
+                            </div>
+                            <div class="fw-bold text-dark text-truncate" id="mf-team-a-name" style="font-size: 13.5px;">
+                                Select Team A</div>
+                            <small class="text-success fw-semibold" style="font-size: 11px;" id="mf-team-a-sub">Tap to
+                                choose</small>
+                        </div>
+
+                        <!-- VS Badge -->
+                        <div class="tv-vs-badge flex-shrink-0" style="width: 36px; height: 36px; font-size: 12px;">VS
+                        </div>
+
+                        <!-- Team B Circle Card -->
+                        <div class="text-center position-relative" style="cursor: pointer; width: 42%;"
+                            onclick="mfOpenTeamPicker('B')">
+                            <!-- Cancel Cross Badge (visible ONLY when team is selected) -->
+                            <button type="button" id="mf-team-b-remove-btn"
+                                class="d-none position-absolute align-items-center justify-content-center p-0 border-0"
+                                style="width: 20px; height: 20px; top: -3px; right: calc(50% - 38px); background: #EF4444; color: #fff; border: 1.5px solid #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.25); z-index: 5; cursor: pointer;"
+                                onclick="event.stopPropagation(); mfClearSelectedTeam('B');" title="Remove Team B">
+                                <i class="fas fa-times" style="font-size: 10px; line-height: 1;"></i>
+                            </button>
+                            <div id="mf-team-b-circle"
+                                class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2 shadow-xs border border-2 border-dashed border-primary"
+                                style="width: 70px; height: 70px; background: #fff; transition: all 0.2s;">
+                                <i class="fas fa-plus text-primary fs-4"></i>
+                            </div>
+                            <div class="fw-bold text-dark text-truncate" id="mf-team-b-name" style="font-size: 13.5px;">
+                                Select Team B</div>
+                            <small class="text-primary fw-semibold" style="font-size: 11px;" id="mf-team-b-sub">Tap to
+                                choose</small>
+                        </div>
+                    </div>
+
+                    <!-- Slide Drawer / Team Picker List -->
+                    <div id="mf-team-picker-box" class="border rounded-3 p-3 bg-white shadow-sm mt-3"
+                        style="display: none;">
+                        <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
+                            <span class="fw-bold text-dark small" id="mf-team-picker-title"><i
+                                    class="fas fa-users text-secondary me-1.5"></i>Choose Team</span>
+                            <button type="button" class="btn btn-sm btn-light border rounded-circle p-0"
+                                style="width:24px;height:24px;" onclick="mfCloseTeamPicker()"><i class="fas fa-xmark"
+                                    style="font-size:11px;"></i></button>
+                        </div>
+
+                        <!-- Search Box -->
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i
+                                    class="fas fa-search"></i></span>
+                            <input type="text" class="form-control bg-light border-start-0" id="mf-team-picker-search"
+                                placeholder="Search team or captain..." oninput="mfFilterPickerTeams(this.value)">
+                        </div>
+
+                        <!-- Segmented Tabs: Tournament Teams vs All Registered Teams -->
+                        <div class="d-flex p-1 bg-light rounded-pill mb-2" style="gap: 4px;">
+                            <button type="button" class="btn btn-sm w-50 rounded-pill fw-bold py-1 transition-all"
+                                id="mf-tab-btn-tournament" onclick="mfSwitchTeamPickerTab('tournament')"
+                                style="font-size: 11px; background: #fff; color: #198754; box-shadow: 0 1px 2px rgba(0,0,0,0.08);">
+                                Approved Teams (<span id="mf-enrolled-count">0</span>)
+                            </button>
+                        </div>
+
+                        <!-- Teams List Container -->
+                        <div class="list-group list-group-flush overflow-y-auto" style="max-height: 220px;"
+                            id="mf-enrolled-teams-list">
+                            <!-- Enrolled/Other teams list rendered dynamically -->
+                        </div>
+
+                        <!-- Bottom Action Shortcuts: Enroll & Create New Team -->
+                        <div class="d-flex align-items-center justify-content-between pt-2.5 mt-2 border-top"
+                            style="gap: 8px;">
+                            <button type="button"
+                                class="btn btn-outline-success btn-sm rounded-pill w-50 fw-bold d-flex align-items-center justify-content-center py-1.5"
+                                style="font-size: 11.5px; gap: 6px;" onclick="mfTriggerEnrollTab()">
+                                <i class="fas fa-user-plus"></i> <span>Enroll Team</span>
+                            </button>
+                            <button type="button"
+                                class="btn btn-outline-primary btn-sm rounded-pill w-50 fw-bold d-flex align-items-center justify-content-center py-1.5"
+                                style="font-size: 11.5px; gap: 6px;" onclick="openCreateTeamFromTournamentModal()">
+                                <i class="fas fa-plus"></i> <span>Create New Team</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══════════════════════════════════════════════════════ -->
+                <!-- STEP 3: PLAYING SQUAD (EXACT SINGLE MATCH WIZARD UX)      -->
+                <!-- ═══════════════════════════════════════════════════════ -->
+                <div id="mf-view-step-3" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0 text-dark">Playing Squad</h6>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <input type="radio" class="btn-check" name="mfSquadTeamRadio" id="mfSquadTeamRadioA"
+                                autocomplete="off" checked onchange="mfSwitchSquadTeam('A')">
+                            <label class="btn btn-danger px-3 rounded-start-pill fw-bold" for="mfSquadTeamRadioA"
+                                id="mf-lbl-squad-team-a" style="font-size: 12px;">Team A</label>
+
+                            <input type="radio" class="btn-check" name="mfSquadTeamRadio" id="mfSquadTeamRadioB"
+                                autocomplete="off" onchange="mfSwitchSquadTeam('B')">
+                            <label class="btn btn-outline-danger px-3 rounded-end-pill fw-bold" for="mfSquadTeamRadioB"
+                                id="mf-lbl-squad-team-b" style="font-size: 12px;">Team B</label>
+                        </div>
+                    </div>
+
+                    <!-- Player Tabs: Registered / Playing XI (Exact Image 2) -->
+                    <ul class="nav nav-pills nav-fill bg-white rounded-pill border p-1 mb-3 shadow-2xs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active rounded-pill py-2 fw-bold" id="mf-tab-btn-squad"
+                                onclick="mfSwitchSquadSubTab('squad')" type="button">
+                                Registered
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link rounded-pill py-2 fw-bold" id="mf-tab-btn-xi"
+                                onclick="mfSwitchSquadSubTab('xi')" type="button">
+                                Playing XI <span class="badge bg-danger ms-1" id="mf-xi-count-badge">0</span>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Toolbar: Sub-label + Auto 11 + Add Player (Exact Image 2) -->
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted small fw-bold">Select players for Playing XI</span>
+                        <div class="d-flex align-items-center gap-1.5">
+                            <button type="button"
+                                class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 fw-bold shadow-2xs"
+                                onclick="mfAutoSelectTop11()" style="font-size: 11px;">
+                                <i class="fas fa-check-double me-1"></i> Auto 11
+                            </button>
+                            <button type="button"
+                                class="btn btn-sm btn-light text-danger fw-bold rounded-pill shadow-2xs border px-2.5 py-1"
+                                onclick="mfOpenAddPlayerModal()" style="font-size: 11px;">
+                                <i class="fas fa-user-plus me-1"></i> Add Player
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Input (Exact Image 2) -->
+                    <div class="input-group mb-3 border rounded-pill overflow-hidden bg-white shadow-2xs">
+                        <span class="input-group-text bg-transparent border-0 text-muted ps-3"><i
+                                class="fas fa-search"></i></span>
+                        <input type="text" class="form-control border-0 bg-transparent pe-3" id="mf-squad-search"
+                            placeholder="Search by name or mobile" oninput="mfFilterSquadList(this.value)"
+                            style="font-size: 12.5px;">
+                    </div>
+
+                    <!-- Squad List Container (Single Match Cards) -->
+                    <div class="squad-zone mb-2 overflow-y-auto"
+                        style="max-height: 340px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-right: 4px;"
+                        id="mf-squad-list-container">
+                        <!-- Loaded dynamically from real team members -->
+                    </div>
+                </div>
+
+                <!-- ═══════════════════════════════════════════════════════ -->
+                <!-- STEP 4: MATCH OVERVIEW (CRICHEROES FACE-OFF CARD)       -->
+                <!-- ═══════════════════════════════════════════════════════ -->
+                <div id="mf-view-step-4" style="display: none;">
+                    <!-- CricHeroes Match Face-Off Card -->
+                    <div class="card border rounded-4 p-3 mb-3 shadow-xs"
+                        style="background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 100%);">
+                        <!-- Top Header: Round & Venue -->
+                        <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                            <span
+                                class="badge bg-success-subtle text-success border border-success-subtle rounded-pill text-uppercase fw-bold"
+                                style="font-size: 11px; padding: 4px 10px;" id="mf-summary-round">Round 1</span>
+                            <small class="text-muted d-flex align-items-center" style="font-size: 11.5px; gap: 4px;">
+                                <i class="fas fa-location-dot text-danger"></i>
+                                <span class="fw-semibold text-dark text-truncate" style="max-width: 170px;"
+                                    id="mf-summary-venue">Cricket Arena</span>
+                            </small>
+                        </div>
+
+                        <!-- Face-Off Row with Logos -->
+                        <div class="d-flex align-items-center justify-content-around text-center py-1">
+                            <!-- Team A -->
+                            <div class="text-center" style="width: 40%;">
+                                <div class="rounded-circle mx-auto mb-2 shadow-xs d-flex align-items-center justify-content-center"
+                                    style="width: 56px; height: 56px; background: #fff; border: 2.5px solid #006837; padding: 2px;">
+                                    <img id="mf-summary-logo-a" src=""
+                                        class="rounded-circle w-100 h-100" style="width: 50px; height: 50px; object-fit: cover; display:none;">
+                                </div>
+                                <div class="fw-bold text-dark text-truncate" id="mf-summary-team-a"
+                                    style="font-size: 13.5px;">Team A</div>
+                                <span class="badge bg-success-subtle text-success border rounded-pill mt-1"
+                                    style="font-size: 10px; padding: 2px 8px;" id="mf-summary-xi-a">11 Players</span>
+                            </div>
+
+                            <!-- VS Badge -->
+                            <div class="d-flex flex-column align-items-center justify-content-center flex-shrink-0"
+                                style="width: 38px; height: 38px; border-radius: 50%; background: #F1F5F9; border: 1.5px solid #CBD5E1; color: #475569; font-weight: 800; font-size: 12px; letter-spacing: 0.5px;">
+                                VS
+                            </div>
+
+                            <!-- Team B -->
+                            <div class="text-center" style="width: 40%;">
+                                <div class="rounded-circle mx-auto mb-2 shadow-xs d-flex align-items-center justify-content-center"
+                                    style="width: 56px; height: 56px; background: #fff; border: 2.5px solid #3B82F6; padding: 2px;">
+                                    <img id="mf-summary-logo-b" src=""
+                                        class="rounded-circle w-100 h-100" style="width: 50px; height: 50px; object-fit: cover; display:none;">
+                                </div>
+                                <div class="fw-bold text-dark text-truncate" id="mf-summary-team-b"
+                                    style="font-size: 13.5px;">Team B</div>
+                                <span class="badge bg-primary-subtle text-primary border rounded-pill mt-1"
+                                    style="font-size: 10px; padding: 2px 8px;" id="mf-summary-xi-b">11 Players</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Match Details Form: Date, Time & Overs (Clean Mobile UX) -->
+                    <!-- Row 1: Date & Time in 2 Clean Separate Cards -->
+                    <div class="row g-2 mb-2">
+                        <!-- Date Card -->
+                        <div class="col-6">
+                            <div class="card border rounded-3 bg-light shadow-2xs" style="padding: 10px 12px;">
+                                <label class="form-label text-muted small fw-bold mb-1.5 d-flex align-items-center"
+                                    style="font-size: 11px; gap: 5px;">
+                                    <i class="far fa-calendar text-primary"></i> <span>Match Date *</span>
+                                </label>
+                                <input type="date" id="mf-date-input"
+                                    class="form-control form-control-sm bg-white border rounded-2 fw-semibold"
+                                    style="font-size: 12.5px; height: 36px;" onchange="mfSyncDateTimeInputs()" required>
+                            </div>
+                        </div>
+                        <!-- Time Card -->
+                        <div class="col-6">
+                            <div class="card border rounded-3 bg-light shadow-2xs" style="padding: 10px 12px;">
+                                <label class="form-label text-muted small fw-bold mb-1.5 d-flex align-items-center"
+                                    style="font-size: 11px; gap: 5px;">
+                                    <i class="far fa-clock text-warning"></i> <span>Match Time *</span>
+                                </label>
+                                <input type="time" id="mf-time-input"
+                                    class="form-control form-control-sm bg-white border rounded-2 fw-semibold"
+                                    style="font-size: 12.5px; height: 36px;" onchange="mfSyncDateTimeInputs()" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Manual Overs Card (Direct Manual Input) -->
+                    <div class="card border rounded-3 bg-light mb-3 shadow-2xs" style="padding: 10px 14px;">
+                        <div class="d-flex align-items-center justify-content-between" style="gap: 12px;">
+                            <div class="d-flex align-items-center" style="gap: 10px; min-width: 0;">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                    style="width: 34px; height: 34px; background: #ECFDF5; color: #059669; border: 1px solid #A7F3D0;">
+                                    <i class="fas fa-baseball" style="font-size: 14px;"></i>
+                                </div>
+                                <div style="min-width: 0;">
+                                    <div class="fw-bold text-dark text-truncate" style="font-size: 13px;">Total Match
+                                        Overs</div>
+                                    <small class="text-muted d-block text-truncate" style="font-size: 10.5px;">Set
+                                        number of overs for this match</small>
+                                </div>
+                            </div>
+                            <div class="input-group input-group-sm flex-shrink-0" style="width: 120px;">
+                                <input type="number" id="mf-overs-input"
+                                    class="form-control text-center fw-bold bg-white border border-end-0"
+                                    style="font-size: 13.5px; border-radius: 8px 0 0 8px; height: 36px; padding: 4px;"
+                                    value="20" min="1" max="100" placeholder="20" oninput="mfSyncOvers(this.value)">
+                                <span class="input-group-text bg-white text-muted fw-semibold border border-start-0"
+                                    style="font-size: 12px; border-radius: 0 8px 8px 0; height: 36px; padding: 4px 10px;">Overs</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Synced Hidden Inputs for Backend Form Submission -->
+                    <div class="mb-3">
+                        <label for="mf-scorer-mobile" class="form-label fw-semibold">Match scorer (optional)</label>
+                        <input type="tel" id="mf-scorer-mobile" class="form-control rounded-3"
+                            placeholder="Registered mobile number">
+                    </div>
+                    <div class="mb-3" id="mf-umpire-picker">
+                        <label for="mf-umpire-query" class="form-label fw-semibold">Match umpire (optional)</label>
+                        <input id="mf-umpire-query" type="search" class="form-control mb-2"
+                            placeholder="Search listed umpires by name or city" maxlength="100">
+                        <select class="form-select" aria-label="Match umpire">
+                            <option value="">No umpire assigned</option>
+                        </select>
+                        <div class="small text-muted" role="status"></div>
+                    </div>
+                    <input type="hidden" id="mf-datetime" value="">
+                </div>
+
+                <!-- ═══════════════════════════════════════════════════════ -->
+                <!-- STEP 5: TOSS TIME (EXACT IMAGE 2 — BLUE BATSMAN COIN)    -->
+                <!-- ═══════════════════════════════════════════════════════ -->
+                <div id="mf-view-step-5" style="display: none;">
+                    <div class="text-center mb-4">
+                        <h4 class="fw-bold mb-1 text-dark">Toss Time</h4>
+                        <p class="text-muted small mb-0" id="mf-toss-vs-text">Team A vs Team B</p>
+                    </div>
+
+                    <!-- Premium 3D Coin Toss Animation Container -->
+                    <div class="coin-container" onclick="mfFlipCoinAuto()">
+                        <div class="coin" id="mf-toss-coin">
+                            <div class="coin-face coin-front">
+                                <img src="assets/images/coin_heads.png" alt="HEADS">
+                            </div>
+                            <div class="coin-face coin-back">
+                                <img src="assets/images/coin_tails.png" alt="TAILS">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-center mb-4 mt-4">
+                        <button type="button" class="btn btn-warning rounded-pill px-4 fw-bold shadow-sm"
+                            id="mf-btn-flip-coin" onclick="mfFlipCoinAuto()"
+                            style="background: #F28C28; border-color: #F28C28; color: #202824;">
+                            Flip Coin Automatically
+                        </button>
+                    </div>
+
+                    <div class="cric-card p-4 mt-2">
+                        <div class="mb-4">
+                            <label class="form-label text-muted small fw-bold mb-3 d-block text-center">Toss
+                                Winner</label>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <div class="toss-team-card text-center p-3 border rounded-3 shadow-sm"
+                                        id="mf-toss-card-a" onclick="mfSelectTossWinner('A')">
+                                        <div class="toss-team-check" id="mf-toss-check-a"><i
+                                                class="fas fa-check-circle"></i></div>
+                                        <img src="" id="mf-toss-logo-a"
+                                            class="team-logo-medium mb-2 shadow-sm"
+                                            style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; display:none;">
+                                        <div class="fw-bold text-dark text-truncate" id="mf-toss-name-a">Team A</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="toss-team-card text-center p-3 border rounded-3 shadow-sm"
+                                        id="mf-toss-card-b" onclick="mfSelectTossWinner('B')">
+                                        <div class="toss-team-check" id="mf-toss-check-b"><i
+                                                class="fas fa-check-circle"></i></div>
+                                        <img src="" id="mf-toss-logo-b"
+                                            class="team-logo-medium mb-2 shadow-sm"
+                                            style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; display:none;">
+                                        <div class="fw-bold text-dark text-truncate" id="mf-toss-name-b">Team B</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <label class="form-label text-muted small fw-bold mb-3 d-block text-center">Winner elected
+                                to</label>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <div class="decision-card d-flex align-items-center justify-content-center text-center py-3 px-3 border rounded-3 shadow-sm"
+                                        id="mf-decision-bat" onclick="mfSelectTossDecision('bat')"
+                                        style="min-height: 56px; cursor: pointer;">
+                                        <div class="toss-team-check" id="mf-decision-check-bat"
+                                            style="top: 50%; transform: translateY(-50%); right: 10px;"><i
+                                                class="fas fa-check-circle"></i></div>
+                                        <div class="fw-bold text-dark" style="font-size: 14.5px;">Bat First</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="decision-card d-flex align-items-center justify-content-center text-center py-3 px-3 border rounded-3 shadow-sm"
+                                        id="mf-decision-bowl" onclick="mfSelectTossDecision('field')"
+                                        style="min-height: 56px; cursor: pointer;">
+                                        <div class="toss-team-check" id="mf-decision-check-bowl"
+                                            style="top: 50%; transform: translateY(-50%); right: 10px;"><i
+                                                class="fas fa-check-circle"></i></div>
+                                        <div class="fw-bold text-dark" style="font-size: 14.5px;">Bowl First</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 4: Toss Completed / Summary Card -->
+                        <div id="mf-toss-summary-card" class="p-3 rounded-4 text-center shadow-2xs border mt-3"
+                            style="display: none; background: #F0FDF4; border: 1.5px solid #86EFAC !important;">
+                            <div class="mb-1" style="font-size: 22px;">🏆</div>
+                            <h5 class="fw-bold mb-1" style="color: #16A34A; font-size: 15px;">Toss Completed</h5>
+                            <p class="text-dark mb-0 fw-semibold small" id="mf-toss-result-summary"
+                                style="font-size: 13px;">
+                                <strong id="mf-toss-summary-winner"></strong> won the toss and elected to <strong
+                                    id="mf-toss-summary-decision"></strong>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer: Navigation & Actions -->
+            <div class="modal-footer border-top bg-white p-3 d-flex justify-content-between align-items-center flex-wrap gap-2 sticky-bottom"
+                style="z-index: 10;">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-light rounded-pill px-3"
+                        data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 fw-bold"
+                        id="mf-back-btn" onclick="mfPrevStep()" style="display: none !important; gap: 5px;">
+                        <i class="fas fa-arrow-left"></i> <span>Back</span>
+                    </button>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <!-- Next Button for Steps 1, 2, 3, 4 -->
+                    <button type="button"
+                        class="btn btn-primary rounded-pill px-4 py-1.5 fw-bold d-inline-flex align-items-center"
+                        id="mf-next-btn" onclick="mfNextStep()" style="gap: 8px;">
+                        <span>Next</span> <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <!-- Schedule Button for Step 4 -->
+                    <button type="button"
+                        class="btn btn-outline-success rounded-pill px-3.5 py-1.5 fw-bold d-inline-flex align-items-center"
+                        id="mf-schedule-btn" onclick="submitManualFixture(false)"
+                        style="display: none !important; gap: 8px;">
+                        <i class="far fa-calendar-plus" style="font-size: 13px;"></i> <span>Schedule</span>
+                    </button>
+                    <!-- Start Match Now for Step 5 (Toss Completed) -->
+                    <button type="button"
+                        class="btn btn-success rounded-pill px-4 py-1.5 fw-bold shadow-sm d-inline-flex align-items-center"
+                        id="mf-start-now-btn" onclick="submitManualFixture(true)"
+                        style="display: none !important; gap: 8px;">
+                        <i class="fas fa-play" style="font-size: 11px;"></i> <span>Start Match</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: EDIT SCHEDULED FIXTURE                                  -->
+<!-- ============================================================== -->
+<div class="modal fade" id="editFixtureModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom py-3">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle p-2 me-2.5 d-flex align-items-center justify-content-center"
+                        style="width: 38px; height: 38px; background: #EFF6FF; color: #2563EB; border: 1.5px solid #BFDBFE;">
+                        <i class="fas fa-pen-to-square"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold text-dark mb-0">Edit Scheduled Fixture</h6>
+                        <small class="text-muted" style="font-size: 11px;">Update teams, date, venue, or match
+                            round</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="ef-match-id">
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label text-muted small fw-bold mb-1">Team A (Home) *</label>
+                        <select id="ef-team1" class="form-select rounded-3"></select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-muted small fw-bold mb-1">Team B (Away) *</label>
+                        <select id="ef-team2" class="form-select rounded-3"></select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Match Date &amp; Time *</label>
+                    <input type="datetime-local" id="ef-datetime" class="form-control rounded-3" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Venue / Ground</label>
+                    <input type="text" id="ef-venue" class="form-control rounded-3">
+                </div>
+                <div class="mb-3">
+                    <label for="ef-scorer-mobile" class="form-label fw-semibold">Assign or replace scorer</label>
+                    <input type="tel" id="ef-scorer-mobile" class="form-control rounded-3"
+                        placeholder="Registered mobile number">
+                    <small class="text-muted">Leave blank to keep the current assignment.</small>
+                </div>
+                <div class="mb-3" id="ef-umpire-picker">
+                    <label for="ef-umpire-query" class="form-label fw-semibold">Match umpire (optional)</label>
+                    <input id="ef-umpire-query" type="search" class="form-control mb-2"
+                        placeholder="Search listed umpires by name or city" maxlength="100">
+                    <select class="form-select" aria-label="Match umpire">
+                        <option value="">No umpire assigned</option>
+                    </select>
+                    <div class="small text-muted" role="status"></div>
+                </div>
+
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label text-muted small fw-bold mb-1">Stage Format</label>
+                        <select id="ef-stage" class="form-select rounded-3" onchange="efSyncRoundOptions(this.value)">
+                            <option value="League" selected>Round robin (league matches)</option>
+                            <option value="Knockout">Knock out</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-muted small fw-bold mb-1">Competition Round</label>
+                        <select id="ef-round" class="form-select rounded-3"></select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-3 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                <button type="button"
+                    class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm d-inline-flex align-items-center"
+                    style="gap: 6px;" onclick="submitEditFixture()">
+                    <i class="fas fa-check" style="font-size: 12px; flex-shrink: 0;"></i><span>Update Fixture</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: EDIT TOURNAMENT SPECS & DURATION                        -->
+<!-- ============================================================== -->
+<div class="modal fade" id="editTournamentSpecsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom py-3">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle p-2 me-2.5 d-flex align-items-center justify-content-center"
+                        style="width: 38px; height: 38px; background: #ECFDF5; color: #059669; border: 1.5px solid #A7F3D0;">
+                        <i class="fas fa-sliders"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold text-dark mb-0">Edit Tournament Specifications &amp; Duration
+                        </h6>
+                        <small class="text-muted" style="font-size: 11px;">Update match rules, format, duration, and
+                            squad regulations</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-bold mb-1">Tournament Title</label>
+                        <input type="text" id="ets-name" class="form-control rounded-3" placeholder="Tournament Name">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-bold mb-1">Venue / Stadium</label>
+                        <input type="text" id="ets-venue" class="form-control rounded-3" placeholder="Venue Ground">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-bold mb-1">Start Date</label>
+                        <input type="date" id="ets-start-date" class="form-control rounded-3">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-bold mb-1">End Date (Duration)</label>
+                        <input type="date" id="ets-end-date" class="form-control rounded-3">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-bold mb-1">Tournament Format</label>
+                        <select id="ets-format" class="form-select rounded-3">
+                            <option value="League">League (Round-Robin)</option>
+                            <option value="Knockout">Knockout</option>
+                            <option value="League + Knockout">League + Knockouts (IPL Style)</option>
+                            <option value="Groups + Playoffs">Groups + Playoffs</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-bold mb-1">Match Type</label>
+                        <select id="ets-type" class="form-select rounded-3">
+                            <option value="T20">T20</option>
+                            <option value="Limited Overs">Limited Overs</option>
+                            <option value="Custom">Custom</option>
+                            <option value="Test">Test Match</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-bold mb-1">Overs Per Match</label>
+                        <input type="number" id="ets-overs" class="form-control rounded-3" min="1" max="50" value="20">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-bold mb-1">Ball Type</label>
+                        <select id="ets-ball-type" class="form-select rounded-3">
+                            <option value="Leather (White)">Leather (White)</option>
+                            <option value="Leather (Red)">Leather (Red)</option>
+                            <option value="Tennis (Heavy)">Tennis (Heavy)</option>
+                            <option value="Tennis (Light)">Tennis (Light)</option>
+                            <option value="Rubber">Rubber</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-bold mb-1">Playing XI Count</label>
+                        <input type="number" id="ets-playing-xi" class="form-control rounded-3" min="5" max="15"
+                            value="11">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-bold mb-1">Max Squad Size</label>
+                        <input type="number" id="ets-squad-size" class="form-control rounded-3" min="11" max="25"
+                            value="15">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-bold mb-1">Super Over</label>
+                        <select id="ets-super-over" class="form-select rounded-3">
+                            <option value="1">Enabled</option>
+                            <option value="0">Disabled</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-bold mb-1">Organizer Name</label>
+                        <input type="text" id="ets-organizer-name" class="form-control rounded-3"
+                            placeholder="Organizer Name">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-bold mb-1">Organizer Contact</label>
+                        <input type="text" id="ets-organizer-contact" class="form-control rounded-3"
+                            placeholder="+91...">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-3 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                <button type="button"
+                    class="btn btn-success rounded-pill px-4 fw-bold shadow-sm d-inline-flex align-items-center"
+                    style="gap: 6px;" onclick="submitEditTournamentSpecs()">
+                    <i class="fas fa-check" style="font-size: 12px; flex-shrink: 0;"></i><span>Save
+                        Specifications</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: ASSIGN TEAM TO GROUP                                    -->
+<!-- ============================================================== -->
+<div class="modal fade" id="assignGroupModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom py-3">
+                <h6 class="modal-title fw-bold text-dark"><i class="fas fa-layer-group text-primary me-2"></i>Assign
+                    Team Group</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <input type="hidden" id="ag-team-id">
+                <p class="small text-muted mb-2">Assign <strong class="text-dark" id="ag-team-name">Team</strong> to a
+                    tournament group:</p>
+                <label class="form-label text-muted small fw-bold mb-1">Select Group</label>
+                <select id="ag-group-select" class="form-select rounded-3 mb-2"
+                    onchange="toggleCustomGroupInput(this.value)">
+                    <option value="Group A">Group A</option>
+                    <option value="Group B">Group B</option>
+                    <option value="Group C">Group C</option>
+                    <option value="Group D">Group D</option>
+                    <option value="custom">+ Custom Group Name...</option>
+                </select>
+                <div id="ag-custom-group-wrapper" class="d-none">
+                    <input type="text" id="ag-custom-group-name" class="form-control rounded-3"
+                        placeholder="e.g. Pool 1, East Zone">
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-3 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success rounded-pill px-3 fw-bold"
+                    onclick="submitAssignGroup()">Save Group</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: MANUAL POINTS / NRR ADJUSTMENT -->
+<div class="modal fade" id="adjustPointsModal" tabindex="-1" aria-hidden="true" style="z-index: 1072;">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+        <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header border-0 py-3 px-3 text-white" style="background: #006837;">
+                <h6 class="modal-title fw-bold mb-0 text-white d-flex align-items-center gap-2" style="font-size: 14.5px;">
+                    <i class="fas fa-sliders" style="font-size: 13px;"></i><span>Adjust Points Table</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 bg-white">
+                <div class="mb-3">
+                    <label for="ap-team-select" class="form-label text-muted small fw-bold mb-1">Select Team</label>
+                    <select id="ap-team-select" class="form-select rounded-3" onchange="populateAdjustPointsFields()"></select>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label for="ap-manual-points" class="form-label text-muted small fw-bold mb-1">Points Adj (+/-)</label>
+                        <input type="text" inputmode="numeric" id="ap-manual-points" class="form-control rounded-3 fw-bold" value="0" placeholder="e.g. +2 or -2">
+                    </div>
+                    <div class="col-6">
+                        <label for="ap-manual-nrr" class="form-label text-muted small fw-bold mb-1">NRR Adj (+/-)</label>
+                        <input type="text" inputmode="decimal" id="ap-manual-nrr" class="form-control rounded-3 fw-bold" value="0.000" placeholder="e.g. 0.000">
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label for="ap-note" class="form-label text-muted small fw-bold mb-1">Reason Note (Optional)</label>
+                    <input type="text" id="ap-note" class="form-control rounded-3" maxlength="200" placeholder="e.g. Match voided / penalty adjustment">
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-3 pt-0 bg-white">
+                <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success rounded-pill px-3 fw-bold" onclick="submitAdjustPoints()">Save Adjustment</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: SMART NRR TEAM PICKER -->
+<div class="modal fade" id="tvNrrTeamPickerModal" tabindex="-1" aria-hidden="true" style="z-index: 1070;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 440px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header border-0 py-3 px-3 text-white" style="background: #006837;">
+                <h6 class="modal-title fw-bold mb-0 text-white d-flex align-items-center gap-2" id="tv-nrr-picker-title"
+                    style="font-size: 14.5px;">
+                    <i class="fas fa-shield-halved" style="font-size: 13px; margin: 0 !important;"></i>
+                    <span>Select Team</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 bg-white" id="tv-nrr-picker-list"></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: CRICHEROES-STYLE TEAM NRR BREAKDOWN -->
+<div class="modal fade" id="tvNrrBreakdownModal" tabindex="-1" aria-hidden="true" style="z-index: 1074;">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 430px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden bg-white">
+            <div class="d-flex align-items-center justify-content-between gap-2 px-4 pt-4 pb-2">
+                <h5 id="tv-nrr-bd-title" class="fw-bold text-dark mb-0 text-truncate" style="font-size: 18px;">Team NRR</h5>
+                <button type="button" class="btn d-inline-flex align-items-center justify-content-center rounded-circle border-0 flex-shrink-0" data-bs-dismiss="modal" aria-label="Close" style="width: 34px; height: 34px; background: #F1F5F9; color: #334155;">
+                    <i class="fas fa-xmark" style="font-size: 15px; margin: 0 !important;"></i>
+                </button>
+            </div>
+            <div id="tv-nrr-bd-body" class="px-4 pb-4 pt-2"></div>
+        </div>
+    </div>
+</div>

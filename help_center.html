@@ -1,0 +1,66 @@
+<section class="cd-help-center" aria-labelledby="help-center-title">
+    <style>
+        .cd-help-center{max-width:760px;margin:0 auto;padding:18px 14px 34px;color:#172033}
+        .cd-help-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+        .cd-help-back{width:42px;height:42px;border:1px solid #e2e8f0;background:#fff;border-radius:14px;color:#006837;font-size:18px}
+        .cd-help-title{font-size:22px;font-weight:800;margin:0}.cd-help-sub{font-size:14px;color:#64748b;margin:4px 0 0}
+        .cd-help-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(15,23,42,.04)}
+        .cd-help-card h2{font-size:17px;font-weight:800;margin:0 0 6px}.cd-help-card p{font-size:13px;color:#64748b;margin:0 0 14px;line-height:1.5}
+        .cd-help-form label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}.cd-help-form input,.cd-help-form select,.cd-help-form textarea{width:100%;min-height:44px;border:1px solid #cbd5e1;border-radius:11px;padding:10px 12px;font:inherit;font-size:14px;background:#fff;color:#172033}
+        .cd-help-form textarea{min-height:120px;resize:vertical}.cd-help-send{width:100%;min-height:46px;border:0;border-radius:12px;background:#006837;color:#fff;font-weight:800;margin-top:14px}
+        .cd-help-alt{display:flex;gap:10px;flex-wrap:wrap}.cd-help-alt a,.cd-help-alt button{flex:1;min-width:150px;min-height:44px;border-radius:11px;padding:11px 14px;text-align:center;font-weight:700;text-decoration:none;border:1px solid #d9e2ea;background:#fff;color:#17324d}
+        .cd-help-note{font-size:12px;color:#64748b;margin:10px 0 0}.cd-help-status{font-size:13px;color:#b42318;margin-top:10px;display:none}
+        @media(max-width:480px){.cd-help-center{padding:14px 12px 28px}.cd-help-card{padding:15px;border-radius:15px}.cd-help-title{font-size:20px}}
+    </style>
+    <header class="cd-help-head">
+        <button type="button" class="cd-help-back" aria-label="Back" onclick="loadHome()"><i class="fas fa-arrow-left"></i></button>
+        <div><h1 class="cd-help-title" id="help-center-title">Help &amp; Support</h1><p class="cd-help-sub">Tell us what you need help with.</p></div>
+    </header>
+    <div class="cd-help-card">
+        <h2>Contact support</h2><p>Share the issue and your email app will open with the details ready to send.</p>
+        <form class="cd-help-form" id="help-center-form">
+            <label for="help-category">What do you need help with?</label>
+            <select id="help-category" required><option value="">Choose a topic</option><option>Scoring a match</option><option>Player or team profile</option><option>Tournament</option><option>Account and login</option><option>Something else</option></select>
+            <label for="help-name">Your name</label><input id="help-name" autocomplete="name" required>
+            <label for="help-email">Your email</label><input id="help-email" type="email" autocomplete="email" required>
+            <label for="help-message">Describe the problem</label><textarea id="help-message" placeholder="What happened? Include the match or tournament name if relevant." required></textarea>
+            <button class="cd-help-send" type="submit"><i class="fas fa-envelope me-2"></i>Email support</button>
+            <div class="cd-help-status" id="help-center-status" role="alert"></div>
+        </form>
+    </div>
+    <div class="cd-help-card">
+        <h2>Other ways to reach us</h2><p id="help-email-display">Loading support contact…</p>
+        <div class="cd-help-alt"><a id="help-email-link" href="#"><i class="fas fa-envelope me-2"></i>Email</a><a id="help-whatsapp-link" href="#" hidden target="_blank" rel="noopener"><i class="fab fa-whatsapp me-2"></i>WhatsApp</a></div>
+        <p class="cd-help-note" id="help-whatsapp-note">WhatsApp support will be available here once configured.</p>
+    </div>
+</section>
+<script>
+window.initHelpCenter = function () {
+    const user = (() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch (e) { return {}; } })();
+    const name = document.getElementById('help-name');
+    const email = document.getElementById('help-email');
+    if (name) name.value = user.name || '';
+    if (email) email.value = user.email || '';
+    fetch('app/api.php?action=help_contact_config').then(r => r.json()).then(res => {
+        const cfg = res && res.status === 'success' ? res.data : {};
+        const address = String(cfg.support_email || '').trim();
+        const display = document.getElementById('help-email-display');
+        const link = document.getElementById('help-email-link');
+        if (address) { display.textContent = address; link.href = 'mailto:' + encodeURIComponent(address); }
+        else { display.textContent = 'Support email is not configured yet. Please check back soon.'; link.hidden = true; }
+        const digits = String(cfg.support_whatsapp || '').replace(/\D/g, '');
+        const wa = document.getElementById('help-whatsapp-link');
+        if (digits) { wa.href = 'https://wa.me/' + digits; wa.hidden = false; document.getElementById('help-whatsapp-note').hidden = true; }
+    }).catch(() => { const d = document.getElementById('help-email-display'); if (d) d.textContent = 'Support contact could not be loaded. Please try again later.'; });
+    const form = document.getElementById('help-center-form');
+    if (form) form.onsubmit = e => {
+        e.preventDefault();
+        const status = document.getElementById('help-center-status');
+        const address = document.getElementById('help-email-display').textContent.trim();
+        if (!address || !address.includes('@')) { status.textContent = 'Support email is not configured. Please contact the app administrator.'; status.style.display = 'block'; return; }
+        const subject = `[CricketDep Support] ${document.getElementById('help-category').value}`;
+        const body = `Name: ${name.value}\nReply email: ${email.value}\nTopic: ${document.getElementById('help-category').value}\n\nProblem:\n${document.getElementById('help-message').value}`;
+        window.location.href = `mailto:${encodeURIComponent(address)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    };
+};
+</script>

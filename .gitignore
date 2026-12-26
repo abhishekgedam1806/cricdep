@@ -1,0 +1,41 @@
+# Local IDE & OS files
+.idea/
+mobile-app/.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Runtime PHP sessions & uploads (keep empty folder placeholders)
+app/sessions/*
+!app/sessions/.gitkeep
+uploads/*
+!uploads/.gitkeep
+
+# Raw local database backups & temp scripts (use database/schema.sql)
+*.sql
+!database/schema.sql
+backup/
+*.zip
+*.log
+check_matches.php
+cleanup.js
+copy_images.php
+
+# Node & Capacitor build artifacts
+node_modules/
+mobile-app/node_modules/
+mobile-app/android/.gradle/
+mobile-app/android/build/
+mobile-app/android/app/build/
+mobile-app/android/local.properties
+mobile-app/ios/App/Pods/
+mobile-app/ios/DerivedData/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Server environment / local secrets
+.env
+.env.*

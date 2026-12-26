@@ -1,0 +1,205 @@
+<style>
+	.lineup-tabs .nav-link {
+		color: #64748B;
+		font-weight: 700;
+		font-size: 13px;
+		border-radius: 999px;
+		transition: all 0.2s ease;
+	}
+	.lineup-tabs .nav-link.active {
+		background: #146B4A !important;
+		color: #FFFFFF !important;
+	}
+	.lineup-team-switch {
+		display: inline-flex;
+		align-items: center;
+		background: #E2E8F0;
+		padding: 3px;
+		border-radius: 999px;
+		width: 100%;
+		gap: 4px;
+	}
+	.lineup-team-pill {
+		flex: 1;
+		text-align: center;
+		border-radius: 999px;
+		padding: 7px 12px;
+		font-size: 12.5px;
+		font-weight: 700;
+		color: #475569;
+		cursor: pointer;
+		user-select: none;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		transition: all 0.2s ease;
+	}
+	.btn-check:checked + .lineup-team-pill {
+		background: #146B4A;
+		color: #FFFFFF;
+		box-shadow: 0 2px 6px rgba(20, 107, 74, 0.25);
+	}
+</style>
+
+<div class="animate-fade-in" style="padding-bottom: 165px;">
+
+	<!-- ═══════════════════════════════════════════════════════════════
+	     PLAYING SQUAD — Unified Lineup & Playing XI Selector
+	     ═══════════════════════════════════════════════════════════════ -->
+
+	<!-- Active team indicator bar (tournament / series / single) -->
+	<div id="lineup-team-indicator" style="display:none; background: #EAF3EE; border: 1.5px solid #BBF7D0; border-radius: 14px; padding: 10px 14px; margin-bottom: 12px;">
+		<div class="d-flex align-items-center justify-content-between gap-2">
+			<div style="min-width:0;">
+				<div style="font-size: 10px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: #146B4A; margin-bottom: 2px;">Now Selecting</div>
+				<div id="lineup-team-indicator-name" class="text-truncate" style="font-size: 15px; font-weight: 800; color: #0F172A;">Team A</div>
+			</div>
+			<div style="font-size: 11px; color: #146B4A; font-weight: 700; text-align: right; flex-shrink:0;">
+				Team <span id="lineup-team-step">1</span> of 2<br>
+				<span style="color: #475569; font-weight: 600;">Min 2 · Max 11 · C required</span>
+			</div>
+		</div>
+	</div>
+
+	<!-- Two-team toggle pills -->
+	<div class="mb-3" id="lineup-team-toggle" style="display:none !important;">
+		<div class="lineup-team-switch" role="group" aria-label="Select team squad">
+			<input type="radio" class="btn-check" name="lineupTeam" id="lineupTeamA" autocomplete="off" checked onchange="switchLineupTeam(0)">
+			<label class="lineup-team-pill" for="lineupTeamA" id="lbl-lineup-team-a">Team A</label>
+
+			<input type="radio" class="btn-check" name="lineupTeam" id="lineupTeamB" autocomplete="off" onchange="switchLineupTeam(1)">
+			<label class="lineup-team-pill" for="lineupTeamB" id="lbl-lineup-team-b">Team B</label>
+		</div>
+	</div>
+
+	<!-- Squad Summary + Add Player + Select All Card -->
+	<div class="mb-3 px-3 py-2 rounded-4" style="background:#FFFFFF;border:1.5px solid #E2E8F0;box-shadow:0 2px 6px rgba(15,23,42,0.04);">
+		<div class="d-flex justify-content-between align-items-center gap-2">
+			<div style="flex:1;min-width:0;">
+				<div id="lineup0-selected-summary" class="fw-bold text-truncate" style="color:#0F172A;font-size:12.5px;line-height:1.25;">0 / 0 Players Selected</div>
+				<div id="lineup0-sub-summary" class="fw-semibold text-truncate" style="color:#475569;font-size:10.5px;line-height:1.3;margin-top:2px;">Min 2 required · Playing XI Max 11</div>
+			</div>
+			<div class="d-flex align-items-center gap-2 flex-shrink-0">
+				<button type="button" id="lineup0-select-all-btn" class="btn btn-sm fw-bold rounded-pill"
+					onclick="window.toggleSelectAllLineupPlayers && window.toggleSelectAllLineupPlayers(window._lineupActiveTrack||0)"
+					style="font-size:11px;line-height:1.2;padding:6px 12px;background:#F8FAFC;color:#0F172A;border:1.5px solid #CBD5E1;white-space:nowrap;">Select All</button>
+				<button type="button" class="btn btn-sm fw-bold rounded-pill"
+					onclick="openWizardAddPlayerForLineup(window._lineupActiveTrack||0)"
+					style="font-size:11px;line-height:1.2;padding:6px 12px;background:#146B4A;color:#FFFFFF;border:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;">
+					<i class="fas fa-user-plus" style="margin:0 !important;"></i><span>Add Player</span>
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Player Tabs: Registered / Playing XI -->
+	<ul class="nav nav-pills nav-fill lineup-tabs bg-white rounded-pill border p-1 mb-3 shadow-sm" role="tablist">
+		<li class="nav-item" role="presentation">
+			<button class="nav-link active rounded-pill py-2 fw-bold" id="lineup0-tab-reg"
+				onclick="switchLineupTab(window._lineupActiveTrack||0,'registered')" type="button">
+				Registered
+			</button>
+		</li>
+		<li class="nav-item" role="presentation">
+			<button class="nav-link rounded-pill py-2 fw-bold" id="lineup0-tab-xi"
+				onclick="switchLineupTab(window._lineupActiveTrack||0,'playing_xi')" type="button">
+				Playing XI <span class="badge ms-1" id="lineup0-xi-badge" style="background:#EAF3EE;color:#146B4A;">0</span>
+			</button>
+		</li>
+	</ul>
+
+	<div class="input-group mb-3 border rounded-pill overflow-hidden bg-white shadow-xs">
+		<span class="input-group-text bg-transparent border-0 text-muted"><i class="fas fa-search"></i></span>
+		<input type="text" id="lineup0-search-input" class="form-control border-0 bg-transparent shadow-none"
+			placeholder="Search by name or mobile"
+			oninput="filterLineupSquad(window._lineupActiveTrack||0, this.value)"
+			onkeyup="filterLineupSquad(window._lineupActiveTrack||0, this.value)">
+	</div>
+
+	<!-- Single player list container — renderModernLineupUI fills this based on active tab -->
+	<div id="lineup0-squad-container" class="mb-3">
+		<!-- Loaded dynamically -->
+	</div>
+
+	<!-- Hidden legacy containers (keep for compatibility) -->
+	<div id="teamOnePlayers" class="d-none"></div>
+
+	<!-- ═══ FOOTER DOCK — seamlessly placed above bottom nav ═══ -->
+	<div class="fixed-bottom mx-auto"
+		style="max-width: 500px; z-index: 1025; bottom: 58px; left: 0; right: 0; background: #FFFFFF; border-top: 1px solid #E2E8F0; padding: 10px 16px 12px; box-shadow: 0 -2px 10px rgba(15,23,42,0.06);">
+
+		<!-- Progress bar -->
+		<div style="height: 6px; background: #E2E8F0; border-radius: 99px; margin-bottom: 8px; overflow: hidden;">
+			<div id="lineup0-progress-bar" style="height: 100%; width: 0%; background: #F28C28; border-radius: 99px; transition: width 0.25s ease, background 0.25s ease;"></div>
+		</div>
+
+		<div class="d-flex align-items-center justify-content-between mb-2">
+			<span class="small fw-semibold" id="lineup0-footer-summary" style="color: #C2410C; font-size: 12.5px;">
+				<i class="fas fa-circle-exclamation me-1" style="font-size: 11px;"></i>Min 2 players required
+			</span>
+			<span class="fw-bold small rounded-pill" id="lineup0-status-badge"
+				style="background: #FFF7ED; color: #C2410C; font-size: 11.5px; padding: 3px 10px;">0 / 11</span>
+		</div>
+
+		<button class="btn w-100 rounded-pill fw-bold d-flex align-items-center justify-content-center gap-2"
+			id="lineup0-continue-btn"
+			onclick="confirmModernLineup(window._lineupActiveTrack||0)"
+			style="background: #F28C28; color: #FFFFFF; border: none; padding: 11px 18px; font-size: 14px; box-shadow: 0 4px 12px rgba(242,140,40,0.3); transition: all 0.25s ease;">
+			<span id="lineup0-btn-label">Continue to Team 2</span>
+			<i class="fas fa-arrow-right" style="font-size: 13px;"></i>
+		</button>
+	</div>
+
+</div>
+
+<script>
+// ─── Runs immediately after lineup_0.html is injected into DOM ───
+(function initLineup0() {
+	let match = null;
+	try { match = JSON.parse(localStorage.getItem("match")); } catch(e) {}
+	if (!match) return;
+
+	let isTournament = !!(match.tournament_id);
+	window._lineupIsTournament = isTournament;
+	window._lineupActiveTrack  = 0; // start with Team A
+
+	// Reset lineupModernState for both tracks (fresh start)
+	if (typeof lineupModernState !== 'undefined') {
+		lineupModernState[0] = { currentTab: 'registered', search: '', selectedXi: [] };
+		lineupModernState[1] = { currentTab: 'registered', search: '', selectedXi: [] };
+	}
+
+	// Populate team toggle labels
+	let team0Name = (match.teams && match.teams[0]) ? match.teams[0] : 'Team A';
+	let team1Name = (match.teams && match.teams[1]) ? match.teams[1] : 'Team B';
+	let lblA = document.getElementById('lbl-lineup-team-a');
+	let lblB = document.getElementById('lbl-lineup-team-b');
+	if (lblA) lblA.textContent = team0Name;
+	if (lblB) lblB.textContent = team1Name;
+
+	// Show two-team toggle only for tournament/series combined mode
+	let toggleEl = document.getElementById('lineup-team-toggle');
+	if (toggleEl) {
+		toggleEl.style.setProperty('display', isTournament ? 'block' : 'none', 'important');
+	}
+
+	// Show team indicator bar
+	let indicatorEl = document.getElementById('lineup-team-indicator');
+	let indicatorName = document.getElementById('lineup-team-indicator-name');
+	let indicatorStep = document.getElementById('lineup-team-step');
+	if (indicatorEl) {
+		indicatorEl.style.display = 'block';
+	}
+	if (indicatorName) indicatorName.textContent = team0Name;
+	if (indicatorStep) indicatorStep.textContent = '1';
+
+	// Set initial continue button label
+	let btnLabel = document.getElementById('lineup0-btn-label');
+	if (btnLabel) {
+		btnLabel.textContent = 'Continue to ' + team1Name;
+	}
+
+	// Load Team A (track 0) players
+	if (typeof setDomLineUp === 'function') setDomLineUp(0);
+})();
+</script>

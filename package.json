@@ -1,0 +1,20 @@
+{
+  "name": "cricketdep",
+  "version": "2.1.0",
+  "description": "Cricket Tournament, Fixtures & Ball-by-Ball Live Scoring Application",
+  "main": "index.html",
+  "scripts": {
+    "start": "cmd /c run.bat",
+    "dev": "cmd /c run.bat",
+    "serve": "cmd /c run.bat"
+  },
+  "keywords": [
+    "cricket",
+    "scoring",
+    "tournaments",
+    "live-scores"
+  ],
+  "author": "CricketDep",
+  "license": "ISC"
+}
+

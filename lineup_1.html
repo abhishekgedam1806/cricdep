@@ -1,0 +1,101 @@
+<style>
+	.lineup-tabs .nav-link {
+		color: #64748B;
+		font-weight: 700;
+		font-size: 13px;
+		border-radius: 999px;
+		transition: all 0.2s ease;
+	}
+	.lineup-tabs .nav-link.active {
+		background: #146B4A !important;
+		color: #FFFFFF !important;
+	}
+</style>
+
+<div class="animate-fade-in" style="padding-bottom: 165px;">
+	<!-- Unified CricketDep Squad Header -->
+	<div class="card border-0 shadow-sm rounded-4 mb-3 overflow-hidden bg-white">
+		<div class="p-3 text-white d-flex align-items-center justify-content-between gap-2" style="background: linear-gradient(135deg, #146B4A, #0F5137);">
+			<div class="d-flex align-items-center gap-2" style="min-width:0;">
+				<div class="rounded-circle bg-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px; color: #146B4A;">
+					<i class="fas fa-users-viewfinder" style="margin:0 !important;"></i>
+				</div>
+				<div style="min-width:0;">
+					<h5 class="fw-bold mb-0 text-white text-truncate" id="lineup1-team-title">Playing Squad</h5>
+					<small style="font-size: 11px; color: rgba(255,255,255,0.82);">Team 2 of 2 · Min 2 · Max 11 · Captain (C) required</small>
+				</div>
+			</div>
+			<button type="button" class="btn btn-sm bg-white fw-bold rounded-pill px-3 shadow-sm flex-shrink-0 d-inline-flex align-items-center gap-1"
+				onclick="openWizardAddPlayerForLineup(1)"
+				style="font-size: 11.5px; color: #146B4A; border: none; padding-top: 6px; padding-bottom: 6px;">
+				<i class="fas fa-user-plus" style="margin:0 !important;"></i> <span>Add Player</span>
+			</button>
+		</div>
+
+		<div class="p-3 pb-2 bg-white">
+			<!-- Summary + Select All -->
+			<div class="d-flex justify-content-between align-items-center gap-2 mb-2 px-1">
+				<div style="min-width:0;">
+					<div id="lineup1-selected-summary" class="fw-bold text-truncate" style="color:#0F172A;font-size:12px;">0 / 0 Players Selected</div>
+				</div>
+				<button type="button" id="lineup1-select-all-btn" class="btn btn-sm fw-bold rounded-pill flex-shrink-0"
+					onclick="window.toggleSelectAllLineupPlayers && window.toggleSelectAllLineupPlayers(1)"
+					style="font-size:11px;line-height:1.2;padding:5px 12px;background:#F8FAFC;color:#0F172A;border:1.5px solid #CBD5E1;white-space:nowrap;">Select All</button>
+			</div>
+
+			<!-- Nav Tabs: Registered vs Playing XI -->
+			<ul class="nav nav-pills nav-fill lineup-tabs bg-light rounded-pill p-1 border mb-3" role="tablist">
+				<li class="nav-item" role="presentation">
+					<button class="nav-link active rounded-pill py-2 fw-bold" id="lineup1-tab-reg" onclick="switchLineupTab(1, 'registered')" type="button">
+						Registered
+					</button>
+				</li>
+				<li class="nav-item" role="presentation">
+					<button class="nav-link rounded-pill py-2 fw-bold" id="lineup1-tab-xi" onclick="switchLineupTab(1, 'playing_xi')" type="button">
+						Playing XI <span class="badge rounded-pill ms-1" id="lineup1-xi-badge" style="background:#EAF3EE;color:#146B4A;">0</span>
+					</button>
+				</li>
+			</ul>
+
+			<!-- Search by name or mobile -->
+			<div class="input-group mb-2 border rounded-pill overflow-hidden bg-white px-2 py-1 shadow-xs">
+				<span class="input-group-text bg-transparent border-0 text-muted"><i class="fas fa-search"></i></span>
+				<input type="text" id="lineup1-search-input" class="form-control bg-transparent border-0 shadow-none small" placeholder="Search by name or mobile"
+					oninput="filterLineupSquad(1, this.value)" onkeyup="filterLineupSquad(1, this.value)">
+			</div>
+		</div>
+	</div>
+
+	<!-- Players List Container -->
+	<div id="lineup1-squad-container" class="mb-4">
+		<!-- Loaded dynamically -->
+	</div>
+
+	<!-- Hidden legacy teamTwoPlayers container for form submission -->
+	<div id="teamTwoPlayers" class="d-none"></div>
+
+	<!-- Footer Bar — docked above bottom nav (58px) -->
+	<div class="fixed-bottom mx-auto" style="max-width: 500px; z-index: 1025; bottom: 58px; left: 0; right: 0; background: #FFFFFF; border-top: 1px solid #E2E8F0; padding: 10px 16px 12px; box-shadow: 0 -2px 10px rgba(15,23,42,0.06);">
+
+		<!-- Progress bar -->
+		<div style="height: 6px; background: #E2E8F0; border-radius: 99px; margin-bottom: 8px; overflow: hidden;">
+			<div id="lineup1-progress-bar" style="height: 100%; width: 0%; background: #F28C28; border-radius: 99px; transition: width 0.25s ease, background 0.25s ease;"></div>
+		</div>
+
+		<div class="d-flex align-items-center justify-content-between mb-2">
+			<span class="small fw-semibold" id="lineup1-footer-summary" style="color: #C2410C; font-size: 12.5px;">
+				<i class="fas fa-circle-exclamation me-1" style="font-size: 11px;"></i>Min 2 players required
+			</span>
+			<span class="fw-bold small rounded-pill" id="lineup1-status-badge"
+				style="background: #FFF7ED; color: #C2410C; font-size: 11.5px; padding: 3px 10px;">0 / 11</span>
+		</div>
+
+		<button class="btn w-100 rounded-pill fw-bold d-flex align-items-center justify-content-center gap-2"
+			onclick="confirmModernLineup(1)"
+			id="lineup1-continue-btn"
+			style="background: #F28C28; color: #FFFFFF; border: none; padding: 11px 18px; font-size: 14px; box-shadow: 0 4px 12px rgba(242,140,40,0.3); transition: all 0.25s ease;">
+			<span>Continue to Openers</span>
+			<i class="fas fa-arrow-right" style="font-size: 13px;"></i>
+		</button>
+	</div>
+</div>

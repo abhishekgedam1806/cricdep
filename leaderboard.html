@@ -1,0 +1,30 @@
+<style>
+    .leaderboard-chooser { color: #16241f; text-align: start; }
+    .leaderboard-chooser-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .leaderboard-chooser-header h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+    .leaderboard-chooser-back { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #dce7e0; border-radius: 10px; background: #fff; color: #006837; }
+    .leaderboard-chooser-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .leaderboard-chooser-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 120px; padding: 14px; border: 1px solid #dce7e0; border-radius: 12px; background: #fff; color: #0B0B0B; font-weight: 700; text-decoration: none; text-align: center; }
+    .leaderboard-chooser-card:hover { border-color: #006837; color: #006837; }
+    .leaderboard-chooser :is(button, a):focus-visible { outline: 2px solid #006837; outline-offset: 2px; }
+    .leaderboard-chooser-icon { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; background: transparent; overflow: hidden; flex-shrink: 0; }
+    .leaderboard-chooser-icon img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+</style>
+<section class="leaderboard-chooser" aria-labelledby="leaderboard-chooser-title">
+    <header class="leaderboard-chooser-header">
+        <button type="button" class="leaderboard-chooser-back" aria-label="Back to home" onclick="loadHome()"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+        <h1 id="leaderboard-chooser-title">Leaderboard</h1>
+    </header>
+    <nav class="leaderboard-chooser-nav" aria-label="Choose a leaderboard">
+        <a class="leaderboard-chooser-card" href="?v=profile&amp;p=%7B%22stats%22%3A%22runs%22%7D"
+            onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); loadProfile('runs');">
+            <span class="leaderboard-chooser-icon" aria-hidden="true"><img src="assets/leaderboard/players.webp?v=2" alt=""></span>
+            <span>Players</span>
+        </a>
+        <a class="leaderboard-chooser-card" href="?v=profile&amp;p=%7B%22stats%22%3A%22teams%22%7D"
+            onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); loadProfile('teams');">
+            <span class="leaderboard-chooser-icon" aria-hidden="true"><img src="assets/leaderboard/teams.webp?v=2" alt=""></span>
+            <span>Teams</span>
+        </a>
+    </nav>
+</section>

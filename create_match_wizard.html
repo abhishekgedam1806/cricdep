@@ -1,0 +1,2546 @@
+<style>
+	/* ── Self-contained Styles for Match Rules & Presets ── */
+	#main-container:has(.wizard-header) #step-content-4 button i {
+		margin-right: 0 !important;
+	}
+
+	.rule-presets-section {
+		margin-bottom: 18px;
+	}
+
+	.rule-presets-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		margin-bottom: 12px;
+	}
+
+	.rule-presets-title {
+		font-size: 14px;
+		font-weight: 800;
+		color: #0F172A;
+		margin: 0;
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+	}
+
+	.rule-preset-create-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 6px 13px;
+		border: 1.5px solid var(--setup-green, #146B4A);
+		border-radius: 999px;
+		background: var(--setup-green-soft, #E8F5EE);
+		color: var(--setup-green, #146B4A);
+		font-size: 11.5px;
+		font-weight: 700;
+		cursor: pointer;
+		transition: background 0.18s ease, color 0.18s ease;
+		white-space: nowrap;
+	}
+
+	.rule-preset-create-btn:hover {
+		background: var(--setup-green, #146B4A);
+		color: #fff;
+	}
+
+	.rule-presets-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+	}
+
+	.rule-preset-card {
+		border: 1.5px solid #E2E8F0;
+		border-radius: 16px;
+		padding: 13px 12px 12px;
+		background: #FFFFFF;
+		cursor: pointer;
+		transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+		position: relative;
+		text-align: left;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+	}
+
+	.rule-preset-card.is-wide {
+		grid-column: 1 / -1;
+		flex-direction: row;
+		align-items: center;
+		padding: 12px 14px;
+		gap: 12px;
+	}
+
+	.rule-preset-card.active-preset {
+		border-color: var(--setup-green, #146B4A);
+		background: var(--setup-green-soft, #E8F5EE);
+		box-shadow: 0 0 0 2px rgba(20, 107, 74, 0.14);
+	}
+
+	.rule-preset-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.rule-preset-icon-wrap {
+		width: 36px;
+		height: 36px;
+		border-radius: 10px;
+		background: #F8FAFC;
+		border: 1px solid #E2E8F0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		font-size: 18px;
+		line-height: 1;
+	}
+
+	.rule-preset-card.active-preset .rule-preset-icon-wrap {
+		background: #FFFFFF;
+		border-color: rgba(20, 107, 74, 0.22);
+	}
+
+	.rule-preset-emoji {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		line-height: 1;
+		margin: 0;
+	}
+
+	.rule-preset-emoji i {
+		margin: 0 !important;
+	}
+
+	.rule-preset-copy {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.rule-preset-name {
+		font-size: 12.5px;
+		font-weight: 800;
+		color: #0F172A;
+		margin: 0 0 2px;
+		line-height: 1.25;
+	}
+
+	.rule-preset-desc {
+		font-size: 10.5px;
+		color: #64748B;
+		font-weight: 500;
+		margin: 0;
+		line-height: 1.3;
+	}
+
+	.rule-preset-actions {
+		position: static;
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		flex-shrink: 0;
+	}
+
+	.rule-preset-card.is-wide .rule-preset-actions {
+		margin-left: auto;
+	}
+
+	.rule-preset-action-btn {
+		width: 26px;
+		height: 26px;
+		border: none;
+		background: transparent;
+		border-radius: 8px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+		font-size: 11px;
+		color: #94A3B8;
+		padding: 0;
+		transition: background 0.15s ease, color 0.15s ease;
+	}
+
+	.rule-preset-action-btn:hover {
+		background: #F1F5F9;
+		color: #0F172A;
+	}
+
+	.rule-preset-action-btn.is-delete {
+		color: #DC2626;
+		opacity: 0.72;
+	}
+
+	.rule-preset-action-btn.is-delete:hover {
+		background: #FEF2F2;
+		opacity: 1;
+	}
+
+	.rule-preset-check {
+		display: none;
+		align-items: center;
+		gap: 4px;
+		font-size: 10px;
+		font-weight: 700;
+		color: var(--setup-green, #146B4A);
+		background: #FFFFFF;
+		border: 1px solid rgba(20, 107, 74, 0.25);
+		border-radius: 999px;
+		padding: 2px 8px;
+		width: fit-content;
+		position: static;
+	}
+
+	.rule-preset-card.active-preset .rule-preset-check {
+		display: inline-flex;
+	}
+
+	/* Accordion */
+	.rules-accordion {
+		margin-bottom: 12px;
+	}
+
+	.rules-accordion-item {
+		background: #FFFFFF;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 16px;
+		margin-bottom: 10px;
+		overflow: hidden;
+		box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+	}
+
+	.rules-accordion-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 13px 15px;
+		cursor: pointer;
+		transition: background 0.18s ease;
+	}
+
+	.rules-accordion-header:hover {
+		background: #F8FAFC;
+	}
+
+	.rules-accordion-header-left {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-width: 0;
+	}
+
+	.rules-accordion-icon {
+		width: 38px;
+		height: 38px;
+		border-radius: 11px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 16px;
+		flex-shrink: 0;
+	}
+
+	.rules-accordion-title {
+		font-size: 13.5px;
+		font-weight: 800;
+		color: #0F172A;
+		margin: 0 0 1px;
+		line-height: 1.25;
+	}
+
+	.rules-accordion-sub {
+		font-size: 11px;
+		color: #64748B;
+		margin: 0;
+		font-weight: 500;
+		line-height: 1.25;
+	}
+
+	.rules-accordion-chevron {
+		font-size: 12px;
+		color: #94A3B8;
+		transition: transform 0.25s ease;
+		flex-shrink: 0;
+	}
+
+	.rules-accordion-item.open .rules-accordion-chevron {
+		transform: rotate(180deg);
+		color: var(--setup-green, #146B4A);
+	}
+
+	.rules-accordion-body {
+		display: none;
+		padding: 2px 15px 6px;
+		border-top: 1px solid #F1F5F9;
+	}
+
+	.rules-accordion-item.open .rules-accordion-body {
+		display: block;
+	}
+
+	/* Stepper control */
+	.rules-stepper-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 12px 0;
+		border-bottom: 1px solid #F1F5F9;
+	}
+
+	.rules-stepper-row:last-child {
+		border-bottom: none;
+	}
+
+	.rules-stepper-label {
+		font-size: 13px;
+		font-weight: 700;
+		color: #0F172A;
+		margin: 0 0 2px;
+		line-height: 1.25;
+	}
+
+	.rules-stepper-label-sub {
+		font-size: 11px;
+		color: #64748B;
+		font-weight: 500;
+		margin: 0;
+		line-height: 1.3;
+	}
+
+	.rules-stepper-control {
+		display: inline-flex;
+		align-items: center;
+		background: #F1F5F9;
+		border: 1.5px solid #CBD5E1;
+		border-radius: 999px;
+		height: 36px;
+		padding: 0 2px;
+		flex-shrink: 0;
+	}
+
+	.rules-stepper-btn {
+		width: 30px;
+		height: 30px;
+		border: none;
+		border-radius: 50%;
+		background: #FFFFFF;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+		font-size: 11px;
+		color: #0F172A;
+		padding: 0;
+		box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+		transition: background 0.15s ease, color 0.15s ease;
+	}
+
+	.rules-stepper-btn:hover {
+		background: var(--setup-green, #146B4A);
+		color: #FFFFFF;
+	}
+
+	.rules-stepper-val {
+		min-width: 30px;
+		text-align: center;
+		font-size: 14px;
+		font-weight: 800;
+		color: #0F172A;
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Toggle rows */
+	.rules-toggle-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 12px 0;
+		border-bottom: 1px solid #F1F5F9;
+	}
+
+	.rules-toggle-row:last-child {
+		border-bottom: none;
+	}
+
+	.rules-toggle-label {
+		font-size: 13px;
+		font-weight: 700;
+		color: #0F172A;
+		margin: 0 0 2px;
+		line-height: 1.25;
+	}
+
+	.rules-toggle-sub {
+		font-size: 11px;
+		color: #64748B;
+		font-weight: 500;
+		margin: 0;
+		line-height: 1.3;
+	}
+
+	#step-content-4 .form-check.form-switch {
+		margin: 0;
+		padding-left: 2.6em;
+		min-height: 0;
+		flex-shrink: 0;
+	}
+
+	#step-content-4 .form-check-input:checked {
+		background-color: var(--setup-green, #146B4A);
+		border-color: var(--setup-green, #146B4A);
+	}
+
+	/* Role toggle buttons in Playing XI squad — crisp single-row hard colors matching (C)/(VC)/(WK) */
+	.role-toggle-btn {
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		border: 1.5px solid #CBD5E1;
+		background: #FFFFFF;
+		color: #334155;
+		font-size: 9.5px;
+		font-weight: 800;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
+		flex-shrink: 0;
+		cursor: pointer;
+		transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+	}
+
+	.role-toggle-btn:hover {
+		background: #F1F5F9;
+		border-color: #94A3B8;
+		color: #0F172A;
+	}
+
+	.role-toggle-btn.active-c {
+		background: #006837 !important;
+		border-color: #006837 !important;
+		color: #FFFFFF !important;
+		box-shadow: 0 2px 6px rgba(15, 118, 110, 0.28);
+	}
+
+	.role-toggle-btn.active-vc {
+		background: #475569 !important;
+		border-color: #475569 !important;
+		color: #FFFFFF !important;
+		box-shadow: 0 2px 6px rgba(71, 85, 105, 0.28);
+	}
+
+	.role-toggle-btn.active-wk {
+		background: #15803D !important;
+		border-color: #15803D !important;
+		color: #FFFFFF !important;
+		box-shadow: 0 2px 6px rgba(21, 128, 61, 0.28);
+	}
+
+	/* Inline Role Text Badges (C, VC, WK) — clean hard colors matching live scorecard; keep pill for SUB */
+	.badge-role-circle {
+		display: inline;
+		background: transparent;
+		width: auto;
+		height: auto;
+		border-radius: 0;
+		font-size: 0.9em;
+		font-weight: 800;
+		line-height: 1;
+		color: #006837;
+		margin-left: 4px;
+	}
+
+	/* Unified Step 3 Playing Squad Theme & Progress Bar */
+	.wiz-team-switch {
+		display: inline-flex;
+		background: #F1F5F9;
+		border: 1px solid #CBD5E1;
+		border-radius: 999px;
+		padding: 3px;
+		gap: 3px;
+		max-width: 65%;
+	}
+
+	.wiz-team-pill {
+		border: none !important;
+		border-radius: 999px !important;
+		padding: 5px 12px !important;
+		font-size: 11.5px !important;
+		font-weight: 700 !important;
+		color: #475569 !important;
+		background: transparent !important;
+		cursor: pointer;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		max-width: 120px;
+		transition: all 0.16s ease;
+	}
+
+	.btn-check:checked+.wiz-team-pill {
+		background: #146B4A !important;
+		color: #FFFFFF !important;
+		box-shadow: 0 2px 6px rgba(20, 107, 74, 0.22);
+	}
+
+	.wiz-xi-track {
+		height: 5px;
+		background: #E2E8F0;
+		border-radius: 999px;
+		overflow: hidden;
+		margin-bottom: 8px;
+	}
+
+	.wiz-xi-fill {
+		height: 100%;
+		width: 0%;
+		border-radius: 999px;
+		background: #D97706;
+		transition: width 0.28s ease, background 0.25s ease;
+	}
+
+	.wiz-xi-pill {
+		font-size: 11px;
+		font-weight: 800;
+		border-radius: 999px;
+		padding: 2px 9px;
+		background: #FFF7ED;
+		color: #C2410C;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.wiz-xi-pill.is-ready {
+		background: #EAF3EE;
+		color: #146B4A;
+	}
+
+	#main-container:has(.wizard-header) #step-content-3 #playerTabs .nav-link {
+		color: #475569;
+		font-weight: 700;
+		font-size: 12.5px;
+	}
+
+	#main-container:has(.wizard-header) #step-content-3 #playerTabs .nav-link.active {
+		background: #146B4A !important;
+		color: #FFFFFF !important;
+	}
+
+	text-transform: uppercase;
+	box-shadow: none;
+	vertical-align: baseline;
+	}
+
+	.badge-role-circle.badge-c {
+		background: transparent;
+		color: #006837;
+	}
+
+	.badge-role-circle.badge-vc {
+		background: transparent;
+		color: #475569;
+	}
+
+	.badge-role-circle.badge-wk {
+		background: transparent;
+		color: #15803D;
+	}
+
+	#playerTabs .nav-link {
+		color: #334155;
+		font-weight: 700;
+	}
+
+	#playerTabs .nav-link.active {
+		background: #047857 !important;
+		color: #FFFFFF !important;
+	}
+
+	.badge-role-circle.badge-sub {
+		background: #F1F5F9;
+		color: #64748B;
+		border: 1.5px solid #CBD5E1;
+		width: auto;
+		height: 18px;
+		padding: 0 6px;
+		border-radius: 10px;
+		font-size: 8px;
+		font-weight: 700;
+		box-shadow: none;
+	}
+
+	/* Stadium Banner Option Selection */
+	.stadium-banner-option {
+		cursor: pointer;
+		transition: all 0.15s;
+	}
+
+	.stadium-banner-option:hover {
+		border-color: #CBD5E1;
+	}
+
+	.stadium-banner-option.active {
+		border-color: #1A73E8 !important;
+		background: rgba(26, 115, 232, 0.04);
+		box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+	}
+
+	/* Venue Cards Premium layout */
+	.venue-card {
+		display: flex;
+		align-items: center;
+		border: 2px solid #E2E8F0;
+		border-radius: 14px;
+		background: #fff;
+		cursor: pointer;
+		overflow: hidden;
+		transition: all 0.2s;
+		position: relative;
+		width: 100%;
+	}
+
+	.venue-card:hover {
+		border-color: #CBD5E1;
+		background: #F8FAFC;
+	}
+
+	.venue-card.selected {
+		border-color: #16A34A !important;
+		background: rgba(22, 163, 74, 0.04) !important;
+		box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+	}
+
+	.venue-card-img {
+		width: 80px;
+		height: 80px;
+		object-fit: cover;
+		flex-shrink: 0;
+	}
+
+	.venue-card-info {
+		padding: 12px;
+		flex-grow: 1;
+		min-width: 0;
+		text-align: left;
+	}
+
+	.venue-card-title {
+		font-size: 14px;
+		font-weight: 800;
+		color: #0F172A;
+		margin: 0 0 4px;
+		text-overflow: ellipsis;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+
+	.venue-card-address {
+		font-size: 11px;
+		color: #64748B;
+		font-weight: 500;
+		margin: 0;
+		text-overflow: ellipsis;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+
+	.venue-card-check {
+		padding-right: 14px;
+		color: #16A34A;
+		font-size: 18px;
+		display: none;
+	}
+
+	.venue-card.selected .venue-card-check {
+		display: block;
+	}
+
+	.wiz-venue-search-bar {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		background: #FFFFFF;
+		border: 1.5px solid #CBD5E1;
+		border-radius: 999px;
+		padding: 0 16px;
+		height: 46px;
+		box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+		transition: border-color 0.18s ease, box-shadow 0.18s ease;
+	}
+
+	.wiz-venue-search-bar:focus-within {
+		border-color: var(--setup-green, #146B4A);
+		box-shadow: 0 0 0 3px rgba(20, 107, 74, 0.14);
+	}
+
+	.wiz-venue-search-bar input {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		outline: none;
+		background: transparent;
+		font-size: 14px;
+		color: #0F172A;
+		padding: 0;
+		box-shadow: none !important;
+	}
+
+	.wiz-venue-search-bar input::placeholder {
+		color: #94A3B8;
+	}
+
+	/* Step 7: Match Command Center Polish */
+	#main-container:has(.wizard-header) #step-content-7 .command-center-header {
+		border-radius: 20px;
+		padding: 22px 16px 20px;
+		margin: 0 0 14px;
+		box-shadow: 0 10px 24px rgba(20, 107, 74, 0.22);
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .cc-stat-box {
+		display: flex !important;
+		flex-direction: column !important;
+		align-items: center !important;
+		justify-content: center !important;
+		gap: 3px !important;
+		background: #FFFFFF;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 14px;
+		padding: 11px 6px;
+		text-align: center;
+		cursor: pointer;
+		width: 100%;
+		min-width: 0;
+		height: 100%;
+		transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .cc-stat-box:active {
+		transform: scale(0.97);
+		border-color: var(--setup-green, #146B4A);
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .cc-stat-label {
+		display: block;
+		width: 100%;
+		font-size: 9.5px;
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		color: #64748B;
+		white-space: nowrap;
+		line-height: 1.2;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .cc-stat-value {
+		display: block;
+		width: 100%;
+		font-size: 12.5px;
+		font-weight: 800;
+		color: #0F172A;
+		line-height: 1.25;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 #cc-toss-result {
+		font-size: 11.5px !important;
+		line-height: 1.35 !important;
+		padding: 7px 12px !important;
+		text-wrap: balance;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 button i {
+		margin-right: 0 !important;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .cc-umpire-card {
+		background: #FFFFFF;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 14px;
+		padding: 12px 14px;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		cursor: pointer;
+		box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+		transition: border-color 0.16s ease, box-shadow 0.16s ease;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .cc-umpire-card:hover {
+		border-color: var(--setup-green, #146B4A);
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .cc-umpire-avatar {
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		object-fit: cover;
+		flex-shrink: 0;
+		background: var(--setup-green-soft, #E8F5EE);
+		color: var(--setup-green, #146B4A);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 18px;
+		border: 1.5px solid rgba(20, 107, 74, 0.18);
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .command-action-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+		padding: 0;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .command-action-grid .command-btn.cc-start-btn {
+		grid-column: 1 / -1;
+		flex-direction: row !important;
+		justify-content: center;
+		align-items: center;
+		gap: 10px;
+		padding: 15px 20px;
+		border-radius: 14px;
+		background: var(--setup-green, #146B4A) !important;
+		border: 1.5px solid var(--setup-green, #146B4A) !important;
+		box-shadow: 0 8px 18px rgba(20, 107, 74, 0.28);
+		color: #FFFFFF !important;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .command-action-grid .command-btn.cc-start-btn i,
+	#main-container:has(.wizard-header) #step-content-7 .command-action-grid .command-btn.cc-start-btn span {
+		color: #FFFFFF !important;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .command-action-grid .command-btn.cc-start-btn i {
+		font-size: 20px;
+		margin: 0 !important;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .command-action-grid .command-btn.cc-start-btn span {
+		font-size: 14.5px;
+		font-weight: 800;
+		letter-spacing: 0.04em;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .command-action-grid .command-btn.cc-action-tile {
+		display: flex !important;
+		flex-direction: column !important;
+		align-items: center !important;
+		justify-content: center !important;
+		border-radius: 14px;
+		border: 1.5px solid #E2E8F0;
+		background: #FFFFFF !important;
+		padding: 15px 10px;
+		gap: 8px;
+		color: #0F172A;
+		box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .command-action-grid .command-btn.cc-action-tile i {
+		font-size: 21px;
+		margin: 0 !important;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .command-action-grid .command-btn.cc-action-tile span {
+		font-size: 12.5px;
+		font-weight: 700;
+		color: #1E293B;
+	}
+
+	#main-container:has(.wizard-header) #step-content-7 .command-action-grid .command-btn.cc-settings-wide {
+		grid-column: 1 / -1;
+		flex-direction: row !important;
+		justify-content: space-between !important;
+		padding: 13px 16px;
+	}
+
+	#cc-toast {
+		position: fixed;
+		left: 50%;
+		bottom: 24px;
+		transform: translateX(-50%);
+		background: #0F172A;
+		color: #FFFFFF;
+		font-size: 12.5px;
+		font-weight: 600;
+		padding: 10px 18px;
+		border-radius: 999px;
+		box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+		z-index: 2050;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.2s ease;
+		white-space: nowrap;
+	}
+
+	#cc-toast.show {
+		opacity: 1;
+	}
+
+	/* Toss Team Cards styling */
+	.toss-team-card {
+		position: relative;
+		background: #fff;
+		cursor: pointer;
+		transition: all 0.2s;
+	}
+
+	.toss-team-card:hover {
+		border-color: #CBD5E1;
+		background: #F8FAFC;
+	}
+
+	.toss-team-card.selected {
+		border-color: #16A34A !important;
+		background: rgba(22, 163, 74, 0.04) !important;
+		box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+	}
+
+	.toss-team-check {
+		position: absolute;
+		top: 6px;
+		right: 6px;
+		color: #16A34A;
+		font-size: 14px;
+		display: none;
+	}
+
+	.toss-team-card.selected .toss-team-check {
+		display: block;
+	}
+
+	/* Decision Cards styling */
+	.decision-card {
+		position: relative;
+		background: #fff;
+		cursor: pointer;
+		transition: all 0.2s;
+	}
+
+	.decision-card:hover {
+		border-color: #CBD5E1;
+		background: #F8FAFC;
+	}
+
+	.decision-card.selected {
+		border-color: #1A73E8 !important;
+		background: rgba(26, 115, 232, 0.04) !important;
+		box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
+	}
+
+	.decision-card.selected .toss-team-check {
+		color: #1A73E8;
+		display: block;
+	}
+
+	/* Light Bottom-Sheet Team Picker UI (Image 1 & 3) */
+	#drawer-team-select {
+		background: #ffffff !important;
+		color: #0f172a !important;
+		border-radius: 24px 24px 0 0 !important;
+		box-shadow: 0 -10px 35px rgba(15, 23, 42, 0.16);
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+
+	.wts-drag-handle {
+		width: 38px;
+		height: 4px;
+		border-radius: 999px;
+		background: #e2e8f0;
+		margin: 10px auto 4px;
+		flex-shrink: 0;
+	}
+
+	.wts-header {
+		padding: 8px 18px 10px;
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 12px;
+		flex-shrink: 0;
+	}
+
+	.wts-eyebrow {
+		font-size: 10.5px;
+		font-weight: 800;
+		letter-spacing: 0.7px;
+		text-transform: uppercase;
+		color: #c41634;
+		margin-bottom: 2px;
+	}
+
+	.wts-title {
+		font-size: 20px;
+		font-weight: 800;
+		color: #0f172a;
+		margin: 0;
+		line-height: 1.2;
+	}
+
+	.wts-subtitle {
+		font-size: 12px;
+		color: #64748b;
+		margin: 3px 0 0;
+	}
+
+	.wts-close-btn {
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		border: none;
+		background: #f1f5f9;
+		color: #334155;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		font-size: 14px;
+	}
+
+	.wts-controls {
+		padding: 0 18px 10px;
+		flex-shrink: 0;
+	}
+
+	.wts-search-box {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		background: #f4f5f7;
+		border: 1px solid #e5e7eb;
+		border-radius: 999px;
+		padding: 0 14px;
+		height: 44px;
+		margin-bottom: 10px;
+	}
+
+	.wts-search-box:focus-within {
+		background: #ffffff;
+		border-color: #cbd5e1;
+	}
+
+	.wts-search-box i {
+		color: #9ca3af;
+		font-size: 14px;
+	}
+
+	#drawer-team-select #wizard-team-search {
+		border: none !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		outline: none !important;
+		color: #0f172a !important;
+		font-size: 13.5px;
+		font-weight: 500;
+		width: 100%;
+		padding: 0;
+	}
+
+	#drawer-team-select #wizard-team-search::placeholder {
+		color: #9ca3af !important;
+	}
+
+	.wts-tabs {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 6px;
+	}
+
+	.wts-tab-btn {
+		border: none;
+		border-radius: 999px;
+		background: #f3f4f6;
+		color: #4b5563;
+		font-size: 10px;
+		font-weight: 800;
+		letter-spacing: 0.35px;
+		text-transform: uppercase;
+		padding: 9px 6px;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		transition: background-color 0.15s, color 0.15s;
+	}
+
+	.wts-tab-btn.active {
+		background: #c41634;
+		color: #ffffff;
+	}
+
+	.wts-body {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding: 4px 18px 20px;
+	}
+
+	#drawer-team-select #wizard-team-picker-help {
+		color: #64748b;
+		font-size: 11.5px;
+		margin-bottom: 10px;
+	}
+
+	#wizard-team-picker-help:empty {
+		display: none;
+	}
+
+	.wts-team-card {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		text-align: left;
+		background: #ffffff;
+		border: 1px solid #e5e7eb;
+		border-radius: 14px;
+		padding: 10px 12px;
+		margin-bottom: 8px;
+		transition: border-color 0.15s, box-shadow 0.15s;
+	}
+
+	.wts-team-card:hover {
+		border-color: #c41634;
+		box-shadow: 0 2px 10px rgba(196, 22, 52, 0.08);
+	}
+
+	.wts-add-label {
+		display: block;
+		font-size: 10.5px;
+		font-weight: 800;
+		letter-spacing: 0.45px;
+		text-transform: uppercase;
+		color: #334155;
+		margin-bottom: 6px;
+	}
+
+	.wts-add-input {
+		width: 100%;
+		background: #f1f5f9 !important;
+		border: 1px solid #e2e8f0 !important;
+		border-radius: 12px !important;
+		padding: 11px 14px !important;
+		font-size: 13.5px !important;
+		font-weight: 600;
+		color: #0f172a !important;
+		outline: none;
+	}
+
+	.wts-add-input::placeholder {
+		color: #94a3b8 !important;
+		font-weight: 500;
+	}
+
+	.wts-logo-dropzone {
+		border: 1.5px dashed #cbd5e1;
+		border-radius: 16px;
+		background: #f8fafc;
+		min-height: 98px;
+		padding: 14px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		cursor: pointer;
+		position: relative;
+		overflow: hidden;
+	}
+
+	.wts-submit-btn {
+		width: 100%;
+		border: none;
+		border-radius: 999px;
+		padding: 13px 18px;
+		font-size: 13px;
+		font-weight: 800;
+		letter-spacing: 0.4px;
+		text-transform: uppercase;
+		color: #ffffff;
+		background: #c41634;
+		box-shadow: 0 6px 18px rgba(196, 22, 52, 0.25);
+	}
+</style>
+
+<!-- WIZARD PROGRESS HEADER -->
+<div class="wizard-header sticky-top bg-white shadow-sm"
+	style="top: 0px; z-index: 1010; max-width: 500px; margin: 0 auto 12px auto; border-radius: 0 0 16px 16px;">
+	<div class="d-flex justify-content-between align-items-center mb-2">
+		<h5 class="fw-bold mb-0" id="wizard-main-title">Create Match</h5>
+		<button class="btn btn-sm btn-light text-muted rounded-circle" id="wizard-header-close"
+			onclick="handleWizardHeaderClose()"><i class="fas fa-times"></i></button>
+	</div>
+
+	<div class="wizard-progress">
+		<div class="wizard-progress-bar-fill" id="wizard-progress-fill" style="width: 0%;"></div>
+
+		<div class="wizard-step-col is-active" id="step-col-1">
+			<div class="wizard-step-indicator active" id="step-ind-1">1</div>
+			<div class="wizard-step-title" style="color: var(--cric-green);">Basics</div>
+		</div>
+		<div class="wizard-step-col" id="step-col-2">
+			<div class="wizard-step-indicator" id="step-ind-2">2</div>
+			<div class="wizard-step-title">Teams</div>
+		</div>
+		<div class="wizard-step-col" id="step-col-3">
+			<div class="wizard-step-indicator" id="step-ind-3">3</div>
+			<div class="wizard-step-title">Players</div>
+		</div>
+		<div class="wizard-step-col" id="step-col-5">
+			<div class="wizard-step-indicator" id="step-ind-5">4</div>
+			<div class="wizard-step-title">Venue</div>
+		</div>
+		<div class="wizard-step-col" id="step-col-6">
+			<div class="wizard-step-indicator" id="step-ind-6">5</div>
+			<div class="wizard-step-title">Toss</div>
+		</div>
+	</div>
+</div>
+
+<div class="wizard-container pb-5 mb-5 px-3">
+
+	<!-- STEP 1: MATCH BASICS -->
+	<div class="wizard-step-content active" id="step-content-1">
+		<h6 class="text-danger fw-bold mb-3">Match Format</h6>
+
+		<div class="row g-2 mb-4">
+			<div class="col-6">
+				<div class="cric-card wizard-card-selectable p-3 text-center active selected"
+					onclick="selectWizardCard(this, 'matchType', 'Limited Overs')">
+					<img src="assets/images/format_limited_overs.png" width="64" height="64"
+						class="d-block mx-auto mb-2 rounded-circle"
+						style="object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+					<div class="fw-bold fs-6 text-dark mb-1">Limited Overs</div>
+					<div class="text-muted small" style="font-size: 11px;">T5 • T10 • T20 • ODI</div>
+				</div>
+			</div>
+			<div class="col-6">
+				<div class="cric-card wizard-card-selectable p-3 text-center"
+					onclick="selectWizardCard(this, 'matchType', 'Test Match')">
+					<img src="assets/images/format_test_match.png" width="64" height="64"
+						class="d-block mx-auto mb-2 rounded-circle"
+						style="object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+					<div class="fw-bold fs-6 text-dark mb-1">Test Match</div>
+					<div class="text-muted small" style="font-size: 11px;">Multi-day Cricket</div>
+				</div>
+			</div>
+			<div class="col-6">
+				<div class="cric-card wizard-card-selectable p-3 text-center"
+					onclick="selectWizardCard(this, 'matchType', 'Box Cricket')">
+					<img src="assets/images/format_box_cricket.png" width="64" height="64"
+						class="d-block mx-auto mb-2 rounded-circle"
+						style="object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+					<div class="fw-bold fs-6 text-dark mb-1">Box Cricket</div>
+					<div class="text-muted small" style="font-size: 11px;">Local Box Cricket</div>
+				</div>
+			</div>
+			<div class="col-6">
+				<div class="cric-card wizard-card-selectable p-3 text-center"
+					onclick="selectWizardCard(this, 'matchType', 'Tournament')">
+					<img src="assets/images/format_tournament.png" width="64" height="64"
+						class="d-block mx-auto mb-2 rounded-circle"
+						style="object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+					<div class="fw-bold fs-6 text-dark mb-1">Tournament</div>
+					<div class="text-muted small" style="font-size: 11px;">League & Knockout</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="cric-card p-3 mb-4">
+			<!-- Match Overs Stepper -->
+			<div class="d-flex align-items-center justify-content-between p-3 bg-light rounded-3 border">
+				<div class="d-flex align-items-center">
+					<div class="me-3 d-flex align-items-center justify-content-center"
+						style="width: 40px; height: 40px; border-radius: 12px; background: #FEE2E2; color: #DC2626;"><i
+							class="fas fa-stopwatch fs-5"></i></div>
+					<div>
+						<div class="fw-bold text-dark fs-6">Match Overs</div>
+						<div class="text-muted small">Total overs for the innings</div>
+					</div>
+				</div>
+				<div class="d-flex align-items-center"
+					style="background: #fff; border: 1.5px solid #E2E8F0; border-radius: 50px; overflow: hidden; padding: 2px;">
+					<button type="button"
+						class="btn btn-link text-dark p-0 d-flex align-items-center justify-content-center"
+						style="width: 36px; height: 36px; text-decoration: none; font-size: 14px;"
+						onclick="adjustOvers(-1)">
+						<i class="fas fa-minus"></i>
+					</button>
+					<input type="number" id="wiz-overs-input" class="text-center fw-bold border-0" value="5" min="1"
+						max="100" style="width: 50px; font-size: 16px; outline: none;"
+						onchange="onOversInputChange(this.value)">
+					<button type="button"
+						class="btn btn-link text-dark p-0 d-flex align-items-center justify-content-center"
+						style="width: 36px; height: 36px; text-decoration: none; font-size: 14px;"
+						onclick="adjustOvers(1)">
+						<i class="fas fa-plus"></i>
+					</button>
+				</div>
+			</div>
+		</div>
+
+		<h6 class="text-danger fw-bold mb-3 text-center">Ball Type</h6>
+		<div class="row g-2 mb-4">
+			<div class="col-6">
+				<div class="cric-card wizard-card-selectable p-3 text-center active selected" id="wiz-ball-leather-card"
+					onclick="selectBallTypeCard('Leather')">
+					<img src="assets/images/leather_ball.png" width="64" height="64"
+						class="d-block mx-auto mb-2 rounded-circle"
+						style="object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+					<div class="fw-bold fs-6 text-dark mb-1">Leather Ball</div>
+					<div class="text-muted small" style="font-size: 11px;">Official Cricket Ball</div>
+				</div>
+			</div>
+			<div class="col-6">
+				<div class="cric-card wizard-card-selectable p-3 text-center" id="wiz-ball-tennis-card"
+					onclick="selectBallTypeCard('Tennis')">
+					<img src="assets/images/tennis_ball.png" width="64" height="64"
+						class="d-block mx-auto mb-2 rounded-circle"
+						style="object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+					<div class="fw-bold fs-6 text-dark mb-1">Tennis Ball</div>
+					<div class="text-muted small" style="font-size: 11px;">Tennis Cricket</div>
+				</div>
+			</div>
+		</div>
+
+		<h6 class="text-danger fw-bold mb-3">Schedule</h6>
+		<div class="cric-card p-3">
+			<div class="row g-3">
+				<div class="col-6">
+					<label class="form-label text-muted small fw-bold mb-1">Date</label>
+					<input type="date" id="wiz-date" class="form-control bg-light border-0 rounded-3 py-2" required>
+				</div>
+				<div class="col-6">
+					<label class="form-label text-muted small fw-bold mb-1">Time</label>
+					<input type="time" id="wiz-time" class="form-control bg-light border-0 rounded-3 py-2" required>
+				</div>
+			</div>
+			<div class="mt-3 pt-3 border-top d-flex justify-content-between align-items-center">
+				<span class="fw-bold text-dark">Day / Night Match</span>
+				<div class="form-check form-switch">
+					<input class="form-check-input" type="checkbox" id="wiz-day-night" style="transform: scale(1.3);">
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- STEP 2: SELECT TEAMS -->
+	<div class="wizard-step-content" id="step-content-2">
+		<div class="text-center mb-4">
+			<h5 class="fw-bold">Match Teams</h5>
+			<p class="text-muted small">Select the competing teams</p>
+		</div>
+
+		<div class="row align-items-stretch position-relative mb-4">
+			<div class="team-vs-badge">VS</div>
+			<div class="col-6">
+				<div class="team-select-card" id="wiz-team-a-card" onclick="openTeamSelectDrawer('A')">
+					<div class="fs-1 mb-2 text-muted"><i class="fa-solid fa-shield-halved"></i></div>
+					<div class="fw-bold text-dark">Select Team A</div>
+					<div class="text-muted small mt-1">Tap to choose</div>
+				</div>
+			</div>
+			<div class="col-6">
+				<div class="team-select-card" id="wiz-team-b-card" onclick="openTeamSelectDrawer('B')">
+					<div class="fs-1 mb-2 text-muted"><i class="fa-solid fa-shield-halved"></i></div>
+					<div class="fw-bold text-dark">Select Team B</div>
+					<div class="text-muted small mt-1">Tap to choose</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="cric-card p-3 shadow-sm border" style="border-radius: 16px;">
+			<div class="d-flex align-items-center justify-content-between" onclick="openCreateTeamModal()"
+				style="cursor: pointer;">
+				<div class="d-flex align-items-center">
+					<!-- Custom Team Shield SVG -->
+					<svg viewBox="0 0 64 64" width="44" height="44" class="me-3" fill="none"
+						xmlns="http://www.w3.org/2000/svg">
+						<path d="M12 10 L32 4 L52 10 C52 28, 44 48, 32 58 C20 48, 12 28, 12 10 Z" fill="#146B4A"
+							stroke="#146B4A" stroke-width="2.5" />
+						<path d="M16 13 L32 8 L48 13 C48 26, 41 43, 32 52 C23 43, 16 26, 16 13 Z" fill="none"
+							stroke="#FFFFFF" stroke-width="1.5" opacity="0.3" />
+						<!-- 2 bats crossing -->
+						<path d="M24 38 L38 24 M28 38 L36 30" stroke="#F28C28" stroke-width="2.5"
+							stroke-linecap="round" />
+						<path d="M38 38 L24 24 M34 38 L26 30" stroke="#F28C28" stroke-width="2.5"
+							stroke-linecap="round" />
+						<circle cx="32" cy="31" r="3" fill="#FFFFFF" />
+					</svg>
+					<div>
+						<div class="fw-bold text-dark fs-6">Create New Team</div>
+						<div class="text-muted small" style="font-size: 11px;">Register a new team for
+							this match</div>
+					</div>
+				</div>
+				<i class="fas fa-chevron-right text-muted"></i>
+			</div>
+		</div>
+	</div>
+
+	<!-- STEP 3: SELECT PLAYERS -->
+	<div class="wizard-step-content" id="step-content-3">
+		<div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+			<div>
+				<h6 class="fw-bold mb-0 text-dark">Playing Squad</h6>
+				<div class="text-muted" style="font-size: 11px;">Min 2 · Max 11 · Captain (C) required</div>
+			</div>
+			<div class="wiz-team-switch" role="group" aria-label="Select team squad">
+				<input type="radio" class="btn-check" name="squadTeam" id="squadTeamA" autocomplete="off" checked
+					onchange="loadWizardPlayers('A')">
+				<label class="wiz-team-pill" for="squadTeamA" id="lbl-squad-team-a">Team A</label>
+
+				<input type="radio" class="btn-check" name="squadTeam" id="squadTeamB" autocomplete="off"
+					onchange="loadWizardPlayers('B')">
+				<label class="wiz-team-pill" for="squadTeamB" id="lbl-squad-team-b">Team B</label>
+			</div>
+		</div>
+
+		<!-- Player Tabs -->
+		<ul class="nav nav-pills nav-fill bg-white rounded-pill border p-1 mb-3 shadow-sm" id="playerTabs"
+			role="tablist">
+			<li class="nav-item" role="presentation">
+				<button class="nav-link active rounded-pill py-2" id="tab-registered" data-bs-toggle="pill"
+					data-bs-target="#pane-registered" type="button" role="tab">Registered</button>
+			</li>
+			<li class="nav-item" role="presentation">
+				<button class="nav-link rounded-pill py-2" id="tab-playing11" data-bs-toggle="pill"
+					data-bs-target="#pane-playing11" type="button" role="tab">Playing XI <span
+						class="badge bg-danger ms-1" id="xi-count-badge">0</span></button>
+			</li>
+		</ul>
+
+		<div class="tab-content" id="playerTabsContent">
+			<!-- Registered Squad List -->
+			<div class="tab-pane fade show active" id="pane-registered" role="tabpanel">
+				<div class="mb-2 px-3 py-2 rounded-3"
+					style="background:#FFFFFF;border:1.5px solid #E2E8F0;box-shadow:0 2px 6px rgba(15,23,42,0.04);">
+					<div class="wiz-xi-track">
+						<div class="wiz-xi-fill" id="wiz-xi-progress-bar"></div>
+					</div>
+					<div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+						<div style="flex:1;min-width:0;">
+							<div id="wiz-squad-selected-summary" class="fw-bold text-truncate"
+								style="color:#0F172A;font-size:12px;line-height:1.25;">0 / 0 Players Selected</div>
+							<div id="wiz-squad-sub-summary" class="fw-semibold text-truncate"
+								style="color:#475569;font-size:10.5px;line-height:1.3;margin-top:2px;">Min 2 required ·
+								Max 11</div>
+						</div>
+						<span class="wiz-xi-pill" id="wiz-xi-status-badge">0 / 11</span>
+					</div>
+					<div class="d-flex align-items-center justify-content-end gap-2">
+						<button type="button" id="wiz-select-all-btn" class="btn btn-sm fw-bold rounded-pill"
+							onclick="window.toggleSelectAllSquadPlayers && window.toggleSelectAllSquadPlayers()"
+							style="font-size:11px;line-height:1.2;padding:5px 12px;background:#F8FAFC;color:#0F172A;border:1.5px solid #CBD5E1;white-space:nowrap;text-align:center;">Select
+							All</button>
+						<button type="button" class="btn btn-sm fw-bold rounded-pill" onclick="openWizardAddPlayer()"
+							style="font-size:11px;line-height:1.2;padding:5px 12px;background:#146B4A;color:#FFFFFF;border:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;">
+							<i class="fas fa-user-plus" style="margin:0 !important;"></i><span>Add Player</span>
+						</button>
+					</div>
+				</div>
+
+				<div class="input-group mb-3 border rounded-pill overflow-hidden bg-white">
+					<span class="input-group-text bg-transparent border-0 text-muted"><i
+							class="fas fa-search"></i></span>
+					<input type="text" id="wiz-squad-search" class="form-control border-0 bg-transparent"
+						placeholder="Search by name or mobile"
+						oninput="window.filterWizardSquad && window.filterWizardSquad(this.value)">
+				</div>
+
+				<div class="squad-zone p-2 mb-3" id="wiz-squad-list">
+					<!-- Populated by JS -->
+					<div class="text-center py-4 text-muted small"><i
+							class="fas fa-spinner fa-spin mb-2"></i><br>Loading squad...</div>
+				</div>
+			</div>
+
+			<!-- Playing XI Drag Drop Zone -->
+			<div class="tab-pane fade" id="pane-playing11" role="tabpanel">
+				<div class="d-flex justify-content-between align-items-center mb-2">
+					<span class="text-muted small fw-bold">Drag to reorder batting line-up</span>
+				</div>
+				<div class="playing-xi-zone p-2" id="wiz-playing-xi-list">
+					<!-- Populated by JS -->
+					<div class="text-center py-5 text-muted small" id="xi-empty-state">
+						<i class="fas fa-users mb-2 fs-2 text-success opacity-50"></i><br>
+						No players in Playing XI yet.<br>Go to Registered tab to add players.
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- STEP 4: RULES — Premium Redesign -->
+	<div class="wizard-step-content" id="step-content-4">
+
+		<!-- Rule Presets Section -->
+		<div class="rule-presets-section">
+			<div class="rule-presets-header">
+				<p class="rule-presets-title"><i class="fa-solid fa-sliders text-danger me-2"></i>Rule
+					Templates</p>
+				<button class="rule-preset-create-btn" onclick="openCreatePresetSheet()">
+					<i class="fas fa-plus"></i> Create Preset
+				</button>
+			</div>
+			<div class="rule-presets-grid" id="rule-presets-grid">
+				<!-- Populated by JS -->
+			</div>
+		</div>
+
+		<!-- Accordion: Extras -->
+		<div class="rules-accordion">
+			<div class="rules-accordion-item open" id="acc-extras">
+				<div class="rules-accordion-header" onclick="toggleAccordion('acc-extras')">
+					<div class="rules-accordion-header-left">
+						<div class="rules-accordion-icon" style="background:rgba(245,158,11,0.12); color:#d97706;"><i
+								class="fa-solid fa-coins fs-5"></i></div>
+						<div>
+							<p class="rules-accordion-title">Extras</p>
+							<p class="rules-accordion-sub">Wide & No Ball runs</p>
+						</div>
+					</div>
+					<i class="fas fa-chevron-down rules-accordion-chevron"></i>
+				</div>
+				<div class="rules-accordion-body">
+					<div class="rules-stepper-row">
+						<div>
+							<p class="rules-stepper-label">Wide Ball Runs</p>
+							<p class="rules-stepper-label-sub">Runs added per wide</p>
+						</div>
+						<div class="rules-stepper-control">
+							<button class="rules-stepper-btn" onclick="stepperChange('wide-runs',-1)"><i
+									class="fas fa-minus"></i></button>
+							<span class="rules-stepper-val" id="wide-runs-val">1</span>
+							<button class="rules-stepper-btn" onclick="stepperChange('wide-runs',1)"><i
+									class="fas fa-plus"></i></button>
+						</div>
+					</div>
+					<div class="rules-stepper-row">
+						<div>
+							<p class="rules-stepper-label">No Ball Runs</p>
+							<p class="rules-stepper-label-sub">Runs added per no ball</p>
+						</div>
+						<div class="rules-stepper-control">
+							<button class="rules-stepper-btn" onclick="stepperChange('noball-runs',-1)"><i
+									class="fas fa-minus"></i></button>
+							<span class="rules-stepper-val" id="noball-runs-val">1</span>
+							<button class="rules-stepper-btn" onclick="stepperChange('noball-runs',1)"><i
+									class="fas fa-plus"></i></button>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Accordion: Legal Deliveries -->
+			<div class="rules-accordion-item" id="acc-legal">
+				<div class="rules-accordion-header" onclick="toggleAccordion('acc-legal')">
+					<div class="rules-accordion-header-left">
+						<div class="rules-accordion-icon" style="background:rgba(26,115,232,0.12); color:#2563eb;"><i
+								class="fa-solid fa-scale-balanced fs-5"></i></div>
+						<div>
+							<p class="rules-accordion-title">Legal Deliveries</p>
+							<p class="rules-accordion-sub">What counts as a legal ball</p>
+						</div>
+					</div>
+					<i class="fas fa-chevron-down rules-accordion-chevron"></i>
+				</div>
+				<div class="rules-accordion-body">
+					<div class="rules-toggle-row">
+						<div>
+							<p class="rules-toggle-label">Wide counts as ball</p>
+							<p class="rules-toggle-sub">Wide delivery counts in over</p>
+						</div>
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" id="wiz-wide-counts"
+								style="transform:scale(1.2);">
+						</div>
+					</div>
+					<div class="rules-toggle-row">
+						<div>
+							<p class="rules-toggle-label">No Ball counts as ball</p>
+							<p class="rules-toggle-sub">No ball counted in over tally</p>
+						</div>
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" id="wiz-noball-counts"
+								style="transform:scale(1.2);">
+						</div>
+					</div>
+					<div class="rules-toggle-row">
+						<div>
+							<p class="rules-toggle-label">Wide Re-bowl</p>
+							<p class="rules-toggle-sub">Re-bowl after wide delivery</p>
+						</div>
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" id="wiz-wide-rebowl" checked
+								style="transform:scale(1.2);">
+						</div>
+					</div>
+					<div class="rules-toggle-row">
+						<div>
+							<p class="rules-toggle-label">No Ball Free Hit</p>
+							<p class="rules-toggle-sub">Next ball is free hit after no ball</p>
+						</div>
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" id="wiz-freehit" checked
+								style="transform:scale(1.2);">
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Accordion: Wagon Wheel Tracking -->
+			<div class="rules-accordion-item" id="acc-wagon">
+				<div class="rules-accordion-header" onclick="toggleAccordion('acc-wagon')">
+					<div class="rules-accordion-header-left">
+						<div class="rules-accordion-icon" style="background:rgba(22,163,74,0.12); color:#16a34a;"><i
+								class="fa-solid fa-bullseye fs-5"></i></div>
+						<div>
+							<p class="rules-accordion-title">Wagon Wheel</p>
+							<p class="rules-accordion-sub">Shot & run tracking</p>
+						</div>
+					</div>
+					<i class="fas fa-chevron-down rules-accordion-chevron"></i>
+				</div>
+				<div class="rules-accordion-body">
+					<div class="rules-toggle-row">
+						<div>
+							<p class="rules-toggle-label">Dot Ball Tracking</p>
+						</div>
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" id="wiz-dot-track"
+								style="transform:scale(1.2);">
+						</div>
+					</div>
+					<div class="rules-toggle-row">
+						<div>
+							<p class="rules-toggle-label">Singles Tracking</p>
+						</div>
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" id="wiz-singles-track"
+								style="transform:scale(1.2);">
+						</div>
+					</div>
+					<div class="rules-toggle-row">
+						<div>
+							<p class="rules-toggle-label">Boundary Tracking</p>
+						</div>
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" id="wiz-boundary-track" checked
+								style="transform:scale(1.2);">
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Accordion: Advanced (collapsed by default) -->
+			<div class="rules-accordion-item" id="acc-advanced">
+				<div class="rules-accordion-header" onclick="toggleAccordion('acc-advanced')">
+					<div class="rules-accordion-header-left">
+						<div class="rules-accordion-icon" style="background:rgba(124,58,237,0.12); color:#7c3aed;"><i
+								class="fa-solid fa-gear fs-5"></i></div>
+						<div>
+							<p class="rules-accordion-title">Advanced</p>
+							<p class="rules-accordion-sub">Professional match features</p>
+						</div>
+					</div>
+					<i class="fas fa-chevron-down rules-accordion-chevron"></i>
+				</div>
+				<div class="rules-accordion-body">
+					<div class="rules-toggle-row">
+						<div>
+							<p class="rules-toggle-label">Connect LED Scoreboard</p>
+							<p class="rules-toggle-sub">Sync with physical scoreboard</p>
+						</div>
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" id="wiz-led-board"
+								style="transform:scale(1.2);">
+						</div>
+					</div>
+					<div class="rules-toggle-row">
+						<div>
+							<p class="rules-toggle-label">Duckworth-Lewis (DLS)</p>
+							<p class="rules-toggle-sub">Rain rule adjustment method</p>
+						</div>
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" id="wiz-dls" style="transform:scale(1.2);">
+						</div>
+					</div>
+					<div class="rules-toggle-row">
+						<div>
+							<p class="rules-toggle-label">Powerplay Rules</p>
+							<p class="rules-toggle-sub">Enforce fielding restrictions</p>
+						</div>
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" id="wiz-powerplay-rules"
+								style="transform:scale(1.2);">
+						</div>
+					</div>
+					<div class="rules-stepper-row">
+						<div>
+							<p class="rules-stepper-label">Powerplay Overs</p>
+						</div>
+						<div class="rules-stepper-control">
+							<button class="rules-stepper-btn" onclick="stepperChange('powerplay-overs',-1)"><i
+									class="fas fa-minus"></i></button>
+							<span class="rules-stepper-val" id="powerplay-overs-val" style="min-width:26px;">6</span>
+							<button class="rules-stepper-btn" onclick="stepperChange('powerplay-overs',1)"><i
+									class="fas fa-plus"></i></button>
+						</div>
+					</div>
+					<div class="rules-stepper-row">
+						<div>
+							<p class="rules-stepper-label">Max Overs Per Bowler</p>
+						</div>
+						<div class="rules-stepper-control">
+							<button class="rules-stepper-btn" onclick="stepperChange('max-overs',-1)"><i
+									class="fas fa-minus"></i></button>
+							<span class="rules-stepper-val" id="max-overs-val" style="min-width:26px;">4</span>
+							<button class="rules-stepper-btn" onclick="stepperChange('max-overs',1)"><i
+									class="fas fa-plus"></i></button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Hidden compat fields for existing wizard JS -->
+		<div style="display:none;">
+			<span id="wiz-powerplay-val">6</span>
+			<span id="wiz-max-overs-val">4</span>
+			<select id="wiz-ball-type">
+				<option value="Leather" selected>Leather</option>
+				<option value="Tennis">Tennis</option>
+				<option value="Rubber">Rubber</option>
+				<option value="Tape">Tape Ball</option>
+			</select>
+			<select id="wiz-pitch-type">
+				<option value="Turf" selected>Turf</option>
+				<option value="Matting">Matting</option>
+				<option value="Concrete">Concrete</option>
+				<option value="AstroTurf">Astro Turf</option>
+			</select>
+		</div>
+	</div>
+
+	<!-- STEP 5: VENUE -->
+
+	<div class="wizard-step-content" id="step-content-5">
+		<div class="text-center mb-3">
+			<h6 class="text-danger fw-bold mb-1" style="font-size: 16px; letter-spacing: -0.01em;">Select Match Venue
+			</h6>
+			<p class="mb-0" style="font-size: 12px; color: #64748B;">Search an existing ground or add a new one</p>
+		</div>
+
+		<div class="wiz-venue-search-bar mb-3">
+			<i class="fas fa-search" style="color: #64748B; font-size: 14px; flex-shrink: 0;"></i>
+			<input type="text" placeholder="Search ground name or city..." id="wiz-venue-search"
+				oninput="filterWizardVenues()">
+		</div>
+
+		<!-- Venue Cards List -->
+		<div class="row g-2 mb-3" id="wiz-venue-list">
+			<!-- Rendered dynamically by JS -->
+		</div>
+
+		<div class="border overflow-hidden mb-4" id="wiz-ground-map-panel"
+			style="display: none; border-radius: 16px; border-color: #E2E8F0 !important;">
+			<div class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 bg-light border-bottom">
+				<span class="fw-bold text-dark small"><i class="fas fa-map-location-dot text-danger me-1"></i>Ground
+					Location</span>
+				<span class="text-muted small" id="wiz-ground-map-status">Select a ground to view its location.</span>
+			</div>
+			<div id="wiz-ground-map" style="height: 240px; width: 100%;"></div>
+		</div>
+
+		<!-- Create Ground Form (collapsed by default) -->
+		<div id="create-ground-form-container" class="cric-card p-3 mb-4 d-none animate-fade-in-up">
+			<h6 class="fw-bold mb-3 text-dark"><i class="fas fa-plus me-2 text-danger"></i>Create New
+				Ground</h6>
+
+			<div class="mb-3">
+				<label class="form-label text-muted small fw-bold mb-1">Ground Name</label>
+				<input type="text" id="new-ground-name" class="form-control bg-light border-0 rounded-3 py-2 fw-bold"
+					placeholder="e.g. Wankhede Stadium">
+			</div>
+
+			<div class="mb-3">
+				<label class="form-label text-muted small fw-bold mb-1">Address / Location</label>
+				<input type="text" id="new-ground-address" class="form-control bg-light border-0 rounded-3 py-2 fw-bold"
+					placeholder="e.g. Churchgate, Mumbai">
+			</div>
+
+			<div class="mb-3">
+				<label class="form-label text-muted small fw-bold mb-1">Pin Ground Location</label>
+				<div class="text-muted small mb-2">Click the map at the ground's real-world location.</div>
+				<div id="new-ground-map" class="border rounded-3" style="height: 220px; width: 100%;"></div>
+				<div id="new-ground-map-status" class="text-muted small mt-1">No location pin selected.</div>
+				<input type="hidden" id="new-ground-latitude">
+				<input type="hidden" id="new-ground-longitude">
+			</div>
+
+			<div class="mb-3">
+				<label class="form-label text-muted small fw-bold mb-2">Select Stadium Banner</label>
+				<div class="row g-2">
+					<div class="col-4">
+						<div class="stadium-banner-option border rounded-3 p-1 active"
+							onclick="selectStadiumBannerOption(this, 'assets/images/cricket_stadium_banner_1.jpg')">
+							<img src="assets/images/cricket_stadium_banner_1.jpg" class="w-100 rounded-2"
+								style="height: 50px; object-fit: cover;">
+						</div>
+					</div>
+					<div class="col-4">
+						<div class="stadium-banner-option border rounded-3 p-1"
+							onclick="selectStadiumBannerOption(this, 'assets/images/cricket_ground_banner_2.jpg')">
+							<img src="assets/images/cricket_ground_banner_2.jpg" class="w-100 rounded-2"
+								style="height: 50px; object-fit: cover;">
+						</div>
+					</div>
+					<div class="col-4">
+						<div class="stadium-banner-option border rounded-3 p-1"
+							onclick="selectStadiumBannerOption(this, 'assets/images/cricket_ground_banner_3.jpg')">
+							<img src="assets/images/cricket_ground_banner_3.jpg" class="w-100 rounded-2"
+								style="height: 50px; object-fit: cover;">
+						</div>
+					</div>
+				</div>
+				<input type="hidden" id="new-ground-img-url" value="assets/images/cricket_stadium_banner_1.jpg">
+			</div>
+
+			<div class="d-flex gap-2">
+				<button type="button" class="btn btn-cric-green rounded-pill px-4 fw-bold w-100"
+					onclick="saveNewGround()">Save & Select</button>
+				<button type="button" class="btn btn-light border rounded-pill px-4 fw-bold w-100"
+					onclick="toggleCreateGroundForm(false)">Cancel</button>
+			</div>
+		</div>
+
+		<div class="text-center d-none" id="create-ground-btn-container">
+			<button type="button"
+				class="btn rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center justify-content-center gap-2"
+				style="background:#FFFFFF;color:var(--setup-green,#146B4A);border:1.5px solid var(--setup-green,#146B4A);font-size:13px;"
+				onclick="toggleCreateGroundForm(true)"><i class="fas fa-plus"></i><span>Add New Ground</span></button>
+		</div>
+	</div>
+
+	<!-- STEP 6: TOSS -->
+	<div class="wizard-step-content" id="step-content-6">
+		<div class="text-center mb-4">
+			<h4 class="fw-bold mb-1">Toss Time</h4>
+			<p class="text-muted small" id="toss-vs-text">Team A vs Team B</p>
+		</div>
+
+		<!-- Premium Coin Toss Animation Container -->
+		<div class="coin-container" onclick="flipCoin()">
+			<div class="coin" id="toss-coin">
+				<div class="coin-face coin-front">
+					<img src="assets/images/coin_heads.png" alt="HEADS">
+				</div>
+				<div class="coin-face coin-back">
+					<img src="assets/images/coin_tails.png" alt="TAILS">
+				</div>
+			</div>
+		</div>
+
+		<div class="text-center mb-4 mt-4">
+			<button class="btn btn-warning rounded-pill px-4 fw-bold shadow-sm" onclick="flipCoin()" id="btn-flip-coin">
+				Flip Coin Automatically
+			</button>
+		</div>
+
+		<div class="cric-card p-4 mt-2">
+			<!-- Hidden legacy inputs for compatibility -->
+			<div style="display:none;">
+				<input type="radio" name="tossWinner" id="tossWinA" checked>
+				<input type="radio" name="tossWinner" id="tossWinB">
+				<input type="radio" name="tossDecision" id="tossBat" checked>
+				<input type="radio" name="tossDecision" id="tossBowl">
+			</div>
+
+			<div class="mb-4">
+				<label class="form-label text-muted small fw-bold mb-3 d-block text-center">Toss
+					Winner</label>
+				<div class="row g-3">
+					<div class="col-6">
+						<div class="toss-team-card text-center p-3 border rounded-3 active selected shadow-sm"
+							id="toss-card-a" onclick="selectTossWinnerCard('A')">
+							<div class="toss-team-check"><i class="fas fa-check-circle"></i></div>
+							<img src="" id="toss-img-a" class="team-logo-medium mb-2 shadow-sm"
+								style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover;">
+							<div class="fw-bold text-dark text-truncate" id="toss-name-a">Team A</div>
+						</div>
+					</div>
+					<div class="col-6">
+						<div class="toss-team-card text-center p-3 border rounded-3 shadow-sm" id="toss-card-b"
+							onclick="selectTossWinnerCard('B')">
+							<div class="toss-team-check"><i class="fas fa-check-circle"></i></div>
+							<img src="" id="toss-img-b" class="team-logo-medium mb-2 shadow-sm"
+								style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover;">
+							<div class="fw-bold text-dark text-truncate" id="toss-name-b">Team B</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="mt-3">
+				<label class="form-label text-muted small fw-bold mb-3 d-block text-center">Winner
+					elected to</label>
+				<div class="row g-3">
+					<div class="col-6">
+						<div class="decision-card d-flex align-items-center justify-content-center text-center py-3 px-3 border rounded-3 active selected shadow-sm"
+							id="decision-card-bat" onclick="selectTossDecisionCard('Bat')" style="min-height: 56px;">
+							<div class="toss-team-check" style="top: 50%; transform: translateY(-50%); right: 10px;"><i
+									class="fas fa-check-circle"></i></div>
+							<div class="fw-bold text-dark" style="font-size: 14.5px;">Bat First</div>
+						</div>
+					</div>
+					<div class="col-6">
+						<div class="decision-card d-flex align-items-center justify-content-center text-center py-3 px-3 border rounded-3 shadow-sm"
+							id="decision-card-bowl" onclick="selectTossDecisionCard('Bowl')" style="min-height: 56px;">
+							<div class="toss-team-check" style="top: 50%; transform: translateY(-50%); right: 10px;"><i
+									class="fas fa-check-circle"></i></div>
+							<div class="fw-bold text-dark" style="font-size: 14.5px;">Bowl First</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- FINAL: MATCH COMMAND CENTER -->
+	<div class="wizard-step-content" id="step-content-7">
+		<div class="command-center-header text-center">
+			<span class="badge bg-danger rounded-pill px-3 py-1 mb-2 fw-bold"
+				style="font-size: 11px; letter-spacing: 0.06em;">MATCH READY</span>
+			<h4 class="fw-bold text-white mb-1" id="cc-match-title" style="font-size: 1.35rem; line-height: 1.25;">
+				Weekend Turf Clash</h4>
+			<p class="small mb-3" id="cc-match-subtitle" style="color: rgba(255, 255, 255, 0.85); font-weight: 500;">T20
+				• 20 Overs • Leather Ball</p>
+
+			<div class="d-flex justify-content-center align-items-center gap-3 my-2">
+				<div class="d-flex flex-column align-items-center" style="flex: 1; min-width: 0; max-width: 165px;">
+					<img src="assets/images/covers/night_stadium.jpg"
+						class="rounded-circle border border-2 border-white mb-2" width="52" height="52"
+						style="object-fit: cover; background: #fff;" id="cc-img-a">
+					<div class="fw-bold text-white small text-center"
+						style="max-width: 100%; line-height: 1.25; word-break: break-word;" id="cc-name-a">Team A</div>
+				</div>
+				<div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold flex-shrink-0"
+					style="width: 34px; height: 34px; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 11px; letter-spacing: 0.05em;">
+					VS</div>
+				<div class="d-flex flex-column align-items-center" style="flex: 1; min-width: 0; max-width: 165px;">
+					<img src="https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=50&h=50&fit=crop"
+						class="rounded-circle border border-2 border-white mb-2" width="52" height="52"
+						style="object-fit: cover; background: #fff;" id="cc-img-b">
+					<div class="fw-bold text-white small text-center"
+						style="max-width: 100%; line-height: 1.25; word-break: break-word;" id="cc-name-b">Team B</div>
+				</div>
+			</div>
+
+			<div class="rounded-pill px-3 py-2 mt-3 d-inline-block small fw-bold"
+				style="background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.25); color: #FDE047; max-width: 100%;"
+				id="cc-toss-result">
+				Team A won the toss and elected to bat
+			</div>
+		</div>
+
+		<div class="row g-2 mb-3">
+			<div class="col-4">
+				<button type="button" class="cc-stat-box w-100" onclick="editFromCommandCenter(5)"
+					title="Change Ground">
+					<div class="cc-stat-label">Ground</div>
+					<div class="cc-stat-value text-truncate" id="cc-venue">Arena</div>
+				</button>
+			</div>
+			<div class="col-4">
+				<button type="button" class="cc-stat-box w-100" onclick="editFromCommandCenter(1)" title="Change Time">
+					<div class="cc-stat-label">Time</div>
+					<div class="cc-stat-value text-truncate" id="cc-time">10:00 AM</div>
+				</button>
+			</div>
+			<div class="col-4">
+				<button type="button" class="cc-stat-box w-100" onclick="editFromCommandCenter(1)" title="Change Overs">
+					<div class="cc-stat-label">Overs</div>
+					<div class="cc-stat-value text-truncate" id="cc-format">5 Overs</div>
+				</button>
+			</div>
+		</div>
+
+		<div class="mb-3">
+			<div class="d-flex align-items-center justify-content-between mb-2">
+				<span
+					style="font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #64748B;">Match
+					Umpire (Optional)</span>
+			</div>
+			<div id="wiz-umpire-picker"></div>
+		</div>
+
+		<div class="d-flex align-items-center justify-content-between mb-2">
+			<h6 class="text-danger fw-bold mb-0" style="font-size: 14px;">Live Control Panel</h6>
+		</div>
+		<div class="command-action-grid">
+			<button type="button" class="command-btn cc-start-btn" id="cc-start-match-btn"
+				onclick="startMatchScoring()">
+				<i class="fas fa-play-circle"></i>
+				<span>START MATCH</span>
+				<i class="fas fa-arrow-right" style="font-size: 14px; opacity: 0.9;"></i>
+			</button>
+			<button type="button" class="command-btn cc-action-tile" onclick="editFromCommandCenter(3)">
+				<i class="fas fa-users-gear" style="color: var(--setup-green, #146B4A);"></i>
+				<span>Edit Playing XI</span>
+			</button>
+			<button type="button" class="command-btn cc-action-tile" onclick="editFromCommandCenter(6)">
+				<i class="fas fa-coins" style="color: #D97706;"></i>
+				<span>Edit Toss</span>
+			</button>
+			<button type="button" class="command-btn cc-action-tile" onclick="shareMatchFromCommandCenter()">
+				<i class="fas fa-share-nodes" style="color: #0284C7;"></i>
+				<span>Share Match</span>
+			</button>
+			<button type="button" class="command-btn cc-action-tile" onclick="openMatchPreviewDrawer()">
+				<i class="fas fa-clipboard-list" style="color: #475569;"></i>
+				<span>Scorecard</span>
+			</button>
+			<button type="button" class="command-btn cc-action-tile cc-settings-wide"
+				onclick="editFromCommandCenter(4)">
+				<span class="d-inline-flex align-items-center" style="gap: 10px;">
+					<i class="fas fa-cog" style="color: #334155;"></i>
+					<span>Match Rules &amp; Settings</span>
+				</span>
+				<i class="fas fa-chevron-right" style="font-size: 13px; color: #94A3B8;"></i>
+			</button>
+		</div>
+		<div id="cc-toast" role="status" aria-live="polite"></div>
+	</div>
+
+	<!-- Spacer for fixed footer -->
+	<div style="height: 60px;" id="wizard-footer-spacer"></div>
+
+</div>
+
+<!-- WIZARD FOOTER -->
+<div class="wizard-footer shadow-lg" id="wizard-footer">
+	<button class="btn btn-light fw-bold px-4 rounded-pill border" id="btn-wiz-prev" onclick="prevStep()">Back</button>
+	<button class="btn btn-cric-red fw-bold px-4 rounded-pill" id="btn-wiz-next" onclick="nextStep()">Continue <i
+			class="fas fa-arrow-right ms-1"></i></button>
+</div>
+
+<!-- ==============================================
+     DRAWERS (POP-UPS) 
+     ============================================== -->
+
+<!-- Team Select Drawer -->
+<div class="drawer-overlay" id="drawer-team-select-overlay" onclick="closeDrawers()"></div>
+<div class="slide-drawer rounded-top-4" id="drawer-team-select"
+	style="top: auto; left: 0; right: 0; bottom: -100%; width: 100%; height: 84vh; max-width: 500px; margin: 0 auto; transition: bottom 0.3s ease-out;">
+	<div class="wts-drag-handle" aria-hidden="true"></div>
+	<div class="wts-header">
+		<div>
+			<div class="wts-eyebrow">Match Team</div>
+			<h5 class="wts-title" id="wizard-team-picker-title">Select a team</h5>
+			<p class="wts-subtitle">Choose a team for this match.</p>
+		</div>
+		<button type="button" class="wts-close-btn" aria-label="Close" onclick="closeDrawers()">
+			<i class="fas fa-times"></i>
+		</button>
+	</div>
+
+	<div class="wts-controls">
+		<div class="wts-search-box" id="wts-search-wrap">
+			<i class="fas fa-search" aria-hidden="true"></i>
+			<input type="search" id="wizard-team-search" aria-label="Search teams or locations"
+				placeholder="Search teams or locations">
+		</div>
+		<div class="wts-tabs" role="tablist" aria-label="Team categories">
+			<button type="button" class="wts-tab-btn active" id="wiz-tab-my" onclick="switchWizardTeamTab('my')">MY
+				TEAMS</button>
+			<button type="button" class="wts-tab-btn" id="wiz-tab-opponents"
+				onclick="switchWizardTeamTab('opponents')">OPPONENTS</button>
+			<button type="button" class="wts-tab-btn" id="wiz-tab-all" onclick="switchWizardTeamTab('all')">ALL
+				TEAMS</button>
+			<button type="button" class="wts-tab-btn" id="wiz-tab-add" onclick="switchWizardTeamTab('add')">ADD
+				NEW</button>
+		</div>
+	</div>
+
+	<div class="wts-body">
+		<div id="wizard-list-panel">
+			<p id="wizard-team-picker-help" role="status"></p>
+			<div id="wizard-teams-list"></div>
+
+			<div class="mt-3 pt-2 border-top d-flex gap-2" id="wizard-team-footer-actions">
+				<button type="button" id="wizard-join-team"
+					class="btn btn-light border flex-grow-1 rounded-pill py-2 fw-bold small"
+					onclick="loadTeamsForWizard('join')">Join a Team</button>
+				<button type="button" id="wizard-create-team"
+					class="btn btn-outline-danger flex-grow-1 rounded-pill py-2 fw-bold small"
+					onclick="closeDrawers(); openCreateTeamModal();">Full Team Form</button>
+			</div>
+			<button type="button" id="wizard-back-to-my-teams"
+				class="btn btn-light border w-100 rounded-pill py-2 mt-2 fw-bold small d-none"
+				onclick="loadTeamsForWizard()">Back to Team Selection</button>
+		</div>
+
+		<!-- Inline ADD NEW Panel (Image 3) -->
+		<form id="wizard-add-new-panel" class="d-none pt-1" onsubmit="event.preventDefault(); submitQuickWizardTeam();">
+			<div class="mb-3">
+				<label class="wts-add-label" for="wiz-quick-team-name">Team Name</label>
+				<input type="text" id="wiz-quick-team-name" class="wts-add-input" placeholder="Enter team name"
+					required>
+			</div>
+
+			<div class="mb-3">
+				<div class="wts-logo-dropzone" onclick="document.getElementById('wiz-quick-team-logo-file').click();">
+					<i class="fa-solid fa-camera text-danger fs-5"></i>
+					<span class="fw-bold text-danger" style="font-size: 11px; letter-spacing: 0.3px;">TEAM LOGO
+						(REQUIRED)</span>
+					<img id="wiz-quick-team-logo-preview" src="" alt=""
+						style="display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#fff;">
+				</div>
+				<input type="file" id="wiz-quick-team-logo-file" accept="image/*" class="d-none"
+					onchange="previewQuickWizardTeamLogo(this)">
+				<input type="hidden" id="wiz-quick-team-logo-val" value="">
+			</div>
+
+			<div class="row g-2 mb-3">
+				<div class="col-6">
+					<label class="wts-add-label" for="wiz-quick-team-captain">Captain Name</label>
+					<input type="text" id="wiz-quick-team-captain" class="wts-add-input" placeholder="Captain name">
+				</div>
+				<div class="col-6">
+					<label class="wts-add-label" for="wiz-quick-team-mobile">Captain Mobile</label>
+					<input type="tel" id="wiz-quick-team-mobile" class="wts-add-input" placeholder="+91 98765..."
+						maxlength="15">
+				</div>
+			</div>
+
+			<button type="submit" id="wiz-quick-create-btn" class="wts-submit-btn">Create &amp; Select Team</button>
+			<p class="text-center text-muted mt-3 mb-0" style="font-size: 11px;">
+				By creating this team, this team will be added to your teams list.
+			</p>
+		</form>
+	</div>
+</div>
+
+<!-- Create Team Drawer -->
+<div class="drawer-overlay" id="drawer-create-team-overlay" onclick="closeDrawers()"></div>
+<div class="slide-drawer rounded-top-4 premium-dark-modal" id="drawer-create-team"
+	style="top: auto; left: 0; right: 0; bottom: -100%; width: 100%; height: 85vh; max-width: 500px; margin: 0 auto; transition: bottom 0.3s ease-out; z-index: 1050; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(255,255,255,0.1) !important;">
+	<div class="p-3 border-bottom d-flex justify-content-between align-items-center rounded-top-4"
+		style="flex-shrink: 0; background: #146B4A !important; border-color: rgba(255,255,255,0.08) !important;">
+		<h6 class="fw-bold mb-0 text-white"><i class="fa-solid fa-shield-halved me-2"></i>Create New
+			Team</h6>
+		<button class="btn-close btn-close-white" onclick="closeDrawers()"></button>
+	</div>
+	<div class="p-4 overflow-y-auto" style="flex: 1; background: #F6F7F5 !important;">
+		<form id="create-team-form" onsubmit="event.preventDefault(); createTeamSubmit();">
+
+			<div class="text-center mb-3">
+				<!-- Logo Uploader Shield -->
+				<div class="premium-shield-uploader mb-2"
+					onclick="document.getElementById('new-team-logo-file-wiz').click();"
+					style="width: 80px; height: 80px;">
+					<i class="fa-solid fa-camera"></i>
+					<span>Upload Logo<br><small class="text-muted" style="font-size: 8px;">Max
+							2MB</small></span>
+					<img id="new-team-logo-preview-wiz" src="">
+				</div>
+				<div id="new-team-logo-warning-wiz" class="text-danger small fw-bold text-center mb-2 d-none"
+					style="font-size: 11px;">
+				</div>
+				<input type="file" id="new-team-logo-file-wiz" accept="image/*" class="d-none"
+					onchange="previewTeamLogoWiz(this);">
+				<input type="hidden" id="new-team-logo-wiz-val"
+					value="">
+			</div>
+
+			<div class="mb-3">
+				<label class="form-label premium-dark-label">Team Name *</label>
+				<input type="text" class="form-control premium-dark-input w-100" id="new-team-name"
+					style="text-transform: capitalize;"
+					onblur="if(window.toTitleCase) this.value = window.toTitleCase(this.value);" required
+					placeholder="e.g. Nagpur Royals">
+			</div>
+
+			<div class="row g-2 mb-3">
+				<div class="col-6">
+					<label class="form-label premium-dark-label">Abbreviation *</label>
+					<input type="text" class="form-control premium-dark-input w-100" id="new-team-abbreviation"
+						maxlength="5" style="text-transform: uppercase;" onblur="this.value = this.value.toUpperCase();"
+						required placeholder="e.g. NGP">
+				</div>
+				<div class="col-6">
+					<label class="form-label premium-dark-label">Captain Name *</label>
+					<input type="text" class="form-control premium-dark-input w-100" id="new-team-captain"
+						style="text-transform: capitalize;"
+						onblur="if(window.toTitleCase) this.value = window.toTitleCase(this.value);" required
+						placeholder="Captain name">
+				</div>
+			</div>
+
+			<div class="mb-3">
+				<label class="form-label premium-dark-label">Slogan / Caption</label>
+				<input type="text" class="form-control premium-dark-input w-100" id="new-team-slogan"
+					placeholder="e.g. Play hard, play fair!">
+			</div>
+
+			<div class="row g-2 mb-3 align-items-center">
+				<div class="col-8">
+					<label class="form-label premium-dark-label">Theme Color</label>
+					<div class="d-flex align-items-center justify-content-start gap-1">
+						<input type="radio" name="team-color-wiz" id="color-red-wiz" value="#dc2626"
+							class="color-dot-radio" checked>
+						<label for="color-red-wiz" class="premium-color-dot-label"
+							style="background-color: #dc2626; width: 26px; height: 26px; margin: 0;"><i
+								class="fas fa-check text-white small d-none"></i></label>
+
+						<input type="radio" name="team-color-wiz" id="color-green-wiz" value="#15803d"
+							class="color-dot-radio">
+						<label for="color-green-wiz" class="premium-color-dot-label"
+							style="background-color: #15803d; width: 26px; height: 26px; margin: 0;"><i
+								class="fas fa-check text-white small d-none"></i></label>
+
+						<input type="radio" name="team-color-wiz" id="color-blue-wiz" value="#1d4ed8"
+							class="color-dot-radio">
+						<label for="color-blue-wiz" class="premium-color-dot-label"
+							style="background-color: #1d4ed8; width: 26px; height: 26px; margin: 0;"><i
+								class="fas fa-check text-white small d-none"></i></label>
+
+						<input type="radio" name="team-color-wiz" id="color-purple-wiz" value="#7c3aed"
+							class="color-dot-radio">
+						<label for="color-purple-wiz" class="premium-color-dot-label"
+							style="background-color: #7c3aed; width: 26px; height: 26px; margin: 0;"><i
+								class="fas fa-check text-white small d-none"></i></label>
+
+						<input type="radio" name="team-color-wiz" id="color-teal-wiz" value="#006837"
+							class="color-dot-radio">
+						<label for="color-teal-wiz" class="premium-color-dot-label"
+							style="background-color: #006837; width: 26px; height: 26px; margin: 0;"><i
+								class="fas fa-check text-white small d-none"></i></label>
+					</div>
+				</div>
+				<div class="col-4">
+					<label class="form-label premium-dark-label">Custom hex</label>
+					<input type="color" class="form-control form-control-color w-100 premium-dark-input"
+						style="height: 34px; padding: 2px;" id="new-team-color" value="#dc2626"
+						onchange="syncWizCustomColor(this.value)">
+				</div>
+			</div>
+
+			<hr class="my-3" style="border-color: rgba(255,255,255,0.08) !important;">
+
+			<div class="text-center mb-2">
+				<h6 class="fw-bold mb-0" style="color: #2dd4bf; font-size: 13px;">Home Ground Details
+				</h6>
+			</div>
+
+			<div class="mb-3">
+				<label class="form-label premium-dark-label">Select Home Ground</label>
+				<select id="new-team-ground-select" class="form-select premium-dark-select w-100"
+					onchange="onWizardHomeGroundChange(this.value)">
+					<option value="">-- Custom Ground / Map Pin --</option>
+					<option value="Greenfield Cricket Ground (Nagpur)">Greenfield Cricket Ground
+						(Nagpur)</option>
+					<option value="VCA Stadium (Nagpur)">VCA Stadium (Nagpur)</option>
+					<option value="Yashwant Stadium (Nagpur)">Yashwant Stadium (Nagpur)</option>
+					<option value="Reshimbagh Ground (Nagpur)">Reshimbagh Ground (Nagpur)</option>
+					<option value="Central Cricket Turf (Nagpur)">Central Cricket Turf (Nagpur)</option>
+				</select>
+			</div>
+
+			<div class="mb-3">
+				<label class="form-label premium-dark-label">Ground Name *</label>
+				<input type="text" class="form-control premium-dark-input w-100" id="new-team-ground" required
+					placeholder="e.g. Nagpur Ground">
+			</div>
+
+			<div class="row g-2 mb-3">
+				<div class="col-7">
+					<label class="form-label premium-dark-label">Address / Landmark *</label>
+					<input type="text" class="form-control premium-dark-input w-100" id="new-team-ground-address"
+						required placeholder="e.g. Civil Lines">
+				</div>
+				<div class="col-5">
+					<label class="form-label premium-dark-label">City *</label>
+					<input type="text" class="form-control premium-dark-input w-100" id="new-team-ground-city" required
+						placeholder="e.g. Nagpur">
+				</div>
+			</div>
+
+			<input type="hidden" id="new-team-ground-lat">
+			<input type="hidden" id="new-team-ground-lng">
+
+			<!-- Leaflet Map Box -->
+			<div class="ground-map-container mb-4 premium-map-box rounded-3" style="height: 160px;">
+				<div id="drawer-ground-map-client"></div>
+			</div>
+
+			<button type="submit" class="btn premium-btn-teal w-100 py-2 fw-bold mb-4 shadow-lg">
+				<i class="fas fa-save me-2"></i>Save Team & Continue
+			</button>
+		</form>
+	</div>
+</div>
+
+<!-- Add Temp Player Drawer -->
+<div class="drawer-overlay" id="drawer-temp-player-overlay" onclick="closeDrawers()"></div>
+<div class="slide-drawer rounded-top-4" id="drawer-temp-player"
+	style="top: auto; left: 0; right: 0; bottom: -100%; width: 100%; height: auto; max-width: 500px; margin: 0 auto; transition: bottom 0.3s ease-out;">
+	<div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-light rounded-top-4">
+		<h5 class="fw-bold mb-0">Add Temp Player</h5>
+		<button class="btn-close" onclick="closeDrawers()"></button>
+	</div>
+	<div class="p-4">
+		<p class="text-muted small mb-3">Temporary players don't need mobile OTP verification. Perfect
+			for local matches.</p>
+
+		<div class="mb-3">
+			<label class="form-label fw-bold small text-muted">Player Name *</label>
+			<input type="text" class="form-control rounded-3 py-2" id="temp-player-name" placeholder="Enter name">
+		</div>
+		<div class="row g-2 mb-4">
+			<div class="col-6">
+				<label class="form-label fw-bold small text-muted">Role</label>
+				<select class="form-select rounded-3 py-2" id="temp-player-role">
+					<option>Batsman</option>
+					<option>Bowler</option>
+					<option selected>All Rounder</option>
+					<option>Wicket Keeper</option>
+				</select>
+			</div>
+			<div class="col-6">
+				<label class="form-label fw-bold small text-muted">Jersey No.</label>
+				<input type="number" class="form-control rounded-3 py-2" id="temp-player-jersey" placeholder="e.g. 7">
+			</div>
+		</div>
+		<button class="btn btn-success w-100 rounded-pill py-2 fw-bold" onclick="addTempPlayer()">Add
+			Player to Squad</button>
+	</div>
+</div>
+
+<!-- Umpire Select Drawer -->
+<div class="drawer-overlay" id="drawer-umpire-select-overlay" onclick="closeDrawers()"></div>
+<div class="slide-drawer" id="drawer-umpire-select"
+	style="top: auto; left: 0; right: 0; bottom: -100%; width: 100%; height: 80vh; max-width: 500px; margin: 0 auto; border-radius: 20px 20px 0 0; background: #FFFFFF; transition: bottom 0.3s ease-out; display: flex; flex-direction: column; overflow: hidden;">
+	<div class="wts-drag-handle" aria-hidden="true"></div>
+	<div class="wts-header">
+		<div>
+			<div class="wts-eyebrow">Match Official</div>
+			<h5 class="wts-title">Select Match Umpire</h5>
+			<p class="wts-subtitle">Choose from registered &amp; approved umpires.</p>
+		</div>
+		<button type="button" class="wts-close-btn" aria-label="Close" onclick="closeDrawers()">
+			<i class="fas fa-times"></i>
+		</button>
+	</div>
+	<div class="wts-controls">
+		<div class="wiz-venue-search-bar">
+			<i class="fas fa-search" style="color: #64748B; font-size: 14px; flex-shrink: 0;"></i>
+			<input type="search" id="wiz-umpire-search" placeholder="Search umpire by name or city..." maxlength="100"
+				oninput="filterWizardUmpires()">
+		</div>
+	</div>
+	<div class="wts-body" style="flex: 1; overflow-y: auto; padding: 12px 16px 20px;">
+		<div id="wiz-umpire-status" class="small text-muted mb-2" role="status"></div>
+		<div id="wiz-umpire-list"></div>
+		<button type="button" class="btn btn-light border w-100 rounded-pill py-2 mt-3 fw-bold small"
+			onclick="clearWizardUmpire(); closeDrawers();">
+			No Umpire (Clear Assignment)
+		</button>
+	</div>
+</div>
+
+<!-- Pre-Match Scorecard Preview Drawer -->
+<div class="drawer-overlay" id="drawer-match-preview-overlay" onclick="closeDrawers()"></div>
+<div class="slide-drawer" id="drawer-match-preview"
+	style="top: auto; left: 0; right: 0; bottom: -100%; width: 100%; height: 84vh; max-width: 500px; margin: 0 auto; border-radius: 20px 20px 0 0; background: #FFFFFF; transition: bottom 0.3s ease-out; display: flex; flex-direction: column; overflow: hidden;">
+	<div class="wts-drag-handle" aria-hidden="true"></div>
+	<div class="wts-header">
+		<div>
+			<div class="wts-eyebrow">Match Sheet</div>
+			<h5 class="wts-title">Scorecard Preview</h5>
+			<p class="wts-subtitle">Confirm details &amp; Playing XI before starting.</p>
+		</div>
+		<button type="button" class="wts-close-btn" aria-label="Close" onclick="closeDrawers()">
+			<i class="fas fa-times"></i>
+		</button>
+	</div>
+	<div class="wts-body" id="wiz-match-preview-body" style="flex: 1; overflow-y: auto; padding: 12px 16px 16px;"></div>
+	<div style="padding: 12px 16px; border-top: 1px solid #E2E8F0; background: #FFFFFF;">
+		<button type="button" class="btn w-100 rounded-pill py-2 fw-bold"
+			style="background: var(--setup-green, #146B4A); color: #FFFFFF; border: none;" onclick="closeDrawers()">
+			Back to Match Ready
+		</button>
+	</div>
+</div>
+
+<script>
+	/* ── Accordion ── */
+	function toggleAccordion(id) {
+		let item = document.getElementById(id);
+		if (!item) return;
+		item.classList.toggle('open');
+	}
+
+	/* ── Stepper ── */
+	let _stepperVals = {
+		'wide-runs': 1, 'noball-runs': 1,
+		'powerplay-overs': 6, 'max-overs': 4
+	};
+	function stepperChange(key, delta) {
+		let min = 0, max = 20;
+		let el = document.getElementById(key + '-val');
+		let currentValue = el ? (parseInt(el.textContent, 10) || _stepperVals[key] || 1) : (_stepperVals[key] || 1);
+		_stepperVals[key] = Math.max(min, Math.min(max, currentValue + delta));
+		if (el) el.textContent = _stepperVals[key];
+		if (key === 'powerplay-overs') {
+			let pv = document.getElementById('wiz-powerplay-val');
+			if (pv) pv.textContent = _stepperVals[key];
+		}
+		if (key === 'max-overs') {
+			let mv = document.getElementById('wiz-max-overs-val');
+			if (mv) mv.textContent = _stepperVals[key];
+		}
+		if (typeof window.saveWizDraft === 'function') window.saveWizDraft();
+	}
+
+	/* ── Rule Presets ── */
+	const DEFAULT_PRESETS = [
+		{ id: 'p_t20', icon: '<i class="fa-solid fa-bolt text-danger fs-3"></i>', name: 'T20 Tournament', desc: 'Standard T20 rules', wideRuns: 1, noBallRuns: 1, freehit: true, rebowl: true },
+		{ id: 'p_box', icon: '<i class="fa-solid fa-border-all text-success fs-3"></i>', name: 'Box Cricket', desc: 'Indoor short format', wideRuns: 1, noBallRuns: 1, freehit: false, rebowl: true },
+		{ id: 'p_tennis', icon: '<i class="fa-regular fa-circle-dot text-warning fs-3"></i>', name: 'Tennis Ball', desc: 'Tape ball friendly', wideRuns: 1, noBallRuns: 1, freehit: false, rebowl: false },
+		{ id: 'p_leather', icon: '<i class="fa-solid fa-trophy text-warning fs-3"></i>', name: 'Leather Ball', desc: 'Professional leather', wideRuns: 1, noBallRuns: 1, freehit: true, rebowl: true },
+		{ id: 'p_corp', icon: '<i class="fa-solid fa-building text-primary fs-3"></i>', name: 'Corporate League', desc: 'Office fun cricket', wideRuns: 2, noBallRuns: 2, freehit: false, rebowl: false },
+	];
+
+	function _getPresets() {
+		let stored = localStorage.getItem('rulePresets');
+		if (!stored) return JSON.parse(JSON.stringify(DEFAULT_PRESETS));
+		try {
+			let parsed = JSON.parse(stored);
+			return parsed.map(p => {
+				let def = DEFAULT_PRESETS.find(d => d.id === p.id);
+				if (def) p.icon = def.icon;
+				return p;
+			});
+		} catch (e) {
+			return JSON.parse(JSON.stringify(DEFAULT_PRESETS));
+		}
+	}
+	function _savePresets(presets) {
+		localStorage.setItem('rulePresets', JSON.stringify(presets));
+	}
+	let _activePresetId = null;
+
+	function renderRulePresets() {
+		let grid = document.getElementById('rule-presets-grid');
+		if (!grid) return;
+		let presets = _getPresets();
+		if (presets.length === 0) {
+			grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--premium-muted);font-size:12px;padding:8px 0;">No presets yet. Create one!</p>';
+			return;
+		}
+		grid.innerHTML = presets.map((p, idx) => {
+			const isWide = (presets.length % 2 === 1) && (idx === presets.length - 1);
+			const active = _activePresetId === p.id;
+			if (isWide) {
+				return `
+		<div class="rule-preset-card is-wide ${active ? 'active-preset' : ''}" onclick="applyPreset('${p.id}')">
+			<div class="rule-preset-icon-wrap"><span class="rule-preset-emoji">${p.icon || p.emoji}</span></div>
+			<div class="rule-preset-copy">
+				<p class="rule-preset-name">${p.name}</p>
+				<p class="rule-preset-desc">${p.desc}</p>
+			</div>
+			<span class="rule-preset-check"><i class="fas fa-check-circle"></i> Active</span>
+			<div class="rule-preset-actions">
+				<button type="button" class="rule-preset-action-btn" onclick="event.stopPropagation();duplicatePreset('${p.id}')" title="Duplicate"><i class="fas fa-copy"></i></button>
+				<button type="button" class="rule-preset-action-btn is-delete" onclick="event.stopPropagation();deletePreset('${p.id}')" title="Delete"><i class="fas fa-trash"></i></button>
+			</div>
+		</div>`;
+			}
+			return `
+		<div class="rule-preset-card ${active ? 'active-preset' : ''}" onclick="applyPreset('${p.id}')">
+			<div class="rule-preset-top">
+				<div class="rule-preset-icon-wrap"><span class="rule-preset-emoji">${p.icon || p.emoji}</span></div>
+				<div class="rule-preset-actions">
+					<button type="button" class="rule-preset-action-btn" onclick="event.stopPropagation();duplicatePreset('${p.id}')" title="Duplicate"><i class="fas fa-copy"></i></button>
+					<button type="button" class="rule-preset-action-btn is-delete" onclick="event.stopPropagation();deletePreset('${p.id}')" title="Delete"><i class="fas fa-trash"></i></button>
+				</div>
+			</div>
+			<div class="rule-preset-copy">
+				<p class="rule-preset-name">${p.name}</p>
+				<p class="rule-preset-desc">${p.desc}</p>
+			</div>
+			<span class="rule-preset-check"><i class="fas fa-check-circle"></i> Active</span>
+		</div>`;
+		}).join('');
+	}
+
+	function applyPreset(id) {
+		_activePresetId = id;
+		let preset = _getPresets().find(p => p.id === id);
+		if (!preset) return;
+		_stepperVals['wide-runs'] = preset.wideRuns || 1;
+		_stepperVals['noball-runs'] = preset.noBallRuns || 1;
+		let wrEl = document.getElementById('wide-runs-val');
+		let nrEl = document.getElementById('noball-runs-val');
+		if (wrEl) wrEl.textContent = _stepperVals['wide-runs'];
+		if (nrEl) nrEl.textContent = _stepperVals['noball-runs'];
+		let fhEl = document.getElementById('wiz-freehit');
+		let rbEl = document.getElementById('wiz-wide-rebowl');
+		if (fhEl) fhEl.checked = preset.freehit !== false;
+		if (rbEl) rbEl.checked = preset.rebowl !== false;
+		renderRulePresets();
+		if (typeof window.saveWizDraft === 'function') window.saveWizDraft();
+	}
+
+	function deletePreset(id) {
+		if (!confirm('Delete this preset?')) return;
+		let presets = _getPresets().filter(p => p.id !== id);
+		_savePresets(presets);
+		if (_activePresetId === id) _activePresetId = null;
+		renderRulePresets();
+	}
+
+	function duplicatePreset(id) {
+		let presets = _getPresets();
+		let original = presets.find(p => p.id === id);
+		if (!original) return;
+		let copy = Object.assign({}, original, { id: 'p_' + Date.now(), name: original.name + ' (Copy)' });
+		presets.push(copy);
+		_savePresets(presets);
+		renderRulePresets();
+	}
+
+	function openCreatePresetSheet() {
+		let name = prompt('Preset name:', 'My Rules');
+		if (!name) return;
+		let emoji = prompt('Emoji icon:', '🏏') || '🏏';
+		let desc = prompt('Short description:', 'Custom rules') || 'Custom rules';
+		let presets = _getPresets();
+		presets.push({
+			id: 'p_' + Date.now(), emoji, name, desc,
+			wideRuns: _stepperVals['wide-runs'] || 1,
+			noBallRuns: _stepperVals['noball-runs'] || 1,
+			freehit: document.getElementById('wiz-freehit') ? document.getElementById('wiz-freehit').checked : true,
+			rebowl: document.getElementById('wiz-wide-rebowl') ? document.getElementById('wiz-wide-rebowl').checked : true
+		});
+		_savePresets(presets);
+		renderRulePresets();
+	}
+
+	setTimeout(renderRulePresets, 200);
+</script>

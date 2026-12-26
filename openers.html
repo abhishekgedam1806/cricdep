@@ -1,0 +1,911 @@
+<!-- ============================================================
+     PREMIUM START INNINGS / OPENERS SCREEN — openers.html
+     All element IDs preserved for JS compatibility with setup.js:
+     #onStrike, #nonStrike, #onStrikeBowler, openersSetup()
+     ============================================================ -->
+
+<style>
+	/* Circular Text Badges for Roles */
+	.badge-role-circle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 15px;
+		height: 15px;
+		border-radius: 50%;
+		font-size: 7.5px;
+		font-weight: 800;
+		color: #fff;
+		margin-left: 4px;
+		text-transform: uppercase;
+		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+		vertical-align: middle;
+	}
+
+	.badge-role-circle.badge-c {
+		background: #1F2937;
+		/* Charcoal */
+	}
+
+	.badge-role-circle.badge-vc {
+		background: #6B7280;
+		/* Gray */
+	}
+
+	.badge-role-circle.badge-wk {
+		background: #16A34A;
+		/* Green */
+	}
+</style>
+
+<!-- Hidden compat selects — kept for openersSetup() -->
+<div style="position:absolute;opacity:0;pointer-events:none;height:0;overflow:hidden;" aria-hidden="true">
+	<select id="onStrike"></select>
+	<select id="nonStrike"></select>
+	<select id="onStrikeBowler"></select>
+</div>
+
+<!-- Player Picker Bottom Sheet -->
+<div class="cric-bs-overlay" id="player-picker-overlay" onclick="closePlayerPicker()"></div>
+<div class="cric-bottom-sheet" id="player-picker-sheet">
+	<div class="cric-bs-handle"></div>
+	<div class="cric-bs-header">
+		<p class="cric-bs-title" id="player-picker-title">Select Player</p>
+		<button class="cric-bs-close" onclick="closePlayerPicker()"><i class="fas fa-times"></i></button>
+	</div>
+	<div class="cric-bs-body">
+		<div class="player-picker-grid" id="player-picker-grid"></div>
+	</div>
+</div>
+
+<!-- Batting Profile Bottom Sheet -->
+<div class="cric-bs-overlay" id="batting-profile-overlay" onclick="closeBattingProfile()"></div>
+<div class="cric-bottom-sheet" id="batting-profile-sheet">
+	<div class="cric-bs-handle"></div>
+	<div class="cric-bs-header">
+		<p class="cric-bs-title">🏏 Batting Profile</p>
+		<button class="cric-bs-close" onclick="closeBattingProfile()"><i class="fas fa-times"></i></button>
+	</div>
+	<div class="cric-bs-body">
+		<p style="font-size:12px;color:var(--premium-muted);font-weight:500;margin:0 0 14px;">
+			Save profile for <strong id="batting-profile-player-name">Player</strong>. Auto-fills next time.
+		</p>
+
+		<p class="batting-profile-section-title">Batting Hand</p>
+		<div class="batting-profile-option-row">
+			<div class="batting-profile-option selected" id="bp-rhb" onclick="selectBattingHand('RHB')">
+				<div class="batting-profile-option-icon">🏏</div>
+				<p class="batting-profile-option-label">Right Hand</p>
+				<p class="batting-profile-option-sub">RHB</p>
+			</div>
+			<div class="batting-profile-option" id="bp-lhb" onclick="selectBattingHand('LHB')">
+				<div class="batting-profile-option-icon">🏏</div>
+				<p class="batting-profile-option-label">Left Hand</p>
+				<p class="batting-profile-option-sub">LHB</p>
+			</div>
+		</div>
+
+		<p class="batting-profile-section-title" style="margin-top:14px;">Wicket Keeping</p>
+		<div class="batting-profile-option-row">
+			<div class="batting-profile-option" id="bp-keeper" onclick="selectKeeperRole('Wicket Keeper')">
+				<div class="batting-profile-option-icon">🧤</div>
+				<p class="batting-profile-option-label">Wicket Keeper</p>
+				<p class="batting-profile-option-sub">WK</p>
+			</div>
+			<div class="batting-profile-option selected" id="bp-nonkeeper" onclick="selectKeeperRole('Non Keeper')">
+				<div class="batting-profile-option-icon">🏃</div>
+				<p class="batting-profile-option-label">Fielder</p>
+				<p class="batting-profile-option-sub">Non-WK</p>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- Main Openers Screen -->
+<div class="openers-screen">
+
+	<!-- Hero Header -->
+	<div class="openers-hero">
+		<h3 class="openers-hero-title">Opening Pair</h3>
+		<p class="openers-hero-sub">Select batsmen and opening bowler to start the innings</p>
+		<div class="openers-toss-pill" id="openers-toss-info" style="display:none;"></div>
+	</div>
+
+	<!-- Section: Opening Pair -->
+	<div class="openers-section">
+		<div class="openers-section-header">
+			<span class="openers-section-icon"><i class="fas fa-baseball-bat-ball text-danger"></i></span>
+			<span class="openers-section-title" id="batting-section-title">Opening Pair</span>
+			<div class="openers-section-divider"></div>
+		</div>
+
+		<div class="openers-player-grid">
+			<!-- Striker Card -->
+			<div class="openers-player-card striker-card" id="opener-striker-card"
+				onclick="openPlayerPicker('striker')">
+				<div class="openers-player-check"><i class="fas fa-check"></i></div>
+				<div class="openers-photo-wrap"><div class="openers-player-avatar-svg">
+					<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+						<circle cx="50" cy="50" r="45" fill="#006837" opacity="0.1" />
+						<line x1="15" y1="80" x2="85" y2="80" stroke="#94A3B8" stroke-width="3"
+							stroke-linecap="round" />
+						<g opacity="0.4" stroke="#64748B" stroke-width="2" stroke-linecap="round">
+							<line x1="25" y1="50" x2="25" y2="80" />
+							<line x1="29" y1="50" x2="29" y2="80" />
+							<line x1="33" y1="50" x2="33" y2="80" />
+							<line x1="24" y1="50" x2="34" y2="50" stroke-width="2.5" />
+						</g>
+						<rect x="52" y="60" width="8" height="20" rx="3" fill="#E2E8F0" stroke="#CBD5E1"
+							stroke-width="1.5" />
+						<rect x="62" y="60" width="8" height="20" rx="3" fill="#E2E8F0" stroke="#CBD5E1"
+							stroke-width="1.5" />
+						<path d="M52 42 L68 42 L66 60 L50 60 Z" fill="#006837" />
+						<path d="M50 42 Q58 38 66 42" fill="#006837" />
+						<g transform="rotate(-35 48 40)">
+							<rect x="44" y="10" width="6" height="32" rx="1.5" fill="#B45309" stroke="#78350F"
+								stroke-width="1.5" />
+							<rect x="46" y="2" width="2" height="8" rx="0.5" fill="#475569" />
+						</g>
+						<path d="M54 44 L44 38 L42 41" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round"
+							stroke-linejoin="round" />
+						<path d="M56 46 L46 40 L44 43" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round"
+							stroke-linejoin="round" />
+						<circle cx="58" cy="30" r="8" fill="#006837" />
+						<path d="M52 32 L48 30 L52 28" stroke="#1E293B" stroke-width="1.5" fill="none"
+							stroke-linecap="round" />
+						<path d="M58 32 Q54 35 50 32" stroke="#1E293B" stroke-width="1" fill="none" />
+					</svg>
+				</div></div>
+				<div class="openers-card-info"><p class="openers-player-placeholder-label">Select Striker</p><div class="openers-player-role-tag">⚡ Striker</div></div>
+			</div>
+
+			<!-- Non-Striker Card -->
+			<div class="openers-player-card" id="opener-nonstriker-card" onclick="openPlayerPicker('nonstriker')">
+				<div class="openers-player-check"><i class="fas fa-check"></i></div>
+				<div class="openers-photo-wrap"><div class="openers-player-avatar-svg">
+					<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+						<circle cx="50" cy="50" r="45" fill="#006837" opacity="0.1" />
+						<line x1="15" y1="80" x2="85" y2="80" stroke="#94A3B8" stroke-width="3"
+							stroke-linecap="round" />
+						<g transform="translate(15 0)">
+							<rect x="25" y="44" width="2" height="10" rx="0.5" fill="#475569" />
+							<rect x="23" y="54" width="6" height="26" rx="1.5" fill="#B45309" stroke="#78350F"
+								stroke-width="1.5" />
+						</g>
+						<rect x="42" y="60" width="8" height="20" rx="3" fill="#E2E8F0" stroke="#CBD5E1"
+							stroke-width="1.5" />
+						<rect x="52" y="60" width="8" height="20" rx="3" fill="#E2E8F0" stroke="#CBD5E1"
+							stroke-width="1.5" />
+						<path d="M42 42 L58 42 L58 60 L42 60 Z" fill="#006837" />
+						<path d="M58 44 L66 48 L58 52" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round"
+							stroke-linejoin="round" />
+						<path d="M42 44 L32 44 L38 52" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round"
+							stroke-linejoin="round" />
+						<circle cx="50" cy="30" r="8" fill="#006837" />
+						<path d="M44 32 L40 30" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" />
+					</svg>
+				</div></div>
+				<div class="openers-card-info"><p class="openers-player-placeholder-label">Select Non-Striker</p><div class="openers-player-role-tag">🏃 Non-Striker</div></div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Section: Opening Bowler -->
+	<div class="openers-section" style="padding-top:0;">
+		<div class="openers-section-header">
+			<span class="openers-section-icon"><i class="fas fa-baseball text-danger"></i></span>
+			<span class="openers-section-title" id="bowling-section-title">Opening Bowler</span>
+			<div class="openers-section-divider"></div>
+		</div>
+
+		<div class="openers-player-grid">
+			<div class="openers-bowler-card" id="opener-bowler-card" onclick="openPlayerPicker('bowler')">
+				<div class="openers-player-check"><i class="fas fa-check"></i></div>
+				<div class="openers-photo-wrap"><div class="openers-bowler-avatar-svg">
+					<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+						<circle cx="50" cy="50" r="45" fill="#E53935" opacity="0.1" />
+						<line x1="15" y1="80" x2="85" y2="80" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" />
+						<circle cx="45" cy="22" r="7" fill="#E2E8F0" />
+						<path d="M40 34 L54 32 L48 54 L36 54 Z" fill="#E53935" />
+						<path d="M48 32 L62 14" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round" />
+						<circle cx="64" cy="11" r="3.5" fill="#EF4444" stroke="#FFFFFF" stroke-width="1" />
+						<path d="M40 34 L32 38 L36 46" stroke="#E2E8F0" stroke-width="3.5" stroke-linecap="round"
+							stroke-linejoin="round" />
+						<path d="M38 54 L32 68 L26 74" stroke="#E2E8F0" stroke-width="4.5" stroke-linecap="round"
+							stroke-linejoin="round" />
+						<path d="M46 54 L52 78" stroke="#E2E8F0" stroke-width="4.5" stroke-linecap="round"
+							stroke-linejoin="round" />
+					</svg>
+				</div></div>
+				<div class="openers-card-info">
+					<p class="openers-bowler-placeholder-label">Select Bowler</p>
+					<p class="openers-bowler-type">Opening Bowler</p>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- 50/50 Bottom Action Bar -->
+	<div class="openers-bottom-bar">
+		<button class="openers-back-btn" onclick="history.back()">
+			<i class="fas fa-arrow-left"></i><span>Back</span>
+		</button>
+		<button class="openers-start-btn" onclick="openersSetup()">
+			<i class="fas fa-play"></i><span>Start Match</span>
+		</button>
+	</div>
+
+</div>
+
+<!-- Batting Hand Selection Modal (Ask only once) -->
+<div class="modal fade" id="batting-hand-modal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false"
+	aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered modal-sm">
+		<div class="modal-content border-0 rounded-4 shadow premium-dark-modal" style="background-color: #0F172A !important; color: #f8fafc !important; overflow: hidden;">
+			<div class="modal-header border-0 pb-0 premium-modal-header"
+				style="background: #146B4A !important;">
+				<h5 class="modal-title fw-bold text-white w-100" style="font-size:16px;"><i
+						class="fas fa-hand-fist me-2"></i>Batting Hand</h5>
+			</div>
+			<div class="modal-body py-4 px-3 text-center" style="background-color: #0F172A !important;">
+				<p class="text-white-50 mb-3" style="font-size:12px;">Select batting hand for <strong
+						id="bh-player-name" class="text-white">Player</strong></p>
+				<div class="d-flex flex-column gap-3">
+					<div class="batting-hand-row" onclick="submitBattingHand('RHB')">
+						<div class="hand-radio-circle"></div>
+						<div class="hand-radio-label">Right Hand Bat</div>
+					</div>
+					<div class="batting-hand-row" onclick="submitBattingHand('LHB')">
+						<div class="hand-radio-circle"></div>
+						<div class="hand-radio-label">Left Hand Bat</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- Bowler Style Selection Bottom Sheet in openers.html -->
+<div class="cric-bs-overlay" id="bowler-style-bs-overlay" onclick="closeBowlerStyleOpeners()"></div>
+<div class="cric-bottom-sheet" id="bowler-style-bs">
+	<div class="cric-bs-handle"></div>
+	<div class="cric-bs-header">
+		<p class="cric-bs-title">⚡ Select Bowling Style</p>
+		<button class="cric-bs-close" onclick="closeBowlerStyleOpeners()"><i class="fas fa-times"></i></button>
+	</div>
+	<div class="cric-bs-body" style="padding:16px 20px 24px;">
+		<p style="font-size:13px;font-weight:800;color:var(--premium-muted);margin:0 0 16px;text-align:center;"
+			id="style-bs-bowler-name">Select style for Player</p>
+
+		<!-- Bowling type section -->
+		<div id="bowler-style-options">
+			<p class="bowling-category-title" style="margin-top:0;">Fast Bowling</p>
+			<div class="bowler-style-clean-grid">
+				<div class="bowling-style-card" onclick="selectBowlerStyleOpeners('Right Arm Fast',this)">
+					<div class="style-check-indicator"><i class="fas fa-check"></i></div>
+					Right Arm Fast
+				</div>
+				<div class="bowling-style-card" onclick="selectBowlerStyleOpeners('Left Arm Fast',this)">
+					<div class="style-check-indicator"><i class="fas fa-check"></i></div>
+					Left Arm Fast
+				</div>
+			</div>
+
+			<p class="bowling-category-title">Medium Pace</p>
+			<div class="bowler-style-clean-grid">
+				<div class="bowling-style-card" onclick="selectBowlerStyleOpeners('Right Arm Medium',this)">
+					<div class="style-check-indicator"><i class="fas fa-check"></i></div>
+					Right Arm Medium
+				</div>
+				<div class="bowling-style-card" onclick="selectBowlerStyleOpeners('Left Arm Medium',this)">
+					<div class="style-check-indicator"><i class="fas fa-check"></i></div>
+					Left Arm Medium
+				</div>
+			</div>
+
+			<p class="bowling-category-title">Spin Bowling</p>
+			<div class="bowler-style-clean-grid" style="grid-template-columns: 1fr 1fr; gap: 8px;">
+				<div class="bowling-style-card" onclick="selectBowlerStyleOpeners('Off Break',this)">
+					<div class="style-check-indicator"><i class="fas fa-check"></i></div>
+					Off Break
+				</div>
+				<div class="bowling-style-card" onclick="selectBowlerStyleOpeners('Leg Break',this)">
+					<div class="style-check-indicator"><i class="fas fa-check"></i></div>
+					Leg Break
+				</div>
+				<div class="bowling-style-card" onclick="selectBowlerStyleOpeners('Orthodox',this)">
+					<div class="style-check-indicator"><i class="fas fa-check"></i></div>
+					Orthodox
+				</div>
+				<div class="bowling-style-card" onclick="selectBowlerStyleOpeners('Chinaman',this)">
+					<div class="style-check-indicator"><i class="fas fa-check"></i></div>
+					Chinaman
+				</div>
+			</div>
+		</div>
+
+		<button class="bowling-confirm-btn" id="openers-bowler-confirm-btn" onclick="confirmBowlerStyleOpeners()"
+			style="display:none;width:100%;margin-top:20px;padding:12px;background:var(--cric-green);color:#fff;border:none;border-radius:12px;font-weight:700;cursor:pointer;">
+			<i class="fas fa-check-circle" style="margin-right:6px;"></i> Confirm Bowling Style
+		</button>
+	</div>
+</div>
+
+<script>
+	// ── SVGs ──
+	var strikerSVG = `
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="50" cy="50" r="45" fill="#EAF3EE" />
+  <line x1="15" y1="80" x2="85" y2="80" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" />
+  <g opacity="0.4" stroke="#64748B" stroke-width="2" stroke-linecap="round">
+    <line x1="25" y1="50" x2="25" y2="80" />
+    <line x1="29" y1="50" x2="29" y2="80" />
+    <line x1="33" y1="50" x2="33" y2="80" />
+    <line x1="24" y1="50" x2="34" y2="50" stroke-width="2.5" />
+  </g>
+  <rect x="52" y="60" width="8" height="20" rx="3" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1.5" />
+  <rect x="62" y="60" width="8" height="20" rx="3" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1.5" />
+  <path d="M52 42 L68 42 L66 60 L50 60 Z" fill="#006837" />
+  <path d="M50 42 Q58 38 66 42" fill="#006837" />
+  <g transform="rotate(-35 48 40)">
+    <rect x="44" y="10" width="6" height="32" rx="1.5" fill="#B45309" stroke="#78350F" stroke-width="1.5" />
+    <rect x="46" y="2" width="2" height="8" rx="0.5" fill="#475569" />
+  </g>
+  <path d="M54 44 L44 38 L42 41" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M56 46 L46 40 L44 43" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="58" cy="30" r="8" fill="#006837" />
+  <path d="M52 32 L48 30 L52 28" stroke="#1E293B" stroke-width="1.5" fill="none" stroke-linecap="round" />
+  <path d="M58 32 Q54 35 50 32" stroke="#1E293B" stroke-width="1" fill="none" />
+</svg>`;
+
+	var nonStrikerSVG = `
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="50" cy="50" r="45" fill="#EAF3EE" />
+  <line x1="15" y1="80" x2="85" y2="80" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" />
+  <g transform="translate(15 0)">
+    <rect x="25" y="44" width="2" height="10" rx="0.5" fill="#475569" />
+    <rect x="23" y="54" width="6" height="26" rx="1.5" fill="#B45309" stroke="#78350F" stroke-width="1.5" />
+  </g>
+  <rect x="42" y="60" width="8" height="20" rx="3" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1.5" />
+  <rect x="52" y="60" width="8" height="20" rx="3" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1.5" />
+  <path d="M42 42 L58 42 L58 60 L42 60 Z" fill="#006837" />
+  <path d="M58 44 L66 48 L58 52" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M42 44 L32 44 L38 52" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="50" cy="30" r="8" fill="#006837" />
+  <path d="M44 32 L40 30" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" />
+</svg>`;
+
+	var bowlerSVG = `
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="50" cy="50" r="45" fill="#EAF3EE" />
+  <line x1="15" y1="80" x2="85" y2="80" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" />
+  <circle cx="45" cy="22" r="7" fill="#E2E8F0" />
+  <path d="M40 34 L54 32 L48 54 L36 54 Z" fill="#E53935" />
+  <path d="M48 32 L62 14" stroke="#E2E8F0" stroke-width="4" stroke-linecap="round" />
+  <circle cx="64" cy="11" r="3.5" fill="#EF4444" stroke="#FFFFFF" stroke-width="1" />
+  <path d="M40 34 L32 38 L36 46" stroke="#E2E8F0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M38 54 L32 68 L26 74" stroke="#E2E8F0" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M46 54 L52 78" stroke="#E2E8F0" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>`;
+
+	// ── Placeholders ──
+	var strikerPlaceholderHTML = `
+	<div class="openers-player-check"><i class="fas fa-check"></i></div>
+	<div class="openers-photo-wrap">
+		<div class="openers-player-avatar-svg">${strikerSVG}</div>
+	</div>
+	<div class="openers-card-info">
+		<p class="openers-player-placeholder-label">Select Striker</p>
+		<div class="openers-player-role-tag">⚡ Striker</div>
+	</div>
+`;
+
+	var nonStrikerPlaceholderHTML = `
+	<div class="openers-player-check"><i class="fas fa-check"></i></div>
+	<div class="openers-photo-wrap">
+		<div class="openers-player-avatar-svg">${nonStrikerSVG}</div>
+	</div>
+	<div class="openers-card-info">
+		<p class="openers-player-placeholder-label">Select Non-Striker</p>
+		<div class="openers-player-role-tag">🏃 Non-Striker</div>
+	</div>
+`;
+
+	var bowlerPlaceholderHTML = `
+	<div class="openers-player-check"><i class="fas fa-check"></i></div>
+	<div class="openers-photo-wrap">
+		<div class="openers-bowler-avatar-svg">${bowlerSVG}</div>
+	</div>
+	<div class="openers-card-info">
+		<p class="openers-bowler-placeholder-label">Select Bowler</p>
+		<p class="openers-bowler-type"><i class="fas fa-bullseye" aria-hidden="true"></i> Opening Bowler</p>
+	</div>
+`;
+
+	// ── State ──
+	var _openerPickerContext = null; // 'striker' | 'nonstriker' | 'bowler'
+	var _selectedStriker = null;
+	var _selectedNonStriker = null;
+	var _selectedBowler = null;
+	var _bhTargetPlayer = null;
+	var _bhContext = null;
+	var _openerBowlType = null;
+
+	// ── Player Profiles (persist in localStorage) ──
+	function getPlayerProfiles() {
+		return JSON.parse(localStorage.getItem('_playerProfiles') || '{}');
+	}
+	function savePlayerProfile(name, data) {
+		let profiles = getPlayerProfiles();
+		profiles[name] = Object.assign(profiles[name] || {}, data);
+		localStorage.setItem('_playerProfiles', JSON.stringify(profiles));
+	}
+	function getPlayerProfile(name) {
+		let stored = getPlayerProfiles()[name] || {};
+		if (!stored.profile_image) {
+			try {
+				let u = JSON.parse(localStorage.getItem('user') || '{}');
+				if (u && u.name && name && u.name.trim().toLowerCase() === name.trim().toLowerCase() && u.profile_image) {
+					stored.profile_image = u.profile_image;
+				}
+			} catch (e) { }
+		}
+		return stored;
+	}
+
+	function getPlayerFromLineup(name) {
+		let match = JSON.parse(localStorage.getItem("match") || '{}');
+		for (let team of match.teamLineUp || []) {
+			let p = team.find(pl => pl.name === name);
+			if (p) return p;
+		}
+		return null;
+	}
+
+	// ── Sync hidden selects ──
+	function syncOpenerSelects() {
+		let onStrikeEl = document.getElementById('onStrike');
+		let nonStrikeEl = document.getElementById('nonStrike');
+		let bowlerEl = document.getElementById('onStrikeBowler');
+
+		if (_selectedStriker && onStrikeEl) onStrikeEl.value = _selectedStriker;
+		if (_selectedNonStriker && nonStrikeEl) nonStrikeEl.value = _selectedNonStriker;
+		if (_selectedBowler && bowlerEl) bowlerEl.value = _selectedBowler;
+	}
+
+	// ── Player Picker ──
+	function openPlayerPicker(context) {
+		_openerPickerContext = context;
+		let match = JSON.parse(localStorage.getItem("match") || '{}');
+		let t0 = (match.teams && match.teams[0] ? match.teams[0] : '').trim().toLowerCase();
+		let bTeam = (match.batting || '').trim().toLowerCase();
+		let track = (bTeam === t0) ? 0 : 1;
+		let players = context === 'bowler'
+			? (match.teamLineUp ? match.teamLineUp[1 - track] : [])
+			: (match.teamLineUp ? match.teamLineUp[track] : []);
+
+		if ((!players || players.length === 0) && match.squads) {
+			players = context === 'bowler' ? match.squads[1 - track] : match.squads[track];
+		}
+
+		let title = context === 'striker' ? '⚡ Select Striker'
+			: context === 'nonstriker' ? '🏃 Select Non-Striker'
+				: '🎯 Select Opening Bowler';
+		document.getElementById('player-picker-title').textContent = title;
+
+		let grid = document.getElementById('player-picker-grid');
+		grid.innerHTML = '';
+
+		if (!players || players.length === 0) {
+			grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--premium-muted);font-size:13px;padding:20px 0;">No players found.</p>';
+		} else {
+			players.forEach(p => {
+				let profile = getPlayerProfile(p.name);
+				let hand = profile.battingHand || 'RHB';
+				let bowlType = profile.bowlingType || '';
+				let isSelected = (context === 'striker' && _selectedStriker === p.name)
+					|| (context === 'nonstriker' && _selectedNonStriker === p.name)
+					|| (context === 'bowler' && _selectedBowler === p.name);
+				let isTakenInOtherSlot = (context === 'striker' && _selectedNonStriker === p.name)
+					|| (context === 'nonstriker' && _selectedStriker === p.name);
+				let takenLabel = context === 'striker' ? 'Non-Striker' : 'Striker';
+
+				// Render C, VC, WK badges in player picker
+				let roleBadges = "";
+				if (p.isCaptain) roleBadges += ' <span class="badge-role-circle badge-c">C</span>';
+				if (p.isViceCaptain) roleBadges += ' <span class="badge-role-circle badge-vc">VC</span>';
+				if (p.isWicketKeeper) roleBadges += ' <span class="badge-role-circle badge-wk">WK</span>';
+
+				let handBadge = context !== 'bowler'
+					? `<span class="player-pick-hand-badge ${hand === 'LHB' ? 'lhb-badge' : 'rhb-badge'}">${hand}</span>`
+					: (bowlType ? `<span class="player-pick-hand-badge raf-badge" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px;">${bowlType}</span>` : '');
+
+				let pickAvatarSrc = (p.profile_image && p.profile_image.trim() !== '')
+					? p.profile_image
+					: ((profile && profile.profile_image)
+						? profile.profile_image
+						: ((typeof window.getUniquePlayerAvatar === 'function')
+							? window.getUniquePlayerAvatar(p.name, p.role || bowlType)
+							: (context === 'bowler' ? 'assets/images/avatars/avatar_bowler.jpg?v=3' : 'assets/images/avatars/avatar_batsman.png?v=4')));
+
+				let pickAvatar = `<img src="${pickAvatarSrc}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;" onerror="this.onerror=null;this.src='${context === 'bowler' ? 'assets/images/avatars/avatar_bowler.jpg?v=3' : 'assets/images/avatars/avatar_batsman.png?v=4'}';">`;
+
+				grid.innerHTML += `
+			<div class="player-pick-card ${isSelected ? 'selected' : ''}" ${isTakenInOtherSlot ? 'style="opacity:0.45;pointer-events:none;"' : `onclick="selectFromPicker('${p.name.replace(/'/g, "\\'")}')"`}>
+				<div class="player-pick-check"><i class="fas fa-check"></i></div>
+				<div class="player-pick-avatar">
+					${pickAvatar}
+				</div>
+				<p class="player-pick-name">${p.name}${roleBadges}</p>
+				<p class="player-pick-meta">${isTakenInOtherSlot ? takenLabel : (p.role || 'Player')}</p>
+				${handBadge}
+			</div>`;
+			});
+		}
+
+		document.getElementById('player-picker-overlay').classList.add('open');
+		document.getElementById('player-picker-sheet').classList.add('open');
+	}
+
+	function closePlayerPicker() {
+		document.getElementById('player-picker-overlay').classList.remove('open');
+		document.getElementById('player-picker-sheet').classList.remove('open');
+	}
+
+	function selectFromPicker(name) {
+		if ((_openerPickerContext === 'striker' && name === _selectedNonStriker)
+			|| (_openerPickerContext === 'nonstriker' && name === _selectedStriker)) {
+			alert('Striker and Non-Striker cannot be the same player.');
+			return;
+		}
+		closePlayerPicker();
+		if (_openerPickerContext === 'striker') {
+			_selectedStriker = name;
+			let profile = getPlayerProfile(name);
+			if (!profile.battingHand) {
+				openBattingHandModal(name, 'striker');
+			} else {
+				updateBatsmanCard('striker', name);
+				syncOpenerSelects();
+			}
+		} else if (_openerPickerContext === 'nonstriker') {
+			_selectedNonStriker = name;
+			let profile = getPlayerProfile(name);
+			if (!profile.battingHand) {
+				openBattingHandModal(name, 'nonstriker');
+			} else {
+				updateBatsmanCard('nonstriker', name);
+				syncOpenerSelects();
+			}
+		} else if (_openerPickerContext === 'bowler') {
+			_selectedBowler = name;
+			let profile = getPlayerProfile(name);
+			if (!profile.bowlingType) {
+				openBowlerStyleModalForOpeners(name);
+			} else {
+				updateBowlerCard(name);
+				syncOpenerSelects();
+			}
+		}
+	}
+
+	// ── Batting Hand Selection Modal ──
+	function openBattingHandModal(playerName, context) {
+		_bhTargetPlayer = playerName;
+		_bhContext = context;
+		document.getElementById('bh-player-name').textContent = playerName;
+		let modal = new bootstrap.Modal(document.getElementById('batting-hand-modal'));
+		modal.show();
+	}
+
+	function submitBattingHand(hand) {
+		if (!_bhTargetPlayer) return;
+		savePlayerProfile(_bhTargetPlayer, { battingHand: hand });
+
+		let modalEl = document.getElementById('batting-hand-modal');
+		let modal = bootstrap.Modal.getInstance(modalEl);
+		if (modal) modal.hide();
+
+		if (_bhContext === 'striker') {
+			updateBatsmanCard('striker', _bhTargetPlayer);
+		} else if (_bhContext === 'nonstriker') {
+			updateBatsmanCard('nonstriker', _bhTargetPlayer);
+		}
+		syncOpenerSelects();
+	}
+
+	// ── Batting Profile Bottom Sheet Handlers ──
+	function openBattingProfile(playerName, context) {
+		_bhTargetPlayer = playerName;
+		_bhContext = context;
+		let nameEl = document.getElementById('batting-profile-player-name');
+		if (nameEl) nameEl.textContent = playerName;
+		let profile = getPlayerProfile(playerName);
+		let currentHand = profile.battingHand || 'RHB';
+		selectBattingHand(currentHand);
+		let isWk = profile.isKeeper || false;
+		selectKeeperRole(isWk ? 'Wicket Keeper' : 'Non Keeper');
+		let overlay = document.getElementById('batting-profile-overlay');
+		let sheet = document.getElementById('batting-profile-sheet');
+		if (overlay) overlay.classList.add('open');
+		if (sheet) sheet.classList.add('open');
+	}
+
+	function closeBattingProfile() {
+		let overlay = document.getElementById('batting-profile-overlay');
+		let sheet = document.getElementById('batting-profile-sheet');
+		if (overlay) overlay.classList.remove('open');
+		if (sheet) sheet.classList.remove('open');
+	}
+
+	function selectBattingHand(hand) {
+		document.querySelectorAll('#bp-rhb, #bp-lhb').forEach(o => o.classList.remove('selected'));
+		let el = document.getElementById(hand === 'LHB' ? 'bp-lhb' : 'bp-rhb');
+		if (el) el.classList.add('selected');
+		if (_bhTargetPlayer) {
+			savePlayerProfile(_bhTargetPlayer, { battingHand: hand });
+			if (_bhContext === 'striker') updateBatsmanCard('striker', _bhTargetPlayer);
+			else if (_bhContext === 'nonstriker') updateBatsmanCard('nonstriker', _bhTargetPlayer);
+			syncOpenerSelects();
+		}
+	}
+
+	function selectKeeperRole(role) {
+		document.querySelectorAll('#bp-keeper, #bp-nonkeeper').forEach(o => o.classList.remove('selected'));
+		let el = document.getElementById(role === 'Wicket Keeper' ? 'bp-keeper' : 'bp-nonkeeper');
+		if (el) el.classList.add('selected');
+		if (_bhTargetPlayer) {
+			savePlayerProfile(_bhTargetPlayer, { isKeeper: role === 'Wicket Keeper' });
+		}
+	}
+
+	// ── Bowler Style Selection Modal ──
+	function openBowlerStyleModalForOpeners(playerName) {
+		document.getElementById('style-bs-bowler-name').textContent = `Select style for: ${playerName}`;
+
+		let profile = getPlayerProfile(playerName);
+		let savedType = profile.bowlingType || null;
+
+		document.querySelectorAll('#bowler-style-bs .bowling-style-card').forEach(o => o.classList.remove('selected'));
+		if (savedType) {
+			document.querySelectorAll('#bowler-style-bs .bowling-style-card').forEach(o => {
+				let text = o.textContent.trim();
+				if (text === savedType) {
+					o.classList.add('selected');
+					_openerBowlType = savedType;
+				}
+			});
+			document.getElementById('openers-bowler-confirm-btn').style.display = 'block';
+		} else {
+			_openerBowlType = null;
+			document.getElementById('openers-bowler-confirm-btn').style.display = 'none';
+		}
+
+		document.getElementById('bowler-style-bs-overlay').classList.add('open');
+		document.getElementById('bowler-style-bs').classList.add('open');
+	}
+
+	function selectBowlerStyleOpeners(type, el) {
+		_openerBowlType = type;
+		document.querySelectorAll('#bowler-style-bs .bowling-style-card').forEach(o => o.classList.remove('selected'));
+		el.classList.add('selected');
+		document.getElementById('openers-bowler-confirm-btn').style.display = 'block';
+	}
+
+	function closeBowlerStyleOpeners() {
+		document.getElementById('bowler-style-bs-overlay').classList.remove('open');
+		document.getElementById('bowler-style-bs').classList.remove('open');
+	}
+
+	function confirmBowlerStyleOpeners() {
+		if (!_selectedBowler || !_openerBowlType) return;
+		savePlayerProfile(_selectedBowler, { bowlingType: _openerBowlType });
+		closeBowlerStyleOpeners();
+		updateBowlerCard(_selectedBowler);
+		syncOpenerSelects();
+	}
+
+	// ── Render Card HTMLs ──
+	function resolveOpenerAvatar(p, profile, fallbackSrc) {
+		if (p && p.profile_image && p.profile_image.trim() !== '') return p.profile_image;
+		if (profile && profile.profile_image && profile.profile_image.trim() !== '') return profile.profile_image;
+		return fallbackSrc;
+	}
+
+	function renderSelectedBatsmanHtml(type, name) {
+		let p = getPlayerFromLineup(name);
+		let profile = getPlayerProfile(name);
+		let role = p ? (p.role || 'Batsman') : 'Batsman';
+		let handCode = profile.battingHand || 'RHB';
+		let battingHand = handCode === 'LHB' ? 'LHB' : 'RHB';
+		let bowlingStyle = profile.bowlingType || '';
+		let playerImg = resolveOpenerAvatar(p, profile, 'assets/images/avatars/avatar_batsman.png?v=4');
+
+		let badges = '';
+		if (p) {
+			if (p.isCaptain) badges += ' <span class="badge-role-circle badge-c">C</span>';
+			if (p.isViceCaptain) badges += ' <span class="badge-role-circle badge-vc">VC</span>';
+			if (p.isWicketKeeper) badges += ' <span class="badge-role-circle badge-wk">WK</span>';
+		}
+
+		let roleLabelText = type === 'striker' ? 'STRIKER' : 'NON-STRIKER';
+
+		return `
+		<div class="openers-player-check"><i class="fas fa-check"></i></div>
+		<div class="openers-photo-wrap">
+			<img src="${playerImg}" onerror="this.src='assets/images/avatars/avatar_batsman.png?v=4';">
+			<span class="openers-photo-tag">${roleLabelText}</span>
+		</div>
+		<div class="openers-card-info">
+			<p class="openers-player-name-text">${name}${badges}</p>
+			<p class="openers-meta-line" onclick="event.stopPropagation(); openBattingHandModal('${name.replace(/'/g, "\\'")}', '${type}')" style="cursor:pointer;" title="Tap to change Batting Hand">${battingHand} • ${role}</p>
+		</div>
+	`;
+	}
+
+	function renderSelectedBowlerHtml(name) {
+		let p = getPlayerFromLineup(name);
+		let profile = getPlayerProfile(name);
+		let role = p ? (p.role || 'Bowler') : 'Bowler';
+		let bowlingStyle = profile.bowlingType || 'Opening Bowler';
+		let handCode = profile.battingHand || '';
+		let battingHand = handCode ? (handCode === 'LHB' ? 'LHB' : 'RHB') : '';
+		let playerImg = resolveOpenerAvatar(p, profile, 'assets/images/avatars/avatar_bowler.jpg');
+
+		let badges = '';
+		if (p) {
+			if (p.isCaptain) badges += ' <span class="badge-role-circle badge-c">C</span>';
+			if (p.isViceCaptain) badges += ' <span class="badge-role-circle badge-vc">VC</span>';
+			if (p.isWicketKeeper) badges += ' <span class="badge-role-circle badge-wk">WK</span>';
+		}
+
+		return `
+		<div class="openers-player-check"><i class="fas fa-check"></i></div>
+		<div class="openers-photo-wrap">
+			<img src="${playerImg}" onerror="this.src='assets/images/avatars/avatar_bowler.jpg';">
+			<span class="openers-photo-tag">BOWLER</span>
+		</div>
+		<div class="openers-card-info">
+			<p class="openers-player-name-text">${name}${badges}</p>
+			<p class="openers-meta-line">${bowlingStyle}</p>
+		</div>
+	`;
+	}
+
+	// ── Update UI Cards ──
+	function updateBatsmanCard(type, name) {
+		let card = document.getElementById(type === 'striker' ? 'opener-striker-card' : 'opener-nonstriker-card');
+		if (!card) return;
+		if (name) {
+			card.classList.add('selected');
+			card.innerHTML = renderSelectedBatsmanHtml(type, name);
+		} else {
+			card.classList.remove('selected');
+			card.innerHTML = type === 'striker' ? strikerPlaceholderHTML : nonStrikerPlaceholderHTML;
+		}
+	}
+
+	function updateBowlerCard(name) {
+		let card = document.getElementById('opener-bowler-card');
+		if (!card) return;
+		if (name) {
+			card.classList.add('selected');
+			card.innerHTML = renderSelectedBowlerHtml(name);
+		} else {
+			card.classList.remove('selected');
+			card.innerHTML = bowlerPlaceholderHTML;
+		}
+	}
+
+	// ── Window Exports for Inline Events ──
+	window.openPlayerPicker = openPlayerPicker;
+	window.closePlayerPicker = closePlayerPicker;
+	window.selectFromPicker = selectFromPicker;
+	window.openBattingHandModal = openBattingHandModal;
+	window.submitBattingHand = submitBattingHand;
+	window.openBattingProfile = openBattingProfile;
+	window.selectBattingHand = selectBattingHand;
+	window.selectKeeperRole = selectKeeperRole;
+	window.closeBattingProfile = closeBattingProfile;
+	window.openBowlerStyleModalForOpeners = openBowlerStyleModalForOpeners;
+	window.selectBowlerStyleOpeners = selectBowlerStyleOpeners;
+	window.closeBowlerStyleOpeners = closeBowlerStyleOpeners;
+	window.confirmBowlerStyleOpeners = confirmBowlerStyleOpeners;
+
+	// ── Init — sync from hidden selects after setDomOpeners ──
+	let _isInitOpenersUIRunning = false;
+	window._hasPopulatedOpenersOnce = false;
+
+	function initOpenersUI() {
+		if (_isInitOpenersUIRunning) return;
+		_isInitOpenersUIRunning = true;
+
+		try {
+			let match = null;
+			try {
+				match = JSON.parse(localStorage.getItem("match") || '{}');
+			} catch (e) { }
+
+			if (!match || !match.teams) {
+				console.warn("No active match data found for openers setup");
+				updateBatsmanCard('striker', null);
+				updateBatsmanCard('nonstriker', null);
+				updateBowlerCard(null);
+				return;
+			}
+			let t0 = (match.teams[0] || '').trim().toLowerCase();
+			let bTeam = (match.batting || '').trim().toLowerCase();
+			let track = (bTeam === t0) ? 0 : 1;
+
+			let batTeamName = match.batting || match.teams[track] || "Batting Team";
+			let fieldTeamName = match.fielding || match.teams[1 - track] || "Fielding Team";
+
+			let batTitleEl = document.getElementById('batting-section-title');
+			if (batTitleEl) batTitleEl.innerText = `Opening Pair (${batTeamName})`;
+
+			let bowlTitleEl = document.getElementById('bowling-section-title');
+			if (bowlTitleEl) bowlTitleEl.innerText = `Opening Bowler (${fieldTeamName})`;
+
+			let tossInfoEl = document.getElementById('openers-toss-info');
+			if (tossInfoEl) {
+				let tossWinner = match.tossWonBy || match.toss_winner || '';
+				let tossDec = (match.tossDecision || match.toss_decision || '').toLowerCase();
+				if (tossWinner) {
+					let decText = tossDec ? ` & elected to ${tossDec}` : '';
+					tossInfoEl.innerHTML = `<i class="fas fa-coins"></i><span>${tossWinner} won the toss${decText}</span>`;
+					tossInfoEl.style.display = 'inline-flex';
+				} else {
+					tossInfoEl.style.display = 'none';
+				}
+			}
+
+			let onStrikeEl = document.getElementById('onStrike');
+			let nonStrikeEl = document.getElementById('nonStrike');
+			let bowlerEl = document.getElementById('onStrikeBowler');
+
+			// If selects not yet populated, populate them safely ONCE (prevent infinite loops)
+			if (onStrikeEl && onStrikeEl.options.length === 0 && !window._hasPopulatedOpenersOnce) {
+				window._hasPopulatedOpenersOnce = true;
+				if (typeof window.setDomOpeners === 'function') {
+					window.setDomOpeners();
+				}
+			}
+
+			// Set initial placeholders
+			updateBatsmanCard('striker', null);
+			updateBatsmanCard('nonstriker', null);
+			updateBowlerCard(null);
+
+			// If JS already populated the selects, mirror values
+			if (onStrikeEl && onStrikeEl.options.length > 0) {
+				_selectedStriker = onStrikeEl.value || onStrikeEl.options[0].value;
+				updateBatsmanCard('striker', _selectedStriker);
+			}
+			if (nonStrikeEl && nonStrikeEl.options.length > 1) {
+				let candidate = nonStrikeEl.value || nonStrikeEl.options[1].value;
+				if (candidate === _selectedStriker) {
+					let alt = Array.from(nonStrikeEl.options).find(o => o.value !== _selectedStriker);
+					if (alt) candidate = alt.value;
+				}
+				_selectedNonStriker = candidate;
+				updateBatsmanCard('nonstriker', _selectedNonStriker);
+			} else if (nonStrikeEl && nonStrikeEl.options.length > 0) {
+				_selectedNonStriker = nonStrikeEl.value || nonStrikeEl.options[0].value;
+				updateBatsmanCard('nonstriker', _selectedNonStriker);
+			}
+			if (bowlerEl && bowlerEl.options.length > 0) {
+				_selectedBowler = bowlerEl.value || bowlerEl.options[bowlerEl.options.length - 1].value;
+				updateBowlerCard(_selectedBowler);
+			}
+
+			syncOpenerSelects();
+		} finally {
+			_isInitOpenersUIRunning = false;
+		}
+	}
+
+	window.initOpenersUI = initOpenersUI;
+	initOpenersUI();
+	setTimeout(initOpenersUI, 80);
+</script>
+

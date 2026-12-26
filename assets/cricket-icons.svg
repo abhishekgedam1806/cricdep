@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="icon-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+    <path d="M4 22h16" />
+    <path d="M10 14.66V17c0 .55-.45 1-1 1H4v2h16v-2h-5c-.55 0-1-.45-1-1v-2.34" />
+    <path d="M12 2a6 6 0 0 1 6 6v3.34c0 .88-.32 1.74-.9 2.4l-1.6 1.83c-.8.92-2.1 1.43-3.5 1.43s-2.7-.51-3.5-1.43L6.9 13.74c-.58-.66-.9-1.52-.9-2.4V8a6 6 0 0 1 6-6Z" />
+  </symbol>
+
+  <symbol id="icon-bat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16.5 7.5L7.5 16.5l-2-2L14.5 5.5l2 2z" />
+    <path d="M16.5 7.5l3-3a1.5 1.5 0 0 0-2.12-2.12l-3 3" />
+    <path d="M4.5 13.5l-2 2a1.5 1.5 0 0 0 2.12 2.12l2-2" />
+  </symbol>
+
+  <symbol id="icon-ball" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 2a10 10 0 0 0 0 20" stroke-dasharray="2 2" />
+    <path d="M12 2a15 15 0 0 0-6 10 15 15 0 0 0 6 10" />
+    <path d="M12 2a15 15 0 0 1 6 10 15 15 0 0 1-6 10" />
+  </symbol>
+
+  <symbol id="icon-helmet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 11a10 10 0 0 1 20 0v1h-20v-1z" />
+    <path d="M5 12v4a3 3 0 0 0 6 0v-4" />
+    <path d="M12 12v3" />
+    <path d="M19 12v4a3 3 0 0 1-6 0v-4" />
+    <path d="M2 12h20M2 15h6M16 15h6" />
+  </symbol>
+
+  <symbol id="icon-scoreboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M3 9h18M3 15h18M9 9v12M15 9v12" />
+    <circle cx="6" cy="6" r="0.5" fill="currentColor" />
+    <circle cx="12" cy="6" r="0.5" fill="currentColor" />
+    <circle cx="18" cy="6" r="0.5" fill="currentColor" />
+  </symbol>
+
+  <symbol id="icon-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="2" />
+  </symbol>
+
+  <symbol id="icon-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="13" r="8" />
+    <path d="M12 5V1M10 1h4M12 9v4l3 2" />
+  </symbol>
+
+  <symbol id="icon-captain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M19 8l1.5 1.5L23 7M20.5 9.5V14" />
+  </symbol>
+
+  <symbol id="icon-stadium" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="12" cy="12" rx="10" ry="6" />
+    <ellipse cx="12" cy="12" rx="6" ry="3.5" />
+    <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+  </symbol>
+
+  <symbol id="icon-umpire" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="6" r="3" />
+    <path d="M6 12h12v3H6z" />
+    <path d="M12 9v11M8 12v8M16 12v8" />
+    <path d="M12 3L9 1" />
+  </symbol>
+
+  <symbol id="icon-team" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </symbol>
+
+  <symbol id="icon-player" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </symbol>
+
+  <symbol id="icon-stats" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 3v18h18M18.7 8l-5.1 5.2-2.8-2.7L7 14.3" />
+  </symbol>
+</svg>

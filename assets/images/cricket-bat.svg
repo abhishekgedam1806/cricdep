@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1080" height="1080">
+  <g transform="translate(256, 256) rotate(42) translate(0, -222)" fill="#000000">
+    
+    <rect x="-22" y="0" width="44" height="18" rx="6" ry="6" />
+    
+    
+    <path d="M -14 16 L 14 16 L 14 138 Q 14 160 32 172 L -32 172 Q -14 160 -14 138 Z" />
+    
+    
+    <path d="M -36 180 L 36 180 Q 46 180 46 190 L 46 420 Q 0 448 -46 420 L -46 190 Q -46 180 -36 180 Z" />
+  </g>
+</svg>

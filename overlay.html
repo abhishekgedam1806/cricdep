@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CricketDep Broadcast Overlay</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent !important;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    color: #ffffff;
+    -webkit-font-smoothing: antialiased;
+  }
+  .ov-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px 28px 24px;
+    pointer-events: none;
+  }
+  .ov-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .ov-brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(11, 20, 16, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  }
+  .ov-live-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 10px #ef4444;
+    animation: ovPulse 1.3s infinite;
+  }
+  @keyframes ovPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.85); }
+  }
+  .ov-event-flash {
+    position: absolute;
+    left: 50%;
+    bottom: 112px;
+    transform: translateX(-50%) scale(0.9);
+    opacity: 0;
+    padding: 10px 28px;
+    border-radius: 999px;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #ffffff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .ov-event-flash.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  .ov-event-flash.is-four { background: linear-gradient(135deg, #0284c7, #0369a1); }
+  .ov-event-flash.is-six { background: linear-gradient(135deg, #006837, #16a34a); }
+  .ov-event-flash.is-wicket { background: linear-gradient(135deg, #dc2626, #991b1b); }
+
+  .ov-ticker {
+    width: 100%;
+    max-width: 1360px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(260px, 1.35fr) minmax(240px, 1.25fr) minmax(250px, 1.25fr);
+    background: linear-gradient(180deg, rgba(15, 25, 20, 0.94) 0%, rgba(9, 15, 12, 0.96) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+  }
+  .ov-score-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 18px;
+    background: linear-gradient(135deg, #006837 0%, #004d28 100%);
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .ov-team-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .ov-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    object-fit: cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 900;
+    flex: 0 0 38px;
+  }
+  .ov-team-name {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ov-sub-meta {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 600;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+  .ov-score-num {
+    text-align: right;
+    flex: 0 0 auto;
+  }
+  .ov-runs-wkts {
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .ov-overs {
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.88);
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ov-batters-box {
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .ov-player-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .ov-player-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ov-striker-dot { color: #4ade80; font-size: 11px; }
+  .ov-player-stat {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: #f8fafc;
+  }
+  .ov-player-stat small { color: #94a3b8; font-weight: 600; margin-left: 3px; }
+  .ov-bowler-box {
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+  }
+  .ov-balls-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .ov-ball {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    font-size: 11.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ov-ball.is-4 { background: #0284c7; color: #fff; }
+  .ov-ball.is-6 { background: #16a34a; color: #fff; }
+  .ov-ball.is-w { background: #dc2626; color: #fff; }
+  .ov-ball.is-ex { background: #d97706; color: #fff; }
+
+  @media (max-width: 820px) {
+    .ov-stage { padding: 10px 12px 14px; }
+    .ov-ticker { grid-template-columns: 1fr; }
+    .ov-score-box, .ov-batters-box { border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+  }
+</style>
+</head>
+<body>
+<div class="ov-stage" id="ov-stage">
+  <div class="ov-top">
+    <div class="ov-brand-pill">
+      <span class="ov-live-dot" id="ov-live-dot"></span>
+      <span id="ov-match-label">CRICKETDEP LIVE</span>
+    </div>
+    <div class="ov-brand-pill" id="ov-chase-pill" style="display:none;"></div>
+  </div>
+
+  <div class="ov-event-flash" id="ov-event-flash"></div>
+
+  <div class="ov-ticker" id="ov-ticker">
+    <div class="ov-score-box">
+      <div class="ov-team-wrap">
+        <div class="ov-logo" id="ov-team-logo">CD</div>
+        <div style="min-width:0;">
+          <div class="ov-team-name" id="ov-team-name">Loading match...</div>
+          <div class="ov-sub-meta" id="ov-sub-meta">CRR 0.00</div>
+        </div>
+      </div>
+      <div class="ov-score-num">
+        <div class="ov-runs-wkts" id="ov-score">0/0</div>
+        <div class="ov-overs" id="ov-overs">0.0 ov</div>
+      </div>
+    </div>
+
+    <div class="ov-batters-box">
+      <div class="ov-player-row">
+        <span class="ov-player-name"><span class="ov-striker-dot">▶</span><span id="ov-bat1-name">Striker</span></span>
+        <span class="ov-player-stat" id="ov-bat1-stat">0 <small>(0)</small></span>
+      </div>
+      <div class="ov-player-row">
+        <span class="ov-player-name"><span style="width:11px;display:inline-block;"></span><span id="ov-bat2-name">Non-Striker</span></span>
+        <span class="ov-player-stat" id="ov-bat2-stat">0 <small>(0)</small></span>
+      </div>
+    </div>
+
+    <div class="ov-bowler-box">
+      <div class="ov-player-row">
+        <span class="ov-player-name" style="color:#a7f3d0;" id="ov-bowl-name">Bowler</span>
+        <span class="ov-player-stat" id="ov-bowl-stat">0-0 <small>(0.0)</small></span>
+      </div>
+      <div class="ov-balls-row" id="ov-over-balls">
+        <span style="font-size:11.5px;color:#94a3b8;font-weight:600;">Waiting for ball...</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const sp = new URLSearchParams(location.search);
+  const matchId = parseInt(sp.get('match_id') || sp.get('id') || '0', 10);
+  if (!matchId) {
+    document.getElementById('ov-team-name').textContent = 'Add ?match_id=ID to URL';
+    return;
+  }
+
+  let prevKey = '';
+  let prevRuns = null;
+  let prevWkts = null;
+  let flashTimer = null;
+
+  function triggerFlash(label, cls) {
+    const el = document.getElementById('ov-event-flash');
+    if (!el) return;
+    clearTimeout(flashTimer);
+    el.className = 'ov-event-flash ' + cls + ' show';
+    el.textContent = label;
+    flashTimer = setTimeout(() => { el.classList.remove('show'); }, 2800);
+  }
+
+  function norm(s) { return String(s || '').trim().toLowerCase(); }
+
+  function renderMatch(m) {
+    if (!m || !Array.isArray(m.teams)) return;
+    const batIdx = norm(m.batting) === norm(m.teams[1]) ? 1 : 0;
+    const bowlIdx = 1 - batIdx;
+    const batTeam = m.teams[batIdx] || 'Team';
+    const vsTeam = m.teams[bowlIdx] || 'Opponent';
+
+    const labelEl = document.getElementById('ov-match-label');
+    labelEl.textContent = (m.tournament_name ? m.tournament_name + ' · ' : '') + m.teams[0] + ' vs ' + m.teams[1];
+
+    const logoEl = document.getElementById('ov-team-logo');
+    const logoUrl = (m.teamLogos && m.teamLogos[batIdx]) || '';
+    if (logoUrl) {
+      logoEl.innerHTML = '<img src="' + logoUrl.replace(/"/g, '&quot;') + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">';
+    } else {
+      logoEl.textContent = batTeam.slice(0, 2).toUpperCase();
+    }
+
+    const runs = Number(m.runs || 0);
+    const wkts = Number(m.wickets || 0);
+    const balls = Number(m.ball || 0);
+    const maxOvers = Number(m.maxOvers || m.overs || 0);
+    const oversStr = Math.floor(balls / 6) + '.' + (balls % 6);
+    const crr = balls > 0 ? ((runs * 6) / balls).toFixed(2) : '0.00';
+
+    document.getElementById('ov-team-name').textContent = batTeam;
+    document.getElementById('ov-score').textContent = runs + '/' + wkts;
+    document.getElementById('ov-overs').textContent = maxOvers ? `${oversStr} / ${maxOvers} ov` : `${oversStr} ov`;
+    document.getElementById('ov-sub-meta').textContent = 'CRR ' + crr + (vsTeam ? ' · vs ' + vsTeam : '');
+
+    const chaseEl = document.getElementById('ov-chase-pill');
+    const target = Number(m.target || 0);
+    if (target > 0 && Number(m.inning || 1) >= 2) {
+      const need = Math.max(0, target - runs);
+      const remBalls = maxOvers > 0 ? Math.max(0, maxOvers * 6 - balls) : 0;
+      chaseEl.style.display = 'inline-flex';
+      chaseEl.textContent = need === 0 ? `${batTeam} WON` : (remBalls > 0 ? `Target ${target} · Need ${need} off ${remBalls}b` : `Target ${target} · Need ${need}`);
+    } else {
+      chaseEl.style.display = 'none';
+    }
+
+    const batLine = Array.isArray(m.teamLineUp?.[batIdx]) ? m.teamLineUp[batIdx] : [];
+    const bowlLine = Array.isArray(m.teamLineUp?.[bowlIdx]) ? m.teamLineUp[bowlIdx] : [];
+    const b1 = batLine.find(p => norm(p?.name) === norm(m.onStrikeBatsman));
+    const b2 = batLine.find(p => norm(p?.name) === norm(m.nonStrikeBatsman));
+    const bw = bowlLine.find(p => norm(p?.name) === norm(m.onStrikeBowler));
+
+    document.getElementById('ov-bat1-name').textContent = b1?.name || m.onStrikeBatsman || 'Striker';
+    document.getElementById('ov-bat1-stat').innerHTML = `${b1?.runScored ?? 0} <small>(${b1?.ballFaced ?? 0})</small>`;
+    document.getElementById('ov-bat2-name').textContent = b2?.name || m.nonStrikeBatsman || 'Non-Striker';
+    document.getElementById('ov-bat2-stat').innerHTML = `${b2?.runScored ?? 0} <small>(${b2?.ballFaced ?? 0})</small>`;
+
+    const bwBalls = Number(bw?.bowlBall || 0);
+    const bwOv = Math.floor(bwBalls / 6) + '.' + (bwBalls % 6);
+    document.getElementById('ov-bowl-name').textContent = bw?.name || m.onStrikeBowler || 'Bowler';
+    document.getElementById('ov-bowl-stat').innerHTML = `${bw?.wicketTaken ?? 0}-${bw?.runsGiven ?? 0} <small>(${bwOv})</small>`;
+
+    const overBox = document.getElementById('ov-over-balls');
+    const thisOver = Array.isArray(m.thisOver) ? m.thisOver : [];
+    if (!thisOver.length) {
+      overBox.innerHTML = '<span style="font-size:11.5px;color:#94a3b8;font-weight:600;">New Over</span>';
+    } else {
+      overBox.innerHTML = thisOver.map(b => {
+        const t = String(b || '').trim();
+        let cls = '';
+        if (t === '4') cls = 'is-4';
+        else if (t === '6') cls = 'is-6';
+        else if (/w/i.test(t) && !/wd/i.test(t)) cls = 'is-w';
+        else if (/wd|nb|lb|b/i.test(t)) cls = 'is-ex';
+        const show = t === '0' ? '•' : t;
+        return `<span class="ov-ball ${cls}">${show.replace(/</g, '&lt;')}</span>`;
+      }).join('');
+    }
+
+    const curKey = `${runs}-${wkts}-${balls}-${thisOver.join(',')}`;
+    if (prevKey && curKey !== prevKey) {
+      if (wkts > prevWkts) triggerFlash('WICKET!', 'is-wicket');
+      else if (runs - prevRuns >= 6) triggerFlash('MAXIMUM SIX!', 'is-six');
+      else if (runs - prevRuns === 4) triggerFlash('BOUNDARY FOUR!', 'is-four');
+    }
+    prevKey = curKey;
+    prevRuns = runs;
+    prevWkts = wkts;
+  }
+
+  async function poll() {
+    try {
+      const r = await fetch(`app/api.php?action=load&id=${matchId}&_t=${Date.now()}`, { cache: 'no-store' });
+      const j = await r.json();
+      if (j && j.teams) renderMatch(j);
+      else if (j && j.data && j.data.teams) renderMatch(j.data);
+    } catch {}
+  }
+
+  poll();
+  setInterval(poll, 1500);
+})();
+</script>
+</body>
+</html>

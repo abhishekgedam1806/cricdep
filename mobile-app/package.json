@@ -1,0 +1,19 @@
+{
+  "name": "cricketdep-mobile",
+  "version": "1.0.0",
+  "description": "CricketDep Capacitor Hybrid Mobile App (Android .aab & iOS .ipa) with Native RTMP Streaming Bridge",
+  "private": true,
+  "scripts": {
+    "sync": "cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  }
+}

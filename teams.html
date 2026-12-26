@@ -1,0 +1,26 @@
+<div class="animate-fade-in">
+    <div class="text-center my-4">
+        <div class="rounded-circle d-inline-flex mb-2"
+            style="width: 60px; height: 60px; align-items: center; justify-content: center; background: #DC2626; color: #FFFFFF; box-shadow: 0 6px 16px rgba(220, 38, 38, 0.22);">
+            <i class="fas fa-users" style="font-size: 24px; color: #FFFFFF;" aria-hidden="true"></i>
+        </div>
+        <h3 class="fw-bold mb-1">My Teams</h3>
+        <p class="text-muted small">Manage your team rosters and player statistics</p>
+    </div>
+
+    <!-- Dynamic Teams List Container matching Mockup 10 style -->
+    <div id="teams-list-container" class="mb-4">
+        <!-- Loaded dynamically -->
+    </div>
+
+    <!-- Create Team & Compare Teams actions -->
+    <div class="d-grid gap-2 mb-4" id="teams-register-cta">
+        <button type="button" class="btn btn-danger w-100 py-3 rounded-pill fw-bold text-uppercase shadow-sm d-inline-flex align-items-center justify-content-center gap-2" data-bs-toggle="modal"
+            data-bs-target="#createTeamModal" style="background: #DC2626; border: none; letter-spacing: 0.4px;">
+            <i class="fas fa-plus" aria-hidden="true"></i><span>Register Custom Team</span>
+        </button>
+        <button type="button" class="btn w-100 py-2 rounded-pill fw-bold d-inline-flex align-items-center justify-content-center gap-2" onclick="openTeamCompareModal()" style="background: #E6F4EE; color: #146B4A; border: 1px solid #B7DEC9; font-size: 13px;">
+            <i class="fas fa-scale-balanced" aria-hidden="true"></i><span>Compare Any Two Teams (H2H)</span>
+        </button>
+    </div>
+</div>

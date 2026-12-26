@@ -1,0 +1,26 @@
+{
+  "appId": "com.cricketdep.app",
+  "appName": "CricketDep",
+  "webDir": "www",
+  "server": {
+    "url": "https://stack-lifting-nuzzle.ngrok-free.dev/",
+    "cleartext": true,
+    "allowNavigation": [
+      "*.ngrok-free.dev",
+      "accounts.google.com",
+      "*.firebaseapp.com",
+      "*.googleapis.com",
+      "*.youtube.com",
+      "youtu.be"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "overrideUserAgent": "CricketDepApp/1.0 AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": false
+  }
+}

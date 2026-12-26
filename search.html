@@ -1,0 +1,35 @@
+<div class="animate-fade-in">
+    <!-- Header with Back Button and Search Title -->
+    <div class="d-flex align-items-center mb-3">
+        <button class="btn btn-light rounded-circle shadow-sm me-3" onclick="loadHome()" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+            <i class="fas fa-arrow-left text-secondary"></i>
+        </button>
+        <div>
+            <h4 class="fw-bold mb-0 text-dark">Search Results</h4>
+            <small class="text-muted" id="search-query-title">"query"</small>
+        </div>
+    </div>
+
+    <!-- Inline Search Input to refine query -->
+    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white mb-3">
+        <div class="input-group border rounded-pill overflow-hidden bg-light px-2 py-1 shadow-sm">
+            <span class="input-group-text bg-transparent border-0 text-muted"><i class="fas fa-search"></i></span>
+            <input type="text" id="search-page-input" class="form-control bg-transparent border-0 small shadow-none" style="font-size: 14px;" placeholder="Search matches, performers..." onkeyup="handleSearchPageInput(this.value);">
+        </div>
+    </div>
+
+    <!-- Tabbed filter matches image 2 -->
+    <div class="search-tabs-container mb-4">
+        <a href="javascript:void(0)" class="search-tab-link active" data-tab="all" onclick="switchSearchTab('all')">All</a>
+        <a href="javascript:void(0)" class="search-tab-link" data-tab="teams" onclick="switchSearchTab('teams')">Teams</a>
+        <a href="javascript:void(0)" class="search-tab-link" data-tab="players" onclick="switchSearchTab('players')">Players</a>
+        <a href="javascript:void(0)" class="search-tab-link" data-tab="tournaments" onclick="switchSearchTab('tournaments')">Tournaments</a>
+        <a href="javascript:void(0)" class="search-tab-link" data-tab="matches" onclick="switchSearchTab('matches')">Matches</a>
+        <a href="javascript:void(0)" class="search-tab-link" data-tab="series" onclick="switchSearchTab('series')">Series</a>
+    </div>
+
+    <!-- Grid Container -->
+    <div id="search-results-grid" class="row row-cols-2 g-3 mb-4">
+        <!-- Loaded dynamically -->
+    </div>
+</div>

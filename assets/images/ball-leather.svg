@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <radialGradient id="lGrad" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FF4B4B"/>
+      <stop offset="30%" stop-color="#E11D1D"/>
+      <stop offset="70%" stop-color="#B91C1C"/>
+      <stop offset="100%" stop-color="#7F1D1D"/>
+    </radialGradient>
+  </defs>
+  <!-- Ball Base -->
+  <circle cx="50" cy="50" r="48" fill="url(#lGrad)"/>
+  <!-- Specular highlight -->
+  <ellipse cx="36" cy="26" rx="14" ry="7" fill="#FFFFFF" opacity="0.32" transform="rotate(-25 36 26)"/>
+  <!-- Curved central seam seam line -->
+  <path d="M 17 22 Q 52 50 83 78" fill="none" stroke="#450A0A" stroke-width="3" stroke-linecap="round"/>
+  <!-- White stitches along center -->
+  <path d="M 17 22 Q 52 50 83 78" fill="none" stroke="#FEF3C7" stroke-width="2" stroke-dasharray="3.5, 2.5" stroke-linecap="round"/>
+  <!-- Outer stitch rows -->
+  <path d="M 22 17 Q 58 45 88 73" fill="none" stroke="#FEF3C7" stroke-width="1.2" stroke-dasharray="2, 2" opacity="0.9"/>
+  <path d="M 12 27 Q 46 55 77 84" fill="none" stroke="#FEF3C7" stroke-width="1.2" stroke-dasharray="2, 2" opacity="0.9"/>
+</svg>
