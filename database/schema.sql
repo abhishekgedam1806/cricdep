@@ -1,6 +1,3 @@
-CREATE DATABASE IF NOT EXISTS `cricketdep` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `cricketdep`;
-
 -- MariaDB dump 10.19  Distrib 10.4.32-MariaDB, for Win64 (AMD64)
 --
 -- Host: 127.0.0.1    Database: cricketdep

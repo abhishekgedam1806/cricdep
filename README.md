@@ -26,11 +26,12 @@ Place the repository inside `C:\xampp\htdocs\cricketdep`, start **Apache** and *
 
 ## Database Initialization (`cricketdep`)
 - **Automatic:** `app/db.php` connects to MySQL (`127.0.0.1`, user `root`, database `cricketdep`) and automatically creates the `cricketdep` database and core schema tables on the first request.
-- **Full 52-Table Schema Import (Optional):** You can also import the clean structure-only schema directly:
+- **Full 52-Table Schema Import (Optional):** You can also import the clean structure-only schema directly into your local or Hostinger/cPanel database:
 ```bash
-mysql -u root < database/schema.sql
+mysql -u root -e "CREATE DATABASE IF NOT EXISTS cricketdep CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root cricketdep < database/schema.sql
 ```
-*(Or import `database/schema.sql` via phpMyAdmin.)*
+*(Or select your target database in phpMyAdmin and import `database/schema.sql` directly.)*
 
 ## Repository Structure
 - `index.html`, `home.html`, `play.html`, `scorecard.html`, `tournament_view.html`, `series_view.html`, `team_view.html`, `profile.html` — SPA screens and live match/tournament views
