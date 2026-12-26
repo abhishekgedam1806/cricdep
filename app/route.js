@@ -743,7 +743,7 @@ let authState = {
 
 function isLegacyDemoPhoneHost() {
 	const host = String(window.location.hostname || '').toLowerCase();
-	return ['localhost', '127.0.0.1', '::1'].includes(host)
+	return ['localhost', '127.0.0.1', '::1', 'cricdemo.solocomdigi.com'].includes(host)
 		|| /^[a-z0-9-]+\.ngrok(?:-free)?\.(?:app|io|dev)$/i.test(host);
 }
 
