@@ -39,3 +39,4 @@ mobile-app/ios/DerivedData/
 # Server environment / local secrets
 .env
 .env.*
+app/db.local.php

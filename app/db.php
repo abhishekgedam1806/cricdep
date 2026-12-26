@@ -1,8 +1,11 @@
 <?php
-$host = "127.0.0.1";
-$username = "root";
-$password = "";
-$dbname = "cricketdep";
+$host = getenv('CRIC_DB_HOST') ?: "127.0.0.1";
+$username = getenv('CRIC_DB_USER') ?: "root";
+$password = getenv('CRIC_DB_PASS') !== false ? (string)getenv('CRIC_DB_PASS') : "";
+$dbname = getenv('CRIC_DB_NAME') ?: "cricketdep";
+if (is_file(__DIR__ . '/db.local.php')) {
+    require __DIR__ . '/db.local.php';
+}
 
 try {
     // Fast direct DB connect; only create database on initial bootstrap

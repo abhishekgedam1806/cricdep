@@ -566,6 +566,9 @@ let checkUserSession = () => {
 };
 
 let initLoginView = () => {
+	if (isLegacyDemoPhoneHost()) {
+		showMobileLogin();
+	}
 	window.firebaseAuthReady?.then(user => {
 		if (user && window.cricFirebase) window.cricFirebase.resumeSession().then(result => {
 			if (result?.profileRequired) window.handleFirebaseProfileRequired?.(user);
@@ -795,10 +798,14 @@ window.setAuthOtpChannel = channel => {
     const btn = document.querySelector('#auth-main-btn');
     if (btn) btn.textContent = isWhatsapp ? 'Send WhatsApp OTP' : 'Send SMS OTP';
     const phoneMessage = document.querySelector('#auth-phone-message');
-    if (phoneMessage && !authState.otpSent && !isLegacyDemoPhoneHost()) {
-        phoneMessage.textContent = isWhatsapp
-            ? 'We will send your verification code to WhatsApp.'
-            : 'We will send your verification code by SMS.';
+    if (phoneMessage && !authState.otpSent) {
+        if (isLegacyDemoPhoneHost()) {
+            phoneMessage.textContent = 'Demo login uses OTP 123456.';
+        } else {
+            phoneMessage.textContent = isWhatsapp
+                ? 'We will send your verification code to WhatsApp.'
+                : 'We will send your verification code by SMS.';
+        }
     }
 };
 function showForgotPassword() {
@@ -863,7 +870,7 @@ window.resetAuthStep = () => {
 	document.querySelectorAll('.cd-otp-channel-btn').forEach(channelButton => { channelButton.disabled = false; });
 	const phoneMessage = document.querySelector('#auth-phone-message');
 	if (phoneMessage) phoneMessage.textContent = isLegacyDemoPhoneHost()
-		? 'Local testing uses demo OTP 123456.'
+		? 'Demo login uses OTP 123456.'
 		: 'We will send your verification code to WhatsApp.';
 	window.setAuthOtpChannel?.(authState.phoneChannel || 'whatsapp');
 };
