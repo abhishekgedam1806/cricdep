@@ -17376,7 +17376,7 @@ let routeInitialView = () => {
 	if (v === "login") {
 		if (pVal?.next === 'match_officials') openMatchOfficialsSignIn(pVal);
 		else if (pVal?.next === 'admin') view("login.html", initLoginView, {next: 'admin'});
-		else view("login.html");
+		else view("login.html", initLoginView);
 		return;
 	}
 	if (v === "match_officials" || (v === "profile" && pVal?.playerId && ['scorer', 'umpire', 'commentator', 'ground', 'opportunities'].includes(pVal.role))) {
