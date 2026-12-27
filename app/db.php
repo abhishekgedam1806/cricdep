@@ -1,11 +1,24 @@
 <?php
-$host = getenv('CRIC_DB_HOST') ?: "127.0.0.1";
-$username = getenv('CRIC_DB_USER') ?: "root";
-$password = getenv('CRIC_DB_PASS') !== false ? (string)getenv('CRIC_DB_PASS') : "";
-$dbname = getenv('CRIC_DB_NAME') ?: "cricketdep";
-if (is_file(__DIR__ . '/db.local.php')) {
-    require __DIR__ . '/db.local.php';
+$cricEnv = static function (string $key, string $default, bool $allowEmpty = false): string {
+    if (array_key_exists($key, $_SERVER) && ($allowEmpty || $_SERVER[$key] !== '')) {
+        return (string)$_SERVER[$key];
+    }
+    $val = getenv($key);
+    if ($val !== false && ($allowEmpty || $val !== '')) {
+        return (string)$val;
+    }
+    return $default;
+};
+$host = $cricEnv('CRIC_DB_HOST', '127.0.0.1');
+$username = $cricEnv('CRIC_DB_USER', 'root');
+$password = $cricEnv('CRIC_DB_PASS', '', true);
+$dbname = $cricEnv('CRIC_DB_NAME', 'cricketdep');
+foreach ([dirname(__DIR__, 2) . '/db.local.php', __DIR__ . '/db.local.php'] as $cricDbLocalFile) {
+    if (@is_file($cricDbLocalFile)) {
+        require $cricDbLocalFile;
+    }
 }
+unset($cricEnv, $cricDbLocalFile);
 
 try {
     // Fast direct DB connect; only create database on initial bootstrap
