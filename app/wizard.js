@@ -1595,22 +1595,25 @@ let loadWizardPlayers = (teamKey) => {
 };
 
 let resolveWizardPlayerAvatar = (p, fallbackSrc = 'assets/images/avatars/avatar_batsman.png?v=4') => {
+	const cleanSrc = (src) => (typeof window.cricResolvePlayerAvatar === 'function')
+		? window.cricResolvePlayerAvatar(src, fallbackSrc)
+		: ((src && !/avatar_(?:bowler|batsman\.jpg|allrounder|keeper|spinner|striker)|default_player\.png/i.test(src)) ? src : fallbackSrc);
 	if (!p) return fallbackSrc;
-	if (p.profile_image && String(p.profile_image).trim() !== '') return p.profile_image;
+	if (p.profile_image && String(p.profile_image).trim() !== '') return cleanSrc(p.profile_image);
 
 	let pName = String(p.name || '').trim().toLowerCase();
 	if (pName) {
 		try {
 			let loggedInUser = JSON.parse(localStorage.getItem("user") || "{}");
 			if (loggedInUser && loggedInUser.name && loggedInUser.name.trim().toLowerCase() === pName && loggedInUser.profile_image && loggedInUser.profile_image.trim() !== '') {
-				return loggedInUser.profile_image;
+				return cleanSrc(loggedInUser.profile_image);
 			}
 		} catch (e) { }
 		try {
 			let cachedProfiles = JSON.parse(localStorage.getItem("_playerProfiles") || "{}");
 			let prof = cachedProfiles[p.name] || Object.values(cachedProfiles).find((v, idx) => Object.keys(cachedProfiles)[idx].trim().toLowerCase() === pName);
 			if (prof && prof.profile_image && prof.profile_image.trim() !== '') {
-				return prof.profile_image;
+				return cleanSrc(prof.profile_image);
 			}
 		} catch (e) { }
 	}

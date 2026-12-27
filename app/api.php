@@ -3895,7 +3895,7 @@ switch ($action) {
                     if (isset($seenNames[strtolower($fu['name'])])) continue;
 
                     // Check if player belongs to a tournament team
-                    $tCheck = $pdo->prepare("SELECT t.name as tournament_name FROM tournament_teams tt JOIN tournaments t ON tt.tournament_id = t.id JOIN team_players tp ON tt.team_id = tp.team_id WHERE tp.user_id = ? LIMIT 1");
+                    $tCheck = $pdo->prepare("SELECT t.name as tournament_name FROM tournament_teams tt JOIN tournaments t ON tt.tournament_id = t.id JOIN team_players tp ON tt.team_id = tp.team_id WHERE tp.player_id = ? LIMIT 1");
                     $tCheck->execute([$fu['id']]);
                     $tRow = $tCheck->fetch(PDO::FETCH_ASSOC);
 

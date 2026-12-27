@@ -483,7 +483,10 @@ let renderModernLineupUI = (track) => {
 		let isVc = !!(selObj ? selObj.isViceCaptain : p.isViceCaptain);
 		let isWk = !!(selObj ? selObj.isWicketKeeper : p.isWicketKeeper);
 		let role = formatLineupDisplayRole(p.role);
-		let img = p.profile_image || ((typeof window.getUniquePlayerAvatar === 'function') ? window.getUniquePlayerAvatar(p.name, role) : DEFAULT_AVATAR);
+		let rawImg = p.profile_image || ((typeof window.getUniquePlayerAvatar === 'function') ? window.getUniquePlayerAvatar(p.name, role) : DEFAULT_AVATAR);
+		let img = (typeof window.cricResolvePlayerAvatar === 'function')
+			? window.cricResolvePlayerAvatar(rawImg, DEFAULT_AVATAR)
+			: DEFAULT_AVATAR;
 		let safeName = String(p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 		let safeRole = String(role).replace(/'/g, "\\'");
 		let safeImg = String(img).replace(/'/g, "\\'");

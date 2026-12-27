@@ -142,7 +142,9 @@
 				const fallbackAvatar = (typeof window.getUniquePlayerAvatar === 'function')
 					? window.getUniquePlayerAvatar(p.name, p.cricket_role || 'Batsman')
 					: 'assets/images/avatars/avatar_batsman.png?v=4';
-				const cardImg = hasImg ? String(p.profile_image).trim() : fallbackAvatar;
+				const cardImg = (typeof window.cricResolvePlayerAvatar === 'function')
+					? window.cricResolvePlayerAvatar(p.profile_image, fallbackAvatar)
+					: (hasImg ? String(p.profile_image).trim() : fallbackAvatar);
 				const escCardAttr = (val) => String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 				const styleHtml = window.renderCricketStyleLine(p, 'card');
 				const matches = Math.max(parseInt(p.bat_matches, 10) || 0, parseInt(p.bat_innings, 10) || 0);

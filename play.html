@@ -7616,9 +7616,12 @@
       let fallbackAvatar = (typeof window.getUniquePlayerAvatar === 'function')
         ? window.getUniquePlayerAvatar(p.name, p.role)
         : 'assets/images/avatars/avatar_batsman.png?v=4';
-      let avatarSrc = (p.profile_image && p.profile_image.trim() !== '')
+      let rawBatAvatar = (p.profile_image && p.profile_image.trim() !== '')
         ? p.profile_image
         : ((profile && profile.profile_image) ? profile.profile_image : fallbackAvatar);
+      let avatarSrc = (typeof window.cricResolvePlayerAvatar === 'function')
+        ? window.cricResolvePlayerAvatar(rawBatAvatar, fallbackAvatar)
+        : rawBatAvatar;
       let tailIcon = isSelected ? 'fas fa-check' : 'fas fa-chevron-right';
 
       return `<button type="button" class="nbt-card ${isSelected ? 'selected' : ''}" data-batter-name="${_escBowlerHtml(p.name)}">
@@ -7874,10 +7877,13 @@
       let isLastBowler = match.lastBowler === p.name;
       let fallbackAvatar = (typeof window.getUniquePlayerAvatar === 'function')
         ? window.getUniquePlayerAvatar(p.name, p.role || bowlType)
-        : 'assets/images/avatars/avatar_bowler.jpg?v=3';
-      let avatarSrc = (p.profile_image && p.profile_image.trim() !== '')
+        : 'assets/images/avatars/avatar_batsman.png?v=4';
+      let rawBowlerAvatar = (p.profile_image && p.profile_image.trim() !== '')
         ? p.profile_image
         : ((profile && profile.profile_image) ? profile.profile_image : fallbackAvatar);
+      let avatarSrc = (typeof window.cricResolvePlayerAvatar === 'function')
+        ? window.cricResolvePlayerAvatar(rawBowlerAvatar, fallbackAvatar)
+        : rawBowlerAvatar;
       let badgeHtml = isLastBowler
         ? `<span class="nbw-badge nbw-badge--last">Last Bowler</span>`
         : `<span class="nbw-badge ${badge.cls}">${_escBowlerHtml(badge.label)}</span>`;
@@ -8145,7 +8151,10 @@
         ? window.getUniquePlayerAvatar(p.name, p.role)
         : 'assets/images/avatars/avatar_batsman.png?v=4';
 
-      let avatarSrc = (p.profile_image && p.profile_image.trim() !== '') ? p.profile_image : ((profile && profile.profile_image) ? profile.profile_image : fallbackAvatar);
+      let rawUpAvatar = (p.profile_image && p.profile_image.trim() !== '') ? p.profile_image : ((profile && profile.profile_image) ? profile.profile_image : fallbackAvatar);
+      let avatarSrc = (typeof window.cricResolvePlayerAvatar === 'function')
+        ? window.cricResolvePlayerAvatar(rawUpAvatar, fallbackAvatar)
+        : rawUpAvatar;
 
       return `<button type="button" class="upb-card ${isSelected ? 'selected' : ''}" data-upcoming-player="${esc(p.name)}">
         <div class="upb-avatar">

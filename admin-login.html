@@ -91,10 +91,14 @@
                 <button type="button" class="btn btn-link btn-sm text-secondary w-100" onclick="backToPhone()">Back</button>
             </div>
 
-            <p id="admin-demo-local-only" class="d-none text-muted small mt-3 mb-0">
-                Demo admin numbers work on localhost only.
-                <a href="/?v=login&amp;p=%7B%22next%22%3A%22admin%22%7D">Use secure admin sign-in</a>.
-            </p>
+            <div id="admin-demo-local-only" class="d-none mt-2">
+                <p class="text-muted small mb-3">
+                    Demo admin numbers work on localhost only. Sign in with your admin email or Google account and verification code.
+                </p>
+                <a href="./?v=login&amp;p=%7B%22next%22%3A%22admin%22%7D" class="btn-admin-action-primary d-inline-block w-100 py-3 rounded-3 text-decoration-none">
+                    Continue to Secure Admin Sign-In
+                </a>
+            </div>
         </section>
     </main>
 
@@ -191,6 +195,19 @@
             document.querySelector("#step-phone").classList.add("d-none");
             document.querySelector("#admin-demo-local-only").classList.remove("d-none");
         }
+
+        // If the browser already holds a verified admin MFA session, open admin panel directly.
+        fetch("app/auth.php?action=current_user", { credentials: "same-origin", cache: "no-store" })
+            .then(r => r.json())
+            .then(res => {
+                const user = res && res.status === "success" ? res.user : null;
+                if (user && ["admin", "super_admin"].includes(String(user.role || "").toLowerCase())) {
+                    localStorage.setItem("admin_user", JSON.stringify(user));
+                    localStorage.setItem("user", JSON.stringify(user));
+                    window.location.replace("admin.html");
+                }
+            })
+            .catch(() => {});
     </script>
 </body>
 </html>

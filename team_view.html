@@ -374,6 +374,16 @@ body:has(#club-head) #cric-top-header{display:none!important}
 #club-share .club-meta button{padding:12px 4px;color:var(--cric-accent);font-weight:bold;font-size:13px}
 #club-share .club-meta button:last-child{background:var(--cric-accent);color:white}
 @media(max-width:360px){.club-tools>button{padding:8px;font-size:11px}.club-meta>*{font-size:10px}}
+/* Team identity */
+#club-head .club-tools #club-count{border-color:transparent;background:transparent;color:#394b64}
+#club-head .club-tools #club-follow[aria-pressed=true]{background:#e9f6f1;color:#006349;border-color:#c7e7dc}
+#club-head .club-meta{gap:0;padding:9px 0;border-block:1px solid #e4e9ef}
+#club-head .club-meta>div{border:0;border-radius:0;background:transparent;padding:2px 6px;color:#384861;font-size:12px;line-height:1.4}
+#club-head .club-meta>div+div{border-left:1px solid #d6dee9}
+#club-head #club-code{font-weight:700;color:#17253c;white-space:nowrap}
+#club-head .club-line button{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+#club-head .club-line button i{margin:0}
+@media(max-width:360px){#club-head .club-tools{gap:3px}#club-head .club-tools>button{padding-inline:6px!important}#club-head .club-meta>div{font-size:11px}}
 </style>
 <section id="club-head">
  <div class="club-cover">

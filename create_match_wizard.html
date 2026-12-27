@@ -679,19 +679,35 @@
 	}
 
 	.wiz-venue-search-bar:focus-within {
-		border-color: var(--setup-green, #146B4A);
-		box-shadow: 0 0 0 3px rgba(20, 107, 74, 0.14);
+		border-color: #94A3B8;
+		box-shadow: none;
 	}
 
-	.wiz-venue-search-bar input {
+	#main-container .wiz-venue-search-bar input,
+	#main-container .wiz-venue-search-bar input:focus,
+	#main-container .wiz-venue-search-bar input:focus-visible,
+	.wiz-venue-search-bar input,
+	.wiz-venue-search-bar input:focus,
+	.wiz-venue-search-bar input:focus-visible {
 		flex: 1;
 		min-width: 0;
-		border: 0;
-		outline: none;
+		border: 0 !important;
+		outline: none !important;
+		outline-offset: 0 !important;
 		background: transparent;
 		font-size: 14px;
 		color: #0F172A;
 		padding: 0;
+		box-shadow: none !important;
+	}
+
+	#main-container #wiz-squad-search:focus,
+	#main-container #wiz-squad-search:focus-visible,
+	#wiz-squad-search:focus,
+	#wiz-squad-search:focus-visible {
+		border: 0 !important;
+		outline: none !important;
+		outline-offset: 0 !important;
 		box-shadow: none !important;
 	}
 
@@ -1038,11 +1054,17 @@
 		font-size: 14px;
 	}
 
-	#drawer-team-select #wizard-team-search {
+	#main-container #drawer-team-select #wizard-team-search,
+	#main-container #drawer-team-select #wizard-team-search:focus,
+	#main-container #drawer-team-select #wizard-team-search:focus-visible,
+	#drawer-team-select #wizard-team-search,
+	#drawer-team-select #wizard-team-search:focus,
+	#drawer-team-select #wizard-team-search:focus-visible {
 		border: none !important;
 		background: transparent !important;
 		box-shadow: none !important;
 		outline: none !important;
+		outline-offset: 0 !important;
 		color: #0f172a !important;
 		font-size: 13.5px;
 		font-weight: 500;

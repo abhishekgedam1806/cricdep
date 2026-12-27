@@ -1,0 +1,197 @@
+<section id="cd-directory" aria-labelledby="players-heading">
+  <header>
+    <button type="button" aria-label="Back to home" onclick="window.__cricNavDepth > 0 ? history.back() : loadHome()"><i class="fas fa-arrow-left"></i></button>
+    <h1 id="players-heading">Players</h1>
+  </header>
+  <div class="player-modes" aria-label="Player lists" role="group">
+    <button type="button" aria-pressed="true">Featured</button>
+    <button type="button" aria-pressed="false">Players Directory</button>
+  </div>
+  <label class="players-search"><i class="fas fa-search"></i><input type="search" placeholder="Name, city, role or ID" aria-label="Search players"></label>
+  <div class="players-results"></div>
+</section>
+<style>
+#cd-directory{--ink:#101c33;--accent:#bd1239;--line:#dde4ec;color:var(--ink);padding:8px 12px calc(110px + env(safe-area-inset-bottom));min-height:80dvh}
+#cd-directory header,#cd-directory .players-search{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+#cd-directory h1{font-size:23px;letter-spacing:-.5px;font-weight:700;margin:0}
+#cd-directory button{color:inherit;background:transparent;border:0;padding:0}
+#cd-directory header button{width:44px;height:44px;background:white;border:1px solid var(--line);border-radius:14px}
+#cd-directory .players-search,#cd-directory .players-results{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 5px #10204006}
+#cd-directory .players-search{padding:0 14px;color:#56647b}
+#cd-directory .players-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px #bd123914}
+#cd-directory input{height:48px;border:none;outline:none;min-width:0;flex:1;font-size:16px;color:var(--ink);background:transparent}
+#cd-directory .cd-person{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin:0 14px;padding:14px 0}
+#cd-directory .cd-person+.cd-person{border-top:1px solid #e7ebf1}
+#cd-directory .cd-person .player-link{display:grid!important;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px;text-align:left!important;width:100%;white-space:normal;min-width:0;line-height:1.35;border-radius:8px}
+#cd-directory .player-link img{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#edf1f6;box-shadow:0 0 0 1px #15274912}
+#cd-directory .player-link span{min-width:0;overflow-wrap:anywhere;text-align:left}
+#cd-directory .player-link strong{display:block;font-size:16px;font-weight:700;letter-spacing:-.2px}
+#cd-directory .player-link small{display:block;margin-top:3px;color:#506079;font-size:13px}
+#cd-directory .player-link .city{text-transform:capitalize}
+#cd-directory .player-link i{font-size:11px;margin:0 4px 0 8px;color:#66758a}
+#cd-directory .cd-person .player-follow{width:102px;min-height:44px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:600;color:white;white-space:nowrap;isolation:isolate}
+#cd-directory .player-follow:before{content:"";position:absolute;inset:4px 0;z-index:-1;border-radius:10px;background:var(--accent)}
+#cd-directory .cd-person .player-follow.is-following{color:#263953}
+#cd-directory .player-follow.is-following:before{background:#f3f6fa;border:1px solid #dce3ec}
+#cd-directory .player-follow i{font-size:11px;margin:0!important}
+#cd-directory .player-follow.is-following i{color:#087347}
+#cd-directory button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#cd-directory button:active{opacity:.72}
+#cd-directory button:disabled{opacity:.6}
+#cd-directory .players-results button.btn{padding:10px 16px;margin-bottom:12px;border:1px solid #ced5df}
+@media(max-width:400px){
+ #cd-directory{padding-inline:6px}
+ #cd-directory .cd-person{margin-inline:10px;gap:6px;padding-block:12px}
+ #cd-directory .cd-person .player-link{grid-template-columns:42px minmax(0,1fr);gap:9px}
+ #cd-directory .player-link img{width:42px;height:42px}
+ #cd-directory .player-link strong{font-size:15px}
+ #cd-directory .player-link small{font-size:12px}
+ #cd-directory .cd-person .player-follow{width:88px;font-size:12px}
+ #cd-directory .player-link .city{display:block}
+ #cd-directory .player-link i{margin-left:0}
+}
+#cd-directory .player-modes{display:grid;grid-template-columns:1fr 1.3fr;background:#e6ebf2;padding:4px;border-radius:14px;margin-bottom:14px}
+#cd-directory .player-modes button{min-height:44px;font-size:14px;font-weight:600;color:#3e5068;border-radius:11px}
+#cd-directory .player-modes button[aria-pressed=true]{color:white;background:var(--accent)}
+#cd-directory .player-stats{grid-column:1/-1;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;color:#42526b;font-size:12px;font-variant-numeric:tabular-nums}
+#cd-directory .player-stats b{color:#101c33;font-size:14px}
+#cd-directory .player-stats em{margin-right:auto;font-style:normal;font-weight:600;color:#006044;background:#e4f5ee;padding:4px 8px;border-radius:6px}
+</style>
+<script>
+		(() => {
+			const box = document.getElementById('cd-directory');
+			const input = box.querySelector('input'), results = box.querySelector('.players-results');
+			let timer, version = 0, me, connections;
+			const get = async action => {
+				const response = await fetch('app/api.php?action=' + action, {cache:'no-store'});
+				const json = await response.json();
+				if (!response.ok || json.status !== 'success') throw Error('Players unavailable');
+				return json;
+			};
+			function row(p, following, featured) {
+				const id = Number(p.id), name = p.name || 'Player';
+				const item = document.createElement('div');
+				item.className = 'cd-person';
+				item.innerHTML = '<button type="button" class="player-link"><img alt="" width="48" height="48"><span><strong></strong><small></small></span></button>';
+				const photo = item.querySelector('img');
+				const fallback = window.getUniquePlayerAvatar?.(name,p.cricket_role) || 'assets/images/avatars/avatar_batsman.png';
+				photo.onerror = () => {photo.onerror=null; photo.src=fallback};
+				photo.src = p.profile_image || fallback;
+				item.querySelector('strong').textContent = name;
+				const meta = item.querySelector('small');
+				meta.textContent = p.cricket_role || p.role || 'Player';
+				if (p.city?.trim()) {
+					const city = document.createElement('span');
+					city.className = 'city';
+					city.innerHTML = '<i class="fas fa-map-marker-alt" aria-hidden="true"></i>';
+					city.append(p.city.trim());
+					meta.append(city);
+				}
+				item.firstChild.onclick = () => {viewCareerProfile(id,name)};
+				if (me && id !== me && following) {
+					const follow = document.createElement('button');
+					follow.type = 'button'; follow.className = 'player-follow';
+					follow.classList.toggle('is-following',following.has(id));
+					const setFollow = active => {
+						follow.classList.toggle('is-following',active);
+						follow.innerHTML = active ? '<i class="fas fa-check" aria-hidden="true"></i>Following' : '<i class="fas fa-plus" aria-hidden="true"></i>Follow';
+						follow.setAttribute('aria-label',(active ? 'Unfollow ' : 'Follow ') + name);
+					};
+					setFollow(following.has(id));
+					follow.onclick = async e => {
+						const update = await window.togglePerformerFollow(e,follow,id);
+						if (update) { setFollow(!!update.is_following);
+							if (update.is_following) following.add(id); else following.delete(id);
+							if (box.isConnected && !follow.isConnected) load();
+						}
+					};
+					item.append(follow);
+				}
+				if (featured) {
+					const stats = document.createElement('div');
+					stats.className='player-stats';
+					const runs=Number(p.bat_runs)||0, wickets=Number(p.bowl_wickets)||0;
+					const badge=document.createElement('em');
+					badge.textContent = runs && wickets ? 'All-round impact' : wickets ? 'Bowling' : 'Batting';
+					stats.append(badge);
+					for (const [label,value] of [['Matches',p.matches_count],['Runs',runs],['Wkts',wickets]]) {
+						const stat=document.createElement('span'), num=document.createElement('b');
+						num.textContent = value ?? '–';
+						stat.append(num,' '+label);
+						stats.append(stat);
+					}
+					item.append(stats);
+				}
+				return item;
+			}
+			function message(text) {
+				const status = document.createElement('div');
+				status.className = 'p-3 text-center small';
+				status.setAttribute('role','status');
+				status.textContent = text;
+				results.replaceChildren(status);
+			}
+			async function load() {
+				const request = ++version;
+				message('Loading players…');
+				try {
+					const featured = mode === 0;
+					const q = input.value.trim().toLowerCase();
+					const [data,following] = await Promise.all([
+						featured ? (cache ||= featuredPlayers().catch(error=>{cache=null;throw error})) :
+							get('list_all_players&q='+encodeURIComponent(q)).then(r=>r.data), connections]);
+					if (request !== version || !box.isConnected) return;
+					const players = featured ? data.filter(p=>[p.name,p.city,p.cricket_role,p.role,p.cricket_id,p.id].some(field=>String(field??'').toLowerCase().includes(q))) : data;
+					if (!players.length) return message(featured && !q ? 'No featured players yet. Browse the Players Directory.' : 'No players found. Try another search.');
+					results.replaceChildren(...players.map(p=>row(p,following,featured)));
+					results.scrollTop = 0;
+					if (!featured && players.length === 30) results.insertAdjacentHTML('beforeend','<p class="small text-center p-3">Showing 30 players. Search to find more.</p>');
+				} catch {
+					if (request !== version) return;
+					message('Could not load players.');
+					const retry = document.createElement('button');
+					retry.type='button'; retry.className='btn btn-outline-dark d-block mx-auto'; retry.textContent='Retry'; retry.onclick=load;
+					results.append(retry);
+				}
+			}
+			me = Number(JSON.parse(localStorage.getItem('user') || 'null')?.id);
+			connections = me ? get('get_player_connections&id='+me).then(r=>new Set(r.following.map(p=>Number(p.id)))).catch(()=>null) : null;
+			async function featuredPlayers() {
+				const {data} = await get('get_top_performers');
+				const seen = new Set();
+				const unique = data.filter(p=>{
+					const id=Number(p.id);
+					if (!Number.isSafeInteger(id) || id<1 || seen.has(id)) return false;
+					seen.add(id);
+					return true;
+				});
+				if (!unique.length) return [];
+				const directory = await get('list_all_players').catch(()=>({data:[]}));
+				return Promise.all(unique.map(async p=>{
+					const same = u=>Number(u.id)===Number(p.id);
+					let profile = directory.data.find(same);
+					if (!profile) profile = await get('list_all_players&q='+encodeURIComponent(p.name)).then(r=>r.data.find(same)).catch(()=>null);
+					return {...profile,...p};
+				}));
+			}
+			const modes = box.querySelectorAll('.player-modes button');
+			let mode = 0, cache;
+			const key='cdPlayersQuery';
+			function selectMode(index,query='') {
+				clearTimeout(timer);
+				mode=index;
+				modes.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===mode)));
+				input.value=query;
+				sessionStorage.setItem(key,JSON.stringify({mode,query}));
+				load();
+			}
+			modes.forEach((button,i)=>button.onclick=()=>{if (mode!==i) selectMode(i)});
+			input.oninput = () => {
+				sessionStorage.setItem(key,JSON.stringify({mode,query:input.value}));
+				clearTimeout(timer); version++; timer=setTimeout(load,220);
+			};
+			let saved;
+			try { saved=JSON.parse(sessionStorage.getItem(key)); } catch {}
+			selectMode(saved?.mode===1 ? 1 : 0,saved?.query || '');
+		})();
+</script>

@@ -40,19 +40,26 @@ let currentViewName = "";
 
 // ── Default avatar used everywhere in place of a missing profile photo ──
 const DEFAULT_AVATAR = "assets/images/avatars/avatar_batsman.png?v=4";
+const LEGACY_CARTOON_AVATAR_RE = /assets\/images\/(?:avatars\/avatar_(?:bowler|batsman\.jpg|allrounder|keeper|spinner|striker)|default_player\.png)/i;
+window.cricResolvePlayerAvatar = function (src, fallback = DEFAULT_AVATAR) {
+	const clean = String(src || '').trim();
+	if (!clean || clean.includes('placeholder') || LEGACY_CARTOON_AVATAR_RE.test(clean)) {
+		return fallback;
+	}
+	return clean;
+};
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
 
 // Unique Avatar Generator based on player name & role
 window.getUniquePlayerAvatar = function (playerName, role) {
 	if (!playerName) return DEFAULT_AVATAR;
 	let pName = String(playerName).trim().toLowerCase();
-	let pRole = String(role || '').trim().toLowerCase();
 
 	// If this matches the logged-in user and they have an original photo, ALWAYS return their original photo!
 	try {
 		let loggedInUser = JSON.parse(localStorage.getItem("user") || "{}");
 		if (loggedInUser && loggedInUser.name && loggedInUser.name.trim().toLowerCase() === pName && loggedInUser.profile_image) {
-			return loggedInUser.profile_image;
+			return window.cricResolvePlayerAvatar(loggedInUser.profile_image, DEFAULT_AVATAR);
 		}
 	} catch (e) { }
 
@@ -60,43 +67,11 @@ window.getUniquePlayerAvatar = function (playerName, role) {
 	try {
 		let cachedProfiles = JSON.parse(localStorage.getItem("_playerProfiles") || "{}");
 		if (cachedProfiles && cachedProfiles[playerName] && cachedProfiles[playerName].profile_image) {
-			return cachedProfiles[playerName].profile_image;
+			return window.cricResolvePlayerAvatar(cachedProfiles[playerName].profile_image, DEFAULT_AVATAR);
 		}
 	} catch (e) { }
 
-	// Check if known player has a specific archetype
-	if (pName.includes('dhoni') || pRole.includes('keeper') || pRole === 'wk') {
-		return 'assets/images/avatars/avatar_keeper.jpg?v=3';
-	}
-	if (pRole.includes('virat') || pName.includes('virat') || pName.includes('blaster') || pRole === 'bat' || pRole.includes('batsman')) {
-		if (pName.includes('rohit')) return 'assets/images/avatars/avatar_striker.jpg?v=3';
-		return 'assets/images/avatars/avatar_batsman.png?v=4';
-	}
-	if (pRole.includes('spin') || pRole.includes('break')) {
-		return 'assets/images/avatars/avatar_spinner.jpg?v=3';
-	}
-	if (pRole === 'bowl' || pRole.includes('bowl') || pRole.includes('fast') || pRole.includes('medium')) {
-		return 'assets/images/avatars/avatar_bowler.jpg?v=3';
-	}
-	if (pRole.includes('all') || pRole === 'all_r') {
-		return 'assets/images/avatars/avatar_allrounder.jpg?v=3';
-	}
-
-	// Deterministic unique hash among the 6 avatars so each generic name gets a unique face
-	const avatarList = [
-		'assets/images/avatars/avatar_batsman.png?v=4',
-		'assets/images/avatars/avatar_bowler.jpg?v=3',
-		'assets/images/avatars/avatar_allrounder.jpg?v=3',
-		'assets/images/avatars/avatar_keeper.jpg?v=3',
-		'assets/images/avatars/avatar_spinner.jpg?v=3',
-		'assets/images/avatars/avatar_striker.jpg?v=3'
-	];
-	let hash = 0;
-	for (let i = 0; i < pName.length; i++) {
-		hash = ((hash << 5) - hash) + pName.charCodeAt(i);
-		hash |= 0;
-	}
-	return avatarList[Math.abs(hash) % avatarList.length];
+	return DEFAULT_AVATAR;
 };
 
 window.compressBase64ImageJS = function (base64Str, maxWidth, maxHeight, quality, callback, onError = () => callback(base64Str), outputType = 'image/jpeg') {
@@ -472,9 +447,7 @@ let updateBottomNavState = (url) => {
 let syncUserUI = (user) => {
 	if (!user) return;
 
-	let avatarImg = (user.profile_image && user.profile_image.trim() !== "")
-		? user.profile_image
-		: DEFAULT_AVATAR;
+	let avatarImg = window.cricResolvePlayerAvatar(user.profile_image, DEFAULT_AVATAR);
 
 	// ── Matches page greeting avatar ──
 	let mpAv = document.getElementById("mp-av");
@@ -565,15 +538,76 @@ let checkUserSession = () => {
 	return true;
 };
 
-let initLoginView = () => {
-	if (isLegacyDemoPhoneHost()) {
+function isAdminRoleUser(user) {
+	return Boolean(user && ['admin', 'super_admin'].includes(String(user.role || '').toLowerCase()));
+}
+
+function isAdminAuthFlow() {
+	try {
+		return history.state?.p?.next === 'admin' || sessionStorage.getItem('cric_auth_next') === 'admin';
+	} catch (_) {
+		return history.state?.p?.next === 'admin';
+	}
+}
+
+function setPendingAdminAuthNext(enable) {
+	try {
+		if (enable) sessionStorage.setItem('cric_auth_next', 'admin');
+		else sessionStorage.removeItem('cric_auth_next');
+	} catch (_) {}
+}
+
+function showLoginAdminNotice(message, isError = false) {
+	const step = document.querySelector('#auth-step-mobile');
+	if (!step) return false;
+	let box = document.querySelector('#cric-admin-auth-notice');
+	if (!box) {
+		box = document.createElement('div');
+		box.id = 'cric-admin-auth-notice';
+		const form = document.querySelector('#password-login-form');
+		if (form && form.parentNode === step) step.insertBefore(box, form);
+		else step.prepend(box);
+	}
+	box.className = isError
+		? 'alert alert-danger small rounded-3 py-2 px-3 mb-3'
+		: 'alert alert-warning small rounded-3 py-2 px-3 mb-3';
+	box.setAttribute('role', 'alert');
+	box.textContent = message;
+	return true;
+}
+
+let initLoginView = (params) => {
+	if (params?.next === 'admin') setPendingAdminAuthNext(true);
+	const adminFlow = isAdminAuthFlow();
+	if (window._pendingAdminMfaPrompt) {
+		window._pendingAdminMfaPrompt = false;
+		showAdminMfa();
+		return;
+	}
+	if (adminFlow) {
+		showPasswordLogin();
+		if (window._pendingAdminLoginError) {
+			showLoginAdminNotice(window._pendingAdminLoginError, true);
+			window._pendingAdminLoginError = '';
+		} else {
+			showLoginAdminNotice('Admin Sign-In: Use your admin email/password or Google account + verification code.');
+		}
+	} else if (isLegacyDemoPhoneHost()) {
 		showMobileLogin();
 	}
 	window.firebaseAuthReady?.then(user => {
 		if (user && window.cricFirebase) window.cricFirebase.resumeSession().then(result => {
 			if (result?.profileRequired) window.handleFirebaseProfileRequired?.(user);
 			else if (result?.mfaRequired) showAdminMfa();
-			else if (result?.user) cricAuthFinish(result.user);
+			else if (result?.user) {
+				if (isAdminAuthFlow() && !isAdminRoleUser(result.user)) {
+					localStorage.setItem('user', JSON.stringify(result.user));
+					localStorage.removeItem('admin_user');
+					showLoginAdminNotice(`Signed in as ${result.user.name || 'player'} (non-admin). Sign in with an admin account to open Admin Control Center.`, true);
+					return;
+				}
+				cricAuthFinish(result.user);
+			}
 		}).catch(() => {});
 	});
 };
@@ -589,8 +623,12 @@ function openMatchOfficialsSignIn(target = {}) {
 
 function continueAfterSignIn() {
 	const params = history.state?.p;
-	if (params?.next === 'admin') window.location.assign('admin.html');
-	else if (params?.next === 'match_officials') loadMatchOfficials(null, null, params.directory, params.register);
+	if (isAdminAuthFlow()) {
+		setPendingAdminAuthNext(false);
+		window.location.assign('admin.html');
+		return;
+	}
+	if (params?.next === 'match_officials') loadMatchOfficials(null, null, params.directory, params.register);
 	else loadHome();
 }
 
@@ -770,6 +808,18 @@ async function cricLegacyPhoneRequest(action, data) {
 }
 function cricAuthFinish(user) {
     localStorage.setItem('user', JSON.stringify(user));
+    if (isAdminRoleUser(user)) {
+        localStorage.setItem('admin_user', JSON.stringify(user));
+    } else {
+        localStorage.removeItem('admin_user');
+        if (isAdminAuthFlow()) {
+            const msg = `Access denied for ${user?.name || 'this account'}. An Admin or Super Admin account is required.`;
+            if (!showLoginAdminNotice(msg, true)) {
+                window._pendingAdminLoginError = msg;
+            }
+            return;
+        }
+    }
     window._firebaseProfileCompletionRequired = false;
     window._cricSessionSynced = false;
     window.refreshNotificationCount?.();
@@ -940,7 +990,10 @@ window.handleFirebaseProfileRequired = user => {
 };
 function showAdminMfa() {
     const step = document.querySelector('#auth-step-mobile');
-    if (!step) return;
+    if (!step) {
+        window._pendingAdminMfaPrompt = true;
+        return;
+    }
     step.innerHTML = '<h4>Verify admin sign-in</h4><p>Use the code sent to your registered mobile.</p>' +
         '<button class="btn btn-outline-secondary w-100 mb-2" id="mfa-send" type="button">Send code</button>' +
         '<form><label class="form-label">Verification code</label><input class="form-control mb-2" autocomplete="one-time-code" inputmode="numeric" required>' +
@@ -964,7 +1017,7 @@ function showAdminMfa() {
             cricAuthFinish(user);
         } catch (e) { alert(e.message); }
     };
-    step.querySelector('#mfa-back').onclick = () => view('login.html', initLoginView);
+    step.querySelector('#mfa-back').onclick = () => view('login.html', initLoginView, isAdminAuthFlow() ? { next: 'admin' } : undefined);
 }
 function showCredentialSetup(user) {
     const step = document.querySelector('#auth-step-mobile');
@@ -1072,6 +1125,8 @@ window.handleRegisterSubmit = async () => {
 
 let logoutUser = async () => {
 	localStorage.removeItem("user");
+	localStorage.removeItem("admin_user");
+	setPendingAdminAuthNext(false);
 	try { await window.cricFirebase?.signOut(); } catch (_) {}
 	fetch("app/api.php?action=logout", {
 		method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", keepalive: true
@@ -2491,9 +2546,7 @@ let loadProfile = (leaderboardType, leaderboardFilters) => {
 
 		// ── INSTANT PAINT: show cached photo immediately, before API responds ──
 		// This prevents any flash of the default illustration image
-		let cachedAvatar = (user2.profile_image && user2.profile_image.trim() !== '')
-			? user2.profile_image
-			: DEFAULT_AVATAR;
+		let cachedAvatar = window.cricResolvePlayerAvatar(user2.profile_image, DEFAULT_AVATAR);
 		let dashImgEarly = document.getElementById("dash-profile-img");
 		if (dashImgEarly) {
 			dashImgEarly.src = cachedAvatar;
@@ -5900,7 +5953,7 @@ let initPlayerProfile = (player) => {
 	}
 	let dashProfileImg = document.getElementById("dash-profile-img");
 	if (dashProfileImg) {
-		dashProfileImg.src = (player.profile_image && player.profile_image.trim() !== '') ? player.profile_image : DEFAULT_AVATAR;
+		dashProfileImg.src = window.cricResolvePlayerAvatar(player.profile_image, DEFAULT_AVATAR);
 	}
 
 	let dashVerifiedCheck = document.getElementById("dash-verified-check");
@@ -17344,16 +17397,14 @@ let routeInitialView = () => {
         clean.searchParams.delete("auth");
         history.replaceState(history.state, "", clean.pathname + clean.search);
         if (authResult === "mfa") {
-            view("login.html", showAdminMfa);
+            view("login.html", showAdminMfa, isAdminAuthFlow() ? { next: 'admin' } : undefined);
         } else if (authResult === "google") {
             fetch("app/auth.php?action=current_user", {credentials: "same-origin", cache: "no-store"})
                 .then(r => r.json()).then(res => {
                     if (res.user && res.user.id) {
-                        localStorage.setItem("user", JSON.stringify(res.user));
-                        window._cricSessionSynced = false;
-                        loadHome();
-                    } else { view("login.html", initLoginView); }
-                }).catch(() => view("login.html", initLoginView));
+                        cricAuthFinish(res.user);
+                    } else { view("login.html", initLoginView, isAdminAuthFlow() ? { next: 'admin' } : undefined); }
+                }).catch(() => view("login.html", initLoginView, isAdminAuthFlow() ? { next: 'admin' } : undefined));
         } else {
             view("login.html", initLoginView);
             setTimeout(() => alert(authResult === "verified" ? "Email verified. You can sign in now." : "Google sign-in failed or is not configured."), 300);
@@ -17374,9 +17425,9 @@ let routeInitialView = () => {
 	const tid = id || pVal;
 
 	if (v === "login") {
-		if (pVal?.next === 'match_officials') openMatchOfficialsSignIn(pVal);
-		else if (pVal?.next === 'admin') view("login.html", initLoginView, {next: 'admin'});
-		else view("login.html", initLoginView);
+		if (pVal?.next === 'match_officials') { setPendingAdminAuthNext(false); openMatchOfficialsSignIn(pVal); }
+		else if (pVal?.next === 'admin') { setPendingAdminAuthNext(true); view("login.html", initLoginView, {next: 'admin'}); }
+		else { setPendingAdminAuthNext(false); view("login.html", initLoginView); }
 		return;
 	}
 	if (v === "match_officials" || (v === "profile" && pVal?.playerId && ['scorer', 'umpire', 'commentator', 'ground', 'opportunities'].includes(pVal.role))) {
@@ -17393,6 +17444,7 @@ let routeInitialView = () => {
 	else if (v === "tournament_view" && tid) viewTournamentDetail(tid);
 	else if (v === "series_view" && tid) viewSeriesDetail(tid);
 	else if (v === "series_view" || v === "series") loadSeriesHub();
+	else if (v === "players") view("players.html", function(){});
 	else if (v === "teams") loadTeams();
 	else if (v === "team_view" && pVal?.teamId && pVal.requests) viewTeamDetail(pVal.teamId, true, Number(pVal.requestPlayerId) || 0);
 	else if (v === "team_view" && tid) viewTeamDetail(Number(tid.teamId || tid));
@@ -21123,7 +21175,7 @@ function renderSeriesLeaderboard() {
 	const purpleCapName = (topBowlLeader && Number(topBowlLeader.wickets || 0) > 0) ? String(topBowlLeader.name || '').trim().toLowerCase() : '';
 	const makeSeriesCapSvg = (light, main, dark, title) => `<span title="${title}" aria-label="${title}" style="display:inline-flex;align-items:center;vertical-align:middle;flex-shrink:0;"><svg width="20" height="14" viewBox="0 0 36 26" fill="none" aria-hidden="true"><path d="M10 16.5C10 9.6 14.6 5.2 21.2 5.2C27.2 5.2 31.2 9.4 31.4 16.2C31.5 17.6 30.2 18.8 28.4 19.1C23.6 19.8 17.2 19.6 11.4 18.2L10 16.5Z" fill="${main}"/><path d="M21.2 5.2C26.2 5.4 29.8 9.2 30.1 16.5C27.5 17.4 24.4 17.8 21.8 17.9C22.4 12.6 22.1 8.1 21.2 5.2Z" fill="${dark}" opacity="0.55"/><path d="M15.8 16.3C11.4 15.8 6.4 16.8 2.6 19.4C1.9 19.9 2.2 21.1 3.3 21.5C7.9 23.1 14.3 22.6 18.5 19.9C19.6 19.2 19.2 16.7 15.8 16.3Z" fill="${light}"/><circle cx="20.8" cy="4.4" r="1.4" fill="${dark}"/></svg></span>`;
 
-	const fallbackImg = role === 'bowl' ? 'assets/images/avatars/avatar_bowler.png' : 'assets/images/avatars/avatar_batsman.png?v=4';
+	const fallbackImg = 'assets/images/avatars/avatar_batsman.png?v=4';
 	const maxPrimary = rows.reduce((mx, r) => Math.max(mx, parseFloat(getRankKey(r)) || 0), 0);
 	let rank = 0;
 	let prevKey = null;
@@ -21137,7 +21189,7 @@ function renderSeriesLeaderboard() {
 		const genAvatar = (typeof window.getUniquePlayerAvatar === 'function')
 			? window.getUniquePlayerAvatar(p.name, role === 'bowl' ? 'Bowler' : 'Batsman')
 			: fallbackImg;
-		const rawAvatar = (p.profile_image && !String(p.profile_image).includes('placeholder')) ? p.profile_image : genAvatar;
+		const rawAvatar = window.cricResolvePlayerAvatar(p.profile_image, genAvatar);
 		const spans = buildStatSpans(p).map(sp => `<span>${sp}</span>`).join('');
 		const pLow = String(p.name || '').trim().toLowerCase();
 		const capBadges = [

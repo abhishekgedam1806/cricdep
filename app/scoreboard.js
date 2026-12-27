@@ -29,8 +29,12 @@ let getScoreboardPlayerAvatar = (p, defaultRole) => {
 	}
 	let fallback = (typeof window.getUniquePlayerAvatar === 'function')
 		? window.getUniquePlayerAvatar(pName, p.role || defaultRole)
-		: (defaultRole === 'bowler' ? 'assets/images/avatars/avatar_bowler.jpg?v=3' : 'assets/images/avatars/avatar_batsman.png?v=4');
-	if (!avatarSrc) avatarSrc = fallback;
+		: 'assets/images/avatars/avatar_batsman.png?v=4';
+	if (typeof window.cricResolvePlayerAvatar === 'function') {
+		avatarSrc = window.cricResolvePlayerAvatar(avatarSrc, fallback);
+	} else if (!avatarSrc) {
+		avatarSrc = fallback;
+	}
 
 	return `<img src="${avatarSrc}" class="rounded-circle me-1" style="width:20px;height:20px;object-fit:cover;vertical-align:middle;display:inline-block;border:1px solid rgba(0,0,0,0.08);" onerror="this.onerror=null;this.src='${fallback}';">`;
 };
@@ -294,7 +298,7 @@ let getVerdict = () => {
 
 				match.runningInnings = 1;
 				match.pendingNewBatter = false;
-				try { const _sb = document.getElementById("setnewBatsman"); if (_sb) _sb.onclick = null; } catch (e) {}
+				try { const _sb = document.getElementById("setnewBatsman"); if (_sb) _sb.onclick = null; } catch (e) { }
 				[match.batting, match.fielding] = [match.fielding, match.batting];
 				match.onStrikeBatsman = "";
 				match.nonStrikeBatsman = "";
@@ -1737,14 +1741,14 @@ let updateScorecardTab = (match, track) => {
 				</thead>
 				<tbody>
 					${fowArray.map((fow, idx) => {
-						const wNo = fow.wicketNo || (idx + 1);
-						const scStr = String(fow.score ?? 0).includes('/') ? fow.score : `${fow.score ?? 0}/${wNo}`;
-						return `<tr class="border-bottom" style="border-color:#f1f5f9 !important;">
+				const wNo = fow.wicketNo || (idx + 1);
+				const scStr = String(fow.score ?? 0).includes('/') ? fow.score : `${fow.score ?? 0}/${wNo}`;
+				return `<tr class="border-bottom" style="border-color:#f1f5f9 !important;">
 							<td class="px-3 py-2 text-dark" style="text-align:left;">${fow.batsman || 'Batter'}</td>
 							<td class="px-2 py-2 text-center text-dark">${scStr}</td>
 							<td class="px-3 py-2 text-end text-dark">${fow.over ?? '0.0'}</td>
 						</tr>`;
-					}).join('')}
+			}).join('')}
 				</tbody>
 			</table>`;
 		}
@@ -1784,14 +1788,14 @@ let resolveAnalyticsAvatar = (player) => {
 			if (lu && lu.name && lu.name.trim().toLowerCase() === pName && lu.profile_image && lu.profile_image.trim() !== '') {
 				return lu.profile_image;
 			}
-		} catch (e) {}
+		} catch (e) { }
 		try {
 			let cache = JSON.parse(localStorage.getItem("_playerProfiles") || "{}");
 			let found = cache[player.name] || Object.values(cache).find((v, idx) => Object.keys(cache)[idx].trim().toLowerCase() === pName);
 			if (found && found.profile_image && String(found.profile_image).trim() !== '') {
 				return found.profile_image;
 			}
-		} catch (e) {}
+		} catch (e) { }
 	}
 	if (typeof window.getUniquePlayerAvatar === 'function') {
 		return window.getUniquePlayerAvatar(player.name || 'Player', player.role || '');
@@ -2119,7 +2123,7 @@ let updateInfoTab = (match, track) => {
 	let infoStatus = document.querySelector("#dash-info-status");
 
 	let currentUser = {};
-	try { currentUser = JSON.parse(localStorage.getItem("user") || "{}"); } catch (e) {}
+	try { currentUser = JSON.parse(localStorage.getItem("user") || "{}"); } catch (e) { }
 	let isTournMatch = Boolean(match.tournament_id || match.tournamentId);
 	let scorerName = match.scorer_name || currentUser.name || "Match Scorer";
 	let organizerName = match.organizer_name || (isTournMatch ? "Tournament Committee" : (match.scorer_name || currentUser.name || "Individual Organizer"));

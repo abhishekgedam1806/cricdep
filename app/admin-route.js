@@ -2,10 +2,62 @@
 
 let currentAdminView = "";
 
+let isValidAdminAccount = (user) => Boolean(
+    user && ["admin", "super_admin"].includes(String(user.role || "").toLowerCase())
+);
+
+let parseStoredAdminUser = () => {
+    try {
+        const raw = localStorage.getItem("admin_user");
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return isValidAdminAccount(parsed) ? parsed : null;
+    } catch (_) {
+        return null;
+    }
+};
+
+let applyAdminHeaderUI = (user) => {
+    let nameEl = document.querySelector("#admin-profile-name");
+    if (nameEl) nameEl.innerText = user.name || "Admin";
+
+    let roleEl = document.querySelector("#admin-role-breadcrumbs");
+    if (roleEl) {
+        roleEl.innerText = user.role === "super_admin" ? "Super Admin" : "Administrator";
+    }
+
+    let avatarEl = document.querySelector("#admin-header-avatar");
+    if (avatarEl && user.profile_image) {
+        avatarEl.src = user.profile_image;
+    }
+
+    if (user.role !== "super_admin") {
+        let excl = ["#menu-roles", "#menu-logs", "#menu-settings"];
+        excl.forEach(id => {
+            let el = document.querySelector(id);
+            if (el) el.classList.add("d-none");
+        });
+    }
+};
+
+let verifyServerAdminSession = () => {
+    return fetch("app/auth.php?action=current_user", { credentials: "same-origin", cache: "no-store" })
+        .then(r => r.json())
+        .then(res => {
+            if (res && res.status === "success" && isValidAdminAccount(res.user)) {
+                localStorage.setItem("admin_user", JSON.stringify(res.user));
+                localStorage.setItem("user", JSON.stringify(res.user));
+                return { ok: true, user: res.user };
+            }
+            return { ok: false };
+        });
+};
+
 let adminView = (url, initFunc, params) => {
     // Check administrative authorization
-    let adminUser = localStorage.getItem("admin_user");
+    let adminUser = parseStoredAdminUser();
     if (!adminUser) {
+        localStorage.removeItem("admin_user");
         window.location.href = "admin-login.html";
         return;
     }
@@ -61,39 +113,44 @@ let updateAdminSidebarActive = (url) => {
     }
 };
 
+let _adminSessionValidated = false;
+
 let checkAdminSession = () => {
-    let adminUserStr = localStorage.getItem("admin_user");
-    if (!adminUserStr) {
-        window.location.href = "admin-login.html";
+    let user = parseStoredAdminUser();
+    if (!user) {
+        localStorage.removeItem("admin_user");
+        verifyServerAdminSession()
+            .then(result => {
+                if (result.ok) {
+                    applyAdminHeaderUI(result.user);
+                    initAdminNotifications();
+                    loadAdminDashboard();
+                } else {
+                    window.location.href = "admin-login.html";
+                }
+            })
+            .catch(() => {
+                window.location.href = "admin-login.html";
+            });
         return false;
     }
-    
-    let user = JSON.parse(adminUserStr);
-    
-    // Set admin name/details in header
-    let nameEl = document.querySelector("#admin-profile-name");
-    if (nameEl) nameEl.innerText = user.name;
-    
-    let roleEl = document.querySelector("#admin-role-breadcrumbs");
-    if (roleEl) {
-        roleEl.innerText = user.role === "super_admin" ? "Super Admin" : "Administrator";
-    }
 
-    let avatarEl = document.querySelector("#admin-header-avatar");
-    if (avatarEl && user.profile_image) {
-        avatarEl.src = user.profile_image;
-    }
-    
-    // Hide super admin exclusive sidebar elements if standard admin
-    if (user.role !== "super_admin") {
-        let excl = ["#menu-roles", "#menu-logs", "#menu-settings"];
-        excl.forEach(id => {
-            let el = document.querySelector(id);
-            if (el) el.classList.add("d-none");
-        });
-    }
-
+    applyAdminHeaderUI(user);
     initAdminNotifications();
+
+    if (!_adminSessionValidated) {
+        _adminSessionValidated = true;
+        verifyServerAdminSession()
+            .then(result => {
+                if (result.ok) {
+                    applyAdminHeaderUI(result.user);
+                } else {
+                    localStorage.removeItem("admin_user");
+                    window.location.href = "admin-login.html";
+                }
+            })
+            .catch(() => {});
+    }
     return true;
 };
 

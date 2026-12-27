@@ -520,15 +520,19 @@
 					? `<span class="player-pick-hand-badge ${hand === 'LHB' ? 'lhb-badge' : 'rhb-badge'}">${hand}</span>`
 					: (bowlType ? `<span class="player-pick-hand-badge raf-badge" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px;">${bowlType}</span>` : '');
 
-				let pickAvatarSrc = (p.profile_image && p.profile_image.trim() !== '')
+				let defaultOpenerImg = 'assets/images/avatars/avatar_batsman.png?v=4';
+				let rawPickAvatar = (p.profile_image && p.profile_image.trim() !== '')
 					? p.profile_image
 					: ((profile && profile.profile_image)
 						? profile.profile_image
 						: ((typeof window.getUniquePlayerAvatar === 'function')
 							? window.getUniquePlayerAvatar(p.name, p.role || bowlType)
-							: (context === 'bowler' ? 'assets/images/avatars/avatar_bowler.jpg?v=3' : 'assets/images/avatars/avatar_batsman.png?v=4')));
+							: defaultOpenerImg));
+				let pickAvatarSrc = (typeof window.cricResolvePlayerAvatar === 'function')
+					? window.cricResolvePlayerAvatar(rawPickAvatar, defaultOpenerImg)
+					: defaultOpenerImg;
 
-				let pickAvatar = `<img src="${pickAvatarSrc}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;" onerror="this.onerror=null;this.src='${context === 'bowler' ? 'assets/images/avatars/avatar_bowler.jpg?v=3' : 'assets/images/avatars/avatar_batsman.png?v=4'}';">`;
+				let pickAvatar = `<img src="${pickAvatarSrc}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;" onerror="this.onerror=null;this.src='${defaultOpenerImg}';">`;
 
 				grid.innerHTML += `
 			<div class="player-pick-card ${isSelected ? 'selected' : ''}" ${isTakenInOtherSlot ? 'style="opacity:0.45;pointer-events:none;"' : `onclick="selectFromPicker('${p.name.replace(/'/g, "\\'")}')"`}>
@@ -706,10 +710,14 @@
 	}
 
 	// ── Render Card HTMLs ──
-	function resolveOpenerAvatar(p, profile, fallbackSrc) {
-		if (p && p.profile_image && p.profile_image.trim() !== '') return p.profile_image;
-		if (profile && profile.profile_image && profile.profile_image.trim() !== '') return profile.profile_image;
-		return fallbackSrc;
+	function resolveOpenerAvatar(p, profile, fallbackSrc = 'assets/images/avatars/avatar_batsman.png?v=4') {
+		let candidate = '';
+		if (p && p.profile_image && p.profile_image.trim() !== '') candidate = p.profile_image;
+		else if (profile && profile.profile_image && profile.profile_image.trim() !== '') candidate = profile.profile_image;
+		if (typeof window.cricResolvePlayerAvatar === 'function') {
+			return window.cricResolvePlayerAvatar(candidate, fallbackSrc);
+		}
+		return (candidate && !/avatar_(?:bowler|batsman\.jpg|allrounder|keeper|spinner|striker)|default_player\.png/i.test(candidate)) ? candidate : fallbackSrc;
 	}
 
 	function renderSelectedBatsmanHtml(type, name) {
@@ -750,7 +758,7 @@
 		let bowlingStyle = profile.bowlingType || 'Opening Bowler';
 		let handCode = profile.battingHand || '';
 		let battingHand = handCode ? (handCode === 'LHB' ? 'LHB' : 'RHB') : '';
-		let playerImg = resolveOpenerAvatar(p, profile, 'assets/images/avatars/avatar_bowler.jpg');
+		let playerImg = resolveOpenerAvatar(p, profile, 'assets/images/avatars/avatar_batsman.png?v=4');
 
 		let badges = '';
 		if (p) {
@@ -762,7 +770,7 @@
 		return `
 		<div class="openers-player-check"><i class="fas fa-check"></i></div>
 		<div class="openers-photo-wrap">
-			<img src="${playerImg}" onerror="this.src='assets/images/avatars/avatar_bowler.jpg';">
+			<img src="${playerImg}" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';">
 			<span class="openers-photo-tag">BOWLER</span>
 		</div>
 		<div class="openers-card-info">

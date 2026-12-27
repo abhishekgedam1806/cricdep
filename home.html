@@ -78,7 +78,7 @@
 		<p id="home-live-matches-status" class="text-muted small my-2" role="status">Checking live matches…</p>
 	</div>
 
-	<section class="mb-4"><div class="cd-heading"><h5>Featured Players</h5><button type="button" class="cd-more" onclick="loadLeaderboard()">See All ›</button></div>
+	<section class="mb-4"><div class="cd-heading"><h5>Featured Players</h5><button type="button" class="cd-more" id="cd-player-all" onclick="sessionStorage.removeItem('cdPlayersQuery'); view('players.html', function(){})">See All ›</button></div>
 		<div class="cd-rail" id="cd-players" aria-live="polite">Loading players…</div>
 	</section>
 	<!-- 2. RECENT MATCHES SECTION -->
@@ -963,4 +963,13 @@ body:has(#cd-home) #cric-top-header .mockup-header-icon-box{background:white;bor
     #cd-home .hg-gps-btn {padding:4px 7px!important}
     #cd-home .hg-rate-pill {padding:4px;font-size:11px}
 }
+/* CricDep featured cards */
+#cd-home button.cd-feature{border-radius:14px;box-shadow:0 2px 5px #14243b08}
+#cd-home .cd-feature:before{height:74px;background:linear-gradient(0deg,#06162e55,transparent 65%),var(--cover) center/cover;clip-path:polygon(0 0,100% 0,100% 83%,0 100%)}
+#cd-home .cd-feature>:is(img,div:first-child){position:relative;box-shadow:0 2px 5px #10203a24}
+#cd-home #cd-players .cd-feature img{border-radius:50%}
+#cd-home #cd-teams .cd-feature img{object-fit:contain;border-radius:14px}
+#cd-home .cd-feature strong{font-size:15px;letter-spacing:-.25px}
+#cd-home .cd-feature span{margin-top:9px;padding:0 0 0 7px;border-left:3px solid var(--cric-accent);background:transparent;border-radius:0;color:#263650;font-size:11px;line-height:14px}
+#cd-home #cd-teams .cd-feature span{border-color:#008565;color:#006349}
 </style>
