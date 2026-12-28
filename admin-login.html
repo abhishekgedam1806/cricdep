@@ -22,9 +22,9 @@
             border: 1px solid var(--admin-border);
             border-radius: var(--admin-radius-lg);
             box-shadow: var(--admin-shadow-lg);
-            padding: 40px;
+            padding: 36px 32px;
             width: 100%;
-            max-width: 400px;
+            max-width: 420px;
             text-align: center;
         }
         .admin-login-logo {
@@ -37,16 +37,105 @@
             align-items: center;
             justify-content: center;
             font-size: 24px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             box-shadow: 0 4px 15px rgba(229, 57, 53, 0.2);
         }
-        .admin-demo-mobile {
-            border: 0;
-            outline: none;
+        .admin-input-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #FFFFFF;
+            border: 1.5px solid var(--admin-border);
+            border-radius: 12px;
+            padding: 0 12px;
+            min-height: 46px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .admin-input-box:focus-within {
+            border-color: var(--admin-primary);
+            box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.1);
+        }
+        .admin-input-box i.field-ico {
+            color: #9CA3AF;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .admin-input-box input,
+        .admin-input-box input:focus,
+        .admin-input-box input:focus-visible,
+        .admin-demo-mobile,
+        .admin-demo-mobile:focus,
+        .admin-demo-mobile:focus-visible {
+            border: 0 !important;
+            outline: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
             min-width: 0;
+            width: 100%;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--admin-text-dark);
+        }
+        .admin-eye-btn {
+            border: 0;
+            background: transparent;
+            color: #6B7280;
+            padding: 4px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .admin-eye-btn:hover { color: var(--admin-text-dark); }
+        .admin-divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 16px 0;
+            color: #9CA3AF;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+        .admin-divider::before,
+        .admin-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--admin-border);
+        }
+        .admin-google-btn {
+            width: 100%;
+            min-height: 46px;
+            border-radius: 12px;
+            border: 1.5px solid var(--admin-border);
+            background: #FFFFFF;
+            color: var(--admin-text-dark);
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .admin-google-btn:hover {
+            background: #F9FAFB;
+            border-color: #CBD5E1;
+        }
+        .admin-google-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+        .admin-google-g {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
         }
         @media (max-width: 480px) {
-            .admin-login-card { padding: 28px 22px; }
+            .admin-login-card { padding: 28px 20px; }
         }
     </style>
 </head>
@@ -57,23 +146,79 @@
             <h1 id="admin-login-title" class="fw-bold mb-1" style="font-family: var(--font-admin-title); font-size: 1.5rem;">Admin Control Center</h1>
             <p class="text-muted small mb-4">Noob's Cricboard Operating Center</p>
 
-            <div id="admin-login-error" class="alert alert-danger d-none text-start p-3 small rounded-3" role="alert" style="font-size: 13px;"></div>
+            <div id="admin-login-error" class="alert alert-danger d-none text-start p-3 small rounded-3 mb-3" role="alert" style="font-size: 13px;"></div>
+            <div id="admin-login-info" class="alert alert-info d-none text-start p-3 small rounded-3 mb-3" role="status" style="font-size: 12.5px;"></div>
 
-            <div id="step-phone">
+            <!-- Step 1: Secure Admin Email/Password & Google Sign-In -->
+            <div id="step-secure">
+                <form id="admin-email-form" onsubmit="submitAdminEmailLogin(event)">
+                    <div class="admin-settings-row mb-3">
+                        <div class="admin-form-group text-start">
+                            <label for="admin-email">Admin Email</label>
+                            <div class="admin-input-box">
+                                <i class="fas fa-envelope field-ico" aria-hidden="true"></i>
+                                <input type="email" id="admin-email" placeholder="admin@example.com" autocomplete="username" required>
+                            </div>
+                        </div>
+                        <div class="admin-form-group text-start">
+                            <label for="admin-password">Password</label>
+                            <div class="admin-input-box">
+                                <i class="fas fa-lock field-ico" aria-hidden="true"></i>
+                                <input type="password" id="admin-password" placeholder="Enter password" autocomplete="current-password" required>
+                                <button type="button" class="admin-eye-btn" aria-label="Toggle password visibility" onclick="toggleAdminPassword()">
+                                    <i class="far fa-eye" id="admin-password-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" id="btn-admin-email-login" class="btn-admin-action-primary w-100 py-3 rounded-3" style="font-size: 14px;">Sign In to Admin Panel</button>
+                </form>
+
+                <div class="admin-divider">or</div>
+
+                <button type="button" id="btn-admin-google" class="admin-google-btn" onclick="startAdminGoogleLogin()">
+                    <img class="admin-google-g" src="https://developers.google.com/static/identity/images/g-logo.png" alt="" aria-hidden="true">
+                    <span>Continue with Google</span>
+                </button>
+
+                <div id="admin-local-demo-toggle" class="d-none mt-3 pt-2 border-top">
+                    <button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none" onclick="openLocalDemoAdminLogin()">
+                        <i class="fas fa-mobile-screen-button me-1"></i> Use Localhost Demo Mobile
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: 2-Step Admin Security Code Verification -->
+            <div id="step-mfa" class="d-none">
+                <p id="admin-mfa-hint" class="text-muted small mb-3" role="status">Verify your admin sign-in with the security code sent to your registered mobile.</p>
+                <button type="button" id="btn-mfa-send" class="btn btn-outline-secondary w-100 py-2 rounded-3 mb-3 small fw-semibold" onclick="sendAdminMfaCode()">Send Security Code</button>
+                <form id="admin-mfa-form" onsubmit="verifyAdminMfaCode(event)">
+                    <div class="admin-form-group text-start mb-3">
+                        <label for="admin-mfa-code">Verification Code</label>
+                        <input type="text" id="admin-mfa-code" class="admin-form-control text-center tracking-widest fs-4 fw-bold" placeholder="• • • •" inputmode="numeric" autocomplete="one-time-code" maxlength="10" style="height: 48px;" required>
+                    </div>
+                    <button type="submit" id="btn-mfa-verify" class="btn-admin-action-primary w-100 py-3 rounded-3 mb-2" style="font-size: 14px;">Verify &amp; Open Admin Panel</button>
+                </form>
+                <button type="button" class="btn btn-link btn-sm text-secondary w-100" onclick="backToSecureLogin()">Back to Sign In</button>
+            </div>
+
+            <!-- Localhost-only Demo Mobile Admin Login -->
+            <div id="step-phone" class="d-none">
                 <div class="admin-settings-row mb-4">
                     <div class="admin-form-group text-start">
                         <label for="admin-mobile">Demo admin mobile</label>
                         <div class="d-flex align-items-center border rounded-3 p-2 bg-white" style="border-width: 1.5px !important; min-height: 48px;">
                             <span class="fw-bold text-dark me-2 small">+91</span>
                             <div style="width: 1.5px; height: 16px; background-color: var(--admin-border); margin-right: 8px;"></div>
-                            <input type="tel" id="admin-mobile" class="admin-demo-mobile w-100" placeholder="Enter admin mobile" maxlength="10" inputmode="numeric" autocomplete="tel-national" style="font-size: 14px; font-weight: 500;">
+                            <input type="tel" id="admin-mobile" class="admin-demo-mobile w-100" placeholder="Enter admin mobile" maxlength="10" inputmode="numeric" autocomplete="tel-national">
                         </div>
                         <div class="form-text text-start text-muted mt-1" style="font-size: 11px;">
                             Demo numbers <strong>8888888888</strong> or <strong>7777777777</strong>
                         </div>
                     </div>
                 </div>
-                <button type="button" id="btn-send-otp" class="btn-admin-action-primary w-100 py-3 rounded-3" onclick="sendAdminOtp()">Send Security Code</button>
+                <button type="button" id="btn-send-otp" class="btn-admin-action-primary w-100 py-3 rounded-3 mb-2" onclick="sendAdminOtp()">Send Security Code</button>
+                <button type="button" class="btn btn-link btn-sm text-secondary w-100" onclick="backToSecureLogin()">Back to Email / Google Sign In</button>
             </div>
 
             <div id="step-otp" class="d-none">
@@ -91,26 +236,74 @@
                 <button type="button" class="btn btn-link btn-sm text-secondary w-100" onclick="backToPhone()">Back</button>
             </div>
 
-            <div id="admin-demo-local-only" class="d-none mt-2">
-                <p class="text-muted small mb-3">
-                    Demo admin numbers work on localhost only. Sign in with your admin email or Google account and verification code.
-                </p>
-                <a href="./?v=login&amp;p=%7B%22next%22%3A%22admin%22%7D" class="btn-admin-action-primary d-inline-block w-100 py-3 rounded-3 text-decoration-none">
-                    Continue to Secure Admin Sign-In
-                </a>
+            <div class="mt-3 pt-2">
+                <a href="./" class="small text-muted text-decoration-none"><i class="fas fa-arrow-left me-1"></i> Back to CricketDep App</a>
             </div>
         </section>
     </main>
 
+    <script type="module" src="app/firebase-auth.js?v=1"></script>
     <script>
         const demoAdminMobiles = ["8888888888", "7777777777"];
         const localAdminDemoHost = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
         const adminAuth = { mobile: "", otpSent: false };
+        let adminSuppressAutoMfa = false;
+        let adminExplicitSignIn = false;
+
+        function clearAdminNotices() {
+            document.querySelector("#admin-login-error")?.classList.add("d-none");
+            document.querySelector("#admin-login-info")?.classList.add("d-none");
+        }
 
         function showAdminLoginError(message) {
+            document.querySelector("#admin-login-info")?.classList.add("d-none");
             const errorEl = document.querySelector("#admin-login-error");
+            if (!errorEl) return;
             errorEl.textContent = message;
             errorEl.classList.remove("d-none");
+        }
+
+        function showAdminLoginInfo(message) {
+            document.querySelector("#admin-login-error")?.classList.add("d-none");
+            const infoEl = document.querySelector("#admin-login-info");
+            if (!infoEl) return;
+            infoEl.textContent = message;
+            infoEl.classList.remove("d-none");
+        }
+
+        function isAdminRoleAccount(user) {
+            return Boolean(user && ["admin", "super_admin"].includes(String(user.role || "").toLowerCase()));
+        }
+
+        function showAdminAuthPanel(panelId) {
+            ["#step-secure", "#step-mfa", "#step-phone", "#step-otp"].forEach(id => {
+                document.querySelector(id)?.classList.toggle("d-none", id !== panelId);
+            });
+        }
+
+        function toggleAdminPassword() {
+            const input = document.querySelector("#admin-password");
+            const eye = document.querySelector("#admin-password-eye");
+            if (!input) return;
+            const show = input.type === "password";
+            input.type = show ? "text" : "password";
+            if (eye) eye.className = show ? "far fa-eye-slash" : "far fa-eye";
+        }
+
+        function openLocalDemoAdminLogin() {
+            if (!localAdminDemoHost) return;
+            clearAdminNotices();
+            showAdminAuthPanel("#step-phone");
+            document.querySelector("#admin-mobile")?.focus();
+        }
+
+        function backToSecureLogin() {
+            adminSuppressAutoMfa = true;
+            adminExplicitSignIn = false;
+            clearAdminNotices();
+            const mfaInput = document.querySelector("#admin-mfa-code");
+            if (mfaInput) mfaInput.value = "";
+            showAdminAuthPanel("#step-secure");
         }
 
         async function adminAuthRequest(action, payload = {}) {
@@ -125,10 +318,187 @@
             return result;
         }
 
+        function finishAdminLogin(user, fromAutoResume = false) {
+            if (fromAutoResume && !adminExplicitSignIn && adminSuppressAutoMfa) return;
+            if (!isAdminRoleAccount(user)) {
+                localStorage.removeItem("admin_user");
+                if (fromAutoResume && !adminExplicitSignIn) {
+                    showAdminLoginInfo("A player account is signed in on this browser. Enter your admin credentials below.");
+                    return;
+                }
+                showAdminLoginError("Access denied. An Admin or Super Admin account is required.");
+                return;
+            }
+            localStorage.setItem("admin_user", JSON.stringify(user));
+            localStorage.setItem("user", JSON.stringify(user));
+            window.location.replace("admin.html");
+        }
+
+        function waitForCricFirebase(timeoutMs = 2000) {
+            if (window.cricFirebase) return Promise.resolve(window.cricFirebase);
+            return new Promise(resolve => {
+                const start = Date.now();
+                const timer = setInterval(() => {
+                    if (window.cricFirebase || Date.now() - start >= timeoutMs) {
+                        clearInterval(timer);
+                        resolve(window.cricFirebase || null);
+                    }
+                }, 40);
+            });
+        }
+
+        async function sendAdminMfaCode(silent = false) {
+            const sendBtn = document.querySelector("#btn-mfa-send");
+            const hint = document.querySelector("#admin-mfa-hint");
+            if (!silent) clearAdminNotices();
+            if (sendBtn) {
+                sendBtn.disabled = true;
+                sendBtn.textContent = "Sending code...";
+            }
+            try {
+                const res = await adminAuthRequest("mfa_send", {});
+                if (hint) hint.textContent = res.message || "Security code sent.";
+                if (sendBtn) sendBtn.textContent = "Resend Security Code";
+            } catch (error) {
+                showAdminLoginError(error.message);
+                if (sendBtn) sendBtn.textContent = "Send Security Code";
+            } finally {
+                if (sendBtn) sendBtn.disabled = false;
+            }
+        }
+
+        function openAdminMfaPanel(autoSend = false) {
+            if (adminSuppressAutoMfa && !autoSend) return;
+            clearAdminNotices();
+            showAdminAuthPanel("#step-mfa");
+            const mfaInput = document.querySelector("#admin-mfa-code");
+            if (mfaInput) {
+                mfaInput.value = "";
+                mfaInput.focus();
+            }
+            if (autoSend) {
+                sendAdminMfaCode(true);
+            }
+        }
+
+        // Hooks used by app/firebase-auth.js onAuthStateChanged
+        window.showAdminMfa = () => openAdminMfaPanel(adminExplicitSignIn);
+        window.cricAuthFinish = (user) => finishAdminLogin(user, true);
+        window.handleFirebaseProfileRequired = () => {
+            if (adminExplicitSignIn) {
+                showAdminLoginError("This account is not linked to an Admin profile.");
+            }
+        };
+
+        async function submitAdminEmailLogin(event) {
+            event.preventDefault();
+            clearAdminNotices();
+            const email = (document.querySelector("#admin-email")?.value || "").trim();
+            const password = document.querySelector("#admin-password")?.value || "";
+            const btn = document.querySelector("#btn-admin-email-login");
+            if (!email || !password) {
+                showAdminLoginError("Enter your admin email and password.");
+                return;
+            }
+            adminExplicitSignIn = true;
+            adminSuppressAutoMfa = false;
+            btn.disabled = true;
+            btn.textContent = "Signing in...";
+            try {
+                const fb = await waitForCricFirebase(1500);
+                let result;
+                if (fb) {
+                    try {
+                        const fbUser = await fb.signInEmail(email, password);
+                        result = await fb.completeProfile({ name: fbUser.displayName || "" });
+                    } catch (fbErr) {
+                        if (!["auth/user-not-found", "auth/invalid-credential"].includes(fbErr.authCode)) {
+                            throw fbErr;
+                        }
+                        result = await adminAuthRequest("password_login", { email, password });
+                    }
+                } else {
+                    result = await adminAuthRequest("password_login", { email, password });
+                }
+
+                if (result?.mfaRequired) {
+                    openAdminMfaPanel(true);
+                } else if (result?.profileRequired) {
+                    showAdminLoginError("This account is not linked to an Admin profile.");
+                } else {
+                    finishAdminLogin(result?.user, false);
+                }
+            } catch (error) {
+                showAdminLoginError(error.message || "Invalid email or password.");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Sign In to Admin Panel";
+            }
+        }
+
+        async function startAdminGoogleLogin() {
+            clearAdminNotices();
+            const btn = document.querySelector("#btn-admin-google");
+            adminExplicitSignIn = true;
+            adminSuppressAutoMfa = false;
+            btn.disabled = true;
+            try {
+                const fb = await waitForCricFirebase(2500);
+                if (!fb) {
+                    throw new Error("Google sign-in is still loading. Use email sign-in or try again.");
+                }
+                const result = await fb.googleSignIn();
+                if (result?.mfaRequired) {
+                    openAdminMfaPanel(true);
+                } else if (result?.profileRequired) {
+                    showAdminLoginError("This Google account is not linked to an Admin profile.");
+                } else {
+                    finishAdminLogin(result?.user, false);
+                }
+            } catch (error) {
+                if (error?.authCode === "auth/unauthorized-domain") {
+                    showAdminLoginError("Google sign-in is not authorized for this domain in Firebase yet. Sign in with your admin email and password above.");
+                } else {
+                    showAdminLoginError(error.message || "Google sign-in failed.");
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function verifyAdminMfaCode(event) {
+            event.preventDefault();
+            clearAdminNotices();
+            const btn = document.querySelector("#btn-mfa-verify");
+            const otp = (document.querySelector("#admin-mfa-code")?.value || "").trim();
+            if (!otp) {
+                showAdminLoginError("Enter the verification code.");
+                return;
+            }
+            btn.disabled = true;
+            btn.textContent = "Verifying...";
+            try {
+                const res = await adminAuthRequest("mfa_verify", { otp });
+                let user = res.user;
+                if (typeof window.cricFirebase?.currentUser === "function" && window.cricFirebase.currentUser()) {
+                    try {
+                        const restored = await window.cricFirebase.resumeSession();
+                        if (restored?.user) user = restored.user;
+                    } catch (_) {}
+                }
+                finishAdminLogin(user, false);
+            } catch (error) {
+                showAdminLoginError("Verification failed: " + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Verify & Open Admin Panel";
+            }
+        }
+
         async function sendAdminOtp() {
             const mobile = document.querySelector("#admin-mobile").value.replace(/\D/g, "").trim();
             const button = document.querySelector("#btn-send-otp");
-            document.querySelector("#admin-login-error").classList.add("d-none");
+            clearAdminNotices();
             if (!localAdminDemoHost) {
                 showAdminLoginError("Demo admin sign-in is available on localhost only.");
                 return;
@@ -145,8 +515,7 @@
                 adminAuth.mobile = mobile;
                 adminAuth.otpSent = true;
                 document.querySelector("#admin-otp-hint").textContent = result.message || "Local demo security code is 1234.";
-                document.querySelector("#step-phone").classList.add("d-none");
-                document.querySelector("#step-otp").classList.remove("d-none");
+                showAdminAuthPanel("#step-otp");
                 document.querySelector("#admin-otp").focus();
             } catch (error) {
                 showAdminLoginError(error.message);
@@ -159,7 +528,7 @@
         async function verifyAdminOtp() {
             const button = document.querySelector("#btn-verify-otp");
             const otp = document.querySelector("#admin-otp").value.trim();
-            document.querySelector("#admin-login-error").classList.add("d-none");
+            clearAdminNotices();
             if (!adminAuth.otpSent) {
                 showAdminLoginError("Send a security code first.");
                 return;
@@ -169,12 +538,7 @@
             button.textContent = "Authenticating...";
             try {
                 const result = await adminAuthRequest("admin_demo_verify_otp", { mobile: adminAuth.mobile, otp });
-                const user = result.user;
-                if (!user || !["admin", "super_admin"].includes(String(user.role || "").toLowerCase())) {
-                    throw new Error("Access denied. An admin account is required.");
-                }
-                localStorage.setItem("admin_user", JSON.stringify(user));
-                window.location.assign("admin.html");
+                finishAdminLogin(result.user, false);
             } catch (error) {
                 showAdminLoginError("Verification failed: " + error.message);
             } finally {
@@ -185,30 +549,36 @@
 
         function backToPhone() {
             adminAuth.otpSent = false;
-            document.querySelector("#step-otp").classList.add("d-none");
-            document.querySelector("#step-phone").classList.remove("d-none");
-            document.querySelector("#admin-login-error").classList.add("d-none");
+            clearAdminNotices();
             document.querySelector("#admin-otp").value = "";
+            showAdminAuthPanel("#step-phone");
         }
 
-        if (!localAdminDemoHost) {
-            document.querySelector("#step-phone").classList.add("d-none");
-            document.querySelector("#admin-demo-local-only").classList.remove("d-none");
+        if (localAdminDemoHost) {
+            document.querySelector("#admin-local-demo-toggle")?.classList.remove("d-none");
         }
 
-        // If the browser already holds a verified admin MFA session, open admin panel directly.
-        fetch("app/auth.php?action=current_user", { credentials: "same-origin", cache: "no-store" })
-            .then(r => r.json())
-            .then(res => {
-                const user = res && res.status === "success" ? res.user : null;
-                if (user && ["admin", "super_admin"].includes(String(user.role || "").toLowerCase())) {
-                    localStorage.setItem("admin_user", JSON.stringify(user));
-                    localStorage.setItem("user", JSON.stringify(user));
-                    window.location.replace("admin.html");
-                }
-            })
-            .catch(() => {});
+        // Handle explicit admin logout cleanly so Firebase does not immediately re-prompt MFA.
+        if (sessionStorage.getItem("cric_admin_logged_out") === "1") {
+            sessionStorage.removeItem("cric_admin_logged_out");
+            adminSuppressAutoMfa = true;
+            waitForCricFirebase(3000)
+                .then(fb => Promise.resolve(window.firebaseAuthReady).then(() => fb?.signOut()))
+                .catch(() => {});
+        } else {
+            // If the browser already holds a verified admin MFA session, open admin panel directly.
+            fetch("app/auth.php?action=current_user", { credentials: "same-origin", cache: "no-store" })
+                .then(r => r.json())
+                .then(res => {
+                    const user = res && res.status === "success" ? res.user : null;
+                    if (isAdminRoleAccount(user)) {
+                        localStorage.setItem("admin_user", JSON.stringify(user));
+                        localStorage.setItem("user", JSON.stringify(user));
+                        window.location.replace("admin.html");
+                    }
+                })
+                .catch(() => {});
+        }
     </script>
 </body>
 </html>
-

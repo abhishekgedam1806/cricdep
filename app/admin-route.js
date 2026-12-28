@@ -319,6 +319,7 @@ let logoutAdmin = async () => {
         if (!response.ok) throw new Error('Logout failed');
         localStorage.removeItem('admin_user');
         localStorage.removeItem('user');
+        try { sessionStorage.setItem('cric_admin_logged_out', '1'); } catch (_) {}
         window.location.href = 'admin-login.html';
     } catch {
         status.textContent = 'Could not sign out. Try again.';
