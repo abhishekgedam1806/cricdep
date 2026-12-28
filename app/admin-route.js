@@ -94,7 +94,10 @@ let updateAdminSidebarActive = (url) => {
         "admin_teams.html": "#menu-teams",
         "admin_matches.html": "#menu-matches",
         "admin_tournaments.html": "#menu-tournaments",
+        "admin_series.html": "#menu-series",
         "admin_venues.html": "#menu-venues",
+        "admin_officials.html": "#menu-officials",
+        "admin_community.html": "#menu-community",
         "admin_announcements.html": "#menu-announcements",
         "admin_banners.html": "#menu-banners",
         "admin_reports.html": "#menu-reports",
@@ -236,12 +239,16 @@ function openAdminNotification(notifId, kind, refId) {
     if (kind === "ground_added" || kind === "ground_booking") {
         adminView("admin_venues.html", () => {
             initAdminVenues();
-            if (refId > 0) setTimeout(() => { if (window._adminVenuesMap && window._adminVenuesMap[refId]) editVenueModalOpen(refId); }, 450);
+            if (kind === "ground_booking") {
+                setTimeout(() => { document.querySelector('[data-bs-target="#venues-bookings-pane"]')?.click(); }, 100);
+            } else if (refId > 0) {
+                setTimeout(() => { if (window._adminVenuesMap && window._adminVenuesMap[refId]) editVenueModalOpen(refId); }, 450);
+            }
         });
     } else if (kind === "tournament_added") {
         adminView("admin_tournaments.html", initAdminTournaments);
     } else if (kind === "official_opportunity" || kind === "official_role") {
-        adminView("admin_roles.html", initAdminRoles);
+        adminView("admin_officials.html", initAdminOfficials);
     }
 }
 
@@ -267,8 +274,20 @@ let loadAdminTournaments = () => {
     adminView("admin_tournaments.html", initAdminTournaments);
 };
 
+let loadAdminSeries = () => {
+    adminView("admin_series.html", initAdminSeries);
+};
+
 let loadAdminVenues = () => {
     adminView("admin_venues.html", initAdminVenues);
+};
+
+let loadAdminOfficials = () => {
+    adminView("admin_officials.html", initAdminOfficials);
+};
+
+let loadAdminCommunity = () => {
+    adminView("admin_community.html", initAdminCommunity);
 };
 
 let loadAdminAnnouncements = () => {
@@ -344,6 +363,45 @@ function initAdminDashboard() {
                 document.querySelector("#val-tournaments").innerText = res.stats.tournaments;
                 document.querySelector("#val-total-matches").innerText = res.stats.total_matches;
                 document.querySelector("#val-reports").innerText = res.stats.reports;
+
+                // Live Ecosystem Moderation Cards & User Health
+                const eco = res.ecosystem || {};
+                const ecoGrid = document.querySelector("#admin-ecosystem-grid");
+                if (ecoGrid) {
+                    const ecoCards = [
+                        { label: 'Community Posts', count: eco.community_posts ?? 0, icon: 'fa-comments', color: '#E53935', fn: 'loadAdminCommunity()' },
+                        { label: 'Highlight Comments', count: eco.highlight_comments ?? 0, icon: 'fa-film', color: '#7C3AED', fn: 'loadAdminCommunity()' },
+                        { label: 'Opponent Challenges', count: eco.opponent_challenges ?? 0, icon: 'fa-handshake', color: '#EA580C', fn: 'loadAdminCommunity()' },
+                        { label: 'Direct Messages', count: eco.community_messages ?? 0, icon: 'fa-paper-plane', color: '#2563EB', fn: 'loadAdminCommunity()' },
+                        { label: 'Series Hub', count: eco.series_count ?? 0, icon: 'fa-layer-group', color: '#0D9488', fn: 'loadAdminSeries()' },
+                        { label: 'Grounds', count: eco.grounds_count ?? 0, icon: 'fa-map-location-dot', color: '#16A34A', fn: 'loadAdminVenues()' },
+                        { label: 'Ground Bookings', count: eco.ground_bookings ?? 0, icon: 'fa-calendar-check', color: '#2563EB', fn: 'loadAdminVenues()' },
+                        { label: 'Ground Reviews', count: eco.ground_reviews ?? 0, icon: 'fa-star', color: '#D97706', fn: 'loadAdminVenues()' },
+                        { label: 'Cricket Officials', count: eco.official_profiles ?? 0, icon: 'fa-user-tie', color: '#4F46E5', fn: 'loadAdminOfficials()' },
+                        { label: 'Official Gigs', count: eco.official_gigs ?? 0, icon: 'fa-briefcase', color: '#0284C7', fn: 'loadAdminOfficials()' },
+                        { label: 'Official Reviews', count: eco.official_reviews ?? 0, icon: 'fa-star-half-stroke', color: '#B45309', fn: 'loadAdminOfficials()' },
+                        { label: 'Pending Approvals', count: eco.pending_approvals ?? 0, icon: 'fa-square-check', color: '#DC2626', fn: 'loadAdminApprovals()' }
+                    ];
+                    ecoGrid.innerHTML = ecoCards.map(c => `
+                        <div class="col-6 col-md-4">
+                            <button type="button" onclick="${c.fn}" class="w-100 text-start border rounded-3 p-2 bg-light-subtle" style="background:#F9FAFB;cursor:pointer;">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <i class="fas ${c.icon}" style="color:${c.color};font-size:13px;"></i>
+                                    <strong style="font-size:16px;color:#0F172A;">${Number(c.count)}</strong>
+                                </div>
+                                <div class="small fw-semibold text-secondary text-truncate" style="font-size:11.5px;">${c.label}</div>
+                            </button>
+                        </div>
+                    `).join('');
+                }
+                const setTxt = (sel, val) => { const el = document.querySelector(sel); if (el) el.textContent = String(val); };
+                setTxt('#dash-donut-total-users', res.stats.total_users ?? 0);
+                setTxt('#dash-users-active-count', eco.active_users ?? 0);
+                setTxt('#dash-users-inactive-count', eco.inactive_users ?? 0);
+                setTxt('#dash-users-banned-count', eco.banned_users ?? 0);
+                setTxt('#dash-pending-approvals-count', eco.pending_approvals ?? 0);
+                setTxt('#dash-grounds-count', eco.grounds_count ?? 0);
+                setTxt('#dash-community-posts-count', eco.community_posts ?? 0);
 
                 // Render Live Matches
                 let liveList = document.querySelector("#live-matches-ticker");
@@ -707,6 +765,8 @@ function filterAdminMatches(rawQ = '') {
         return;
     }
     list.forEach(m => {
+        if (!window._adminMatchesMap) window._adminMatchesMap = {};
+        window._adminMatchesMap[m.id] = m;
         let badgeClass = m.status === 'completed' ? 'active' : (m.status === 'running' ? 'upcoming' : 'banned');
         let mCode = m.match_code || adminFormatCode('CD-M', m.id, 5);
         let orgCode = m.organizer_code || (m.created_by ? adminFormatCode('CD-P', m.created_by, 4) : '');
@@ -714,10 +774,11 @@ function filterAdminMatches(rawQ = '') {
         let orgLabel = (m.organizer_name || 'Guest') + (orgCode ? ` <span class="text-muted">(${adminEsc(orgCode)})</span>` : '');
         let scLabel = (m.scorer_name || m.organizer_name || 'Guest') + (scCode ? ` <span class="text-muted">(${adminEsc(scCode)})</span>` : '');
         let tourSub = m.tournament_name ? `<div class="text-muted" style="font-size:11px;">🏆 ${adminEsc(m.tournament_name)}${m.tournament_code ? ` · ${adminEsc(m.tournament_code)}` : ''}</div>` : '';
+        let streamBadge = m.stream_url ? ` <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size:10px;">STREAM</span>` : '';
         let row = `
             <tr>
                 <td>${adminCopyIdPill(mCode)}</td>
-                <td class="fw-bold">${adminEsc(m.title)}${tourSub}</td>
+                <td class="fw-bold">${adminEsc(m.title)}${streamBadge}${tourSub}</td>
                 <td>${adminEsc(m.team1)} vs ${adminEsc(m.team2)}</td>
                 <td><div class="fw-semibold" style="font-size:12px;">Org: ${orgLabel}</div><div class="text-muted" style="font-size:11px;">Scorer: ${scLabel}</div></td>
                 <td>${adminEsc(m.venue)}</td>
@@ -748,8 +809,7 @@ function forceStopMatch(matchId) {
 }
 
 function editMatchScoreModal(matchId) {
-    // Open dynamic editor overlay or alert for scorer
-    alert("Score Correction Panel: Selected Match #" + matchId + ". Fetching ball-by-ball inputs for correction.");
+    window.open(`./?v=scorecard&id=${encodeURIComponent(matchId)}`, '_blank', 'noopener');
 }
 
 function initAdminTournaments() {
@@ -791,19 +851,23 @@ function filterAdminTournaments(rawQ = '') {
         return;
     }
     list.forEach(t => {
+        if (!window._adminTournsMap) window._adminTournsMap = {};
+        window._adminTournsMap[t.id] = t;
         let tCode = t.tournament_code || adminFormatCode('CD-T', t.id, 4);
         let orgSub = t.organizer_name ? `<div class="small text-muted fw-normal">Org: ${adminEsc(t.organizer_name)} (${adminEsc(t.organizer_code || '')})</div>` : '';
+        let privLabel = (t.privacy || 'public').toLowerCase() === 'private' ? '<span class="badge bg-secondary-subtle text-dark border me-1">private</span>' : '';
         let row = `
             <tr>
                 <td>${adminCopyIdPill(tCode)}</td>
                 <td class="fw-bold">${adminEsc(t.name)}${orgSub}</td>
                 <td>${t.teams_count}</td>
                 <td>${t.matches_count}</td>
-                <td><span class="admin-badge ${t.status}">${t.status}</span></td>
+                <td>${privLabel}<span class="admin-badge ${t.status}">${adminEsc(t.status)}</span></td>
                 <td>
-                    <button class="btn-admin-action me-2" onclick="editTournamentModalOpen(${t.id}, '${String(t.name || '').replace(/'/g, "\\'")}', ${t.teams_count}, ${t.matches_count}, '${t.status}')">Edit</button>
-                    <button class="btn-admin-action me-2" onclick="changeTournamentStatus(${t.id}, 'live')">Start</button>
-                    <button class="btn-admin-action me-2" onclick="changeTournamentStatus(${t.id}, 'completed')">Close</button>
+                    <a class="btn-admin-action me-1 text-decoration-none" href="./?v=tournament_view&id=${Number(t.id)}" target="_blank" rel="noopener">Open</a>
+                    <button class="btn-admin-action me-1" onclick="editTournamentModalOpen(${t.id}, '${String(t.name || '').replace(/'/g, "\\'")}', ${t.teams_count}, ${t.matches_count}, '${t.status}')">Edit</button>
+                    <button class="btn-admin-action me-1" onclick="changeTournamentStatus(${t.id}, 'live')">Start</button>
+                    <button class="btn-admin-action me-1" onclick="changeTournamentStatus(${t.id}, 'completed')">Close</button>
                     <button class="btn-admin-action ban" onclick="deleteTournament(${t.id})">Delete</button>
                 </td>
             </tr>`;
@@ -868,9 +932,11 @@ function initAdminVenues() {
 }
 
 function filterAdminVenues(rawQ = '') {
+    const q = String(rawQ || '').trim().toLowerCase();
+    if (window._adminGroundBookingsCache) renderAdminGroundBookings(q);
+    if (window._adminGroundReviewsCache) renderAdminGroundReviews(q);
     let tbody = document.querySelector("#venues-table-tbody");
     if (!tbody) return;
-    const q = String(rawQ || '').trim().toLowerCase();
     const list = (window._adminVenuesCache || []).filter(v => {
         if (!q) return true;
         const gCode = (v.ground_code || adminFormatCode('CD-G', v.id, 4)).toLowerCase();
@@ -953,20 +1019,46 @@ function initAdminAnnouncements() {
             let res = JSON.parse(xhr.responseText);
             if (res.status === "success") {
                 let tbody = document.querySelector("#ann-table-tbody");
+                if (!tbody) return;
                 tbody.innerHTML = "";
+                if (!res.data || !res.data.length) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No announcements posted yet.</td></tr>';
+                    return;
+                }
                 res.data.forEach(a => {
+                    const isActive = String(a.status || 'active').toLowerCase() === 'active';
+                    const nextStatus = isActive ? 'inactive' : 'active';
                     let row = `
                         <tr>
-                            <td class="fw-bold">${a.title}</td>
-                            <td>${a.content}</td>
-                            <td>${a.target_role}</td>
-                            <td><span class="admin-badge active">${a.status}</span></td>
+                            <td class="fw-bold">${adminEsc(a.title)}</td>
+                            <td style="max-width:280px;white-space:normal;">${adminEsc(a.content)}</td>
+                            <td>${adminEsc(a.target_role || 'all')}</td>
+                            <td><span class="admin-badge ${isActive ? 'active' : 'banned'}">${adminEsc(a.status)}</span></td>
+                            <td>
+                                <button class="btn-admin-action me-1" onclick="toggleAdminAnnouncement(${Number(a.id)}, '${nextStatus}')">${isActive ? 'Disable' : 'Enable'}</button>
+                                <button class="btn-admin-action ban" onclick="deleteAdminAnnouncement(${Number(a.id)})">Delete</button>
+                            </td>
                         </tr>`;
                     tbody.innerHTML += row;
                 });
             }
         }
     };
+}
+
+async function toggleAdminAnnouncement(id, status) {
+    try {
+        await adminApiPost('update_announcement_status', { id, status });
+        initAdminAnnouncements();
+    } catch (e) { alert(e.message); }
+}
+
+async function deleteAdminAnnouncement(id) {
+    if (!confirm('Delete this announcement?')) return;
+    try {
+        await adminApiPost('delete_announcement', { id });
+        initAdminAnnouncements();
+    } catch (e) { alert(e.message); }
 }
 
 function createAnnSubmit() {
@@ -1714,19 +1806,23 @@ function initAdminBroadcast() {
 }
 
 function sendBroadcastSubmit() {
-    let type = document.querySelector("#broadcast-type").value;
+    let targetRole = document.querySelector("#broadcast-type").value;
     let message = document.querySelector("#broadcast-msg").value.trim();
     if (!message) return alert("Broadcast message cannot be empty");
 
     let xhr = new XMLHttpRequest();
     xhr.open("POST", "app/admin-api.php?action=broadcast", true);
     xhr.setRequestHeader("Content-Type", "application/json");
-    xhr.send(JSON.stringify({ type: type, message: message }));
+    xhr.send(JSON.stringify({ type: 'in_app', target_role: targetRole, message: message }));
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
             let res = JSON.parse(xhr.responseText);
-            alert("Broadcast broadcasted successfully to all platform players via " + type.toUpperCase());
-            document.querySelector("#broadcast-msg").value = "";
+            if (res.status === "success") {
+                alert("In-app notification broadcast sent to: " + targetRole.toUpperCase());
+                document.querySelector("#broadcast-msg").value = "";
+            } else {
+                alert(res.message || "Broadcast failed.");
+            }
         }
     };
 }
@@ -2147,6 +2243,12 @@ function editMatchModalOpen(id, title, team1, team2, venue, status, winner, star
     }
     document.getElementById("edit-match-start-time").value = formattedTime;
     
+    const streamInp = document.getElementById("edit-match-stream-url");
+    if (streamInp) {
+        const mObj = (window._adminMatchesMap && window._adminMatchesMap[id]) ? window._adminMatchesMap[id] : null;
+        streamInp.value = (mObj && mObj.stream_url) ? mObj.stream_url : '';
+    }
+
     let modal = new bootstrap.Modal(document.getElementById('editMatchModal'));
     modal.show();
 }
@@ -2160,11 +2262,12 @@ function submitEditMatch() {
     let status = document.getElementById("edit-match-status").value;
     let winner = document.getElementById("edit-match-winner").value.trim();
     let start_time = document.getElementById("edit-match-start-time").value;
+    let stream_url = document.getElementById("edit-match-stream-url") ? document.getElementById("edit-match-stream-url").value.trim() : '';
 
     let xhr = new XMLHttpRequest();
     xhr.open("POST", "app/admin-api.php?action=edit_match_full", true);
     xhr.setRequestHeader("Content-Type", "application/json");
-    xhr.send(JSON.stringify({ id, title, team1, team2, venue, status, winner, start_time }));
+    xhr.send(JSON.stringify({ id, title, team1, team2, venue, status, winner, start_time, stream_url }));
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
             let res = JSON.parse(xhr.responseText);
@@ -2204,6 +2307,11 @@ function editTournamentModalOpen(id, name, teamsCount, matchesCount, status) {
     document.getElementById("edit-tourn-teams").value = teamsCount;
     document.getElementById("edit-tourn-matches").value = matchesCount;
     document.getElementById("edit-tourn-status").value = status;
+    const privSel = document.getElementById("edit-tourn-privacy");
+    if (privSel) {
+        const tObj = (window._adminTournsMap && window._adminTournsMap[id]) ? window._adminTournsMap[id] : null;
+        privSel.value = (tObj && String(tObj.privacy).toLowerCase() === 'private') ? 'private' : 'public';
+    }
     
     let modal = new bootstrap.Modal(document.getElementById('editTournamentModal'));
     modal.show();
@@ -2215,11 +2323,12 @@ function submitEditTournament() {
     let teams_count = document.getElementById("edit-tourn-teams").value;
     let matches_count = document.getElementById("edit-tourn-matches").value;
     let status = document.getElementById("edit-tourn-status").value;
+    let privacy = document.getElementById("edit-tourn-privacy") ? document.getElementById("edit-tourn-privacy").value : 'public';
 
     let xhr = new XMLHttpRequest();
     xhr.open("POST", "app/admin-api.php?action=edit_tournament", true);
     xhr.setRequestHeader("Content-Type", "application/json");
-    xhr.send(JSON.stringify({ id, name, teams_count, matches_count, status }));
+    xhr.send(JSON.stringify({ id, name, teams_count, matches_count, status, privacy }));
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
             let res = JSON.parse(xhr.responseText);
@@ -2363,6 +2472,7 @@ function submitEditVenue() {
         team: ['Team', '#ECFDF5', '#047857'],
         match: ['Match', '#FFF7ED', '#C2410C'],
         tournament: ['Tournament', '#F5F3FF', '#6D28D9'],
+        series: ['Series', '#FEF3C7', '#B45309'],
         venue: ['Venue', '#FEF2F2', '#B91C1C']
     };
 
@@ -2374,6 +2484,7 @@ function submitEditVenue() {
         else if (type === 'team') loadAdminTeams();
         else if (type === 'match') loadAdminMatches();
         else if (type === 'tournament') loadAdminTournaments();
+        else if (type === 'series') loadAdminSeries();
         else if (type === 'venue') loadAdminVenues();
     };
 
@@ -2431,3 +2542,622 @@ function submitEditVenue() {
         if (dd && !e.target.closest('.admin-search-wrapper')) dd.classList.add('d-none');
     });
 })();
+
+/* ── Shared Admin API Helpers & Ecosystem Moderation Controllers ── */
+async function adminApiGet(action) {
+    const r = await fetch(`app/admin-api.php?action=${encodeURIComponent(action)}&_t=${Date.now()}`, { cache: 'no-store' });
+    const res = await r.json();
+    if (!r.ok || !res || res.status !== 'success') throw new Error((res && res.message) || 'Request failed.');
+    return res.data || [];
+}
+
+async function adminApiPost(action, payload = {}) {
+    const r = await fetch(`app/admin-api.php?action=${encodeURIComponent(action)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const res = await r.json();
+    if (!r.ok || !res || res.status !== 'success') throw new Error((res && res.message) || 'Request failed.');
+    return res;
+}
+
+// ── Ground Bookings & Ground Reviews (under Venues) ──
+async function loadAdminGroundBookings() {
+    const tbody = document.getElementById('admin-ground-bookings-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Loading bookings...</td></tr>';
+    try {
+        window._adminGroundBookingsCache = await adminApiGet('list_ground_bookings');
+        renderAdminGroundBookings(document.getElementById('venues-search-input')?.value || '');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminGroundBookings(rawQ = '') {
+    const tbody = document.getElementById('admin-ground-bookings-tbody');
+    if (!tbody) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const rows = (window._adminGroundBookingsCache || []).filter(b => {
+        if (!q) return true;
+        return String(b.ground_name || '').toLowerCase().includes(q)
+            || String(b.user_name || '').toLowerCase().includes(q)
+            || String(b.ground_code || '').toLowerCase().includes(q)
+            || String(b.user_code || '').toLowerCase().includes(q)
+            || String(b.team_name || '').toLowerCase().includes(q);
+    });
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No ground bookings found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(b => `
+        <tr>
+            <td><div class="fw-bold">${adminEsc(b.ground_name || 'Ground #' + b.ground_id)}</div><div class="mt-1">${adminCopyIdPill(b.ground_code)}</div></td>
+            <td><div class="fw-semibold">${adminEsc(b.user_name || 'User #' + b.user_id)}</div><div class="mt-1">${adminCopyIdPill(b.user_code)}</div></td>
+            <td><div>${adminEsc(b.booking_date)}</div><div class="small text-muted">${adminEsc(b.slot)} · ${adminEsc(b.rate_type)}${b.estimated_fee != null ? ` (₹${b.estimated_fee})` : ''}</div></td>
+            <td><div>${adminEsc(b.team_name || '—')}</div><div class="small text-muted">${adminEsc(b.contact_phone || '')}</div></td>
+            <td><span class="admin-badge ${b.status === 'approved' ? 'active' : (b.status === 'pending' ? 'upcoming' : 'banned')}">${adminEsc(b.status)}</span></td>
+            <td>
+                <button class="btn-admin-action verify me-1" onclick="updateAdminGroundBooking(${Number(b.id)}, 'approved')">Approve</button>
+                <button class="btn-admin-action me-1" onclick="updateAdminGroundBooking(${Number(b.id)}, 'cancelled')">Cancel</button>
+                <button class="btn-admin-action ban" onclick="deleteAdminGroundBooking(${Number(b.id)})">Delete</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+async function updateAdminGroundBooking(id, status) {
+    try { await adminApiPost('update_ground_booking', { id, status }); loadAdminGroundBookings(); }
+    catch (e) { alert(e.message); }
+}
+
+async function deleteAdminGroundBooking(id) {
+    if (!confirm('Delete this booking record?')) return;
+    try { await adminApiPost('delete_ground_booking', { id }); loadAdminGroundBookings(); }
+    catch (e) { alert(e.message); }
+}
+
+async function loadAdminGroundReviews() {
+    const tbody = document.getElementById('admin-ground-reviews-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Loading reviews...</td></tr>';
+    try {
+        window._adminGroundReviewsCache = await adminApiGet('list_ground_reviews');
+        renderAdminGroundReviews(document.getElementById('venues-search-input')?.value || '');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminGroundReviews(rawQ = '') {
+    const tbody = document.getElementById('admin-ground-reviews-tbody');
+    if (!tbody) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const rows = (window._adminGroundReviewsCache || []).filter(r => {
+        if (!q) return true;
+        return String(r.ground_name || '').toLowerCase().includes(q)
+            || String(r.user_name || '').toLowerCase().includes(q)
+            || String(r.comment || '').toLowerCase().includes(q)
+            || String(r.ground_code || '').toLowerCase().includes(q);
+    });
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No ground reviews found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(r => `
+        <tr>
+            <td><div class="fw-bold">${adminEsc(r.ground_name || 'Ground #' + r.ground_id)}</div><div class="mt-1">${adminCopyIdPill(r.ground_code)}</div></td>
+            <td><div>${adminEsc(r.user_name || 'User #' + r.user_id)}</div><div class="mt-1">${adminCopyIdPill(r.user_code)}</div></td>
+            <td><span class="badge bg-warning-subtle text-dark border">${Number(r.rating)} ★</span>${Number(r.photo_count) > 0 ? `<div class="small text-muted">${Number(r.photo_count)} photo(s)</div>` : ''}</td>
+            <td style="max-width:260px;white-space:normal;">${adminEsc(r.comment || '—')}</td>
+            <td class="small text-muted">${adminEsc(String(r.created_at || '').slice(0, 16))}</td>
+            <td><button class="btn-admin-action ban" onclick="deleteAdminGroundReview(${Number(r.id)})">Delete</button></td>
+        </tr>
+    `).join('');
+}
+
+async function deleteAdminGroundReview(id) {
+    if (!confirm('Delete this ground review?')) return;
+    try { await adminApiPost('delete_ground_review', { id }); loadAdminGroundReviews(); }
+    catch (e) { alert(e.message); }
+}
+
+// ── Series Hub Management ──
+async function initAdminSeries() {
+    try {
+        window._adminSeriesCache = await adminApiGet('list_series');
+        window._adminSeriesMap = {};
+        window._adminSeriesCache.forEach(s => { window._adminSeriesMap[s.id] = s; });
+        const inp = document.getElementById('series-search-input');
+        if (inp && window._adminPendingFilter) {
+            inp.value = window._adminPendingFilter;
+            window._adminPendingFilter = null;
+        }
+        filterAdminSeries(inp ? inp.value : '');
+    } catch (e) {
+        const tbody = document.getElementById('series-table-tbody');
+        if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+function filterAdminSeries(rawQ = '') {
+    const tbody = document.getElementById('series-table-tbody');
+    if (!tbody) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const list = (window._adminSeriesCache || []).filter(s => {
+        if (!q) return true;
+        return String(s.series_code || '').toLowerCase().includes(q)
+            || String(s.name || '').toLowerCase().includes(q)
+            || String(s.team1 || '').toLowerCase().includes(q)
+            || String(s.team2 || '').toLowerCase().includes(q)
+            || String(s.city || '').toLowerCase().includes(q)
+            || String(s.creator_name || '').toLowerCase().includes(q);
+    });
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No matching series found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = list.map(s => `
+        <tr>
+            <td>${adminCopyIdPill(s.series_code || adminFormatCode('CD-SR', s.id, 4))}</td>
+            <td><div class="fw-bold">${adminEsc(s.name)}</div>${s.creator_name ? `<div class="small text-muted">By: ${adminEsc(s.creator_name)} (${adminEsc(s.creator_code || '')})</div>` : ''}</td>
+            <td><div>${adminEsc([s.team1, s.team2].filter(Boolean).join(' vs ') || 'Open Series')}</div><div class="small text-muted">${adminEsc(s.format || '')} · ${Number(s.overs || 20)} ov</div></td>
+            <td>${adminEsc([s.venue, s.city].filter(Boolean).join(', ') || '—')}</td>
+            <td>${Number(s.linked_matches || 0)} / ${Number(s.total_matches || 0)}</td>
+            <td><span class="badge bg-light text-dark border me-1">${adminEsc(s.visibility || 'public')}</span><span class="admin-badge ${s.status === 'active' ? 'active' : 'upcoming'}">${adminEsc(s.status || 'active')}</span></td>
+            <td>
+                <a class="btn-admin-action me-1 text-decoration-none" href="./?v=series_view&id=${Number(s.id)}" target="_blank" rel="noopener">Open</a>
+                <button class="btn-admin-action me-1" onclick="editSeriesModalOpen(${Number(s.id)})">Edit</button>
+                <button class="btn-admin-action ban" onclick="deleteAdminSeries(${Number(s.id)})">Delete</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function editSeriesModalOpen(id) {
+    const s = (window._adminSeriesMap && window._adminSeriesMap[id]) ? window._adminSeriesMap[id] : {};
+    document.getElementById('edit-series-id').value = id;
+    document.getElementById('edit-series-name').value = s.name || '';
+    document.getElementById('edit-series-team1').value = s.team1 || '';
+    document.getElementById('edit-series-team2').value = s.team2 || '';
+    document.getElementById('edit-series-total').value = s.total_matches || 3;
+    document.getElementById('edit-series-overs').value = s.overs || 20;
+    document.getElementById('edit-series-format').value = s.format || 'Bilateral';
+    document.getElementById('edit-series-city').value = s.city || '';
+    document.getElementById('edit-series-venue').value = s.venue || '';
+    document.getElementById('edit-series-visibility').value = (s.visibility === 'private') ? 'private' : 'public';
+    document.getElementById('edit-series-status').value = ['active', 'completed', 'cancelled', 'archived'].includes(s.status) ? s.status : 'active';
+    new bootstrap.Modal(document.getElementById('editSeriesModal')).show();
+}
+
+async function submitEditSeries() {
+    const payload = {
+        id: document.getElementById('edit-series-id').value,
+        name: document.getElementById('edit-series-name').value.trim(),
+        team1: document.getElementById('edit-series-team1').value.trim(),
+        team2: document.getElementById('edit-series-team2').value.trim(),
+        total_matches: document.getElementById('edit-series-total').value,
+        overs: document.getElementById('edit-series-overs').value,
+        format: document.getElementById('edit-series-format').value.trim(),
+        city: document.getElementById('edit-series-city').value.trim(),
+        venue: document.getElementById('edit-series-venue').value.trim(),
+        visibility: document.getElementById('edit-series-visibility').value,
+        status: document.getElementById('edit-series-status').value
+    };
+    try {
+        await adminApiPost('edit_series', payload);
+        bootstrap.Modal.getInstance(document.getElementById('editSeriesModal'))?.hide();
+        initAdminSeries();
+    } catch (e) { alert(e.message); }
+}
+
+async function deleteAdminSeries(id) {
+    if (!confirm('Delete this series? Linked matches will remain intact as standalone matches.')) return;
+    try { await adminApiPost('delete_series', { id }); initAdminSeries(); }
+    catch (e) { alert(e.message); }
+}
+
+// ── Community, Highlights, Opponent Challenges & Chat Moderation ──
+function initAdminCommunity() {
+    loadAdminCommunityPosts();
+}
+
+function filterAdminCommunity(rawQ = '') {
+    renderAdminCommunityPosts(rawQ);
+    renderAdminCommunityComments(rawQ);
+    renderAdminHighlightComments(rawQ);
+    renderAdminOpponentChallenges(rawQ);
+    renderAdminCommunityMessages(rawQ);
+}
+
+async function loadAdminCommunityPosts() {
+    const tbody = document.getElementById('admin-comm-posts-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Loading posts...</td></tr>';
+    try {
+        window._adminCommPostsCache = await adminApiGet('list_community_posts');
+        renderAdminCommunityPosts(document.getElementById('community-search-input')?.value || '');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminCommunityPosts(rawQ = '') {
+    const tbody = document.getElementById('admin-comm-posts-tbody');
+    if (!tbody || !window._adminCommPostsCache) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const rows = window._adminCommPostsCache.filter(p => !q
+        || String(p.author_name || '').toLowerCase().includes(q)
+        || String(p.author_code || '').toLowerCase().includes(q)
+        || String(p.title || '').toLowerCase().includes(q)
+        || String(p.body || '').toLowerCase().includes(q)
+        || String(p.city || '').toLowerCase().includes(q));
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No community posts found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(p => `
+        <tr>
+            <td><div class="fw-bold">${adminEsc(p.author_name || 'User #' + p.user_id)}</div><div class="mt-1">${adminCopyIdPill(p.author_code)}</div></td>
+            <td><span class="badge bg-light text-dark border">${adminEsc(p.kind)}</span>${p.city ? `<div class="small text-muted">${adminEsc(p.city)}</div>` : ''}</td>
+            <td style="max-width:300px;white-space:normal;">${p.title ? `<div class="fw-bold">${adminEsc(p.title)}</div>` : ''}<div class="small text-muted">${adminEsc(String(p.body || '').slice(0, 180))}</div></td>
+            <td class="small">${Number(p.like_count || 0)} likes · ${Number(p.comment_count || 0)} comments</td>
+            <td class="small text-muted">${adminEsc(String(p.created_at || '').slice(0, 16))}</td>
+            <td><button class="btn-admin-action ban" onclick="deleteAdminCommunityPost(${Number(p.id)})">Delete</button></td>
+        </tr>
+    `).join('');
+}
+
+async function deleteAdminCommunityPost(id) {
+    if (!confirm('Delete this community post and all its comments?')) return;
+    try { await adminApiPost('delete_community_post', { id }); loadAdminCommunityPosts(); }
+    catch (e) { alert(e.message); }
+}
+
+async function loadAdminCommunityComments() {
+    const tbody = document.getElementById('admin-comm-comments-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Loading comments...</td></tr>';
+    try {
+        window._adminCommCommentsCache = await adminApiGet('list_community_comments');
+        renderAdminCommunityComments(document.getElementById('community-search-input')?.value || '');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-3">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminCommunityComments(rawQ = '') {
+    const tbody = document.getElementById('admin-comm-comments-tbody');
+    if (!tbody || !window._adminCommCommentsCache) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const rows = window._adminCommCommentsCache.filter(c => !q
+        || String(c.author_name || '').toLowerCase().includes(q)
+        || String(c.author_code || '').toLowerCase().includes(q)
+        || String(c.body || '').toLowerCase().includes(q)
+        || String(c.post_title || '').toLowerCase().includes(q));
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No post comments found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(c => `
+        <tr>
+            <td><div class="fw-bold">${adminEsc(c.author_name || 'User #' + c.user_id)}</div><div class="mt-1">${adminCopyIdPill(c.author_code)}</div></td>
+            <td class="small">Post #${Number(c.post_id)}${c.post_title ? ` · ${adminEsc(c.post_title)}` : ''}</td>
+            <td style="max-width:300px;white-space:normal;">${adminEsc(c.body)}</td>
+            <td class="small text-muted">${adminEsc(String(c.created_at || '').slice(0, 16))}</td>
+            <td><button class="btn-admin-action ban" onclick="deleteAdminCommunityComment(${Number(c.id)})">Delete</button></td>
+        </tr>
+    `).join('');
+}
+
+async function deleteAdminCommunityComment(id) {
+    if (!confirm('Delete this comment?')) return;
+    try { await adminApiPost('delete_community_comment', { id }); loadAdminCommunityComments(); }
+    catch (e) { alert(e.message); }
+}
+
+async function loadAdminHighlightComments() {
+    const tbody = document.getElementById('admin-comm-hl-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Loading highlight comments...</td></tr>';
+    try {
+        window._adminHlCommentsCache = await adminApiGet('list_highlight_comments');
+        renderAdminHighlightComments(document.getElementById('community-search-input')?.value || '');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-3">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminHighlightComments(rawQ = '') {
+    const tbody = document.getElementById('admin-comm-hl-tbody');
+    if (!tbody || !window._adminHlCommentsCache) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const rows = window._adminHlCommentsCache.filter(h => !q
+        || String(h.author_name || '').toLowerCase().includes(q)
+        || String(h.author_code || '').toLowerCase().includes(q)
+        || String(h.highlight_key || '').toLowerCase().includes(q)
+        || String(h.body || '').toLowerCase().includes(q));
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No highlight comments found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(h => `
+        <tr>
+            <td><div class="fw-bold">${adminEsc(h.author_name || 'User #' + h.user_id)}</div><div class="mt-1">${adminCopyIdPill(h.author_code)}</div></td>
+            <td><code>${adminEsc(h.highlight_key)}</code></td>
+            <td style="max-width:300px;white-space:normal;">${adminEsc(h.body)}</td>
+            <td class="small text-muted">${adminEsc(String(h.created_at || '').slice(0, 16))}</td>
+            <td><button class="btn-admin-action ban" onclick="deleteAdminHighlightComment(${Number(h.id)})">Delete</button></td>
+        </tr>
+    `).join('');
+}
+
+async function deleteAdminHighlightComment(id) {
+    if (!confirm('Delete this highlight comment?')) return;
+    try { await adminApiPost('delete_highlight_comment', { id }); loadAdminHighlightComments(); }
+    catch (e) { alert(e.message); }
+}
+
+async function loadAdminOpponentChallenges() {
+    const tbody = document.getElementById('admin-comm-opp-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Loading challenges...</td></tr>';
+    try {
+        window._adminOppCache = await adminApiGet('list_opponent_challenges');
+        renderAdminOpponentChallenges(document.getElementById('community-search-input')?.value || '');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-3">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminOpponentChallenges(rawQ = '') {
+    const tbody = document.getElementById('admin-comm-opp-tbody');
+    if (!tbody || !window._adminOppCache) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const rows = window._adminOppCache.filter(c => !q
+        || String(c.host_name || '').toLowerCase().includes(q)
+        || String(c.host_code || '').toLowerCase().includes(q)
+        || String(c.team_name || '').toLowerCase().includes(q)
+        || String(c.city || '').toLowerCase().includes(q)
+        || String(c.notes || '').toLowerCase().includes(q));
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No opponent challenges found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(c => `
+        <tr>
+            <td><div class="fw-bold">${adminEsc(c.team_name || 'Team')}</div><div class="small text-muted">${adminEsc(c.host_name || '')}</div><div class="mt-1">${adminCopyIdPill(c.host_code)}</div></td>
+            <td><div>${adminEsc(c.match_date)} · ${adminEsc(c.time_slot)}</div><div class="small text-muted">${adminEsc([c.ground_name, c.city].filter(Boolean).join(', '))}</div></td>
+            <td style="max-width:240px;white-space:normal;"><div>${adminEsc(c.overs)} · ${adminEsc(c.ball_type)}</div><div class="small text-muted">${adminEsc(c.notes || '')}</div></td>
+            <td><span class="admin-badge ${c.status === 'open' ? 'active' : (c.status === 'matched' ? 'upcoming' : 'banned')}">${adminEsc(c.status)}</span></td>
+            <td>
+                ${c.status === 'open' ? `<button class="btn-admin-action me-1" onclick="updateAdminOpponentChallenge(${Number(c.id)}, 'closed')">Close</button>` : ''}
+                <button class="btn-admin-action ban" onclick="deleteAdminOpponentChallenge(${Number(c.id)})">Delete</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+async function updateAdminOpponentChallenge(id, status) {
+    try { await adminApiPost('update_opponent_challenge_status', { id, status }); loadAdminOpponentChallenges(); }
+    catch (e) { alert(e.message); }
+}
+
+async function deleteAdminOpponentChallenge(id) {
+    if (!confirm('Delete this opponent challenge?')) return;
+    try { await adminApiPost('delete_opponent_challenge', { id }); loadAdminOpponentChallenges(); }
+    catch (e) { alert(e.message); }
+}
+
+async function loadAdminCommunityMessages() {
+    const tbody = document.getElementById('admin-comm-dm-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Loading messages...</td></tr>';
+    try {
+        window._adminDmCache = await adminApiGet('list_community_messages');
+        renderAdminCommunityMessages(document.getElementById('community-search-input')?.value || '');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-3">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminCommunityMessages(rawQ = '') {
+    const tbody = document.getElementById('admin-comm-dm-tbody');
+    if (!tbody || !window._adminDmCache) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const rows = window._adminDmCache.filter(m => !q
+        || String(m.sender_name || '').toLowerCase().includes(q)
+        || String(m.recipient_name || '').toLowerCase().includes(q)
+        || String(m.sender_code || '').toLowerCase().includes(q)
+        || String(m.recipient_code || '').toLowerCase().includes(q)
+        || String(m.body || '').toLowerCase().includes(q));
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No direct messages found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(m => `
+        <tr>
+            <td><div class="fw-semibold">${adminEsc(m.sender_name || 'User #' + m.sender_id)}</div><div class="mt-1">${adminCopyIdPill(m.sender_code)}</div></td>
+            <td><div class="fw-semibold">${adminEsc(m.recipient_name || 'User #' + m.recipient_id)}</div><div class="mt-1">${adminCopyIdPill(m.recipient_code)}</div></td>
+            <td style="max-width:300px;white-space:normal;">${adminEsc(m.body)}</td>
+            <td class="small text-muted">${adminEsc(String(m.created_at || '').slice(0, 16))}</td>
+            <td><button class="btn-admin-action ban" onclick="deleteAdminCommunityMessage(${Number(m.id)})">Delete</button></td>
+        </tr>
+    `).join('');
+}
+
+async function deleteAdminCommunityMessage(id) {
+    if (!confirm('Delete this direct message?')) return;
+    try { await adminApiPost('delete_community_message', { id }); loadAdminCommunityMessages(); }
+    catch (e) { alert(e.message); }
+}
+
+// ── Cricket Officials, Opportunities (Gigs) & Reviews Moderation ──
+function initAdminOfficials() {
+    loadAdminOfficialsDirectory();
+}
+
+function filterAdminOfficials(rawQ = '') {
+    renderAdminOfficialsDirectory(rawQ);
+    renderAdminOfficialGigs(rawQ);
+    renderAdminOfficialReviews(rawQ);
+}
+
+async function loadAdminOfficialsDirectory() {
+    const tbody = document.getElementById('admin-officials-dir-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Loading officials...</td></tr>';
+    try {
+        window._adminOfficialsCache = await adminApiGet('list_cricket_officials');
+        renderAdminOfficialsDirectory(document.getElementById('officials-search-input')?.value || '');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-3">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminOfficialsDirectory(rawQ = '') {
+    const tbody = document.getElementById('admin-officials-dir-tbody');
+    if (!tbody || !window._adminOfficialsCache) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const rows = window._adminOfficialsCache.filter(o => !q
+        || String(o.name || '').toLowerCase().includes(q)
+        || String(o.official_code || '').toLowerCase().includes(q)
+        || String(o.cricket_id || '').toLowerCase().includes(q)
+        || String(o.role || '').toLowerCase().includes(q)
+        || String(o.service_location || '').toLowerCase().includes(q));
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No official profiles found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(o => {
+        const rates = [
+            o.fees_per_match != null ? `₹${o.fees_per_match}/match` : '',
+            o.fees_per_day != null ? `₹${o.fees_per_day}/day` : '',
+            (!o.fees_per_match && !o.fees_per_day && o.fees) ? o.fees : ''
+        ].filter(Boolean).join(' · ');
+        const isAppr = o.status === 'approved';
+        const roleEsc = adminEsc(o.role);
+        return `
+            <tr>
+                <td><div class="fw-bold">${adminEsc(o.name)}</div><div class="mt-1 d-flex gap-1 flex-wrap">${adminCopyIdPill(o.official_code)}${adminCopyIdPill(o.cricket_id, 'background:#EFF6FF;border-color:#BFDBFE;color:#1D4ED8;')}</div></td>
+                <td><span class="badge bg-light text-dark border text-capitalize">${roleEsc}</span></td>
+                <td><div>${adminEsc(o.service_location || '—')}</div><div class="small text-success fw-semibold">${adminEsc(rates || o.availability || '')}</div></td>
+                <td><span class="admin-badge ${isAppr ? 'active' : (o.status === 'pending' ? 'upcoming' : 'banned')}">${adminEsc(o.status)}</span></td>
+                <td>
+                    ${!isAppr ? `<button class="btn-admin-action verify me-1" onclick="updateAdminOfficial(${Number(o.user_id)}, '${roleEsc}', 'approved')">Approve</button>` : `<button class="btn-admin-action me-1" onclick="updateAdminOfficial(${Number(o.user_id)}, '${roleEsc}', 'changes_requested')">Suspend</button>`}
+                    <button class="btn-admin-action ban" onclick="deleteAdminOfficial(${Number(o.user_id)}, '${roleEsc}')">Remove</button>
+                </td>
+            </tr>`;
+    }).join('');
+}
+
+async function updateAdminOfficial(user_id, role, status) {
+    let review_note = '';
+    if (status === 'changes_requested') {
+        review_note = prompt('Optional reason / note for suspending this official profile:', 'Suspended by Admin') ?? '';
+    }
+    try { await adminApiPost('update_cricket_official', { user_id, role, status, review_note }); loadAdminOfficialsDirectory(); }
+    catch (e) { alert(e.message); }
+}
+
+async function deleteAdminOfficial(user_id, role) {
+    if (!confirm(`Remove ${role} profile for this user?`)) return;
+    try { await adminApiPost('delete_cricket_official', { user_id, role }); loadAdminOfficialsDirectory(); }
+    catch (e) { alert(e.message); }
+}
+
+async function loadAdminOfficialGigs() {
+    const tbody = document.getElementById('admin-officials-gigs-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Loading gigs...</td></tr>';
+    try {
+        window._adminOfficialGigsCache = await adminApiGet('list_official_opportunities');
+        renderAdminOfficialGigs(document.getElementById('officials-search-input')?.value || '');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminOfficialGigs(rawQ = '') {
+    const tbody = document.getElementById('admin-officials-gigs-tbody');
+    if (!tbody || !window._adminOfficialGigsCache) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const rows = window._adminOfficialGigsCache.filter(g => !q
+        || String(g.title || '').toLowerCase().includes(q)
+        || String(g.poster_name || '').toLowerCase().includes(q)
+        || String(g.poster_code || '').toLowerCase().includes(q)
+        || String(g.city || '').toLowerCase().includes(q)
+        || String(g.role || '').toLowerCase().includes(q));
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No official gigs found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(g => `
+        <tr>
+            <td><div class="fw-bold">${adminEsc(g.title)}</div><div class="small text-muted">By: ${adminEsc(g.poster_name || 'User #' + g.posted_by)} (${adminEsc(g.poster_code || '')})</div></td>
+            <td><span class="badge bg-light text-dark border text-capitalize">${adminEsc(g.role)}</span></td>
+            <td><div>${adminEsc(g.city)}${g.ground_name ? ` · ${adminEsc(g.ground_name)}` : ''}</div><div class="small text-muted">${adminEsc(g.match_date)} ${adminEsc(g.match_time || '')}</div></td>
+            <td class="small">${Number(g.app_count || 0)} apps${g.fee_amount != null ? ` · ₹${g.fee_amount}/${adminEsc(g.fee_unit)}` : ''}</td>
+            <td><span class="admin-badge ${g.status === 'open' ? 'active' : 'banned'}">${adminEsc(g.status)}</span></td>
+            <td>
+                <button class="btn-admin-action me-1" onclick="updateAdminOfficialGig(${Number(g.id)}, '${g.status === 'open' ? 'closed' : 'open'}')">${g.status === 'open' ? 'Close' : 'Reopen'}</button>
+                <button class="btn-admin-action ban" onclick="deleteAdminOfficialGig(${Number(g.id)})">Delete</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+async function updateAdminOfficialGig(id, status) {
+    try { await adminApiPost('update_official_opportunity', { id, status }); loadAdminOfficialGigs(); }
+    catch (e) { alert(e.message); }
+}
+
+async function deleteAdminOfficialGig(id) {
+    if (!confirm('Delete this official opportunity gig?')) return;
+    try { await adminApiPost('delete_official_opportunity', { id }); loadAdminOfficialGigs(); }
+    catch (e) { alert(e.message); }
+}
+
+async function loadAdminOfficialReviews() {
+    const tbody = document.getElementById('admin-officials-rev-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Loading official reviews...</td></tr>';
+    try {
+        window._adminOfficialReviewsCache = await adminApiGet('list_official_reviews');
+        renderAdminOfficialReviews(document.getElementById('officials-search-input')?.value || '');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminOfficialReviews(rawQ = '') {
+    const tbody = document.getElementById('admin-officials-rev-tbody');
+    if (!tbody || !window._adminOfficialReviewsCache) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const rows = window._adminOfficialReviewsCache.filter(r => !q
+        || String(r.official_name || '').toLowerCase().includes(q)
+        || String(r.reviewer_display || r.reviewer_name || '').toLowerCase().includes(q)
+        || String(r.comment || '').toLowerCase().includes(q)
+        || String(r.official_code || '').toLowerCase().includes(q));
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No official reviews found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(r => `
+        <tr>
+            <td><div class="fw-bold">${adminEsc(r.official_name || 'User #' + r.official_user_id)}</div><div class="mt-1">${adminCopyIdPill(r.official_code)}</div></td>
+            <td><div>${adminEsc(r.reviewer_display || r.reviewer_name || 'User #' + r.reviewer_user_id)}</div><div class="mt-1">${adminCopyIdPill(r.reviewer_code)}</div></td>
+            <td><span class="badge bg-warning-subtle text-dark border">${Number(r.rating)} ★</span></td>
+            <td style="max-width:260px;white-space:normal;">${adminEsc(r.comment || '—')}</td>
+            <td class="small text-muted">${adminEsc(String(r.created_at || '').slice(0, 16))}</td>
+            <td><button class="btn-admin-action ban" onclick="deleteAdminOfficialReview(${Number(r.id)})">Delete</button></td>
+        </tr>
+    `).join('');
+}
+
+async function deleteAdminOfficialReview(id) {
+    if (!confirm('Delete this official review?')) return;
+    try { await adminApiPost('delete_official_review', { id }); loadAdminOfficialReviews(); }
+    catch (e) { alert(e.message); }
+}

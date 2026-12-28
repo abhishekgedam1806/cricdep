@@ -38,14 +38,23 @@
                 <a href="javascript:void(0)" id="menu-tournaments" class="admin-menu-item" onclick="loadAdminTournaments()">
                     <i class="fas fa-trophy"></i> Tournaments
                 </a>
+                <a href="javascript:void(0)" id="menu-series" class="admin-menu-item" onclick="loadAdminSeries()">
+                    <i class="fas fa-layer-group"></i> Series Hub
+                </a>
                 <a href="javascript:void(0)" id="menu-venues" class="admin-menu-item" onclick="loadAdminVenues()">
-                    <i class="fas fa-map-location-dot"></i> Venues
+                    <i class="fas fa-map-location-dot"></i> Venues &amp; Bookings
+                </a>
+                <a href="javascript:void(0)" id="menu-officials" class="admin-menu-item" onclick="loadAdminOfficials()">
+                    <i class="fas fa-user-tie"></i> Officials &amp; Gigs
                 </a>
                 <a href="javascript:void(0)" id="menu-approvals" class="admin-menu-item" onclick="loadAdminApprovals()">
                     <i class="fas fa-square-check"></i> Approvals Queue
                 </a>
 
-                <div class="menu-section-label">Content & Control</div>
+                <div class="menu-section-label">Content &amp; Control</div>
+                <a href="javascript:void(0)" id="menu-community" class="admin-menu-item" onclick="loadAdminCommunity()">
+                    <i class="fas fa-comments"></i> Community &amp; Chat
+                </a>
                 <a href="javascript:void(0)" id="menu-announcements" class="admin-menu-item" onclick="loadAdminAnnouncements()">
                     <i class="fas fa-bullhorn"></i> Announcements
                 </a>
@@ -129,7 +138,7 @@
     </div>
 
     <script src="assets/bootstrap.bundle.min.js"></script>
-    <script src="app/admin-route.js?v=1.0.12"></script>
+    <script src="app/admin-route.js?v=1.0.13"></script>
     <script>
         // Start administrative session and load default dashboard
         if (checkAdminSession()) {

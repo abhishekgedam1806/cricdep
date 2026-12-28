@@ -1,0 +1,80 @@
+<script>
+    document.querySelector("#admin-current-module").innerText = "Match Officials, Gigs & Reviews";
+</script>
+
+<div class="admin-card">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4 border-bottom pb-3">
+        <div>
+            <h5 class="admin-card-title mb-1"><i class="fas fa-user-tie text-danger me-2"></i>Officials Directory, Marketplace Gigs &amp; Reviews</h5>
+            <div class="small text-muted">Approve, suspend, or remove officials, close spam gigs, and delete inappropriate reviews.</div>
+        </div>
+        <input type="text" id="officials-search-input" class="form-control form-control-sm" placeholder="Search name, city, CD-P..." style="width: 220px;" oninput="filterAdminOfficials(this.value)">
+    </div>
+
+    <ul class="nav nav-pills mb-3 gap-2 flex-wrap" id="officials-admin-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active small py-1.5 px-3 rounded-pill" data-bs-toggle="pill" data-bs-target="#officials-dir-pane" type="button" role="tab" onclick="loadAdminOfficialsDirectory()">Officials Directory</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link small py-1.5 px-3 rounded-pill" data-bs-toggle="pill" data-bs-target="#officials-gigs-pane" type="button" role="tab" onclick="loadAdminOfficialGigs()">Officials Needed Gigs</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link small py-1.5 px-3 rounded-pill" data-bs-toggle="pill" data-bs-target="#officials-rev-pane" type="button" role="tab" onclick="loadAdminOfficialReviews()">Official Reviews</button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="officials-dir-pane" role="tabpanel">
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Official ID / User</th>
+                            <th>Role</th>
+                            <th>Area &amp; Fees</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-officials-dir-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="officials-gigs-pane" role="tabpanel">
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Title &amp; Posted By</th>
+                            <th>Role</th>
+                            <th>City / Ground / Date</th>
+                            <th>Apps &amp; Fee</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-officials-gigs-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="officials-rev-pane" role="tabpanel">
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Official</th>
+                            <th>Reviewer</th>
+                            <th>Rating</th>
+                            <th>Review Comment</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-officials-rev-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

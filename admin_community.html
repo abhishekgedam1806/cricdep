@@ -1,0 +1,121 @@
+<script>
+    document.querySelector("#admin-current-module").innerText = "Community & Chat Moderation";
+</script>
+
+<div class="admin-card">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4 border-bottom pb-3">
+        <div>
+            <h5 class="admin-card-title mb-1"><i class="fas fa-comments text-danger me-2"></i>Community, Highlights, Opponents &amp; Chat</h5>
+            <div class="small text-muted">Inspect and delete unnecessary posts, comments, challenges, or spam messages.</div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <input type="text" id="community-search-input" class="form-control form-control-sm" placeholder="Search user, text, CD-P..." style="width: 220px;" oninput="filterAdminCommunity(this.value)">
+        </div>
+    </div>
+
+    <ul class="nav nav-pills mb-3 gap-2 flex-wrap" id="community-admin-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active small py-1.5 px-3 rounded-pill" id="comm-posts-tab" data-bs-toggle="pill" data-bs-target="#comm-posts-pane" type="button" role="tab" onclick="loadAdminCommunityPosts()">Feed Posts &amp; Polls</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link small py-1.5 px-3 rounded-pill" id="comm-comments-tab" data-bs-toggle="pill" data-bs-target="#comm-comments-pane" type="button" role="tab" onclick="loadAdminCommunityComments()">Post Comments</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link small py-1.5 px-3 rounded-pill" id="comm-hl-tab" data-bs-toggle="pill" data-bs-target="#comm-hl-pane" type="button" role="tab" onclick="loadAdminHighlightComments()">Highlight Comments</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link small py-1.5 px-3 rounded-pill" id="comm-opp-tab" data-bs-toggle="pill" data-bs-target="#comm-opp-pane" type="button" role="tab" onclick="loadAdminOpponentChallenges()">Opponent Challenges</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link small py-1.5 px-3 rounded-pill" id="comm-dm-tab" data-bs-toggle="pill" data-bs-target="#comm-dm-pane" type="button" role="tab" onclick="loadAdminCommunityMessages()">Direct Chat</button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="comm-posts-pane" role="tabpanel">
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Author</th>
+                            <th>Kind</th>
+                            <th>Post Content</th>
+                            <th>Engagement</th>
+                            <th>Posted</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-comm-posts-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="comm-comments-pane" role="tabpanel">
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Author</th>
+                            <th>Post</th>
+                            <th>Comment</th>
+                            <th>Posted</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-comm-comments-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="comm-hl-pane" role="tabpanel">
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Author</th>
+                            <th>Highlight Key</th>
+                            <th>Comment</th>
+                            <th>Posted</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-comm-hl-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="comm-opp-pane" role="tabpanel">
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Host / Team</th>
+                            <th>Schedule &amp; Ground</th>
+                            <th>Format / Notes</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-comm-opp-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="comm-dm-pane" role="tabpanel">
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>From</th>
+                            <th>To</th>
+                            <th>Message</th>
+                            <th>Sent</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-comm-dm-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

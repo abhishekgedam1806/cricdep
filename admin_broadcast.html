@@ -5,14 +5,16 @@
 <div class="row justify-content-center">
     <div class="col-md-8">
         <div class="admin-card">
-            <h5 class="admin-card-title mb-4">Send Mass Notification Broadcast</h5>
+            <h5 class="admin-card-title mb-4">Send In-App Notification Broadcast</h5>
             
             <div class="admin-settings-row">
                 <div class="admin-form-group">
-                    <label>Broadcast Medium Channel</label>
+                    <label>Target Audience</label>
                     <select id="broadcast-type" class="form-select border rounded-3 p-2" style="font-size: 13px;">
-                        <option value="sms">SMS Alert Messages</option>
-                        <option value="email">Email Newsletters</option>
+                        <option value="all">All Active Users (In-App Notification)</option>
+                        <option value="user">Players Only</option>
+                        <option value="organizer">Organizers Only</option>
+                        <option value="admin">Admins Only</option>
                     </select>
                 </div>
                 
@@ -22,7 +24,7 @@
                 </div>
                 
                 <div class="mt-4 text-start">
-                    <button type="button" class="btn-admin-action-primary w-100 py-3" onclick="sendBroadcastSubmit()">Broadcast to All Users</button>
+                    <button type="button" class="btn-admin-action-primary w-100 py-3" onclick="sendBroadcastSubmit()">Broadcast In-App Notification</button>
                 </div>
             </div>
         </div>

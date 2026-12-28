@@ -41,7 +41,7 @@
                             <th>Tournament Title</th>
                             <th>Teams Count</th>
                             <th>Matches Scheduled</th>
-                            <th>Ecosystem Status</th>
+                            <th>Privacy &amp; Status</th>
                             <th>Operations</th>
                         </tr>
                     </thead>
@@ -82,14 +82,23 @@
                         </div>
                     </div>
                     
-                    <div class="mb-3">
-                        <label class="form-label text-muted small fw-bold mb-1">Ecosystem Status</label>
-                        <select id="edit-tourn-status" class="form-select rounded-3" style="font-size: 14px;">
-                            <option value="upcoming">Upcoming</option>
-                            <option value="live">Live</option>
-                            <option value="completed">Completed</option>
-                            <option value="pending_approval">Pending Approval</option>
-                        </select>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small fw-bold mb-1">Ecosystem Status</label>
+                            <select id="edit-tourn-status" class="form-select rounded-3" style="font-size: 14px;">
+                                <option value="upcoming">Upcoming</option>
+                                <option value="live">Live</option>
+                                <option value="completed">Completed</option>
+                                <option value="pending_approval">Pending Approval</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small fw-bold mb-1">Privacy</label>
+                            <select id="edit-tourn-privacy" class="form-select rounded-3" style="font-size: 14px;">
+                                <option value="public">Public</option>
+                                <option value="private">Private</option>
+                            </select>
+                        </div>
                     </div>
                     
                     <div class="d-flex justify-content-end gap-2 mt-4">

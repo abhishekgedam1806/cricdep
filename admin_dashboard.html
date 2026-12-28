@@ -73,81 +73,14 @@
 
 <!-- DASHBOARD GRID -->
 <div class="dashboard-grid">
-    <!-- Overview Analytics (Line Chart Simulation) -->
+    <!-- Live Ecosystem Control Overview -->
     <div class="admin-card">
         <div class="admin-card-header">
-            <h5 class="admin-card-title">Overview Analytics</h5>
-            <select class="form-select form-select-sm w-auto">
-                <option>Last 30 Days</option>
-                <option>Last 6 Months</option>
-            </select>
+            <h5 class="admin-card-title">Ecosystem Control Center</h5>
+            <span class="small text-muted">Click any module to moderate</span>
         </div>
-
-        <div class="graph-legend">
-            <div class="legend-item"><span class="legend-color users"></span> Users</div>
-            <div class="legend-item"><span class="legend-color teams"></span> Teams</div>
-            <div class="legend-item"><span class="legend-color matches"></span> Matches</div>
-        </div>
-
-        <div class="mock-graph-container">
-            <div class="mock-graph-bar-row">
-                <div class="mock-graph-bar-group">
-                    <div class="mock-graph-bars">
-                        <div class="mock-bar users" style="height: 40px;"></div>
-                        <div class="mock-bar teams" style="height: 25px;"></div>
-                        <div class="mock-bar matches" style="height: 15px;"></div>
-                    </div>
-                    <span class="mock-graph-label">May 10</span>
-                </div>
-                <div class="mock-graph-bar-group">
-                    <div class="mock-graph-bars">
-                        <div class="mock-bar users" style="height: 50px;"></div>
-                        <div class="mock-bar teams" style="height: 30px;"></div>
-                        <div class="mock-bar matches" style="height: 12px;"></div>
-                    </div>
-                    <span class="mock-graph-label">May 15</span>
-                </div>
-                <div class="mock-graph-bar-group">
-                    <div class="mock-graph-bars">
-                        <div class="mock-bar users" style="height: 70px;"></div>
-                        <div class="mock-bar teams" style="height: 35px;"></div>
-                        <div class="mock-bar matches" style="height: 18px;"></div>
-                    </div>
-                    <span class="mock-graph-label">May 20</span>
-                </div>
-                <div class="mock-graph-bar-group">
-                    <div class="mock-graph-bars">
-                        <div class="mock-bar users" style="height: 90px;"></div>
-                        <div class="mock-bar teams" style="height: 45px;"></div>
-                        <div class="mock-bar matches" style="height: 25px;"></div>
-                    </div>
-                    <span class="mock-graph-label">May 25</span>
-                </div>
-                <div class="mock-graph-bar-group">
-                    <div class="mock-graph-bars">
-                        <div class="mock-bar users" style="height: 110px;"></div>
-                        <div class="mock-bar teams" style="height: 50px;"></div>
-                        <div class="mock-bar matches" style="height: 35px;"></div>
-                    </div>
-                    <span class="mock-graph-label">May 30</span>
-                </div>
-                <div class="mock-graph-bar-group">
-                    <div class="mock-graph-bars">
-                        <div class="mock-bar users" style="height: 130px;"></div>
-                        <div class="mock-bar teams" style="height: 60px;"></div>
-                        <div class="mock-bar matches" style="height: 45px;"></div>
-                    </div>
-                    <span class="mock-graph-label">Jun 04</span>
-                </div>
-                <div class="mock-graph-bar-group">
-                    <div class="mock-graph-bars">
-                        <div class="mock-bar users" style="height: 150px;"></div>
-                        <div class="mock-bar teams" style="height: 75px;"></div>
-                        <div class="mock-bar matches" style="height: 50px;"></div>
-                    </div>
-                    <span class="mock-graph-label">Jun 09</span>
-                </div>
-            </div>
+        <div id="admin-ecosystem-grid" class="row g-2">
+            <!-- Populated dynamically with live DB counts -->
         </div>
     </div>
 
@@ -232,30 +165,30 @@
         <div class="donut-chart-wrapper">
             <div class="donut-graphic">
                 <div class="donut-center">
-                    <span class="total">12,458</span>
+                    <span class="total" id="dash-donut-total-users">0</span>
                     <span class="label">Total Users</span>
                 </div>
             </div>
         </div>
 
-        <div class="d-flex justify-content-center gap-3 my-3 small fw-bold">
-            <span class="text-success"><i class="fas fa-circle me-1"></i> Active (66%)</span>
-            <span class="text-danger"><i class="fas fa-circle me-1"></i> Inactive (25%)</span>
-            <span class="text-warning"><i class="fas fa-circle me-1"></i> Banned (9%)</span>
+        <div class="d-flex justify-content-center gap-3 my-3 small fw-bold flex-wrap">
+            <span class="text-success"><i class="fas fa-circle me-1"></i> Active (<span id="dash-users-active-count">0</span>)</span>
+            <span class="text-warning"><i class="fas fa-circle me-1"></i> Inactive (<span id="dash-users-inactive-count">0</span>)</span>
+            <span class="text-danger"><i class="fas fa-circle me-1"></i> Banned (<span id="dash-users-banned-count">0</span>)</span>
         </div>
 
         <div class="system-health-indicators border-top pt-3">
             <div class="health-indicator-row">
-                <span><i class="fas fa-cloud text-primary"></i> Storage Used</span>
-                <span class="text-dark">68% / 100 GB</span>
+                <span><i class="fas fa-hourglass-half text-warning"></i> Pending Approvals</span>
+                <span class="text-dark" id="dash-pending-approvals-count">0</span>
             </div>
             <div class="health-indicator-row mt-2">
-                <span><i class="fas fa-server text-success"></i> Server Uptime</span>
-                <span class="text-success">99.98%</span>
+                <span><i class="fas fa-map-location-dot text-primary"></i> Registered Grounds</span>
+                <span class="text-dark" id="dash-grounds-count">0</span>
             </div>
             <div class="health-indicator-row mt-2">
-                <span><i class="fas fa-shield-halved text-danger"></i> Daily Backups</span>
-                <span class="text-muted">Enabled</span>
+                <span><i class="fas fa-comments text-success"></i> Community Posts</span>
+                <span class="text-dark" id="dash-community-posts-count">0</span>
             </div>
         </div>
     </div>
