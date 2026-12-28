@@ -44,16 +44,34 @@
                     <div class="row g-3">
                         <div class="col-12">
                             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 rounded-3 bg-light border">
-                                <div class="d-flex align-items-center gap-3">
-                                    <img id="edit-user-avatar-preview" src="assets/images/logo.png" alt="Avatar" class="rounded-circle border" style="width:52px;height:52px;object-fit:cover;">
+                                <div class="d-flex align-items-center gap-3 flex-wrap">
+                                    <img id="edit-user-avatar-preview" src="assets/images/avatars/avatar_batsman.png?v=4" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';" alt="Avatar" class="rounded-circle border" style="width:56px;height:56px;object-fit:cover;">
+                                    <input type="hidden" id="edit-user-profile-image" value="">
+                                    <input type="file" id="edit-user-avatar-file" accept="image/*" class="d-none" onchange="handleAdminEditUserAvatarFile(this)">
                                     <div>
-                                        <div class="form-check small">
-                                            <input class="form-check-input" type="checkbox" id="edit-user-clear-avatar">
-                                            <label class="form-check-label text-danger fw-semibold" for="edit-user-clear-avatar">Remove Profile Photo</label>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0" style="font-size:12px;" onclick="document.getElementById('edit-user-avatar-file').click();">
+                                                <i class="fas fa-camera me-1"></i>Change Photo
+                                            </button>
+                                            <select id="edit-user-avatar-preset" class="form-select form-select-sm d-inline-block w-auto" style="font-size:12px;padding-top:2px;padding-bottom:2px;" onchange="selectAdminEditUserAvatarPreset(this.value)">
+                                                <option value="">-- Avatar Preset --</option>
+                                                <option value="__default__">Default Green Cap</option>
+                                                <option value="assets/images/avatars/avatar-preset-batter.png">Cricket: Batting</option>
+                                                <option value="assets/images/avatars/avatar-preset-fielder.png">Cricket: Fielder</option>
+                                                <option value="assets/images/avatars/avatar-preset-bowler.png">Cricket: Bowler</option>
+                                                <option value="assets/images/avatars/avatar-preset-captain.png">Cricket: Captain</option>
+                                                <option value="assets/images/avatars/avatar-preset-wicketkeeper.png">Cricket: Wicketkeeper</option>
+                                            </select>
                                         </div>
-                                        <div class="form-check small">
-                                            <input class="form-check-input" type="checkbox" id="edit-user-clear-cover">
-                                            <label class="form-check-label text-danger fw-semibold" for="edit-user-clear-cover">Remove Cover Photo</label>
+                                        <div class="d-flex flex-wrap gap-3">
+                                            <div class="form-check small mb-0">
+                                                <input class="form-check-input" type="checkbox" id="edit-user-clear-avatar" onchange="if(this.checked){resetAdminEditUserAvatarToDefault();}">
+                                                <label class="form-check-label text-danger fw-semibold" for="edit-user-clear-avatar">Use Default (Remove Photo)</label>
+                                            </div>
+                                            <div class="form-check small mb-0">
+                                                <input class="form-check-input" type="checkbox" id="edit-user-clear-cover">
+                                                <label class="form-check-label text-danger fw-semibold" for="edit-user-clear-cover">Remove Cover Photo</label>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>

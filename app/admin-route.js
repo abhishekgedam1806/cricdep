@@ -1,6 +1,19 @@
 // Super Admin Panel SPA Routing Controller
 
 let currentAdminView = "";
+const ADMIN_DEFAULT_USER_AVATAR = "assets/images/avatars/avatar_batsman.png?v=4";
+const ADMIN_LEGACY_USER_AVATAR_RE = /assets\/images\/(?:avatars\/avatar_(?:bowler|batsman\.jpg|allrounder|keeper|spinner|striker)|default_player\.png|logo\.png)/i;
+
+function adminResolveUserAvatar(src, fallback = ADMIN_DEFAULT_USER_AVATAR) {
+    let clean = String(src || "").trim();
+    if (!clean || clean === "null" || clean === "undefined" || clean.includes("placeholder") || ADMIN_LEGACY_USER_AVATAR_RE.test(clean)) {
+        return fallback;
+    }
+    if (/^\/(?:assets|uploads)\//i.test(clean)) {
+        clean = clean.replace(/^\/+/, "");
+    }
+    return clean;
+}
 
 let isValidAdminAccount = (user) => Boolean(
     user && ["admin", "super_admin"].includes(String(user.role || "").toLowerCase())
@@ -27,8 +40,9 @@ let applyAdminHeaderUI = (user) => {
     }
 
     let avatarEl = document.querySelector("#admin-header-avatar");
-    if (avatarEl && user.profile_image) {
-        avatarEl.src = user.profile_image;
+    if (avatarEl) {
+        avatarEl.onerror = function () { this.onerror = null; this.src = ADMIN_DEFAULT_USER_AVATAR; };
+        avatarEl.src = adminResolveUserAvatar(user.profile_image);
     }
 
     if (user.role !== "super_admin") {
@@ -533,7 +547,7 @@ window._adminPendingFilter = null;
 
 function initAdminUsers() {
     let xhr = new XMLHttpRequest();
-    xhr.open("GET", "app/admin-api.php?action=list_users", true);
+    xhr.open("GET", `app/admin-api.php?action=list_users&_t=${Date.now()}`, true);
     xhr.send();
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
@@ -575,7 +589,7 @@ function filterAdminUsers(rawQ = '') {
     list.forEach(user => {
         if (!window._adminUsersMap) window._adminUsersMap = {};
         window._adminUsersMap[user.id] = user;
-        let avatar = user.profile_image ? user.profile_image : 'assets/images/logo.png';
+        let avatar = adminResolveUserAvatar(user.profile_image);
         let cid = user.cricket_id || adminFormatCode('CD-P', user.id, 4);
         let offHtml = (user.official_ids || []).map(o => {
             const clr = o.status === 'approved' ? 'background:#ECFDF5;border-color:#A7F3D0;color:#047857;' : 'background:#FEF3C7;border-color:#FDE68A;color:#92400E;';
@@ -594,7 +608,7 @@ function filterAdminUsers(rawQ = '') {
             <tr>
                 <td>
                     <div class="admin-table-avatar-info">
-                        <img src="${avatar}" alt="user">
+                        <img src="${adminEsc(avatar)}" alt="user" onerror="this.onerror=null;this.src='${ADMIN_DEFAULT_USER_AVATAR}';">
                         <div>
                             <div class="fw-bold"><a href="javascript:void(0)" class="text-dark text-decoration-none" onclick="openUser360Modal(${Number(user.id)})">${adminEsc(user.name)}</a></div>
                             ${subMeta ? `<div class="small text-muted">${adminEsc(subMeta)}</div>` : ''}
@@ -1325,10 +1339,10 @@ function filterReportsData() {
                         </div>
                     </div>`;
             } else if (r.type === 'fake') {
-                let avatar = details.profile_image ? details.profile_image : 'assets/images/logo.png';
+                let avatar = adminResolveUserAvatar(details.profile_image);
                 targetHtml = `
                     <div class="admin-table-avatar-info">
-                        <img src="${avatar}" alt="user" style="border-radius: 50%;">
+                        <img src="${adminEsc(avatar)}" alt="user" style="border-radius: 50%;" onerror="this.onerror=null;this.src='${ADMIN_DEFAULT_USER_AVATAR}';">
                         <div>
                             <div class="fw-bold text-dark">${details.name}</div>
                             <div class="text-muted small" style="font-size: 10px;">Role: ${details.role} | ${details.status}</div>
@@ -1479,9 +1493,9 @@ function moderateEntityOpen(reportId) {
             
     } else if (report.type === 'fake') {
         // User Moderation
-        let avatar = target.profile_image ? target.profile_image : 'assets/images/logo.png';
+        let avatar = adminResolveUserAvatar(target.profile_image);
         previewEl.innerHTML = `
-            <img src="${avatar}" alt="User Avatar" class="rounded-circle" style="width: 60px; height: 60px; object-fit: cover; flex-shrink: 0;">
+            <img src="${adminEsc(avatar)}" alt="User Avatar" class="rounded-circle" style="width: 60px; height: 60px; object-fit: cover; flex-shrink: 0;" onerror="this.onerror=null;this.src='${ADMIN_DEFAULT_USER_AVATAR}';">
             <div>
                 <h6 class="fw-bold mb-1 text-dark">${target.name}</h6>
                 <p class="mb-0 text-muted small">Mobile: ${target.mobile} | Role: ${target.role}</p>
@@ -2163,8 +2177,21 @@ function populateEditUserFields(u) {
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
     const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
 
+    const resolvedAv = adminResolveUserAvatar(u.profile_image);
     const avPrev = document.getElementById("edit-user-avatar-preview");
-    if (avPrev) avPrev.src = u.profile_image || 'assets/images/logo.png';
+    if (avPrev) {
+        avPrev.onerror = function () { this.onerror = null; this.src = ADMIN_DEFAULT_USER_AVATAR; };
+        avPrev.src = resolvedAv;
+    }
+    setVal("edit-user-profile-image", "");
+    const avFile = document.getElementById("edit-user-avatar-file");
+    if (avFile) avFile.value = "";
+    const avPreset = document.getElementById("edit-user-avatar-preset");
+    if (avPreset) {
+        const cleanRaw = adminResolveUserAvatar(u.profile_image, "");
+        const hasOpt = cleanRaw && Array.from(avPreset.options).some(o => o.value === cleanRaw);
+        avPreset.value = hasOpt ? cleanRaw : "";
+    }
     setChk("edit-user-clear-avatar", false);
     setChk("edit-user-clear-cover", false);
 
@@ -2208,10 +2235,88 @@ function editUserModalOpen(id, name, mobile, email, role, status) {
         .then(r => r.json())
         .then(res => {
             if (res && res.status === 'success' && res.data?.user && String(document.getElementById("edit-user-id")?.value) === String(id)) {
+                const pendingImg = document.getElementById("edit-user-profile-image")?.value || '';
+                const clearChecked = Boolean(document.getElementById("edit-user-clear-avatar")?.checked);
                 populateEditUserFields(res.data.user);
+                if (pendingImg) {
+                    const hid = document.getElementById("edit-user-profile-image");
+                    const prev = document.getElementById("edit-user-avatar-preview");
+                    if (hid) hid.value = pendingImg;
+                    if (prev) prev.src = pendingImg;
+                } else if (clearChecked) {
+                    resetAdminEditUserAvatarToDefault();
+                }
             }
         })
         .catch(() => {});
+}
+
+function handleAdminEditUserAvatarFile(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+        alert("Please select an image smaller than 5MB.");
+        input.value = "";
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+            const maxDim = 400;
+            let w = img.width || maxDim;
+            let h = img.height || maxDim;
+            if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+            const hid = document.getElementById("edit-user-profile-image");
+            const prev = document.getElementById("edit-user-avatar-preview");
+            const chk = document.getElementById("edit-user-clear-avatar");
+            const preset = document.getElementById("edit-user-avatar-preset");
+            if (hid) hid.value = dataUrl;
+            if (prev) prev.src = dataUrl;
+            if (chk) chk.checked = false;
+            if (preset) preset.value = "";
+        };
+        img.onerror = () => alert("Could not read this image file.");
+        img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function selectAdminEditUserAvatarPreset(val) {
+    if (!val) return;
+    if (val === "__default__") {
+        resetAdminEditUserAvatarToDefault();
+        return;
+    }
+    const hid = document.getElementById("edit-user-profile-image");
+    const prev = document.getElementById("edit-user-avatar-preview");
+    const chk = document.getElementById("edit-user-clear-avatar");
+    const fileEl = document.getElementById("edit-user-avatar-file");
+    if (hid) hid.value = val;
+    if (prev) prev.src = val;
+    if (chk) chk.checked = false;
+    if (fileEl) fileEl.value = "";
+}
+
+function resetAdminEditUserAvatarToDefault() {
+    const hid = document.getElementById("edit-user-profile-image");
+    const prev = document.getElementById("edit-user-avatar-preview");
+    const chk = document.getElementById("edit-user-clear-avatar");
+    const fileEl = document.getElementById("edit-user-avatar-file");
+    const preset = document.getElementById("edit-user-avatar-preset");
+    if (hid) hid.value = "";
+    if (prev) prev.src = ADMIN_DEFAULT_USER_AVATAR;
+    if (chk) chk.checked = true;
+    if (fileEl) fileEl.value = "";
+    if (preset) preset.value = "__default__";
 }
 
 function submitEditUser() {
@@ -2247,6 +2352,10 @@ function submitEditUser() {
         clear_profile_image: getChk("edit-user-clear-avatar") ? 1 : 0,
         clear_cover_image: getChk("edit-user-clear-cover") ? 1 : 0
     };
+    const pendingAvatar = getVal("edit-user-profile-image");
+    if (pendingAvatar && !payload.clear_profile_image) {
+        payload.profile_image = pendingAvatar;
+    }
 
     let xhr = new XMLHttpRequest();
     xhr.open("POST", "app/admin-api.php?action=edit_user_full", true);
@@ -2318,7 +2427,8 @@ function renderUser360ModalContent(d) {
     const challenges = d.opponent_challenges || [];
     const dms = d.community_messages || [];
 
-    const avatar = u.profile_image || 'assets/images/logo.png';
+    const hasCustomAvatar = Boolean(adminResolveUserAvatar(u.profile_image, ''));
+    const avatar = adminResolveUserAvatar(u.profile_image);
     const isBanned = String(u.status || '').toLowerCase() === 'banned';
     const escAttr = (v) => String(v ?? '').replace(/'/g, "\\'");
 
@@ -2327,7 +2437,7 @@ function renderUser360ModalContent(d) {
     bodyEl.innerHTML = `
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 rounded-4 border bg-light mb-3">
             <div class="d-flex align-items-center gap-3">
-                <img src="${avatar}" alt="" class="rounded-circle border" style="width:64px;height:64px;object-fit:cover;">
+                <img src="${adminEsc(avatar)}" alt="" class="rounded-circle border" style="width:64px;height:64px;object-fit:cover;" onerror="this.onerror=null;this.src='${ADMIN_DEFAULT_USER_AVATAR}';">
                 <div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <h5 class="fw-bold mb-0">${adminEsc(u.name)}</h5>
@@ -2392,7 +2502,7 @@ function renderUser360ModalContent(d) {
                                 <div class="col-4"><div class="border rounded p-2"><div class="fw-bold">${Number(u.wins || 0)}</div><div class="small text-muted">Wins</div></div></div>
                             </div>
                             ${u.cover_image ? `<div class="mt-2 small text-muted">Cover photo uploaded <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2" onclick="user360Action('edit_user_full',{id:${Number(u.id)},name:'${escAttr(u.name)}',mobile:'${escAttr(u.mobile)}',email:'${escAttr(u.email || '')}',role:'${escAttr(u.role)}',status:'${escAttr(u.status)}',clear_cover_image:1},'Remove cover photo?')">Remove Cover</button></div>` : ''}
-                            ${u.profile_image ? `<div class="mt-1 small text-muted">Profile photo uploaded <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2" onclick="user360Action('edit_user_full',{id:${Number(u.id)},name:'${escAttr(u.name)}',mobile:'${escAttr(u.mobile)}',email:'${escAttr(u.email || '')}',role:'${escAttr(u.role)}',status:'${escAttr(u.status)}',clear_profile_image:1},'Remove profile photo?')">Remove Photo</button></div>` : ''}
+                            ${hasCustomAvatar ? `<div class="mt-1 small text-muted">Custom profile photo active <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2" onclick="user360Action('edit_user_full',{id:${Number(u.id)},name:'${escAttr(u.name)}',mobile:'${escAttr(u.mobile)}',email:'${escAttr(u.email || '')}',role:'${escAttr(u.role)}',status:'${escAttr(u.status)}',clear_profile_image:1},'Reset profile photo to default?')">Use Default</button></div>` : ''}
                         </div>
                     </div>
                 </div>

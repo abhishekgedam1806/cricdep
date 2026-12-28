@@ -1090,6 +1090,28 @@ switch ($action) {
             }
             if (!empty($data['clear_profile_image'])) {
                 $sets[] = "`profile_image` = NULL";
+            } elseif (array_key_exists('profile_image', $data) && is_string($data['profile_image'])) {
+                $imgVal = trim($data['profile_image']);
+                if ($imgVal !== '') {
+                    $validImg = false;
+                    if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+\/=]+)$/i', $imgVal, $m)) {
+                        $bytes = base64_decode($m[2], true);
+                        $info = ($bytes !== false && strlen($bytes) <= 2097152) ? @getimagesizefromstring($bytes) : false;
+                        if ($info && in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true)) {
+                            $validImg = $imgVal;
+                        }
+                    } elseif (preg_match('/^(?:assets\/images\/avatars\/[A-Za-z0-9_.-]+\.(?:png|jpg|jpeg|webp)(?:\?v=[0-9]+)?|uploads\/[A-Za-z0-9_.\/-]+\.(?:png|jpg|jpeg|webp))$/i', ltrim($imgVal, '/'))) {
+                        $validImg = ltrim($imgVal, '/');
+                    } elseif (strlen($imgVal) <= 512 && filter_var($imgVal, FILTER_VALIDATE_URL) && in_array(parse_url($imgVal, PHP_URL_SCHEME), ['http', 'https'], true)) {
+                        $validImg = $imgVal;
+                    }
+                    if ($validImg === false) {
+                        echo json_encode(["status" => "error", "message" => "Invalid profile image format or size."]);
+                        break;
+                    }
+                    $sets[] = "`profile_image` = ?";
+                    $vals[] = $validImg;
+                }
             }
             if (!empty($data['clear_cover_image'])) {
                 $sets[] = "`cover_image` = NULL";
