@@ -556,6 +556,7 @@
 
         if (localAdminDemoHost) {
             document.querySelector("#admin-local-demo-toggle")?.classList.remove("d-none");
+            showAdminAuthPanel("#step-phone");
         }
 
         // Handle explicit admin logout cleanly so Firebase does not immediately re-prompt MFA.
