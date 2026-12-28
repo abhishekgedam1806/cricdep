@@ -2080,49 +2080,48 @@ switch ($action) {
 
     case 'create_player':
         try {
+            $authUser = requireAuthenticatedUser($pdo, 'Please login to add a player.');
             $json = file_get_contents("php://input");
-            $data = json_decode($json, true);
-            $mobile = isset($data['mobile']) ? trim($data['mobile']) : '';
-            $name = isset($data['name']) ? trim($data['name']) : '';
-            $city = isset($data['city']) ? trim($data['city']) : 'Unknown';
-            $role = isset($data['role']) ? trim($data['role']) : 'All Rounder';
-            $otp = isset($data['otp']) ? trim($data['otp']) : '';
-            
-            if (empty($mobile) || empty($name) || empty($otp)) {
-                echo json_encode(["status" => "error", "message" => "Mobile, Name, and OTP are required."]);
+            $data = json_decode($json, true) ?: [];
+            $mobile = preg_replace('/\D/', '', trim((string)($data['mobile'] ?? '')));
+            if (strlen($mobile) === 12 && strpos($mobile, '91') === 0) $mobile = substr($mobile, 2);
+            $name = formatTeamName(trim((string)($data['name'] ?? '')));
+            $city = trim((string)($data['city'] ?? ''));
+            $role = trim((string)($data['role'] ?? 'All Rounder')) ?: 'All Rounder';
+
+            if (!preg_match('/^\d{10}$/', $mobile) || $name === '') {
+                echo json_encode(["status" => "error", "message" => "Valid 10-digit mobile number and player name are required."]);
                 exit();
             }
 
-            // Verify OTP
-            $otpVerified = false;
-            if (APP_ENV === 'development' && $otp === '123456') {
-                $otpVerified = true;
-            } else {
-                // Here we would check against the database/cache for the actual OTP
-                // Since this is a demo environment logic, we will reject if it's not the demo bypass.
-                $otpVerified = false;
-            }
-
-            if (!$otpVerified) {
-                echo json_encode(["status" => "error", "message" => "Invalid OTP provided."]);
+            // Match existing account by 10-digit or +91 mobile number (promote guest -> user cleanly)
+            $stmt = $pdo->prepare("SELECT id, name, role, cricket_role FROM users WHERE REPLACE(REPLACE(REPLACE(mobile, '+', ''), ' ', ''), '-', '') IN (?, ?) ORDER BY id ASC LIMIT 1");
+            $stmt->execute([$mobile, '91' . $mobile]);
+            $existing = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($existing) {
+                $existingId = (int)$existing['id'];
+                if (strtolower(trim((string)($existing['role'] ?? ''))) === 'guest') {
+                    $pdo->prepare("UPDATE users SET role = 'user', name = COALESCE(NULLIF(name, ''), ?), city = COALESCE(NULLIF(city, ''), ?), cricket_role = COALESCE(NULLIF(cricket_role, ''), ?) WHERE id = ?")
+                        ->execute([$name, $city, $role, $existingId]);
+                }
+                echo json_encode([
+                    "status" => "success",
+                    "message" => "Existing player linked.",
+                    "id" => $existingId,
+                    "name" => (string)($existing['name'] ?: $name),
+                    "cricket_role" => (string)($existing['cricket_role'] ?: $role),
+                    "existing" => true
+                ]);
                 exit();
             }
 
-            // Check if user already exists (by mobile or exact name)
-            $stmt = $pdo->prepare("SELECT id FROM users WHERE mobile = ? OR LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1");
-            $stmt->execute([$mobile, $name]);
-            if ($stmt->fetch()) {
-                echo json_encode(["status" => "error", "message" => "A player with this mobile number or name already exists."]);
-                exit();
-            }
-
-            // Create new player record
+            // Create full regular player profile (not guest) so real OTP login later restores all teams, tournaments & stats
             $stmt = $pdo->prepare("INSERT INTO users (name, mobile, city, cricket_role, role, status) VALUES (?, ?, ?, ?, 'user', 'active')");
             $stmt->execute([$name, $mobile, $city, $role]);
             $newPlayerId = (int)$pdo->lastInsertId();
-            cricNotifyAdmins($pdo, 'player_added', $newPlayerId, 'New player registered', "{$name} ({$mobile}" . ($city !== '' ? ", {$city}" : '') . ") added [#{$newPlayerId}].", false);
-            
-            echo json_encode(["status" => "success", "message" => "Player created successfully.", "id" => $newPlayerId]);
+            cricNotifyAdmins($pdo, 'player_added', $newPlayerId, 'New player added', "{$name} ({$mobile}" . ($city !== '' ? ", {$city}" : '') . ") added [#{$newPlayerId}].", false);
+
+            echo json_encode(["status" => "success", "message" => "Player created successfully.", "id" => $newPlayerId, "name" => $name, "cricket_role" => $role]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
@@ -4971,26 +4970,36 @@ switch ($action) {
                 }
             }
             $role = trim($data['role'] ?? 'All Rounder');
-            $customMobile = trim($data['mobile'] ?? '');
-            
-            $mobileToSave = (!empty($customMobile) && preg_match('/^\d{10}$/', $customMobile)) 
-                ? $customMobile 
+            $customMobile = preg_replace('/\D/', '', trim((string)($data['mobile'] ?? '')));
+            if (strlen($customMobile) === 12 && strpos($customMobile, '91') === 0) $customMobile = substr($customMobile, 2);
+            $hasRealMobile = ($customMobile !== '' && preg_match('/^\d{10}$/', $customMobile) === 1);
+
+            $mobileToSave = $hasRealMobile
+                ? $customMobile
                 : "G_" . rand(1000, 9999) . substr((string)time(), -7);
-            
+
             $pdo->beginTransaction();
-            
-            // Check if user with this mobile or exact name already exists
-            $stmtCheck = $pdo->prepare("SELECT id FROM users WHERE mobile = ? OR LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1");
-            $stmtCheck->execute([$mobileToSave, $name]);
-            $existingUserId = $stmtCheck->fetchColumn();
+
+            // Match by normalized mobile when 10-digit mobile is provided; otherwise match legacy guest by name
+            $existingUserId = 0;
+            if ($hasRealMobile) {
+                $stmtCheck = $pdo->prepare("SELECT id FROM users WHERE REPLACE(REPLACE(REPLACE(mobile, '+', ''), ' ', ''), '-', '') IN (?, ?) ORDER BY id ASC LIMIT 1");
+                $stmtCheck->execute([$customMobile, '91' . $customMobile]);
+                $existingUserId = (int)$stmtCheck->fetchColumn();
+            } else {
+                $stmtCheck = $pdo->prepare("SELECT id FROM users WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1");
+                $stmtCheck->execute([$name]);
+                $existingUserId = (int)$stmtCheck->fetchColumn();
+            }
 
             if ($existingUserId) {
-                $player_id = (int)$existingUserId;
-                $stmtUp = $pdo->prepare("UPDATE users SET name = COALESCE(NULLIF(name, ''), ?), cricket_role = ? WHERE id = ?");
+                $player_id = $existingUserId;
+                $stmtUp = $pdo->prepare("UPDATE users SET name = COALESCE(NULLIF(name, ''), ?), cricket_role = COALESCE(NULLIF(?, ''), cricket_role)" . ($hasRealMobile ? ", role = CASE WHEN role = 'guest' THEN 'user' ELSE role END" : "") . " WHERE id = ?");
                 $stmtUp->execute([$name, $role, $player_id]);
             } else {
-                $stmt = $pdo->prepare("INSERT INTO users (name, mobile, role, cricket_role, status) VALUES (?, ?, 'guest', ?, 'active')");
-                $stmt->execute([$name, $mobileToSave, $role]);
+                $assignRole = $hasRealMobile ? 'user' : 'guest';
+                $stmt = $pdo->prepare("INSERT INTO users (name, mobile, role, cricket_role, status) VALUES (?, ?, ?, ?, 'active')");
+                $stmt->execute([$name, $mobileToSave, $assignRole, $role]);
                 $player_id = (int)$pdo->lastInsertId();
             }
             

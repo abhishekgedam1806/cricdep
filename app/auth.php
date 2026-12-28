@@ -317,6 +317,7 @@ function cricAuthFirebaseSession($pdo, $data) {
         if (!$userId && count($matches) > 1) throw new InvalidArgumentException('This email and mobile belong to different CricketDep accounts. Contact support to link them.');
         if (!$userId && $matches) {
             $userId = (int)$matches[0];
+            $pdo->prepare("UPDATE users SET role = 'user' WHERE id = ? AND role = 'guest'")->execute([$userId]);
         } elseif (!$userId) {
             if (!$name) return ['status' => 'success', 'profileRequired' => true];
             if (!$email && !$phone) throw new InvalidArgumentException('Firebase account has no verified email or mobile number.');
@@ -708,10 +709,12 @@ try {
             if (!$s->fetchColumn()) throw new InvalidArgumentException('This mobile is not linked to your account.');
             echo json_encode(['status' => 'success', 'player_id' => $id]);
         } else {
-            $s = $pdo->prepare("SELECT id FROM users WHERE mobile = ?");
-            $s->execute([$mobile]);
+            $tenM = strlen($mobile) === 12 && strpos($mobile, '91') === 0 ? substr($mobile, 2) : $mobile;
+            $s = $pdo->prepare("SELECT id FROM users WHERE REPLACE(REPLACE(REPLACE(mobile, '+', ''), ' ', ''), '-', '') IN (?, ?) ORDER BY id ASC LIMIT 1");
+            $s->execute([$tenM, '91' . $tenM]);
             $id = (int)$s->fetchColumn();
             if ($id) {
+                $pdo->prepare("UPDATE users SET role = 'user' WHERE id = ? AND role = 'guest'")->execute([$id]);
                 $user = cricAuthUser($pdo, $id);
                 if (cricAuthIsAdmin($user)) throw new InvalidArgumentException('Admins must sign in with email or Google and a second code.');
                 echo json_encode(['status' => 'success', 'isNewUser' => false] + cricAuthBegin($pdo, $id));

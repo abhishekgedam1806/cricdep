@@ -7450,20 +7450,20 @@ let searchByMobile = () => {
 										<input type="text" id="new-player-name" class="form-control form-control-sm" placeholder="Full Name">
 									</div>
 									<div class="mb-2">
-										<label class="form-label text-muted small fw-bold mb-1">City</label>
+										<label class="form-label text-muted small fw-bold mb-1">City (Optional)</label>
 										<input type="text" id="new-player-city" class="form-control form-control-sm" placeholder="City / District">
 									</div>
 									<div class="mb-3">
 										<label class="form-label text-muted small fw-bold mb-1">Role</label>
 										<select id="new-player-role" class="form-select form-select-sm">
+											<option value="All Rounder">All Rounder</option>
 											<option value="Batsman">Batsman</option>
 											<option value="Bowler">Bowler</option>
-											<option value="All Rounder">All Rounder</option>
 											<option value="Wicket Keeper">Wicket Keeper</option>
 										</select>
 									</div>
-									<button class="btn btn-primary w-100 fw-bold rounded-pill" onclick="sendOtpForNewPlayer('${mobile}')">Send OTP</button>
-									<p class="text-center text-muted mt-2 mb-0" style="font-size: 10px;">Demo OTP is 123456</p>
+									<button type="button" class="btn btn-success w-100 fw-bold rounded-pill py-2" style="background-color:#15803D;border:none;" onclick="sendOtpForNewPlayer('${mobile}', this)">Create &amp; Add to Team</button>
+									<p class="text-center text-muted mt-2 mb-0" style="font-size: 10.5px;line-height:1.35;">Bina OTP ke add ho jayega. Player jab is number se login karega toh real OTP aayega aur ye team/matches sab milega.</p>
 								</div>
 							</div>
 						`;
@@ -7474,91 +7474,49 @@ let searchByMobile = () => {
 	};
 };
 
-let sendOtpForNewPlayer = (mobile) => {
-	let name = document.getElementById("new-player-name").value.trim();
-	let city = document.getElementById("new-player-city").value.trim();
-	let role = document.getElementById("new-player-role").value;
+let sendOtpForNewPlayer = (mobile, triggerBtn) => {
+	let name = (document.getElementById("new-player-name")?.value || "").trim();
+	let city = (document.getElementById("new-player-city")?.value || "").trim();
+	let role = document.getElementById("new-player-role")?.value || "All Rounder";
 
-	if (!name || !city) {
-		alert("Please fill all details.");
+	if (!name) {
+		alert("Please enter player name.");
 		return;
 	}
 
-	// Instead of prompt, transition UI to OTP input mode
-	let container = document.getElementById("phone-search-result-container");
-	if (container) {
-		container.innerHTML = `
-			<div class="card border rounded-3 bg-light mb-3 animate-fade-in">
-				<div class="card-body p-4 text-center">
-					<div class="mb-3">
-						<div class="d-inline-block p-3 rounded-circle mb-2" style="background: #ECFDF5; color: #059669; border: 1.5px solid #A7F3D0;">
-							<i class="fas fa-comment-sms fa-2x"></i>
-						</div>
-						<h6 class="fw-bold text-dark">Verify OTP</h6>
-						<p class="text-muted small mb-0">We have sent a verification code to</p>
-						<p class="fw-bold text-dark mb-0">+91 ${mobile}</p>
-					</div>
-					
-					<div class="mb-3">
-						<input type="text" id="new-player-otp" class="form-control form-control-lg text-center fw-bold letter-spacing-1" placeholder="Enter 4-digit or 6-digit OTP" maxlength="6" autofocus>
-					</div>
-					
-					<button class="btn btn-success w-100 fw-bold rounded-pill py-2.5 mb-2" onclick="verifyOtpAndCreatePlayer('${mobile}', '${name}', '${city}', '${role}')">
-						Verify & Create Player
-					</button>
-					<button class="btn btn-outline-secondary w-100 fw-bold rounded-pill py-2" onclick="searchByMobile()">
-						Cancel
-					</button>
-					
-					<p class="text-muted mt-3 mb-0" style="font-size: 10px;">Demo OTP is <strong class="text-dark">123456</strong></p>
-				</div>
-			</div>
-		`;
+	let btn = triggerBtn || (typeof event !== 'undefined' ? event.currentTarget : null);
+	let originalText = btn ? btn.innerHTML : '';
+	if (btn) {
+		btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Adding...';
+		btn.disabled = true;
 	}
-};
-
-let verifyOtpAndCreatePlayer = (mobile, name, city, role) => {
-	let otp = document.getElementById("new-player-otp").value.trim();
-
-	if (!otp) {
-		alert("Please enter the OTP.");
-		return;
-	}
-
-	let btn = event.currentTarget;
-	let originalText = btn.innerHTML;
-	btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
-	btn.disabled = true;
 
 	let xhr = new XMLHttpRequest();
 	xhr.open("POST", "app/api.php?action=create_player", true);
 	xhr.setRequestHeader("Content-Type", "application/json");
-	let payload = {
-		name: name,
-		city: city,
-		mobile: mobile,
-		otp: otp,
-		role: role
-	};
-
-	xhr.send(JSON.stringify(payload));
+	xhr.send(JSON.stringify({ name: name, city: city, mobile: mobile, role: role }));
 	xhr.onreadystatechange = () => {
 		if (xhr.readyState == 4) {
-			btn.innerHTML = originalText;
-			btn.disabled = false;
-
+			if (btn) {
+				btn.innerHTML = originalText;
+				btn.disabled = false;
+			}
 			if (xhr.status == 200) {
 				try {
 					let res = JSON.parse(xhr.responseText);
-					if (res.status === 'success') {
-						alert("Player Registered and Verified Successfully!");
-						// Reload the search state which will now find the player
-						searchByMobile();
+					if (res.status === 'success' && res.id) {
+						let teamId = document.getElementById("manage-squad-team-id")?.value;
+						if (teamId) {
+							addPlayerToSquad(res.id, res.name || name, res.cricket_role || role);
+						} else {
+							alert("Player added successfully!");
+							searchByMobile();
+						}
 					} else {
-						alert("Error: " + res.message);
+						alert("Error: " + (res.message || "Could not create player."));
 					}
 				} catch (e) {
-					console.error("Error parsing OTP verification:", e);
+					console.error("Error creating player:", e);
 					alert("System error. Please try again.");
 				}
 			} else {
@@ -7566,6 +7524,10 @@ let verifyOtpAndCreatePlayer = (mobile, name, city, role) => {
 			}
 		}
 	};
+};
+
+let verifyOtpAndCreatePlayer = (mobile, name, city, role) => {
+	sendOtpForNewPlayer(mobile);
 };
 
 
@@ -7593,9 +7555,9 @@ let searchPlayersForSquad = () => {
 							<div class="d-grid gap-2 px-3">`;
 
 						if (isMobile) {
-							noResultHtml += `<button class="btn btn-outline-primary fw-bold rounded-pill mb-2" onclick="startOtpWorkflow('${query}')"><i class="fas fa-mobile-screen-button me-2"></i> Send OTP to ${query}</button>`;
+							noResultHtml += `<button class="btn btn-outline-primary fw-bold rounded-pill mb-2" onclick="startOtpWorkflow('${query}')"><i class="fas fa-mobile-screen-button me-2"></i> Add by Mobile ${query}</button>`;
 						} else {
-							noResultHtml += `<button class="btn btn-outline-primary fw-bold rounded-pill mb-2" onclick="alert('Please search by 10-digit mobile number to link via OTP.')"><i class="fas fa-mobile-screen-button me-2"></i> Link by Mobile / OTP</button>`;
+							noResultHtml += `<button class="btn btn-outline-primary fw-bold rounded-pill mb-2" onclick="openAddViaPhoneModal()"><i class="fas fa-mobile-screen-button me-2"></i> Add via Mobile Number</button>`;
 						}
 
 						noResultHtml += `
@@ -7659,29 +7621,14 @@ let searchPlayersForSquad = () => {
 
 
 let startOtpWorkflow = (mobile) => {
-	let otp = prompt(`[Mock System]\nWe have sent an OTP to ${mobile}.\n\nPlease enter the 4-digit OTP to verify & link this mobile number to your team:`);
-	if (!otp || otp.length !== 4) {
-		alert("Invalid OTP format. Must be 4 digits.");
-		return;
+	let contactsModal = bootstrap.Modal.getInstance(document.getElementById("addFromContactsModal"));
+	if (contactsModal) contactsModal.hide();
+	openAddViaPhoneModal();
+	let phoneInput = document.getElementById("phone-search-input");
+	if (phoneInput && mobile) {
+		phoneInput.value = String(mobile).replace(/\D/g, '').slice(-10);
+		if (phoneInput.value.length === 10) searchByMobile();
 	}
-
-	let xhr = new XMLHttpRequest();
-	xhr.open("POST", "app/api.php?action=verify_otp_and_link", true);
-	xhr.setRequestHeader("Content-Type", "application/json");
-	xhr.send(JSON.stringify({ mobile: mobile, otp: otp }));
-	xhr.onreadystatechange = () => {
-		if (xhr.readyState == 4 && xhr.status == 200) {
-			try {
-				let res = JSON.parse(xhr.responseText);
-				if (res.status === "success") {
-					alert(res.message);
-					addPlayerToSquad(res.player_id);
-				} else {
-					alert("Verification Failed: " + res.message);
-				}
-			} catch (e) { console.error("OTP parse error", e); }
-		}
-	};
 };
 
 let createGuestPlayer = (query) => {

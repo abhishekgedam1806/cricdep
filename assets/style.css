@@ -6761,9 +6761,9 @@ body {
 .cd-vs-strip.is-live { background: #FEE2E2; border-color: #FECACA; justify-content: center; }
 .cd-vs-strip-txt { font-size: 12.5px; font-weight: 700; color: #0F172A; }
 .cd-vs-strip.is-live .cd-vs-strip-txt { color: #334155; font-weight: 600; }
-.cd-hl-win { color: #DC2626; font-weight: 800; }
-.cd-hl-need-runs { color: #DC2626; font-weight: 800; }
-.cd-hl-need-balls { color: #0F172A; font-weight: 800; }
+.cd-hl-win { color: #DC2626; font-size: inherit; font-weight: 800; line-height: 1.3; }
+.cd-hl-need-runs { color: #DC2626; font-size: inherit; font-weight: 800; line-height: 1.3; }
+.cd-hl-need-balls { color: #0F172A; font-size: inherit; font-weight: 800; line-height: 1.3; }
 .cd-vs-mom {
     background: #FFFFFF;
     color: #0F172A;
