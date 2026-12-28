@@ -110,6 +110,60 @@ function adminPostData() {
     return is_array($data) ? $data : [];
 }
 
+function adminNormalizeMediaImage($raw) {
+    $val = trim((string)$raw);
+    if ($val === '') return '';
+    if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+\/=]+)$/i', $val, $m)) {
+        $bytes = base64_decode($m[2], true);
+        $info = ($bytes !== false && strlen($bytes) <= 2097152) ? @getimagesizefromstring($bytes) : false;
+        if ($info && in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true)) {
+            return $val;
+        }
+        return false;
+    }
+    $rel = ltrim($val, '/');
+    if (preg_match('/^(?:assets\/images\/[A-Za-z0-9_.\/-]+\.(?:png|jpg|jpeg|webp)(?:\?v=[0-9]+)?|uploads\/[A-Za-z0-9_.\/-]+\.(?:png|jpg|jpeg|webp))$/i', $rel)) {
+        return $rel;
+    }
+    if (strlen($val) <= 512 && filter_var($val, FILTER_VALIDATE_URL) && in_array(parse_url($val, PHP_URL_SCHEME), ['http', 'https'], true)) {
+        return $val;
+    }
+    return false;
+}
+
+function adminTableColumns($pdo, $table) {
+    $cols = [];
+    foreach ($pdo->query("SHOW COLUMNS FROM `$table`") as $r) {
+        $cols[] = $r['Field'];
+    }
+    return $cols;
+}
+
+function adminInsertSnapshotRow($pdo, $table, array $row, $preferExactId = true) {
+    $validCols = adminTableColumns($pdo, $table);
+    $filtered = [];
+    foreach ($validCols as $c) {
+        if (array_key_exists($c, $row)) {
+            $filtered[$c] = $row[$c];
+        }
+    }
+    if (!$preferExactId || empty($filtered['id'])) {
+        unset($filtered['id']);
+    } else {
+        $chk = $pdo->prepare("SELECT 1 FROM `$table` WHERE id = ? LIMIT 1");
+        $chk->execute([(int)$filtered['id']]);
+        if ($chk->fetchColumn()) {
+            unset($filtered['id']);
+        }
+    }
+    if (!$filtered) return 0;
+    $colsSql = implode(', ', array_map(static fn($c) => "`$c`", array_keys($filtered)));
+    $qMarks = implode(', ', array_fill(0, count($filtered), '?'));
+    $st = $pdo->prepare("INSERT INTO `$table` ($colsSql) VALUES ($qMarks)");
+    $st->execute(array_values($filtered));
+    return !empty($filtered['id']) ? (int)$filtered['id'] : (int)$pdo->lastInsertId();
+}
+
 switch ($action) {
     case 'dashboard_stats':
         try {
@@ -263,7 +317,15 @@ switch ($action) {
 
     case 'list_teams':
         try {
-            $stmt = $pdo->query("SELECT t.id, t.name, t.captain, t.city, t.logo, t.matches_played, t.wins, t.win_percentage, t.is_verified, t.color, t.owner_id, u.name AS owner_name FROM teams t LEFT JOIN users u ON u.id = t.owner_id WHERE t.status='active' ORDER BY t.name ASC");
+            $hasTournTeams = adminTableExists($pdo, 'tournament_teams');
+            $tournSub = $hasTournTeams ? "(SELECT COUNT(*) FROM tournament_teams tt WHERE tt.team_id = t.id)" : "0";
+            $stmt = $pdo->query("SELECT t.id, t.name, t.abbreviation, t.captain, t.city, t.district, t.home_ground, t.logo, t.status,
+                t.matches_played, t.wins, t.losses, t.draws, t.nrr, t.win_percentage, t.is_verified, t.color, t.owner_id,
+                u.name AS owner_name,
+                (SELECT COUNT(*) FROM team_players tp WHERE tp.team_id = t.id AND tp.status = 'approved') AS squad_count,
+                $tournSub AS tournaments_count,
+                (SELECT COUNT(*) FROM matches m WHERE LOWER(TRIM(m.team1)) = LOWER(TRIM(t.name)) OR LOWER(TRIM(m.team2)) = LOWER(TRIM(t.name))) AS actual_matches_count
+                FROM teams t LEFT JOIN users u ON u.id = t.owner_id WHERE t.status='active' ORDER BY t.id DESC");
             $teams = $stmt->fetchAll(PDO::FETCH_ASSOC);
             foreach ($teams as &$tm) {
                 $tm['team_code'] = adminEntityCode('CD-TM', $tm['id'], 4);
@@ -295,21 +357,38 @@ switch ($action) {
 
     case 'delete_team':
         try {
-            $json = file_get_contents("php://input");
-            $data = json_decode($json, true);
+            $data = adminPostData();
             $id = isset($data['id']) ? (int)$data['id'] : 0;
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+            $stTeam = $pdo->prepare("SELECT * FROM teams WHERE id = ? LIMIT 1");
+            $stTeam->execute([$id]);
+            $teamRow = $stTeam->fetch(PDO::FETCH_ASSOC);
+            $stSquad = $pdo->prepare("SELECT * FROM team_players WHERE team_id = ?");
+            $stSquad->execute([$id]);
+            $squadRows = $stSquad->fetchAll(PDO::FETCH_ASSOC);
+
+            $pdo->beginTransaction();
+            if ($teamRow && function_exists('cricSnapshotForRecovery')) {
+                cricSnapshotForRecovery($pdo, 'team', $id, $teamRow['name'] ?? ("Team #$id"), [
+                    'team' => $teamRow,
+                    'team_players' => $squadRows
+                ], $authAdminUser['id'] ?? null, 'admin', 'deleted', adminEntityCode('CD-TM', $id, 4));
+            }
+            $pdo->prepare("DELETE FROM team_players WHERE team_id = ?")->execute([$id]);
             $stmt = $pdo->prepare("DELETE FROM teams WHERE id = ?");
             $stmt->execute([$id]);
-            logAdminAction($pdo, "Deleted Team #$id");
+            $pdo->commit();
+            logAdminAction($pdo, "Deleted Team #$id (saved to Recovery Vault)");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
         break;
 
     case 'list_matches':
         try {
-            $stmt = $pdo->query("SELECT m.id, m.title, m.team1, m.team2, m.venue, m.status, m.winner, m.start_time, m.created_by, m.primary_scorer_id, m.umpire_user_id, m.stream_url, m.tournament_id, u_org.name AS organizer_name, u_sc.name AS scorer_name, t.name AS tournament_name FROM matches m LEFT JOIN users u_org ON m.created_by = u_org.id LEFT JOIN users u_sc ON m.primary_scorer_id = u_sc.id LEFT JOIN tournaments t ON m.tournament_id = t.id ORDER BY m.id DESC");
+            $stmt = $pdo->query("SELECT m.id, m.title, m.team1, m.team2, m.venue, m.status, m.winner, m.start_time, m.is_finalized, m.created_by, m.primary_scorer_id, m.umpire_user_id, m.stream_url, m.tournament_id, m.series_id, u_org.name AS organizer_name, u_sc.name AS scorer_name, t.name AS tournament_name FROM matches m LEFT JOIN users u_org ON m.created_by = u_org.id LEFT JOIN users u_sc ON m.primary_scorer_id = u_sc.id LEFT JOIN tournaments t ON m.tournament_id = t.id ORDER BY m.id DESC");
             $matches = $stmt->fetchAll(PDO::FETCH_ASSOC);
             foreach ($matches as &$m) {
                 $m['match_code'] = adminEntityCode('CD-M', $m['id'], 5);
@@ -334,7 +413,7 @@ switch ($action) {
                 $status = $data['status'];
                 $stmt = $pdo->prepare("UPDATE matches SET status = ? WHERE id = ?");
                 $stmt->execute([$status, $id]);
-                logAdminAction($pdo, "Force cancelled Match #$id");
+                logAdminAction($pdo, "Changed Match #$id status to '$status'");
             }
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
@@ -344,7 +423,14 @@ switch ($action) {
 
     case 'list_tournaments':
         try {
-            $stmt = $pdo->query("SELECT t.id, t.name, t.teams_count, t.matches_count, t.status, t.privacy, t.created_by, u.name AS organizer_name FROM tournaments t LEFT JOIN users u ON u.id = t.created_by WHERE t.status!='pending_approval' ORDER BY t.id DESC");
+            $hasTournTeams = adminTableExists($pdo, 'tournament_teams');
+            $ttSub = $hasTournTeams ? "(SELECT COUNT(*) FROM tournament_teams tt WHERE tt.tournament_id = t.id AND tt.status = 'approved')" : "0";
+            $stmt = $pdo->query("SELECT t.id, t.name, t.teams_count, t.matches_count, t.status, t.privacy, t.logo_url, t.banner_url,
+                t.type, t.format, t.city, t.venue, t.overs, t.ball_type, t.start_date, t.end_date, t.current_stage, t.is_archived,
+                t.created_by, u.name AS organizer_name,
+                $ttSub AS enrolled_teams_count,
+                (SELECT COUNT(*) FROM matches m WHERE m.tournament_id = t.id) AS actual_matches_count
+                FROM tournaments t LEFT JOIN users u ON u.id = t.created_by WHERE t.status!='pending_approval' ORDER BY t.id DESC");
             $tournaments = $stmt->fetchAll(PDO::FETCH_ASSOC);
             foreach ($tournaments as &$t) {
                 $t['tournament_code'] = adminEntityCode('CD-T', $t['id'], 4);
@@ -811,9 +897,21 @@ switch ($action) {
 
     case 'list_errors':
         try {
-            $stmt = $pdo->query("SELECT * FROM errors WHERE status='pending' ORDER BY id DESC");
-            $errors = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            echo json_encode(["status" => "success", "data" => $errors]);
+            $status = strtolower(trim((string)($_GET['status'] ?? 'pending')));
+            if ($status === 'all') {
+                $errors = $pdo->query("SELECT * FROM errors ORDER BY id DESC LIMIT 250")->fetchAll(PDO::FETCH_ASSOC);
+            } else {
+                if (!in_array($status, ['pending', 'resolved'], true)) $status = 'pending';
+                $st = $pdo->prepare("SELECT * FROM errors WHERE status = ? ORDER BY id DESC LIMIT 250");
+                $st->execute([$status]);
+                $errors = $st->fetchAll(PDO::FETCH_ASSOC);
+            }
+            $counts = [
+                'pending' => adminSafeCount($pdo, 'errors', "status = 'pending'"),
+                'resolved' => adminSafeCount($pdo, 'errors', "status = 'resolved'"),
+                'vault_recoverable' => adminSafeCount($pdo, 'admin_recovery_vault', "status = 'recoverable'")
+            ];
+            echo json_encode(["status" => "success", "data" => $errors, "counts" => $counts]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
@@ -821,14 +919,56 @@ switch ($action) {
 
     case 'resolve_error':
         try {
-            $json = file_get_contents("php://input");
-            $data = json_decode($json, true);
+            $data = adminPostData();
             $id = isset($data['id']) ? (int)$data['id'] : 0;
-            
             $stmt = $pdo->prepare("UPDATE errors SET status = 'resolved' WHERE id = ?");
             $stmt->execute([$id]);
             logAdminAction($pdo, "Resolved error log #$id");
             echo json_encode(["status" => "success"]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'reopen_error':
+        try {
+            $data = adminPostData();
+            $id = (int)($data['id'] ?? 0);
+            $pdo->prepare("UPDATE errors SET status = 'pending' WHERE id = ?")->execute([$id]);
+            logAdminAction($pdo, "Reopened error log #$id");
+            echo json_encode(["status" => "success"]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'delete_error':
+        try {
+            $data = adminPostData();
+            $id = (int)($data['id'] ?? 0);
+            $pdo->prepare("DELETE FROM errors WHERE id = ?")->execute([$id]);
+            logAdminAction($pdo, "Deleted error log #$id");
+            echo json_encode(["status" => "success"]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'resolve_all_errors':
+        try {
+            $cnt = $pdo->exec("UPDATE errors SET status = 'resolved' WHERE status = 'pending'");
+            logAdminAction($pdo, "Marked all pending error logs resolved ($cnt)");
+            echo json_encode(["status" => "success", "resolved_count" => (int)$cnt]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'clear_resolved_errors':
+        try {
+            $cnt = $pdo->exec("DELETE FROM errors WHERE status = 'resolved'");
+            logAdminAction($pdo, "Cleared resolved error logs ($cnt)");
+            echo json_encode(["status" => "success", "deleted_count" => (int)$cnt]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
@@ -1093,18 +1233,7 @@ switch ($action) {
             } elseif (array_key_exists('profile_image', $data) && is_string($data['profile_image'])) {
                 $imgVal = trim($data['profile_image']);
                 if ($imgVal !== '') {
-                    $validImg = false;
-                    if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+\/=]+)$/i', $imgVal, $m)) {
-                        $bytes = base64_decode($m[2], true);
-                        $info = ($bytes !== false && strlen($bytes) <= 2097152) ? @getimagesizefromstring($bytes) : false;
-                        if ($info && in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true)) {
-                            $validImg = $imgVal;
-                        }
-                    } elseif (preg_match('/^(?:assets\/images\/avatars\/[A-Za-z0-9_.-]+\.(?:png|jpg|jpeg|webp)(?:\?v=[0-9]+)?|uploads\/[A-Za-z0-9_.\/-]+\.(?:png|jpg|jpeg|webp))$/i', ltrim($imgVal, '/'))) {
-                        $validImg = ltrim($imgVal, '/');
-                    } elseif (strlen($imgVal) <= 512 && filter_var($imgVal, FILTER_VALIDATE_URL) && in_array(parse_url($imgVal, PHP_URL_SCHEME), ['http', 'https'], true)) {
-                        $validImg = $imgVal;
-                    }
+                    $validImg = adminNormalizeMediaImage($imgVal);
                     if ($validImg === false) {
                         echo json_encode(["status" => "error", "message" => "Invalid profile image format or size."]);
                         break;
@@ -1129,13 +1258,18 @@ switch ($action) {
 
     case 'delete_user':
         try {
-            $json = file_get_contents("php://input");
-            $data = json_decode($json, true);
+            $data = adminPostData();
             $id = isset($data['id']) ? (int)$data['id'] : 0;
-            
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+            $stU = $pdo->prepare("SELECT * FROM users WHERE id = ? LIMIT 1");
+            $stU->execute([$id]);
+            $uRow = $stU->fetch(PDO::FETCH_ASSOC);
+            if ($uRow && function_exists('cricSnapshotForRecovery')) {
+                cricSnapshotForRecovery($pdo, 'user', $id, $uRow['name'] ?? ("User #$id"), ['user' => $uRow], $authAdminUser['id'] ?? null, 'admin', 'deleted', adminEntityCode('CD-P', $id, 4));
+            }
             $stmt = $pdo->prepare("DELETE FROM users WHERE id = ?");
             $stmt->execute([$id]);
-            logAdminAction($pdo, "Deleted User #$id");
+            logAdminAction($pdo, "Deleted User #$id (saved to Recovery Vault)");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
@@ -1144,19 +1278,63 @@ switch ($action) {
 
     case 'edit_team':
         try {
-            $json = file_get_contents("php://input");
-            $data = json_decode($json, true);
+            $data = adminPostData();
             $id = isset($data['id']) ? (int)$data['id'] : 0;
-            $name = formatTeamName(trim($data['name']));
-            $captain = trim($data['captain']);
-            $logo = !empty($data['logo']) ? trim($data['logo']) : null;
-            $matches_played = (int)$data['matches_played'];
-            $wins = (int)$data['wins'];
-            $win_percentage = (float)$data['win_percentage'];
-            
-            $stmt = $pdo->prepare("UPDATE teams SET name = ?, captain = ?, logo = ?, matches_played = ?, wins = ?, win_percentage = ? WHERE id = ?");
-            $stmt->execute([$name, $captain, $logo, $matches_played, $wins, $win_percentage, $id]);
-            logAdminAction($pdo, "Edited details of Team #$id ($name)");
+            if ($id < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid team ID."]);
+                break;
+            }
+            $name = formatTeamName(trim((string)($data['name'] ?? '')));
+            $captain = trim((string)($data['captain'] ?? ''));
+            $matches_played = (int)($data['matches_played'] ?? 0);
+            $wins = (int)($data['wins'] ?? 0);
+            $win_percentage = (float)($data['win_percentage'] ?? 0);
+
+            $sets = ["name = ?", "captain = ?", "matches_played = ?", "wins = ?", "win_percentage = ?"];
+            $vals = [$name, $captain, max(0, $matches_played), max(0, $wins), max(0, min(100, $win_percentage))];
+
+            if (!empty($data['clear_logo'])) {
+                $sets[] = "`logo` = NULL";
+            } elseif (array_key_exists('logo', $data)) {
+                $rawLogo = trim((string)($data['logo'] ?? ''));
+                if ($rawLogo === '') {
+                    $sets[] = "`logo` = NULL";
+                } else {
+                    $normLogo = adminNormalizeMediaImage($rawLogo);
+                    if ($normLogo === false) {
+                        echo json_encode(["status" => "error", "message" => "Invalid team logo format or size."]);
+                        break;
+                    }
+                    $sets[] = "`logo` = ?";
+                    $vals[] = $normLogo;
+                }
+            }
+
+            foreach (['abbreviation', 'home_ground', 'city', 'district', 'address', 'description', 'color', 'status'] as $col) {
+                if (array_key_exists($col, $data)) {
+                    $sets[] = "`$col` = ?";
+                    $vals[] = trim((string)$data[$col]);
+                }
+            }
+            foreach (['losses', 'draws'] as $icol) {
+                if (array_key_exists($icol, $data) && $data[$icol] !== '' && $data[$icol] !== null) {
+                    $sets[] = "`$icol` = ?";
+                    $vals[] = max(0, (int)$data[$icol]);
+                }
+            }
+            if (array_key_exists('nrr', $data) && $data['nrr'] !== '' && $data['nrr'] !== null) {
+                $sets[] = "`nrr` = ?";
+                $vals[] = (float)$data['nrr'];
+            }
+            if (array_key_exists('is_verified', $data)) {
+                $sets[] = "`is_verified` = ?";
+                $vals[] = !empty($data['is_verified']) ? 1 : 0;
+            }
+
+            $vals[] = $id;
+            $stmt = $pdo->prepare("UPDATE teams SET " . implode(', ', $sets) . " WHERE id = ?");
+            $stmt->execute($vals);
+            logAdminAction($pdo, "Edited full details of Team #$id ($name)");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
@@ -1215,21 +1393,25 @@ switch ($action) {
 
     case 'delete_match':
         try {
-            $json = file_get_contents("php://input");
-            $data = json_decode($json, true);
+            $data = adminPostData();
             $id = isset($data['id']) ? (int)$data['id'] : 0;
-            
-            $stmtM = $pdo->prepare("SELECT id, team1, team2, winner, status, is_finalized, match_data FROM matches WHERE id = ? LIMIT 1");
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+
+            $stmtM = $pdo->prepare("SELECT * FROM matches WHERE id = ? LIMIT 1");
             $stmtM->execute([$id]);
             $matchRow = $stmtM->fetch(PDO::FETCH_ASSOC);
             $pdo->beginTransaction();
+            if ($matchRow && function_exists('cricSnapshotForRecovery')) {
+                $mTitle = trim((string)($matchRow['title'] ?: (($matchRow['team1'] ?? '') . ' vs ' . ($matchRow['team2'] ?? ''))));
+                cricSnapshotForRecovery($pdo, 'match', $id, $mTitle, ['match' => $matchRow], $authAdminUser['id'] ?? null, 'admin', 'deleted', adminEntityCode('CD-M', $id, 5));
+            }
             if ($matchRow && function_exists('cricRollbackDeletedMatchStats')) {
                 cricRollbackDeletedMatchStats($pdo, $matchRow);
             }
             $stmt = $pdo->prepare("DELETE FROM matches WHERE id = ?");
             $stmt->execute([$id]);
             $pdo->commit();
-            logAdminAction($pdo, "Deleted Match #$id (stats rolled back)");
+            logAdminAction($pdo, "Deleted Match #$id (saved to Recovery Vault + stats rolled back)");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -1241,6 +1423,10 @@ switch ($action) {
         try {
             $data = adminPostData();
             $id = isset($data['id']) ? (int)$data['id'] : 0;
+            if ($id < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid tournament ID."]);
+                break;
+            }
             $name = formatTeamName(trim((string)($data['name'] ?? '')));
             $teams_count = (int)($data['teams_count'] ?? 0);
             $matches_count = (int)($data['matches_count'] ?? 0);
@@ -1248,9 +1434,51 @@ switch ($action) {
             $privacy = strtolower(trim((string)($data['privacy'] ?? 'public')));
             if (!in_array($privacy, ['public', 'private'], true)) $privacy = 'public';
 
-            $stmt = $pdo->prepare("UPDATE tournaments SET name = ?, teams_count = ?, matches_count = ?, status = ?, privacy = ? WHERE id = ?");
-            $stmt->execute([$name, $teams_count, $matches_count, $status, $privacy, $id]);
-            logAdminAction($pdo, "Edited details of Tournament #$id ($name)");
+            $sets = ["name = ?", "teams_count = ?", "matches_count = ?", "status = ?", "privacy = ?"];
+            $vals = [$name, max(1, $teams_count), max(0, $matches_count), $status, $privacy];
+
+            foreach (['logo_url' => 'clear_logo', 'banner_url' => 'clear_banner'] as $mCol => $clearKey) {
+                if (!empty($data[$clearKey])) {
+                    $sets[] = "`$mCol` = NULL";
+                } elseif (array_key_exists($mCol, $data)) {
+                    $rawM = trim((string)($data[$mCol] ?? ''));
+                    if ($rawM === '') {
+                        $sets[] = "`$mCol` = NULL";
+                    } else {
+                        $normM = adminNormalizeMediaImage($rawM);
+                        if ($normM === false) {
+                            echo json_encode(["status" => "error", "message" => "Invalid image format or size for $mCol."]);
+                            break 2;
+                        }
+                        $sets[] = "`$mCol` = ?";
+                        $vals[] = $normM;
+                    }
+                }
+            }
+
+            foreach (['type', 'format', 'city', 'venue', 'ball_type', 'start_date', 'end_date', 'current_stage', 'tie_breaker', 'description', 'match_rules', 'organizer_name', 'organizer_contact', 'organizer_email'] as $col) {
+                if (array_key_exists($col, $data)) {
+                    $sets[] = "`$col` = ?";
+                    $vals[] = trim((string)$data[$col]);
+                }
+            }
+            foreach (['overs', 'squad_size', 'playing_xi_count', 'win_points', 'tie_points', 'nr_points', 'loss_points'] as $icol) {
+                if (array_key_exists($icol, $data) && $data[$icol] !== '' && $data[$icol] !== null) {
+                    $sets[] = "`$icol` = ?";
+                    $vals[] = max(0, (int)$data[$icol]);
+                }
+            }
+            foreach (['super_over_enabled', 'is_archived'] as $bcol) {
+                if (array_key_exists($bcol, $data)) {
+                    $sets[] = "`$bcol` = ?";
+                    $vals[] = !empty($data[$bcol]) ? 1 : 0;
+                }
+            }
+
+            $vals[] = $id;
+            $stmt = $pdo->prepare("UPDATE tournaments SET " . implode(', ', $sets) . " WHERE id = ?");
+            $stmt->execute($vals);
+            logAdminAction($pdo, "Edited full details of Tournament #$id ($name)");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
@@ -1259,15 +1487,37 @@ switch ($action) {
 
     case 'delete_tournament':
         try {
-            $json = file_get_contents("php://input");
-            $data = json_decode($json, true);
+            $data = adminPostData();
             $id = isset($data['id']) ? (int)$data['id'] : 0;
-            
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+
+            $stT = $pdo->prepare("SELECT * FROM tournaments WHERE id = ? LIMIT 1");
+            $stT->execute([$id]);
+            $tRow = $stT->fetch(PDO::FETCH_ASSOC);
+            $ttRows = adminTableExists($pdo, 'tournament_teams')
+                ? $pdo->query("SELECT * FROM tournament_teams WHERE tournament_id = " . (int)$id)->fetchAll(PDO::FETCH_ASSOC)
+                : [];
+            $tmRows = $pdo->query("SELECT * FROM matches WHERE tournament_id = " . (int)$id)->fetchAll(PDO::FETCH_ASSOC);
+
+            $pdo->beginTransaction();
+            if ($tRow && function_exists('cricSnapshotForRecovery')) {
+                cricSnapshotForRecovery($pdo, 'tournament', $id, $tRow['name'] ?? ("Tournament #$id"), [
+                    'tournament' => $tRow,
+                    'tournament_teams' => $ttRows,
+                    'matches' => $tmRows
+                ], $authAdminUser['id'] ?? null, 'admin', 'deleted', adminEntityCode('CD-T', $id, 4));
+            }
+            $pdo->prepare("DELETE FROM matches WHERE tournament_id = ?")->execute([$id]);
+            if (adminTableExists($pdo, 'tournament_teams')) {
+                $pdo->prepare("DELETE FROM tournament_teams WHERE tournament_id = ?")->execute([$id]);
+            }
             $stmt = $pdo->prepare("DELETE FROM tournaments WHERE id = ?");
             $stmt->execute([$id]);
-            logAdminAction($pdo, "Deleted Tournament #$id");
+            $pdo->commit();
+            logAdminAction($pdo, "Deleted Tournament #$id (saved to Recovery Vault)");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
         break;
@@ -1771,11 +2021,25 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid series ID."]);
                 break;
             }
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+            $stS = $pdo->prepare("SELECT * FROM series WHERE id = ? LIMIT 1");
+            $stS->execute([$id]);
+            $sRow = $stS->fetch(PDO::FETCH_ASSOC);
+            $stM = $pdo->prepare("SELECT id FROM matches WHERE series_id = ?");
+            $stM->execute([$id]);
+            $matchIds = $stM->fetchAll(PDO::FETCH_COLUMN);
+
             $pdo->beginTransaction();
+            if ($sRow && function_exists('cricSnapshotForRecovery')) {
+                cricSnapshotForRecovery($pdo, 'series', $id, $sRow['name'] ?? ("Series #$id"), [
+                    'series' => $sRow,
+                    'match_ids' => $matchIds
+                ], $authAdminUser['id'] ?? null, 'admin', 'deleted', adminEntityCode('CD-S', $id, 4));
+            }
             $pdo->prepare("UPDATE matches SET series_id = NULL WHERE series_id = ?")->execute([$id]);
             $pdo->prepare("DELETE FROM series WHERE id = ?")->execute([$id]);
             $pdo->commit();
-            logAdminAction($pdo, "Deleted Series #$id");
+            logAdminAction($pdo, "Deleted Series #$id (saved to Recovery Vault)");
             echo json_encode(["status" => "success"]);
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -2038,6 +2302,813 @@ switch ($action) {
             logAdminAction($pdo, "Deleted Ground Review #$id");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    // ── Team 360° Inspector & Squad Controls ──
+    case 'get_team_full_overview':
+        try {
+            $tid = (int)($_GET['id'] ?? 0);
+            if ($tid < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid team ID."]);
+                break;
+            }
+            $st = $pdo->prepare("SELECT t.*, u.name AS owner_name, u.mobile AS owner_mobile
+                FROM teams t LEFT JOIN users u ON u.id = t.owner_id WHERE t.id = ? LIMIT 1");
+            $st->execute([$tid]);
+            $team = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$team) {
+                echo json_encode(["status" => "error", "message" => "Team not found."]);
+                break;
+            }
+            $team['team_code'] = adminEntityCode('CD-TM', $tid, 4);
+            $team['owner_code'] = !empty($team['owner_id']) ? adminEntityCode('CD-P', $team['owner_id'], 4) : '';
+
+            $sqSt = $pdo->prepare("SELECT tp.team_id, tp.player_id, tp.is_captain, tp.is_vice_captain, tp.is_bench, tp.role, tp.status,
+                u.name, u.mobile, u.cricket_role, u.batting_style, u.bowling_style, u.profile_image, u.city
+                FROM team_players tp LEFT JOIN users u ON u.id = tp.player_id
+                WHERE tp.team_id = ? ORDER BY tp.is_captain DESC, tp.is_vice_captain DESC, tp.is_bench ASC, u.name ASC");
+            $sqSt->execute([$tid]);
+            $squad = $sqSt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($squad as &$sp) {
+                $sp['player_code'] = adminEntityCode('CD-P', $sp['player_id'] ?? 0, 4);
+            }
+            unset($sp);
+
+            $joinReqs = [];
+            if (adminTableExists($pdo, 'team_join_requests')) {
+                $jrSt = $pdo->prepare("SELECT r.id, r.team_id, r.player_id, r.status, r.requested_at, u.name, u.mobile, u.cricket_role, u.profile_image
+                    FROM team_join_requests r LEFT JOIN users u ON u.id = r.player_id
+                    WHERE r.team_id = ? ORDER BY FIELD(r.status, 'pending', 'approved', 'rejected'), r.id DESC LIMIT 80");
+                $jrSt->execute([$tid]);
+                $joinReqs = $jrSt->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($joinReqs as &$jr) {
+                    $jr['player_code'] = adminEntityCode('CD-P', $jr['player_id'] ?? 0, 4);
+                }
+                unset($jr);
+            }
+
+            $tNameLower = mb_strtolower(trim((string)($team['name'] ?? '')), 'UTF-8');
+            $mSt = $pdo->prepare("SELECT m.id, m.title, m.team1, m.team2, m.venue, m.status, m.winner, m.start_time, m.is_finalized, m.tournament_id,
+                tr.name AS tournament_name
+                FROM matches m LEFT JOIN tournaments tr ON tr.id = m.tournament_id
+                WHERE LOWER(TRIM(m.team1)) = ? OR LOWER(TRIM(m.team2)) = ?
+                ORDER BY m.id DESC LIMIT 120");
+            $mSt->execute([$tNameLower, $tNameLower]);
+            $matches = $mSt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($matches as &$m) {
+                $m['match_code'] = adminEntityCode('CD-M', $m['id'], 5);
+            }
+            unset($m);
+
+            $tournaments = [];
+            if (adminTableExists($pdo, 'tournament_teams')) {
+                $ttSt = $pdo->prepare("SELECT tt.tournament_id, tt.status AS entry_status, tt.group_name, tt.squad_locked,
+                    tt.manual_points, tt.manual_nrr, tt.adjustment_note, tr.name, tr.status AS tournament_status, tr.format, tr.overs
+                    FROM tournament_teams tt JOIN tournaments tr ON tr.id = tt.tournament_id
+                    WHERE tt.team_id = ? ORDER BY tt.tournament_id DESC LIMIT 80");
+                $ttSt->execute([$tid]);
+                $tournaments = $ttSt->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($tournaments as &$tr) {
+                    $tr['tournament_code'] = adminEntityCode('CD-T', $tr['tournament_id'], 4);
+                }
+                unset($tr);
+            }
+
+            echo json_encode([
+                "status" => "success",
+                "data" => [
+                    "team" => $team,
+                    "squad" => $squad,
+                    "join_requests" => $joinReqs,
+                    "matches" => $matches,
+                    "tournaments" => $tournaments
+                ]
+            ]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'admin_team_member_action':
+        try {
+            $data = adminPostData();
+            $teamId = (int)($data['team_id'] ?? 0);
+            $playerId = (int)($data['player_id'] ?? 0);
+            $reqId = (int)($data['request_id'] ?? 0);
+            $sub = strtolower(trim((string)($data['sub_action'] ?? '')));
+            if ($teamId < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid team ID."]);
+                break;
+            }
+            if ($sub === 'approve_request' && $reqId > 0 && adminTableExists($pdo, 'team_join_requests')) {
+                $st = $pdo->prepare("SELECT team_id, player_id FROM team_join_requests WHERE id = ? AND team_id = ? LIMIT 1");
+                $st->execute([$reqId, $teamId]);
+                $rq = $st->fetch(PDO::FETCH_ASSOC);
+                if ($rq) {
+                    $pdo->prepare("UPDATE team_join_requests SET status = 'approved', decided_by = ?, decided_at = NOW() WHERE id = ?")
+                        ->execute([$authAdminUser['id'] ?? null, $reqId]);
+                    $pdo->prepare("INSERT INTO team_players (team_id, player_id, status) VALUES (?, ?, 'approved') ON DUPLICATE KEY UPDATE status = 'approved'")
+                        ->execute([$teamId, (int)$rq['player_id']]);
+                    logAdminAction($pdo, "Approved join request #$reqId for Team #$teamId");
+                }
+            } elseif ($sub === 'reject_request' && $reqId > 0 && adminTableExists($pdo, 'team_join_requests')) {
+                $pdo->prepare("UPDATE team_join_requests SET status = 'rejected', decided_by = ?, decided_at = NOW() WHERE id = ? AND team_id = ?")
+                    ->execute([$authAdminUser['id'] ?? null, $reqId, $teamId]);
+                logAdminAction($pdo, "Rejected join request #$reqId for Team #$teamId");
+            } elseif ($sub === 'set_captain' && $playerId > 0) {
+                $pdo->prepare("UPDATE team_players SET is_captain = 0 WHERE team_id = ?")->execute([$teamId]);
+                $pdo->prepare("UPDATE team_players SET is_captain = 1 WHERE team_id = ? AND player_id = ?")->execute([$teamId, $playerId]);
+                $pName = $pdo->prepare("SELECT name FROM users WHERE id = ? LIMIT 1");
+                $pName->execute([$playerId]);
+                if ($capName = $pName->fetchColumn()) {
+                    $pdo->prepare("UPDATE teams SET captain = ? WHERE id = ?")->execute([$capName, $teamId]);
+                }
+                logAdminAction($pdo, "Set Player #$playerId as Captain of Team #$teamId");
+            } elseif ($sub === 'toggle_vc' && $playerId > 0) {
+                $val = !empty($data['value']) ? 1 : 0;
+                $pdo->prepare("UPDATE team_players SET is_vice_captain = ? WHERE team_id = ? AND player_id = ?")->execute([$val, $teamId, $playerId]);
+                logAdminAction($pdo, "Updated Vice-Captain flag ($val) for Player #$playerId in Team #$teamId");
+            } elseif ($sub === 'toggle_bench' && $playerId > 0) {
+                $val = !empty($data['value']) ? 1 : 0;
+                $pdo->prepare("UPDATE team_players SET is_bench = ? WHERE team_id = ? AND player_id = ?")->execute([$val, $teamId, $playerId]);
+                logAdminAction($pdo, "Updated Bench flag ($val) for Player #$playerId in Team #$teamId");
+            } elseif ($sub === 'remove_member' && $playerId > 0) {
+                $pdo->prepare("DELETE FROM team_players WHERE team_id = ? AND player_id = ?")->execute([$teamId, $playerId]);
+                logAdminAction($pdo, "Removed Player #$playerId from Team #$teamId");
+            } else {
+                echo json_encode(["status" => "error", "message" => "Unsupported squad action."]);
+                break;
+            }
+            echo json_encode(["status" => "success"]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    // ── Tournament 360° Inspector & Entry/Points Controls ──
+    case 'get_tournament_full_overview':
+        try {
+            $tid = (int)($_GET['id'] ?? 0);
+            if ($tid < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid tournament ID."]);
+                break;
+            }
+            $st = $pdo->prepare("SELECT t.*, u.name AS organizer_user_name, u.mobile AS organizer_user_mobile
+                FROM tournaments t LEFT JOIN users u ON u.id = t.created_by WHERE t.id = ? LIMIT 1");
+            $st->execute([$tid]);
+            $tourn = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$tourn) {
+                echo json_encode(["status" => "error", "message" => "Tournament not found."]);
+                break;
+            }
+            $tourn['tournament_code'] = adminEntityCode('CD-T', $tid, 4);
+            $tourn['organizer_code'] = !empty($tourn['created_by']) ? adminEntityCode('CD-P', $tourn['created_by'], 4) : '';
+
+            $teams = [];
+            if (adminTableExists($pdo, 'tournament_teams')) {
+                $ttSt = $pdo->prepare("SELECT tt.tournament_id, tt.team_id, tt.status, tt.group_name, tt.squad_locked,
+                    tt.manual_points, tt.manual_nrr, tt.adjustment_note, tt.registered_at,
+                    tm.name, tm.captain, tm.logo, tm.city, tm.is_verified
+                    FROM tournament_teams tt LEFT JOIN teams tm ON tm.id = tt.team_id
+                    WHERE tt.tournament_id = ? ORDER BY FIELD(tt.status, 'pending', 'approved', 'rejected'), tt.group_name ASC, tm.name ASC");
+                $ttSt->execute([$tid]);
+                $teams = $ttSt->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($teams as &$tm) {
+                    $tm['team_code'] = adminEntityCode('CD-TM', $tm['team_id'] ?? 0, 4);
+                }
+                unset($tm);
+            }
+
+            $mSt = $pdo->prepare("SELECT m.id, m.title, m.team1, m.team2, m.venue, m.start_time, m.status, m.winner, m.is_finalized,
+                m.stage, m.round_name, m.group_name, m.primary_scorer_id, u.name AS scorer_name
+                FROM matches m LEFT JOIN users u ON u.id = m.primary_scorer_id
+                WHERE m.tournament_id = ? ORDER BY m.match_order ASC, m.id DESC");
+            $mSt->execute([$tid]);
+            $matches = $mSt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($matches as &$m) {
+                $m['match_code'] = adminEntityCode('CD-M', $m['id'], 5);
+            }
+            unset($m);
+
+            $roles = [];
+            if (adminTableExists($pdo, 'tournament_roles')) {
+                $rSt = $pdo->prepare("SELECT tr.id, tr.tournament_id, tr.user_id, tr.roles, u.name, u.mobile
+                    FROM tournament_roles tr LEFT JOIN users u ON u.id = tr.user_id WHERE tr.tournament_id = ? ORDER BY tr.id DESC");
+                $rSt->execute([$tid]);
+                $roles = $rSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            $awards = [];
+            if (adminTableExists($pdo, 'tournament_awards')) {
+                $aSt = $pdo->prepare("SELECT * FROM tournament_awards WHERE tournament_id = ? ORDER BY id DESC");
+                $aSt->execute([$tid]);
+                $awards = $aSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            $announcements = [];
+            if (adminTableExists($pdo, 'tournament_announcements')) {
+                $anSt = $pdo->prepare("SELECT * FROM tournament_announcements WHERE tournament_id = ? ORDER BY pinned DESC, id DESC LIMIT 30");
+                $anSt->execute([$tid]);
+                $announcements = $anSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            echo json_encode([
+                "status" => "success",
+                "data" => [
+                    "tournament" => $tourn,
+                    "teams" => $teams,
+                    "matches" => $matches,
+                    "roles" => $roles,
+                    "awards" => $awards,
+                    "announcements" => $announcements
+                ]
+            ]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'admin_tournament_team_action':
+        try {
+            $data = adminPostData();
+            $tid = (int)($data['tournament_id'] ?? 0);
+            $teamId = (int)($data['team_id'] ?? 0);
+            $sub = strtolower(trim((string)($data['sub_action'] ?? '')));
+            if ($tid < 1 || $teamId < 1 || !adminTableExists($pdo, 'tournament_teams')) {
+                echo json_encode(["status" => "error", "message" => "Invalid tournament/team ID."]);
+                break;
+            }
+            if ($sub === 'approve') {
+                $pdo->prepare("UPDATE tournament_teams SET status = 'approved' WHERE tournament_id = ? AND team_id = ?")->execute([$tid, $teamId]);
+                logAdminAction($pdo, "Approved Team #$teamId in Tournament #$tid");
+            } elseif ($sub === 'reject') {
+                $pdo->prepare("UPDATE tournament_teams SET status = 'rejected' WHERE tournament_id = ? AND team_id = ?")->execute([$tid, $teamId]);
+                logAdminAction($pdo, "Rejected Team #$teamId in Tournament #$tid");
+            } elseif ($sub === 'remove') {
+                $pdo->prepare("DELETE FROM tournament_teams WHERE tournament_id = ? AND team_id = ?")->execute([$tid, $teamId]);
+                logAdminAction($pdo, "Removed Team #$teamId from Tournament #$tid");
+            } elseif ($sub === 'update') {
+                $sets = [];
+                $vals = [];
+                if (array_key_exists('group_name', $data)) {
+                    $sets[] = "`group_name` = ?";
+                    $vals[] = trim((string)$data['group_name']) ?: 'Group A';
+                }
+                if (array_key_exists('squad_locked', $data)) {
+                    $sets[] = "`squad_locked` = ?";
+                    $vals[] = !empty($data['squad_locked']) ? 1 : 0;
+                }
+                if (array_key_exists('manual_points', $data)) {
+                    $sets[] = "`manual_points` = ?";
+                    $vals[] = (int)$data['manual_points'];
+                }
+                if (array_key_exists('manual_nrr', $data)) {
+                    $sets[] = "`manual_nrr` = ?";
+                    $vals[] = (float)$data['manual_nrr'];
+                }
+                if (array_key_exists('adjustment_note', $data)) {
+                    $sets[] = "`adjustment_note` = ?";
+                    $vals[] = trim((string)$data['adjustment_note']);
+                }
+                if ($sets) {
+                    $vals[] = $tid;
+                    $vals[] = $teamId;
+                    $pdo->prepare("UPDATE tournament_teams SET " . implode(', ', $sets) . " WHERE tournament_id = ? AND team_id = ?")->execute($vals);
+                    logAdminAction($pdo, "Adjusted Team #$teamId in Tournament #$tid");
+                }
+            } else {
+                echo json_encode(["status" => "error", "message" => "Unsupported tournament team action."]);
+                break;
+            }
+            echo json_encode(["status" => "success"]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    // ── Match Glitch Doctor & JSON Technical Repair ──
+    case 'get_match_technical_details':
+        try {
+            $mid = (int)($_GET['id'] ?? 0);
+            if ($mid < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid match ID."]);
+                break;
+            }
+            $st = $pdo->prepare("SELECT m.*, u_org.name AS organizer_name, u_sc.name AS scorer_name, u_um.name AS umpire_name, t.name AS tournament_name
+                FROM matches m
+                LEFT JOIN users u_org ON u_org.id = m.created_by
+                LEFT JOIN users u_sc ON u_sc.id = m.primary_scorer_id
+                LEFT JOIN users u_um ON u_um.id = m.umpire_user_id
+                LEFT JOIN tournaments t ON t.id = m.tournament_id
+                WHERE m.id = ? LIMIT 1");
+            $st->execute([$mid]);
+            $m = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$m) {
+                echo json_encode(["status" => "error", "message" => "Match not found."]);
+                break;
+            }
+            $m['match_code'] = adminEntityCode('CD-M', $mid, 5);
+            $rawJson = (string)($m['match_data'] ?? '');
+            $parsed = json_decode($rawJson, true);
+            $jsonValid = ($rawJson !== '' && json_last_error() === JSON_ERROR_NONE && is_array($parsed));
+            $jsonError = $rawJson === '' ? 'Empty match_data' : ($jsonValid ? '' : json_last_error_msg());
+
+            $backups = [];
+            if (adminTableExists($pdo, 'admin_recovery_vault')) {
+                $bSt = $pdo->prepare("SELECT id, title, snapshot_kind, source, status, created_at FROM admin_recovery_vault WHERE entity_type = 'match' AND entity_id = ? ORDER BY id DESC LIMIT 15");
+                $bSt->execute([$mid]);
+                $backups = $bSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            echo json_encode([
+                "status" => "success",
+                "data" => [
+                    "match" => $m,
+                    "json_valid" => $jsonValid,
+                    "json_error" => $jsonError,
+                    "parsed_summary" => $jsonValid ? [
+                        "noOfOvers" => (int)($parsed['noOfOvers'] ?? 20),
+                        "currentInning" => (int)($parsed['currentInning'] ?? 1),
+                        "inn1" => $parsed['teamScoreboard'][0] ?? null,
+                        "inn2" => $parsed['teamScoreboard'][1] ?? null,
+                        "lineupCounts" => [
+                            count($parsed['teamLineUp'][0] ?? []),
+                            count($parsed['teamLineUp'][1] ?? [])
+                        ]
+                    ] : null,
+                    "backups" => $backups
+                ]
+            ]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'create_match_backup':
+        try {
+            $data = adminPostData();
+            $mid = (int)($data['id'] ?? 0);
+            if ($mid < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid match ID."]);
+                break;
+            }
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+            $st = $pdo->prepare("SELECT * FROM matches WHERE id = ? LIMIT 1");
+            $st->execute([$mid]);
+            $row = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$row) {
+                echo json_encode(["status" => "error", "message" => "Match not found."]);
+                break;
+            }
+            $title = trim((string)($row['title'] ?: (($row['team1'] ?? '') . ' vs ' . ($row['team2'] ?? ''))));
+            $vaultId = function_exists('cricSnapshotForRecovery')
+                ? cricSnapshotForRecovery($pdo, 'match', $mid, $title, ['match' => $row], $authAdminUser['id'] ?? null, 'admin_manual', 'backup', adminEntityCode('CD-M', $mid, 5))
+                : 0;
+            logAdminAction($pdo, "Created recovery backup #$vaultId for Match #$mid");
+            echo json_encode(["status" => "success", "vault_id" => $vaultId]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'repair_match_technical':
+        try {
+            $data = adminPostData();
+            $mid = (int)($data['id'] ?? 0);
+            if ($mid < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid match ID."]);
+                break;
+            }
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+            $st = $pdo->prepare("SELECT * FROM matches WHERE id = ? LIMIT 1");
+            $st->execute([$mid]);
+            $existing = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$existing) {
+                echo json_encode(["status" => "error", "message" => "Match not found."]);
+                break;
+            }
+
+            // Always snapshot before any technical repair
+            $origTitle = trim((string)($existing['title'] ?: (($existing['team1'] ?? '') . ' vs ' . ($existing['team2'] ?? ''))));
+            if (function_exists('cricSnapshotForRecovery')) {
+                cricSnapshotForRecovery($pdo, 'match', $mid, $origTitle, ['match' => $existing], $authAdminUser['id'] ?? null, 'admin_repair', 'backup', adminEntityCode('CD-M', $mid, 5));
+            }
+
+            $status = trim((string)($data['status'] ?? $existing['status']));
+            $winner = array_key_exists('winner', $data) ? (trim((string)$data['winner']) ?: null) : $existing['winner'];
+            $isFinalized = array_key_exists('is_finalized', $data) ? (!empty($data['is_finalized']) ? 1 : 0) : (int)$existing['is_finalized'];
+            $primaryScorerId = array_key_exists('primary_scorer_id', $data)
+                ? ((int)$data['primary_scorer_id'] > 0 ? (int)$data['primary_scorer_id'] : null)
+                : ($existing['primary_scorer_id'] ? (int)$existing['primary_scorer_id'] : null);
+            $umpireUserId = array_key_exists('umpire_user_id', $data)
+                ? ((int)$data['umpire_user_id'] > 0 ? (int)$data['umpire_user_id'] : null)
+                : ($existing['umpire_user_id'] ? (int)$existing['umpire_user_id'] : null);
+
+            $pdo->beginTransaction();
+
+            // Safe career stats rollback if unlocking a finalized match
+            if (!empty($data['rollback_stats']) && (int)$existing['is_finalized'] === 1 && $isFinalized === 0 && function_exists('cricRollbackDeletedMatchStats')) {
+                cricRollbackDeletedMatchStats($pdo, $existing);
+            }
+
+            $rawInputJson = array_key_exists('raw_match_data', $data) ? trim((string)$data['raw_match_data']) : null;
+            if ($rawInputJson !== null && $rawInputJson !== '') {
+                $decoded = json_decode($rawInputJson, true);
+                if (json_last_error() !== JSON_ERROR_NONE || !is_array($decoded)) {
+                    $pdo->rollBack();
+                    echo json_encode(["status" => "error", "message" => "Raw match_data JSON syntax error: " . json_last_error_msg()]);
+                    break;
+                }
+            } else {
+                $decoded = json_decode((string)$existing['match_data'], true);
+                if (!is_array($decoded)) {
+                    $decoded = [];
+                }
+            }
+
+            // Auto-heal essential keys in match_data
+            $decoded['title'] = $decoded['title'] ?? $origTitle;
+            $decoded['teams'] = (is_array($decoded['teams'] ?? null) && count($decoded['teams']) >= 2)
+                ? $decoded['teams']
+                : [$existing['team1'], $existing['team2']];
+            $decoded['venue'] = $decoded['venue'] ?? $existing['venue'];
+            $decoded['startTime'] = $decoded['startTime'] ?? $existing['start_time'];
+            if (!empty($data['noOfOvers'])) {
+                $decoded['noOfOvers'] = max(1, (int)$data['noOfOvers']);
+            } elseif (empty($decoded['noOfOvers'])) {
+                $decoded['noOfOvers'] = 20;
+            }
+            if (!is_array($decoded['teamLineUp'] ?? null) || count($decoded['teamLineUp']) < 2) {
+                $decoded['teamLineUp'] = [[], []];
+            }
+            if (!is_array($decoded['teamScoreboard'] ?? null) || count($decoded['teamScoreboard']) < 2) {
+                $decoded['teamScoreboard'] = [
+                    ['totalRunScored' => 0, 'wicketFall' => 0, 'ballsPlayed' => 0, 'overs' => '0.0'],
+                    ['totalRunScored' => 0, 'wicketFall' => 0, 'ballsPlayed' => 0, 'overs' => '0.0']
+                ];
+            }
+
+            foreach ([0, 1] as $idx) {
+                $pfx = 'inn' . ($idx + 1) . '_';
+                if (array_key_exists($pfx . 'runs', $data) && $data[$pfx . 'runs'] !== '') {
+                    $decoded['teamScoreboard'][$idx]['totalRunScored'] = max(0, (int)$data[$pfx . 'runs']);
+                }
+                if (array_key_exists($pfx . 'wickets', $data) && $data[$pfx . 'wickets'] !== '') {
+                    $wVal = max(0, min(10, (int)$data[$pfx . 'wickets']));
+                    $decoded['teamScoreboard'][$idx]['wicketFall'] = $wVal;
+                    $decoded['teamScoreboard'][$idx]['totalWicket'] = $wVal;
+                }
+                if (array_key_exists($pfx . 'balls', $data) && $data[$pfx . 'balls'] !== '') {
+                    $bVal = max(0, (int)$data[$pfx . 'balls']);
+                    $decoded['teamScoreboard'][$idx]['ballsPlayed'] = $bVal;
+                    $decoded['teamScoreboard'][$idx]['overs'] = intdiv($bVal, 6) . '.' . ($bVal % 6);
+                }
+            }
+            if (array_key_exists('currentInning', $data) && $data['currentInning'] !== '') {
+                $decoded['currentInning'] = in_array((int)$data['currentInning'], [1, 2], true) ? (int)$data['currentInning'] : 1;
+            }
+            $decoded['verdict'] = $winner ? ($winner . (stripos($winner, 'won') === false && stripos($winner, 'tied') === false && stripos($winner, 'abandon') === false ? ' won' : '')) : '';
+            $decoded['isFinished'] = in_array($status, ['completed', 'abandoned', 'cancelled'], true);
+
+            $repairedJson = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+            $pdo->prepare("UPDATE matches SET status = ?, winner = ?, is_finalized = ?, primary_scorer_id = ?, umpire_user_id = ?, match_data = ? WHERE id = ?")
+                ->execute([$status, $winner, $isFinalized, $primaryScorerId, $umpireUserId, $repairedJson, $mid]);
+
+            $pdo->commit();
+            logAdminAction($pdo, "Repaired Match #$mid technical state (status=$status, finalized=$isFinalized)");
+            echo json_encode(["status" => "success", "message" => "Match repaired cleanly (pre-repair backup saved)."]);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    // ── Deleted Items & Match Backup Recovery Vault ──
+    case 'list_recovery_vault':
+        try {
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+            $type = strtolower(trim((string)($_GET['entity_type'] ?? 'all')));
+            $status = strtolower(trim((string)($_GET['status'] ?? 'recoverable')));
+            $where = [];
+            $params = [];
+            if ($type !== '' && $type !== 'all') {
+                $where[] = "v.entity_type = ?";
+                $params[] = $type;
+            }
+            if ($status !== '' && $status !== 'all') {
+                $where[] = "v.status = ?";
+                $params[] = $status;
+            }
+            $sqlWhere = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
+            $st = $pdo->prepare("SELECT v.id, v.entity_type, v.entity_id, v.entity_code, v.title, v.snapshot_kind,
+                v.deleted_by, v.source, v.status, v.restored_entity_id, v.restored_at, v.created_at,
+                u.name AS deleted_by_name
+                FROM admin_recovery_vault v LEFT JOIN users u ON u.id = v.deleted_by
+                $sqlWhere ORDER BY v.id DESC LIMIT 200");
+            $st->execute($params);
+            echo json_encode(["status" => "success", "data" => $st->fetchAll(PDO::FETCH_ASSOC)]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'restore_deleted_entity':
+        try {
+            $data = adminPostData();
+            $vid = (int)($data['id'] ?? 0);
+            if ($vid < 1 || !adminTableExists($pdo, 'admin_recovery_vault')) {
+                echo json_encode(["status" => "error", "message" => "Invalid recovery record ID."]);
+                break;
+            }
+            $st = $pdo->prepare("SELECT * FROM admin_recovery_vault WHERE id = ? LIMIT 1");
+            $st->execute([$vid]);
+            $vault = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$vault) {
+                echo json_encode(["status" => "error", "message" => "Recovery record not found."]);
+                break;
+            }
+            $snap = json_decode((string)$vault['snapshot_json'], true);
+            if (!is_array($snap)) {
+                echo json_encode(["status" => "error", "message" => "Corrupted recovery snapshot."]);
+                break;
+            }
+            $eType = $vault['entity_type'];
+            $restoredId = 0;
+            $pdo->beginTransaction();
+
+            if ($eType === 'match' && !empty($snap['match']) && is_array($snap['match'])) {
+                $mRow = $snap['match'];
+                $origMid = (int)($mRow['id'] ?? 0);
+                // If restoring a 'backup' over an existing match, replace existing row cleanly!
+                if ($vault['snapshot_kind'] === 'backup' && $origMid > 0) {
+                    $chk = $pdo->prepare("SELECT 1 FROM matches WHERE id = ? LIMIT 1");
+                    $chk->execute([$origMid]);
+                    if ($chk->fetchColumn()) {
+                        $pdo->prepare("UPDATE matches SET title = ?, team1 = ?, team2 = ?, venue = ?, start_time = ?, status = ?, winner = ?, match_data = ?, is_finalized = ? WHERE id = ?")
+                            ->execute([
+                                $mRow['title'] ?? '', $mRow['team1'] ?? '', $mRow['team2'] ?? '',
+                                $mRow['venue'] ?? '', $mRow['start_time'] ?? '', $mRow['status'] ?? 'running',
+                                $mRow['winner'] ?? null, $mRow['match_data'] ?? '{}', (int)($mRow['is_finalized'] ?? 0), $origMid
+                            ]);
+                        $restoredId = $origMid;
+                    }
+                }
+                if ($restoredId === 0) {
+                    if (!empty($mRow['match_uuid'])) {
+                        $uChk = $pdo->prepare("SELECT 1 FROM matches WHERE match_uuid = ? LIMIT 1");
+                        $uChk->execute([$mRow['match_uuid']]);
+                        if ($uChk->fetchColumn()) $mRow['match_uuid'] = null;
+                    }
+                    $restoredId = adminInsertSnapshotRow($pdo, 'matches', $mRow, true);
+                }
+            } elseif ($eType === 'team' && !empty($snap['team']) && is_array($snap['team'])) {
+                $tRow = $snap['team'];
+                if (!empty($tRow['name'])) {
+                    $nChk = $pdo->prepare("SELECT 1 FROM teams WHERE name = ? LIMIT 1");
+                    $nChk->execute([$tRow['name']]);
+                    if ($nChk->fetchColumn()) {
+                        $tRow['name'] = $tRow['name'] . ' (Restored #' . ($tRow['id'] ?? $vid) . ')';
+                    }
+                }
+                if (!empty($tRow['qr_code_id'])) {
+                    $qChk = $pdo->prepare("SELECT 1 FROM teams WHERE qr_code_id = ? LIMIT 1");
+                    $qChk->execute([$tRow['qr_code_id']]);
+                    if ($qChk->fetchColumn()) $tRow['qr_code_id'] = null;
+                }
+                $restoredId = adminInsertSnapshotRow($pdo, 'teams', $tRow, true);
+                if ($restoredId > 0 && !empty($snap['team_players']) && is_array($snap['team_players'])) {
+                    foreach ($snap['team_players'] as $sp) {
+                        if (!is_array($sp) || empty($sp['player_id'])) continue;
+                        $sp['team_id'] = $restoredId;
+                        $pdo->prepare("INSERT INTO team_players (team_id, player_id, is_captain, is_vice_captain, is_bench, role, status)
+                            VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE status = VALUES(status)")
+                            ->execute([
+                                $restoredId, (int)$sp['player_id'], (int)($sp['is_captain'] ?? 0),
+                                (int)($sp['is_vice_captain'] ?? 0), (int)($sp['is_bench'] ?? 0),
+                                $sp['role'] ?? 'member', $sp['status'] ?? 'approved'
+                            ]);
+                    }
+                }
+            } elseif ($eType === 'tournament' && !empty($snap['tournament']) && is_array($snap['tournament'])) {
+                $trRow = $snap['tournament'];
+                if (!empty($trRow['name'])) {
+                    $nChk = $pdo->prepare("SELECT 1 FROM tournaments WHERE name = ? LIMIT 1");
+                    $nChk->execute([$trRow['name']]);
+                    if ($nChk->fetchColumn()) {
+                        $trRow['name'] = $trRow['name'] . ' (Restored #' . ($trRow['id'] ?? $vid) . ')';
+                    }
+                }
+                $restoredId = adminInsertSnapshotRow($pdo, 'tournaments', $trRow, true);
+                if ($restoredId > 0 && !empty($snap['tournament_teams']) && adminTableExists($pdo, 'tournament_teams')) {
+                    foreach ($snap['tournament_teams'] as $tt) {
+                        if (!is_array($tt) || empty($tt['team_id'])) continue;
+                        $pdo->prepare("INSERT INTO tournament_teams (tournament_id, team_id, status, group_name, squad_locked)
+                            VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE status = VALUES(status)")
+                            ->execute([$restoredId, (int)$tt['team_id'], $tt['status'] ?? 'approved', $tt['group_name'] ?? 'Group A', (int)($tt['squad_locked'] ?? 0)]);
+                    }
+                }
+                if ($restoredId > 0 && !empty($snap['matches']) && is_array($snap['matches'])) {
+                    foreach ($snap['matches'] as $tm) {
+                        if (!is_array($tm)) continue;
+                        $tm['tournament_id'] = $restoredId;
+                        if (!empty($tm['match_uuid'])) {
+                            $uChk = $pdo->prepare("SELECT 1 FROM matches WHERE match_uuid = ? LIMIT 1");
+                            $uChk->execute([$tm['match_uuid']]);
+                            if ($uChk->fetchColumn()) $tm['match_uuid'] = null;
+                        }
+                        adminInsertSnapshotRow($pdo, 'matches', $tm, true);
+                    }
+                }
+            } elseif ($eType === 'user' && !empty($snap['user']) && is_array($snap['user'])) {
+                $uRow = $snap['user'];
+                if (!empty($uRow['mobile'])) {
+                    $mChk = $pdo->prepare("SELECT 1 FROM users WHERE mobile = ? LIMIT 1");
+                    $mChk->execute([$uRow['mobile']]);
+                    if ($mChk->fetchColumn()) {
+                        $pdo->rollBack();
+                        echo json_encode(["status" => "error", "message" => "Cannot restore: another active user already uses mobile {$uRow['mobile']}."]);
+                        break;
+                    }
+                }
+                $restoredId = adminInsertSnapshotRow($pdo, 'users', $uRow, true);
+            } elseif ($eType === 'series' && !empty($snap['series']) && is_array($snap['series'])) {
+                $sRow = $snap['series'];
+                if (!empty($sRow['name'])) {
+                    $nChk = $pdo->prepare("SELECT 1 FROM series WHERE name = ? LIMIT 1");
+                    $nChk->execute([$sRow['name']]);
+                    if ($nChk->fetchColumn()) $sRow['name'] .= ' (Restored #' . ($sRow['id'] ?? $vid) . ')';
+                }
+                $restoredId = adminInsertSnapshotRow($pdo, 'series', $sRow, true);
+                if ($restoredId > 0 && !empty($snap['match_ids']) && is_array($snap['match_ids'])) {
+                    foreach ($snap['match_ids'] as $midVal) {
+                        $pdo->prepare("UPDATE matches SET series_id = ? WHERE id = ?")->execute([$restoredId, (int)$midVal]);
+                    }
+                }
+            } else {
+                $pdo->rollBack();
+                echo json_encode(["status" => "error", "message" => "Unsupported recovery type: $eType"]);
+                break;
+            }
+
+            $pdo->prepare("UPDATE admin_recovery_vault SET status = 'restored', restored_entity_id = ?, restored_at = NOW() WHERE id = ?")
+                ->execute([$restoredId, $vid]);
+            $pdo->commit();
+            logAdminAction($pdo, "Restored $eType #$restoredId from Recovery Vault #$vid");
+            echo json_encode(["status" => "success", "restored_id" => $restoredId, "entity_type" => $eType]);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'purge_recovery_item':
+        try {
+            $data = adminPostData();
+            $vid = (int)($data['id'] ?? 0);
+            if ($vid > 0 && adminTableExists($pdo, 'admin_recovery_vault')) {
+                $pdo->prepare("DELETE FROM admin_recovery_vault WHERE id = ?")->execute([$vid]);
+                logAdminAction($pdo, "Purged recovery vault item #$vid");
+            }
+            echo json_encode(["status" => "success"]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    // ── A-to-Z Technical System Diagnostics & Auto-Repair ──
+    case 'run_system_health_check':
+        try {
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+
+            $corruptedMatches = [];
+            $stuckMatches = [];
+            $mRows = $pdo->query("SELECT id, title, team1, team2, status, start_time, created_at, match_data FROM matches ORDER BY id DESC LIMIT 1000")->fetchAll(PDO::FETCH_ASSOC);
+            $nowTs = time();
+            foreach ($mRows as $mr) {
+                $decoded = json_decode((string)($mr['match_data'] ?? ''), true);
+                if (trim((string)($mr['match_data'] ?? '')) === '' || json_last_error() !== JSON_ERROR_NONE || !is_array($decoded)) {
+                    $corruptedMatches[] = [
+                        'id' => (int)$mr['id'],
+                        'match_code' => adminEntityCode('CD-M', $mr['id'], 5),
+                        'title' => $mr['title'] ?: ($mr['team1'] . ' vs ' . $mr['team2']),
+                        'reason' => trim((string)($mr['match_data'] ?? '')) === '' ? 'Empty match_data' : json_last_error_msg()
+                    ];
+                }
+                if (strtolower((string)$mr['status']) === 'running') {
+                    $ts = strtotime((string)($mr['start_time'] ?: $mr['created_at']));
+                    if ($ts && ($nowTs - $ts) > 172800) { // > 48 hours
+                        $stuckMatches[] = [
+                            'id' => (int)$mr['id'],
+                            'match_code' => adminEntityCode('CD-M', $mr['id'], 5),
+                            'title' => $mr['title'] ?: ($mr['team1'] . ' vs ' . $mr['team2']),
+                            'start_time' => $mr['start_time']
+                        ];
+                    }
+                }
+            }
+
+            $orphanSquad = (int)$pdo->query("SELECT COUNT(*) FROM team_players tp LEFT JOIN teams t ON t.id = tp.team_id LEFT JOIN users u ON u.id = tp.player_id WHERE t.id IS NULL OR u.id IS NULL")->fetchColumn();
+            $orphanTournTeams = adminTableExists($pdo, 'tournament_teams')
+                ? (int)$pdo->query("SELECT COUNT(*) FROM tournament_teams tt LEFT JOIN tournaments tr ON tr.id = tt.tournament_id LEFT JOIN teams t ON t.id = tt.team_id WHERE tr.id IS NULL OR t.id IS NULL")->fetchColumn()
+                : 0;
+            $orphanMatchTourn = (int)$pdo->query("SELECT COUNT(*) FROM matches m LEFT JOIN tournaments tr ON tr.id = m.tournament_id WHERE m.tournament_id IS NOT NULL AND m.tournament_id > 0 AND tr.id IS NULL")->fetchColumn();
+            $legacyAvatarUsers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE profile_image REGEXP 'avatar_(bowler|batsman\\\\.jpg|allrounder|keeper|spinner|striker)|default_player\\\\.png|logo\\\\.png'")->fetchColumn();
+
+            $sessionsDir = __DIR__ . '/sessions';
+            $uploadsDir = dirname(__DIR__) . '/uploads';
+            $pktRow = $pdo->query("SHOW VARIABLES LIKE 'max_allowed_packet'")->fetch(PDO::FETCH_ASSOC);
+
+            echo json_encode([
+                "status" => "success",
+                "data" => [
+                    "environment" => [
+                        "php_version" => PHP_VERSION,
+                        "gd_loaded" => extension_loaded('gd'),
+                        "webp_supported" => function_exists('imagewebp'),
+                        "pdo_mysql" => extension_loaded('pdo_mysql'),
+                        "sessions_writable" => is_dir($sessionsDir) && is_writable($sessionsDir),
+                        "uploads_writable" => is_dir($uploadsDir) && is_writable($uploadsDir),
+                        "max_allowed_packet_mb" => $pktRow ? round(((int)$pktRow['Value']) / 1048576, 1) : null
+                    ],
+                    "counts" => [
+                        "pending_errors" => adminSafeCount($pdo, 'errors', "status = 'pending'"),
+                        "recoverable_items" => adminSafeCount($pdo, 'admin_recovery_vault', "status = 'recoverable'"),
+                        "corrupted_matches" => count($corruptedMatches),
+                        "stuck_live_matches" => count($stuckMatches),
+                        "orphan_squad_links" => $orphanSquad,
+                        "orphan_tournament_teams" => $orphanTournTeams,
+                        "orphan_match_tournaments" => $orphanMatchTourn,
+                        "legacy_avatar_users" => $legacyAvatarUsers
+                    ],
+                    "corrupted_matches" => array_slice($corruptedMatches, 0, 50),
+                    "stuck_live_matches" => array_slice($stuckMatches, 0, 50)
+                ]
+            ]);
+        } catch (Throwable $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'auto_repair_system_issues':
+        try {
+            $data = adminPostData();
+            $task = strtolower(trim((string)($data['task'] ?? 'all')));
+            $fixed = ['corrupted_matches' => 0, 'orphan_links' => 0, 'legacy_avatars' => 0, 'stuck_matches' => 0];
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+
+            if ($task === 'all' || $task === 'corrupted_matches') {
+                $rows = $pdo->query("SELECT * FROM matches ORDER BY id DESC LIMIT 1000")->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($rows as $mr) {
+                    $dec = json_decode((string)($mr['match_data'] ?? ''), true);
+                    if (trim((string)($mr['match_data'] ?? '')) === '' || json_last_error() !== JSON_ERROR_NONE || !is_array($dec)) {
+                        $mid = (int)$mr['id'];
+                        if (function_exists('cricSnapshotForRecovery')) {
+                            cricSnapshotForRecovery($pdo, 'match', $mid, $mr['title'] ?: ($mr['team1'] . ' vs ' . $mr['team2']), ['match' => $mr], $authAdminUser['id'] ?? null, 'health_repair', 'backup', adminEntityCode('CD-M', $mid, 5));
+                        }
+                        $safe = is_array($dec) ? $dec : [];
+                        $safe['title'] = $safe['title'] ?? ($mr['title'] ?: ($mr['team1'] . ' vs ' . $mr['team2']));
+                        $safe['teams'] = (is_array($safe['teams'] ?? null) && count($safe['teams']) >= 2) ? $safe['teams'] : [$mr['team1'], $mr['team2']];
+                        $safe['venue'] = $safe['venue'] ?? $mr['venue'];
+                        $safe['startTime'] = $safe['startTime'] ?? $mr['start_time'];
+                        $safe['noOfOvers'] = $safe['noOfOvers'] ?? 20;
+                        $safe['teamLineUp'] = (is_array($safe['teamLineUp'] ?? null) && count($safe['teamLineUp']) >= 2) ? $safe['teamLineUp'] : [[], []];
+                        $safe['teamScoreboard'] = (is_array($safe['teamScoreboard'] ?? null) && count($safe['teamScoreboard']) >= 2) ? $safe['teamScoreboard'] : [
+                            ['totalRunScored' => 0, 'wicketFall' => 0, 'ballsPlayed' => 0, 'overs' => '0.0'],
+                            ['totalRunScored' => 0, 'wicketFall' => 0, 'ballsPlayed' => 0, 'overs' => '0.0']
+                        ];
+                        $pdo->prepare("UPDATE matches SET match_data = ? WHERE id = ?")
+                            ->execute([json_encode($safe, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), $mid]);
+                        $fixed['corrupted_matches']++;
+                    }
+                }
+            }
+            if ($task === 'all' || $task === 'orphan_links') {
+                $fixed['orphan_links'] += (int)$pdo->exec("DELETE tp FROM team_players tp LEFT JOIN teams t ON t.id = tp.team_id LEFT JOIN users u ON u.id = tp.player_id WHERE t.id IS NULL OR u.id IS NULL");
+                if (adminTableExists($pdo, 'tournament_teams')) {
+                    $fixed['orphan_links'] += (int)$pdo->exec("DELETE tt FROM tournament_teams tt LEFT JOIN tournaments tr ON tr.id = tt.tournament_id LEFT JOIN teams t ON t.id = tt.team_id WHERE tr.id IS NULL OR t.id IS NULL");
+                }
+                $fixed['orphan_links'] += (int)$pdo->exec("UPDATE matches m LEFT JOIN tournaments tr ON tr.id = m.tournament_id SET m.tournament_id = NULL WHERE m.tournament_id IS NOT NULL AND m.tournament_id > 0 AND tr.id IS NULL");
+            }
+            if ($task === 'all' || $task === 'legacy_avatars') {
+                $fixed['legacy_avatars'] += (int)$pdo->exec("UPDATE users SET profile_image = NULL WHERE profile_image REGEXP 'avatar_(bowler|batsman\\\\.jpg|allrounder|keeper|spinner|striker)|default_player\\\\.png|logo\\\\.png'");
+            }
+            if ($task === 'stuck_matches') {
+                $rows = $pdo->query("SELECT id, start_time, created_at FROM matches WHERE status = 'running'")->fetchAll(PDO::FETCH_ASSOC);
+                $nowTs = time();
+                foreach ($rows as $r) {
+                    $ts = strtotime((string)($r['start_time'] ?: $r['created_at']));
+                    if ($ts && ($nowTs - $ts) > 172800) {
+                        $pdo->prepare("UPDATE matches SET status = 'cancelled' WHERE id = ?")->execute([(int)$r['id']]);
+                        $fixed['stuck_matches']++;
+                    }
+                }
+            }
+
+            logAdminAction($pdo, "System Auto-Repair ($task): " . json_encode($fixed));
+            echo json_encode(["status" => "success", "fixed" => $fixed]);
+        } catch (Throwable $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
         break;

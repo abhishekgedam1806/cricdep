@@ -3291,7 +3291,17 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Not authorized to delete this match"]);
                 break;
             }
+            if (function_exists('cricEnsureRecoveryVaultTable')) {
+                cricEnsureRecoveryVaultTable($pdo);
+            }
+            $stmtFullM = $pdo->prepare("SELECT * FROM matches WHERE id = ? LIMIT 1");
+            $stmtFullM->execute([$id]);
+            $fullMatchRow = $stmtFullM->fetch(PDO::FETCH_ASSOC);
             $pdo->beginTransaction();
+            if ($fullMatchRow && function_exists('cricSnapshotForRecovery')) {
+                $mTitle = trim((string)($fullMatchRow['title'] ?: (($fullMatchRow['team1'] ?? '') . ' vs ' . ($fullMatchRow['team2'] ?? ''))));
+                cricSnapshotForRecovery($pdo, 'match', $id, $mTitle, ['match' => $fullMatchRow], $currentUserId, 'api', 'deleted', formatMatchCode($id));
+            }
             if (function_exists('cricRollbackDeletedMatchStats')) {
                 cricRollbackDeletedMatchStats($pdo, $matchRow);
             }
@@ -7411,6 +7421,16 @@ switch ($action) {
                 exit();
             }
 
+            if (function_exists('cricEnsureRecoveryVaultTable')) {
+                cricEnsureRecoveryVaultTable($pdo);
+            }
+            $stmtFullF = $pdo->prepare("SELECT * FROM matches WHERE id = ? LIMIT 1");
+            $stmtFullF->execute([$match_id]);
+            $fullFixRow = $stmtFullF->fetch(PDO::FETCH_ASSOC);
+            if ($fullFixRow && function_exists('cricSnapshotForRecovery')) {
+                $fTitle = trim((string)($fullFixRow['title'] ?: (($fullFixRow['team1'] ?? '') . ' vs ' . ($fullFixRow['team2'] ?? ''))));
+                cricSnapshotForRecovery($pdo, 'match', $match_id, $fTitle, ['match' => $fullFixRow], $user_id ?: ($_SESSION['user_id'] ?? null), 'api_fixture', 'deleted', formatMatchCode($match_id));
+            }
             $stmtDel = $pdo->prepare("DELETE FROM matches WHERE id = ?");
             $stmtDel->execute([$match_id]);
 
@@ -7436,8 +7456,29 @@ switch ($action) {
             // Verify permission (Tournament creator, platform admin, or super admin via server session)
             requireTournamentOwnerOrAdmin($pdo, $tournament_id, 'Forbidden: Only the tournament organizer or an administrator can delete this tournament.');
 
+            if (function_exists('cricEnsureRecoveryVaultTable')) {
+                cricEnsureRecoveryVaultTable($pdo);
+            }
+            $stTournSnap = $pdo->prepare("SELECT * FROM tournaments WHERE id = ? LIMIT 1");
+            $stTournSnap->execute([$tournament_id]);
+            $tournSnap = $stTournSnap->fetch(PDO::FETCH_ASSOC);
+            $stTournTeamsSnap = $pdo->prepare("SELECT * FROM tournament_teams WHERE tournament_id = ?");
+            $stTournTeamsSnap->execute([$tournament_id]);
+            $tournTeamsSnap = $stTournTeamsSnap->fetchAll(PDO::FETCH_ASSOC);
+            $stTournMatchesSnap = $pdo->prepare("SELECT * FROM matches WHERE tournament_id = ?");
+            $stTournMatchesSnap->execute([$tournament_id]);
+            $tournMatchesSnap = $stTournMatchesSnap->fetchAll(PDO::FETCH_ASSOC);
+
             // Clean up all related tournament records
             $pdo->beginTransaction();
+
+            if ($tournSnap && function_exists('cricSnapshotForRecovery')) {
+                cricSnapshotForRecovery($pdo, 'tournament', $tournament_id, $tournSnap['name'] ?? ("Tournament #$tournament_id"), [
+                    'tournament' => $tournSnap,
+                    'tournament_teams' => $tournTeamsSnap,
+                    'matches' => $tournMatchesSnap
+                ], $_SESSION['user_id'] ?? $user_id, 'api', 'deleted', 'CD-T' . str_pad((string)$tournament_id, 4, '0', STR_PAD_LEFT));
+            }
 
             // 1. Delete all matches of this tournament
             $stmtM = $pdo->prepare("DELETE FROM matches WHERE tournament_id = ?");
@@ -8003,7 +8044,23 @@ switch ($action) {
                 exit();
             }
             
+            if (function_exists('cricEnsureRecoveryVaultTable')) {
+                cricEnsureRecoveryVaultTable($pdo);
+            }
+            $stTeamSnap = $pdo->prepare("SELECT * FROM teams WHERE id = ? LIMIT 1");
+            $stTeamSnap->execute([$team_id]);
+            $teamSnap = $stTeamSnap->fetch(PDO::FETCH_ASSOC);
+            $stTeamPlayersSnap = $pdo->prepare("SELECT * FROM team_players WHERE team_id = ?");
+            $stTeamPlayersSnap->execute([$team_id]);
+            $teamPlayersSnap = $stTeamPlayersSnap->fetchAll(PDO::FETCH_ASSOC);
+
             $pdo->beginTransaction();
+            if ($teamSnap && function_exists('cricSnapshotForRecovery')) {
+                cricSnapshotForRecovery($pdo, 'team', $team_id, $teamSnap['name'] ?? ("Team #$team_id"), [
+                    'team' => $teamSnap,
+                    'team_players' => $teamPlayersSnap
+                ], $user_id ?: ($_SESSION['user_id'] ?? null), 'api', 'deleted', 'CD-TM' . str_pad((string)$team_id, 4, '0', STR_PAD_LEFT));
+            }
             $stmt = $pdo->prepare("DELETE FROM team_players WHERE team_id = ?");
             $stmt->execute([$team_id]);
             $stmt = $pdo->prepare("DELETE FROM teams WHERE id = ?");

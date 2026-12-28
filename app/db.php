@@ -1046,6 +1046,78 @@ try {
         }
     }
 
+    if (!function_exists('cricEnsureRecoveryVaultTable')) {
+        function cricEnsureRecoveryVaultTable($pdo) {
+            static $done = false;
+            if ($done) return;
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `admin_recovery_vault` (
+                `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                `entity_type` VARCHAR(32) NOT NULL,
+                `entity_id` INT NOT NULL DEFAULT 0,
+                `entity_code` VARCHAR(32) DEFAULT NULL,
+                `title` VARCHAR(255) NOT NULL DEFAULT '',
+                `snapshot_kind` VARCHAR(20) NOT NULL DEFAULT 'deleted',
+                `snapshot_json` LONGTEXT NOT NULL,
+                `deleted_by` INT DEFAULT NULL,
+                `source` VARCHAR(40) NOT NULL DEFAULT 'admin',
+                `status` VARCHAR(20) NOT NULL DEFAULT 'recoverable',
+                `restored_entity_id` INT DEFAULT NULL,
+                `restored_at` TIMESTAMP NULL DEFAULT NULL,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY `idx_vault_type_status` (`entity_type`, `status`),
+                KEY `idx_vault_entity` (`entity_type`, `entity_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $done = true;
+        }
+    }
+
+    if (!function_exists('cricSnapshotForRecovery')) {
+        function cricSnapshotForRecovery($pdo, $entityType, $entityId, $title, array $snapshot, $deletedBy = null, $source = 'admin', $kind = 'deleted', $code = '') {
+            try {
+                if (!$pdo->inTransaction()) {
+                    cricEnsureRecoveryVaultTable($pdo);
+                }
+                $json = json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+                if ($json === false) return false;
+                $stmt = $pdo->prepare("INSERT INTO `admin_recovery_vault`
+                    (entity_type, entity_id, entity_code, title, snapshot_kind, snapshot_json, deleted_by, source, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'recoverable')");
+                $stmt->execute([
+                    substr((string)$entityType, 0, 32),
+                    (int)$entityId,
+                    $code !== '' ? substr((string)$code, 0, 32) : null,
+                    mb_substr((string)$title, 0, 250, 'UTF-8'),
+                    in_array($kind, ['deleted', 'backup'], true) ? $kind : 'deleted',
+                    $json,
+                    $deletedBy ? (int)$deletedBy : null,
+                    substr((string)$source, 0, 40)
+                ]);
+                return (int)$pdo->lastInsertId();
+            } catch (Throwable $ignore) {
+                return false;
+            }
+        }
+    }
+
+    if (!function_exists('cricLogTechnicalError')) {
+        function cricLogTechnicalError($pdo, $message, $source = null, $lineno = null, $colno = null, $stackTrace = null, $userId = null) {
+            try {
+                $stmt = $pdo->prepare("INSERT INTO `errors` (user_id, message, source, lineno, colno, stack_trace, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')");
+                $stmt->execute([
+                    $userId ? (int)$userId : null,
+                    mb_substr(trim((string)$message) ?: 'Unknown technical error', 0, 4000, 'UTF-8'),
+                    $source ? mb_substr((string)$source, 0, 250, 'UTF-8') : null,
+                    $lineno !== null ? (int)$lineno : null,
+                    $colno !== null ? (int)$colno : null,
+                    $stackTrace ? mb_substr((string)$stackTrace, 0, 12000, 'UTF-8') : null
+                ]);
+                return true;
+            } catch (Throwable $ignore) {
+                return false;
+            }
+        }
+    }
+
     
 } catch (PDOException $e) {
     header("Content-Type: application/json");

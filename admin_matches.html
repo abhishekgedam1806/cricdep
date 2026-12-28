@@ -3,11 +3,13 @@
 </script>
 
 <div class="admin-card">
-    <div class="admin-card-header">
-        <h5 class="admin-card-title">Live & Historical Matches</h5>
-        <div class="d-flex gap-2">
+    <div class="admin-card-header flex-wrap gap-2">
+        <h5 class="admin-card-title">Live &amp; Historical Matches</h5>
+        <div class="d-flex flex-wrap gap-2">
             <input type="text" id="matches-search-input" class="form-control form-control-sm" placeholder="Search match, team, CD-M..." style="width: 220px;" oninput="filterAdminMatches(this.value)">
             <button type="button" class="btn-admin-action-primary btn-sm px-3 py-1" onclick="filterAdminMatches(document.getElementById('matches-search-input').value)">Search</button>
+            <button type="button" class="btn-admin-action btn-sm px-3 py-1" onclick="openRecoveryVaultQuick('match')"><i class="fas fa-rotate-left me-1"></i>Restore Deleted Matches</button>
+            <button type="button" class="btn-admin-action btn-sm px-3 py-1" onclick="loadAdminErrors()"><i class="fas fa-wrench me-1"></i>Tech Health &amp; Errors</button>
         </div>
     </div>
 
@@ -22,7 +24,7 @@
                     <th>Ground Venue</th>
                     <th>Status</th>
                     <th>Winner Result</th>
-                    <th>Supervision Actions</th>
+                    <th>Supervision &amp; Repair Actions</th>
                 </tr>
             </thead>
             <tbody id="matches-table-tbody">
@@ -69,8 +71,10 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label text-muted small fw-bold mb-1">Status</label>
                             <select id="edit-match-status" class="form-select rounded-3" style="font-size: 14px;">
+                                <option value="upcoming">Upcoming</option>
                                 <option value="running">Running (Live)</option>
                                 <option value="completed">Completed</option>
+                                <option value="abandoned">Abandoned</option>
                                 <option value="cancelled">Cancelled</option>
                             </select>
                         </div>
@@ -95,6 +99,21 @@
                         <button type="submit" class="btn btn-danger rounded-pill px-4">Save Changes</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Match Glitch Doctor & Technical Repair Modal -->
+<div class="modal fade" id="matchRepairModal" tabindex="-1" aria-labelledby="matchRepairModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content" style="border-radius: var(--admin-radius-lg);">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="matchRepairModalLabel"><i class="fas fa-screwdriver-wrench text-danger me-2"></i>Match Glitch Doctor, Score Repair &amp; Snapshot Restore</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="match-repair-body">
+                <div class="text-center py-5 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Inspecting match technical state...</div>
             </div>
         </div>
     </div>

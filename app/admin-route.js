@@ -15,6 +15,45 @@ function adminResolveUserAvatar(src, fallback = ADMIN_DEFAULT_USER_AVATAR) {
     return clean;
 }
 
+function adminResolveEntityLogo(src, fallback = "assets/images/logo.png") {
+    let clean = String(src || "").trim();
+    if (!clean || clean === "null" || clean === "undefined" || clean.includes("placeholder") || /unsplash\.com\/photo-1540747737956/i.test(clean)) {
+        return fallback;
+    }
+    if (/^\/(?:assets|uploads)\//i.test(clean)) {
+        clean = clean.replace(/^\/+/, "");
+    }
+    return clean;
+}
+
+function adminCompressImageFile(file, maxDim, onDone) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+        alert("Please select an image smaller than 5MB.");
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+            let w = img.width || maxDim;
+            let h = img.height || maxDim;
+            if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            onDone(canvas.toDataURL("image/jpeg", 0.84));
+        };
+        img.onerror = () => alert("Could not read this image file.");
+        img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
 let isValidAdminAccount = (user) => Boolean(
     user && ["admin", "super_admin"].includes(String(user.role || "").toLowerCase())
 );
@@ -659,7 +698,7 @@ function toggleUserBan(userId, currentStatus) {
 
 function initAdminTeams() {
     let xhr = new XMLHttpRequest();
-    xhr.open("GET", "app/admin-api.php?action=list_teams", true);
+    xhr.open("GET", `app/admin-api.php?action=list_teams&_t=${Date.now()}`, true);
     xhr.send();
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
@@ -688,38 +727,43 @@ function filterAdminTeams(rawQ = '') {
         return tmCode.includes(q) || ownCode.includes(q) || String(t.id) === q
             || String(t.name || '').toLowerCase().includes(q)
             || String(t.captain || '').toLowerCase().includes(q)
+            || String(t.city || '').toLowerCase().includes(q)
             || String(t.owner_name || '').toLowerCase().includes(q);
     });
     tbody.innerHTML = "";
     if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No matching teams found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No matching teams found.</td></tr>';
         return;
     }
     list.forEach(team => {
-        let logo = team.logo ? team.logo : 'https://images.unsplash.com/photo-1540747737956-37872404f802?auto=format&fit=crop&w=50&h=50&q=80';
+        if (!window._adminTeamsMap) window._adminTeamsMap = {};
+        window._adminTeamsMap[team.id] = team;
+        let logo = adminResolveEntityLogo(team.logo);
         let verifiedBadge = team.is_verified == 1 ? '<i class="fas fa-circle-check text-primary ms-1"></i>' : '';
         let verifyBtnText = team.is_verified == 1 ? 'Unverify' : 'Verify';
         let tmCode = team.team_code || adminFormatCode('CD-TM', team.id, 4);
         let ownerSub = team.owner_name ? `<span class="text-muted small ms-1">Owner: ${adminEsc(team.owner_name)} (${adminEsc(team.owner_code || '')})</span>` : '';
+        let locSub = [team.city, team.home_ground].filter(Boolean).join(' · ');
+        let activityLine = `Squad: <b>${Number(team.squad_count || 0)}</b> · Matches: <b>${Number(team.actual_matches_count || 0)}</b> · Tourns: <b>${Number(team.tournaments_count || 0)}</b>`;
 
         let row = `
             <tr>
                 <td>
                     <div class="admin-table-avatar-info">
-                        <img src="${logo}" alt="logo">
+                        <img src="${adminEsc(logo)}" alt="logo" onerror="this.onerror=null;this.src='assets/images/logo.png';">
                         <div>
-                            <div class="fw-bold">${adminEsc(team.name)} ${verifiedBadge}</div>
+                            <div class="fw-bold"><a href="javascript:void(0)" class="text-dark text-decoration-none" onclick="openTeam360Modal(${Number(team.id)})">${adminEsc(team.name)}</a> ${verifiedBadge}</div>
                             <div class="mt-1 d-flex flex-wrap align-items-center">${adminCopyIdPill(tmCode)}${ownerSub}</div>
                         </div>
                     </div>
                 </td>
-                <td>${adminEsc(team.captain || '—')}</td>
-                <td>${team.matches_played}</td>
-                <td>${team.wins}</td>
-                <td>${team.win_percentage}%</td>
+                <td><div>${adminEsc(team.captain || '—')}</div>${locSub ? `<div class="small text-muted">${adminEsc(locSub)}</div>` : ''}</td>
+                <td class="small text-muted">${activityLine}</td>
+                <td><div class="fw-semibold">${Number(team.matches_played || 0)}P · ${Number(team.wins || 0)}W (${Number(team.win_percentage || 0).toFixed(0)}%)</div><div class="small text-muted">NRR: ${Number(team.nrr || 0).toFixed(2)}</div></td>
                 <td>
-                    <button class="btn-admin-action verify me-2" onclick="toggleTeamVerify(${team.id}, ${team.is_verified})">${verifyBtnText}</button>
-                    <button class="btn-admin-action me-2" onclick="editTeamModalOpen(${team.id}, '${String(team.name || '').replace(/'/g, "\\'")}', '${String(team.captain || '').replace(/'/g, "\\'")}', '${team.logo ? team.logo.replace(/'/g, "\\'") : ''}', ${team.matches_played}, ${team.wins}, ${team.win_percentage})">Edit</button>
+                    <button class="btn-admin-action verify me-1" onclick="openTeam360Modal(${Number(team.id)})">View All</button>
+                    <button class="btn-admin-action verify me-1" onclick="toggleTeamVerify(${team.id}, ${team.is_verified})">${verifyBtnText}</button>
+                    <button class="btn-admin-action me-1" onclick="editTeamModalOpen(${team.id}, '${String(team.name || '').replace(/'/g, "\\'")}', '${String(team.captain || '').replace(/'/g, "\\'")}', '${team.logo ? team.logo.replace(/'/g, "\\'") : ''}', ${team.matches_played}, ${team.wins}, ${team.win_percentage})">Edit</button>
                     <button class="btn-admin-action ban" onclick="deleteTeam(${team.id})">Delete</button>
                 </td>
             </tr>`;
@@ -755,7 +799,7 @@ function deleteTeam(teamId) {
 
 function initAdminMatches() {
     let xhr = new XMLHttpRequest();
-    xhr.open("GET", "app/admin-api.php?action=list_matches", true);
+    xhr.open("GET", `app/admin-api.php?action=list_matches&_t=${Date.now()}`, true);
     xhr.send();
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
@@ -807,19 +851,21 @@ function filterAdminMatches(rawQ = '') {
         let scLabel = (m.scorer_name || m.organizer_name || 'Guest') + (scCode ? ` <span class="text-muted">(${adminEsc(scCode)})</span>` : '');
         let tourSub = m.tournament_name ? `<div class="text-muted" style="font-size:11px;">🏆 ${adminEsc(m.tournament_name)}${m.tournament_code ? ` · ${adminEsc(m.tournament_code)}` : ''}</div>` : '';
         let streamBadge = m.stream_url ? ` <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size:10px;">STREAM</span>` : '';
+        let lockBadge = Number(m.is_finalized || 0) === 1 ? ` <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:10px;">LOCKED</span>` : '';
         let row = `
             <tr>
                 <td>${adminCopyIdPill(mCode)}</td>
-                <td class="fw-bold">${adminEsc(m.title)}${streamBadge}${tourSub}</td>
+                <td class="fw-bold">${adminEsc(m.title)}${streamBadge}${lockBadge}${tourSub}</td>
                 <td>${adminEsc(m.team1)} vs ${adminEsc(m.team2)}</td>
                 <td><div class="fw-semibold" style="font-size:12px;">Org: ${orgLabel}</div><div class="text-muted" style="font-size:11px;">Scorer: ${scLabel}</div></td>
                 <td>${adminEsc(m.venue)}</td>
                 <td><span class="admin-badge ${badgeClass}">${adminEsc(m.status)}</span></td>
                 <td>${m.winner ? adminEsc(m.winner) : '-'}</td>
                 <td>
-                    <button class="btn-admin-action me-2" onclick="editMatchModalOpen(${m.id}, '${String(m.title || '').replace(/'/g, "\\'")}', '${String(m.team1 || '').replace(/'/g, "\\'")}', '${String(m.team2 || '').replace(/'/g, "\\'")}', '${String(m.venue || '').replace(/'/g, "\\'")}', '${m.status}', '${m.winner ? String(m.winner).replace(/'/g, "\\'") : ''}', '${m.start_time}')">Edit</button>
-                    <button class="btn-admin-action me-2" onclick="editMatchScoreModal(${m.id})">Score</button>
-                    <button class="btn-admin-action ban me-2" onclick="forceStopMatch(${m.id})">Cancel</button>
+                    <button class="btn-admin-action verify me-1" onclick="openMatchRepairModal(${Number(m.id)})" title="Fix match glitches, scores, lock or backup"><i class="fas fa-wrench"></i> Repair</button>
+                    <button class="btn-admin-action me-1" onclick="editMatchModalOpen(${m.id}, '${String(m.title || '').replace(/'/g, "\\'")}', '${String(m.team1 || '').replace(/'/g, "\\'")}', '${String(m.team2 || '').replace(/'/g, "\\'")}', '${String(m.venue || '').replace(/'/g, "\\'")}', '${m.status}', '${m.winner ? String(m.winner).replace(/'/g, "\\'") : ''}', '${m.start_time}')">Edit</button>
+                    <button class="btn-admin-action me-1" onclick="editMatchScoreModal(${m.id})">Score</button>
+                    <button class="btn-admin-action ban me-1" onclick="forceStopMatch(${m.id})">Cancel</button>
                     <button class="btn-admin-action ban" onclick="deleteMatch(${m.id})">Delete</button>
                 </td>
             </tr>`;
@@ -846,7 +892,7 @@ function editMatchScoreModal(matchId) {
 
 function initAdminTournaments() {
     let xhr = new XMLHttpRequest();
-    xhr.open("GET", "app/admin-api.php?action=list_tournaments", true);
+    xhr.open("GET", `app/admin-api.php?action=list_tournaments&_t=${Date.now()}`, true);
     xhr.send();
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
@@ -874,28 +920,42 @@ function filterAdminTournaments(rawQ = '') {
         const orgCode = String(t.organizer_code || '').toLowerCase();
         return tCode.includes(q) || orgCode.includes(q) || String(t.id) === q
             || String(t.name || '').toLowerCase().includes(q)
+            || String(t.city || '').toLowerCase().includes(q)
             || String(t.organizer_name || '').toLowerCase().includes(q)
             || String(t.status || '').toLowerCase().includes(q);
     });
     tbody.innerHTML = "";
     if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No matching tournaments found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No matching tournaments found.</td></tr>';
         return;
     }
     list.forEach(t => {
         if (!window._adminTournsMap) window._adminTournsMap = {};
         window._adminTournsMap[t.id] = t;
         let tCode = t.tournament_code || adminFormatCode('CD-T', t.id, 4);
+        let logo = adminResolveEntityLogo(t.logo_url);
         let orgSub = t.organizer_name ? `<div class="small text-muted fw-normal">Org: ${adminEsc(t.organizer_name)} (${adminEsc(t.organizer_code || '')})</div>` : '';
         let privLabel = (t.privacy || 'public').toLowerCase() === 'private' ? '<span class="badge bg-secondary-subtle text-dark border me-1">private</span>' : '';
+        let fmtLine = [t.format || 'League', t.type || 'T20', t.overs ? (t.overs + ' ov') : ''].filter(Boolean).join(' · ');
+        let locLine = [t.city, t.venue].filter(Boolean).join(' · ');
+        let countsLine = `Teams: <b>${Number(t.enrolled_teams_count || 0)}</b>/${Number(t.teams_count || 0)} · Matches: <b>${Number(t.actual_matches_count || 0)}</b>`;
         let row = `
             <tr>
-                <td>${adminCopyIdPill(tCode)}</td>
-                <td class="fw-bold">${adminEsc(t.name)}${orgSub}</td>
-                <td>${t.teams_count}</td>
-                <td>${t.matches_count}</td>
+                <td>
+                    <div class="admin-table-avatar-info">
+                        <img src="${adminEsc(logo)}" alt="tourn" onerror="this.onerror=null;this.src='assets/images/logo.png';">
+                        <div>
+                            <div class="fw-bold"><a href="javascript:void(0)" class="text-dark text-decoration-none" onclick="openTournament360Modal(${Number(t.id)})">${adminEsc(t.name)}</a></div>
+                            <div class="mt-1 d-flex flex-wrap align-items-center gap-1">${adminCopyIdPill(tCode)}</div>
+                            ${orgSub}
+                        </div>
+                    </div>
+                </td>
+                <td><div class="small fw-semibold">${adminEsc(fmtLine)}</div>${locLine ? `<div class="small text-muted">${adminEsc(locLine)}</div>` : ''}</td>
+                <td class="small text-muted">${countsLine}</td>
                 <td>${privLabel}<span class="admin-badge ${t.status}">${adminEsc(t.status)}</span></td>
                 <td>
+                    <button class="btn-admin-action verify me-1" onclick="openTournament360Modal(${Number(t.id)})">View All</button>
                     <a class="btn-admin-action me-1 text-decoration-none" href="./?v=tournament_view&id=${Number(t.id)}" target="_blank" rel="noopener">Open</a>
                     <button class="btn-admin-action me-1" onclick="editTournamentModalOpen(${t.id}, '${String(t.name || '').replace(/'/g, "\\'")}', ${t.teams_count}, ${t.matches_count}, '${t.status}')">Edit</button>
                     <button class="btn-admin-action me-1" onclick="changeTournamentStatus(${t.id}, 'live')">Start</button>
@@ -2081,77 +2141,256 @@ function rejectTournament(id) {
     };
 }
 
-function initAdminErrors() {
-    let xhr = new XMLHttpRequest();
-    xhr.open("GET", "app/admin-api.php?action=list_errors", true);
-    xhr.send();
-    xhr.onreadystatechange = function() {
-        if (xhr.readyState == 4 && xhr.status == 200) {
-            let res = JSON.parse(xhr.responseText);
-            if (res.status === "success") {
-                let tbody = document.querySelector("#errors-table-tbody");
-                if (tbody) {
-                    tbody.innerHTML = "";
-                    if (res.data.length === 0) {
-                        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">No active system exceptions logged</td></tr>`;
-                    } else {
-                        res.data.forEach(err => {
-                            let userId = err.user_id ? `User #${err.user_id}` : '<span class="text-muted">Anonymous</span>';
-                            let stackTraceContent = err.stack_trace ? `
-                                <button class="btn btn-sm btn-outline-secondary py-0.5 px-2 font-monospace" style="font-size: 11px;" onclick="toggleStackTraceView(${err.id})">
-                                    Show Stack
-                                </button>
-                                <pre id="stack-${err.id}" class="d-none bg-dark text-white p-2 rounded-2 mt-2 text-start font-monospace small" style="max-height: 150px; overflow: auto; white-space: pre-wrap; font-size: 10px;">${err.stack_trace}</pre>
-                            ` : '<span class="text-muted small">No Trace</span>';
-                            
-                            let row = `
-                                <tr>
-                                    <td><strong>#${err.id}</strong></td>
-                                    <td class="text-danger small fw-bold" style="max-width: 250px; word-wrap: break-word; white-space: normal;">${err.message}</td>
-                                    <td class="small text-muted font-monospace" style="max-width: 200px; word-wrap: break-word; white-space: normal;">
-                                        ${err.source}<br>
-                                        <span class="badge bg-light text-dark font-monospace border">Line ${err.lineno}:${err.colno}</span>
-                                    </td>
-                                    <td>${userId}</td>
-                                    <td class="small text-muted">${err.created_at}</td>
-                                    <td>
-                                        <div class="d-flex align-items-center gap-2">
-                                            ${stackTraceContent}
-                                            <button class="btn-admin-action verify" onclick="resolveSystemError(${err.id})"><i class="fas fa-check-double me-1"></i> Resolve</button>
-                                        </div>
-                                    </td>
-                                </tr>`;
-                            tbody.innerHTML += row;
-                        });
-                    }
-                }
+window._adminErrorFilter = 'pending';
+window._adminErrorsCache = [];
+
+function initAdminErrors(statusFilter) {
+    if (statusFilter) window._adminErrorFilter = statusFilter;
+    const status = window._adminErrorFilter || 'pending';
+    ['pending', 'resolved', 'all'].forEach(s => {
+        const b = document.getElementById(`err-filter-${s}`);
+        if (b) b.classList.toggle('active', s === status);
+    });
+
+    fetch(`app/admin-api.php?action=list_errors&status=${encodeURIComponent(status)}&_t=${Date.now()}`, { cache: 'no-store' })
+        .then(r => r.json())
+        .then(res => {
+            if (!res || res.status !== 'success') return;
+            window._adminErrorsCache = res.data || [];
+            if (res.counts) {
+                const p = document.getElementById('err-summary-pending');
+                const rv = document.getElementById('err-summary-resolved');
+                const v = document.getElementById('err-summary-vault');
+                if (p) p.innerText = Number(res.counts.pending || 0);
+                if (rv) rv.innerText = Number(res.counts.resolved || 0);
+                if (v) v.innerText = Number(res.counts.vault_recoverable || 0);
             }
-        }
-    };
+            filterAdminErrorRows(document.getElementById('errors-search-input')?.value || '');
+        })
+        .catch(() => {});
+}
+
+function filterAdminErrorRows(rawQ = '') {
+    const tbody = document.querySelector("#errors-table-tbody");
+    if (!tbody) return;
+    const q = String(rawQ || '').trim().toLowerCase();
+    const rows = (window._adminErrorsCache || []).filter(err => !q
+        || String(err.message || '').toLowerCase().includes(q)
+        || String(err.source || '').toLowerCase().includes(q)
+        || String(err.user_id || '').includes(q));
+    if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No system exceptions in this view</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = rows.map(err => {
+        const userId = err.user_id ? `<a href="javascript:void(0)" onclick="openUser360Modal(${Number(err.user_id)})">User #${Number(err.user_id)}</a>` : '<span class="text-muted">Anonymous</span>';
+        const stackTraceContent = err.stack_trace ? `
+            <button class="btn btn-sm btn-outline-secondary py-0 px-2 font-monospace" style="font-size: 11px;" onclick="toggleStackTraceView(${Number(err.id)})">
+                Stack
+            </button>
+            <pre id="stack-${Number(err.id)}" class="d-none bg-dark text-white p-2 rounded-2 mt-2 text-start font-monospace small" style="max-height: 150px; overflow: auto; white-space: pre-wrap; font-size: 10px;">${adminEsc(err.stack_trace)}</pre>
+        ` : '<span class="text-muted small">No Trace</span>';
+        const isPending = String(err.status || '').toLowerCase() !== 'resolved';
+        return `
+            <tr>
+                <td><strong>#${Number(err.id)}</strong></td>
+                <td class="text-danger small fw-bold" style="max-width: 260px; word-wrap: break-word; white-space: normal;">${adminEsc(err.message)}</td>
+                <td class="small text-muted font-monospace" style="max-width: 210px; word-wrap: break-word; white-space: normal;">
+                    ${adminEsc(err.source || 'app')}<br>
+                    <span class="badge bg-light text-dark font-monospace border">Line ${Number(err.lineno || 0)}:${Number(err.colno || 0)}</span>
+                </td>
+                <td>${userId}</td>
+                <td class="small">
+                    <span class="admin-badge ${isPending ? 'banned' : 'active'}">${adminEsc(err.status || 'pending')}</span>
+                    <div class="text-muted mt-1">${adminEsc(String(err.created_at || '').slice(0, 16))}</div>
+                </td>
+                <td>
+                    <div class="d-flex flex-wrap align-items-center gap-1">
+                        ${stackTraceContent}
+                        ${isPending
+                            ? `<button class="btn-admin-action verify" onclick="resolveSystemError(${Number(err.id)})"><i class="fas fa-check-double me-1"></i>Resolve</button>`
+                            : `<button class="btn-admin-action" onclick="reopenSystemError(${Number(err.id)})">Reopen</button>`}
+                        <button class="btn-admin-action ban" onclick="deleteSystemError(${Number(err.id)})">Delete</button>
+                    </div>
+                </td>
+            </tr>`;
+    }).join('');
 }
 
 function toggleStackTraceView(id) {
     let el = document.getElementById(`stack-${id}`);
-    if (el) {
-        el.classList.toggle("d-none");
+    if (el) el.classList.toggle("d-none");
+}
+
+async function resolveSystemError(id) {
+    try { await adminApiPost('resolve_error', { id }); initAdminErrors(); }
+    catch (e) { alert(e.message); }
+}
+
+async function reopenSystemError(id) {
+    try { await adminApiPost('reopen_error', { id }); initAdminErrors(); }
+    catch (e) { alert(e.message); }
+}
+
+async function deleteSystemError(id) {
+    if (!confirm('Delete this error log entry?')) return;
+    try { await adminApiPost('delete_error', { id }); initAdminErrors(); }
+    catch (e) { alert(e.message); }
+}
+
+async function resolveAllSystemErrors() {
+    if (!confirm('Mark all pending technical errors as resolved?')) return;
+    try { await adminApiPost('resolve_all_errors', {}); initAdminErrors(); }
+    catch (e) { alert(e.message); }
+}
+
+async function clearResolvedSystemErrors() {
+    if (!confirm('Delete all resolved error logs from database?')) return;
+    try { await adminApiPost('clear_resolved_errors', {}); initAdminErrors(); }
+    catch (e) { alert(e.message); }
+}
+
+async function loadSystemHealthCheck() {
+    const box = document.getElementById('system-health-container');
+    if (!box) return;
+    box.innerHTML = '<div class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Scanning database, matches &amp; server environment...</div>';
+    try {
+        const d = await adminApiGet('run_system_health_check');
+        const env = d.environment || {};
+        const cnt = d.counts || {};
+        const badge = (ok, yes = 'OK', no = 'ISSUE') => ok ? `<span class="admin-badge active">${yes}</span>` : `<span class="admin-badge banned">${no}</span>`;
+
+        box.innerHTML = `
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <div class="border rounded-3 p-3 h-100">
+                        <h6 class="fw-bold mb-2"><i class="fas fa-server text-primary me-2"></i>Server &amp; Storage Diagnostics</h6>
+                        <div class="small d-flex justify-content-between py-1 border-bottom"><span>PHP Version</span><strong>${adminEsc(env.php_version || '')}</strong></div>
+                        <div class="small d-flex justify-content-between py-1 border-bottom"><span>PDO MySQL</span>${badge(env.pdo_mysql)}</div>
+                        <div class="small d-flex justify-content-between py-1 border-bottom"><span>GD Image Library</span>${badge(env.gd_loaded)}</div>
+                        <div class="small d-flex justify-content-between py-1 border-bottom"><span>WebP Compression</span>${badge(env.webp_supported, 'Enabled', 'Fallback JPEG')}</div>
+                        <div class="small d-flex justify-content-between py-1 border-bottom"><span>Sessions Dir Writable</span>${badge(env.sessions_writable)}</div>
+                        <div class="small d-flex justify-content-between py-1 border-bottom"><span>Uploads Dir Writable</span>${badge(env.uploads_writable)}</div>
+                        <div class="small d-flex justify-content-between py-1"><span>MySQL Max Packet</span><strong>${env.max_allowed_packet_mb ?? 'N/A'} MB</strong></div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="border rounded-3 p-3 h-100">
+                        <h6 class="fw-bold mb-2"><i class="fas fa-shield-virus text-danger me-2"></i>Detected Technical Glitches</h6>
+                        <div class="small d-flex justify-content-between align-items-center py-1 border-bottom">
+                            <span>Corrupted Match JSONs</span>
+                            <div><strong>${Number(cnt.corrupted_matches || 0)}</strong> ${cnt.corrupted_matches > 0 ? `<button class="btn btn-sm btn-danger py-0 ms-2" onclick="autoRepairSystemTask('corrupted_matches')">Auto-Heal</button>` : ''}</div>
+                        </div>
+                        <div class="small d-flex justify-content-between align-items-center py-1 border-bottom">
+                            <span>Stuck Live Matches (&gt;48h)</span>
+                            <div><strong>${Number(cnt.stuck_live_matches || 0)}</strong> ${cnt.stuck_live_matches > 0 ? `<button class="btn btn-sm btn-warning py-0 ms-2" onclick="autoRepairSystemTask('stuck_matches')">Cancel Stuck</button>` : ''}</div>
+                        </div>
+                        <div class="small d-flex justify-content-between align-items-center py-1 border-bottom">
+                            <span>Orphaned Squad / Tournament Links</span>
+                            <div><strong>${Number(cnt.orphan_squad_links || 0) + Number(cnt.orphan_tournament_teams || 0) + Number(cnt.orphan_match_tournaments || 0)}</strong> ${(cnt.orphan_squad_links + cnt.orphan_tournament_teams + cnt.orphan_match_tournaments) > 0 ? `<button class="btn btn-sm btn-outline-danger py-0 ms-2" onclick="autoRepairSystemTask('orphan_links')">Clean</button>` : ''}</div>
+                        </div>
+                        <div class="small d-flex justify-content-between align-items-center py-1">
+                            <span>Broken Legacy Cartoon Avatars in DB</span>
+                            <div><strong>${Number(cnt.legacy_avatar_users || 0)}</strong> ${cnt.legacy_avatar_users > 0 ? `<button class="btn btn-sm btn-outline-primary py-0 ms-2" onclick="autoRepairSystemTask('legacy_avatars')">Reset Default</button>` : ''}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            ${(d.corrupted_matches && d.corrupted_matches.length) ? `
+                <div class="alert alert-danger py-2 px-3 small">
+                    <strong>Corrupted Match Data Found:</strong>
+                    ${d.corrupted_matches.map(m => `<span class="badge bg-white text-dark border me-1">${adminEsc(m.match_code)}: ${adminEsc(m.title)} (${adminEsc(m.reason)})</span>`).join('')}
+                </div>` : ''}
+            ${(d.stuck_live_matches && d.stuck_live_matches.length) ? `
+                <div class="alert alert-warning py-2 px-3 small">
+                    <strong>Stuck Live Matches (&gt;48h):</strong>
+                    ${d.stuck_live_matches.map(m => `<span class="badge bg-white text-dark border me-1">${adminEsc(m.match_code)}: ${adminEsc(m.title)}</span>`).join('')}
+                </div>` : ''}
+        `;
+    } catch (e) {
+        box.innerHTML = `<div class="alert alert-danger">${adminEsc(e.message)}</div>`;
     }
 }
 
-function resolveSystemError(id) {
-    let xhr = new XMLHttpRequest();
-    xhr.open("POST", "app/admin-api.php?action=resolve_error", true);
-    xhr.setRequestHeader("Content-Type", "application/json");
-    xhr.send(JSON.stringify({ id: id }));
-    xhr.onreadystatechange = function() {
-        if (xhr.readyState == 4 && xhr.status == 200) {
-            let res = JSON.parse(xhr.responseText);
-            if (res.status === 'success') {
-                initAdminErrors();
-            } else {
-                alert("Error: " + res.message);
-            }
+async function autoRepairSystemTask(task) {
+    const label = task === 'all' ? 'auto-heal corrupted matches, clean orphan links, and reset broken legacy avatars' : `run repair task: ${task}`;
+    if (!confirm(`Are you sure you want to ${label}? (Match snapshots are backed up automatically before repair.)`)) return;
+    try {
+        const res = await adminApiPost('auto_repair_system_issues', { task });
+        alert('Repair complete: ' + JSON.stringify(res.fixed || {}));
+        loadSystemHealthCheck();
+        initAdminErrors();
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+async function loadRecoveryVault() {
+    const tbody = document.getElementById('recovery-vault-tbody');
+    if (!tbody) return;
+    const type = document.getElementById('vault-type-filter')?.value || 'all';
+    const status = document.getElementById('vault-status-filter')?.value || 'recoverable';
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Loading recovery vault...</td></tr>';
+    try {
+        const r = await fetch(`app/admin-api.php?action=list_recovery_vault&entity_type=${encodeURIComponent(type)}&status=${encodeURIComponent(status)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const res = await r.json();
+        if (!r.ok || !res || res.status !== 'success') throw new Error((res && res.message) || 'Could not load vault.');
+        const rows = res.data || [];
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No snapshots found in recovery vault.</td></tr>';
+            return;
         }
-    };
+        tbody.innerHTML = rows.map(v => `
+            <tr>
+                <td><strong>#${Number(v.id)}</strong></td>
+                <td><span class="badge bg-light text-dark border text-uppercase">${adminEsc(v.entity_type)}</span> ${v.entity_code ? adminCopyIdPill(v.entity_code) : `<span class="small text-muted">#${Number(v.entity_id)}</span>`}</td>
+                <td><div class="fw-bold">${adminEsc(v.title || 'Untitled')}</div><div class="small text-muted">Source: ${adminEsc(v.source || 'admin')}${v.deleted_by_name ? ' · By ' + adminEsc(v.deleted_by_name) : ''}</div></td>
+                <td><span class="admin-badge ${v.snapshot_kind === 'backup' ? 'upcoming' : 'banned'}">${adminEsc(v.snapshot_kind)}</span> <span class="admin-badge ${v.status === 'restored' ? 'active' : 'pending'}">${adminEsc(v.status)}</span></td>
+                <td class="small text-muted">${adminEsc(String(v.created_at || '').slice(0, 16))}</td>
+                <td>
+                    <button type="button" class="btn-admin-action verify me-1" onclick="restoreVaultEntity(${Number(v.id)})"><i class="fas fa-rotate-left me-1"></i>Restore</button>
+                    <button type="button" class="btn-admin-action ban" onclick="purgeVaultEntity(${Number(v.id)})">Purge</button>
+                </td>
+            </tr>
+        `).join('');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${adminEsc(e.message)}</td></tr>`;
+    }
+}
+
+async function restoreVaultEntity(vaultId) {
+    if (!confirm('Restore this item (including full match data / team squad / tournament fixtures) back to live database?')) return;
+    try {
+        const res = await adminApiPost('restore_deleted_entity', { id: vaultId });
+        alert(`Restored ${res.entity_type || 'record'} successfully as #${res.restored_id || ''}!`);
+        loadRecoveryVault();
+        initAdminErrors();
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+async function purgeVaultEntity(vaultId) {
+    if (!confirm('Permanently purge this backup snapshot? After this it cannot be restored.')) return;
+    try { await adminApiPost('purge_recovery_item', { id: vaultId }); loadRecoveryVault(); }
+    catch (e) { alert(e.message); }
+}
+
+function openRecoveryVaultQuick(entityType = 'all') {
+    adminView("admin_errors.html", () => {
+        initAdminErrors('pending');
+        setTimeout(() => {
+            const btn = document.getElementById('tab-btn-err-vault');
+            const sel = document.getElementById('vault-type-filter');
+            if (sel && entityType) sel.value = entityType;
+            if (btn && window.bootstrap?.Tab) {
+                bootstrap.Tab.getOrCreateInstance(btn).show();
+            } else if (btn) {
+                btn.click();
+            }
+            loadRecoveryVault();
+        }, 80);
+    });
 }
 
 // Full Edit/Delete Client Side Controllers
@@ -2254,40 +2493,16 @@ function editUserModalOpen(id, name, mobile, email, role, status) {
 function handleAdminEditUserAvatarFile(input) {
     const file = input?.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-        alert("Please select an image smaller than 5MB.");
-        input.value = "";
-        return;
-    }
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-            const maxDim = 400;
-            let w = img.width || maxDim;
-            let h = img.height || maxDim;
-            if (w > maxDim || h > maxDim) {
-                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-                else { w = Math.round((w * maxDim) / h); h = maxDim; }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
-            const hid = document.getElementById("edit-user-profile-image");
-            const prev = document.getElementById("edit-user-avatar-preview");
-            const chk = document.getElementById("edit-user-clear-avatar");
-            const preset = document.getElementById("edit-user-avatar-preset");
-            if (hid) hid.value = dataUrl;
-            if (prev) prev.src = dataUrl;
-            if (chk) chk.checked = false;
-            if (preset) preset.value = "";
-        };
-        img.onerror = () => alert("Could not read this image file.");
-        img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
+    adminCompressImageFile(file, 400, (dataUrl) => {
+        const hid = document.getElementById("edit-user-profile-image");
+        const prev = document.getElementById("edit-user-avatar-preview");
+        const chk = document.getElementById("edit-user-clear-avatar");
+        const preset = document.getElementById("edit-user-avatar-preset");
+        if (hid) hid.value = dataUrl;
+        if (prev) prev.src = dataUrl;
+        if (chk) chk.checked = false;
+        if (preset) preset.value = "";
+    });
 }
 
 function selectAdminEditUserAvatarPreset(val) {
@@ -2789,44 +3004,223 @@ function deleteUser(userId) {
 }
 
 function editTeamModalOpen(id, name, captain, logo, played, wins, percentage) {
-    document.getElementById("edit-team-id").value = id;
-    document.getElementById("edit-team-name").value = name;
-    document.getElementById("edit-team-captain").value = captain;
-    document.getElementById("edit-team-logo").value = (logo === 'null' || logo === 'undefined') ? '' : logo;
-    document.getElementById("edit-team-played").value = played;
-    document.getElementById("edit-team-wins").value = wins;
-    document.getElementById("edit-team-percentage").value = percentage;
-    
-    let modal = new bootstrap.Modal(document.getElementById('editTeamModal'));
-    modal.show();
+    const t = (window._adminTeamsMap && window._adminTeamsMap[id]) ? window._adminTeamsMap[id] : {};
+    const setVal = (eid, val) => { const el = document.getElementById(eid); if (el) el.value = val ?? ''; };
+    const cleanLogo = (logo && logo !== 'null' && logo !== 'undefined') ? logo : (t.logo || '');
+
+    setVal("edit-team-id", id);
+    setVal("edit-team-name", name ?? t.name ?? '');
+    setVal("edit-team-abbr", t.abbreviation || '');
+    setVal("edit-team-color", (t.color && /^#[0-9a-f]{6}$/i.test(t.color)) ? t.color : '#dc2626');
+    setVal("edit-team-captain", captain ?? t.captain ?? '');
+    setVal("edit-team-verified", String(Number(t.is_verified || 0) === 1 ? 1 : 0));
+    setVal("edit-team-status", t.status || 'active');
+    setVal("edit-team-city", t.city || '');
+    setVal("edit-team-district", t.district || '');
+    setVal("edit-team-home-ground", t.home_ground || '');
+    setVal("edit-team-logo", cleanLogo);
+    setVal("edit-team-played", played ?? t.matches_played ?? 0);
+    setVal("edit-team-wins", wins ?? t.wins ?? 0);
+    setVal("edit-team-losses", t.losses ?? 0);
+    setVal("edit-team-draws", t.draws ?? 0);
+    setVal("edit-team-percentage", percentage ?? t.win_percentage ?? 0);
+    setVal("edit-team-nrr", t.nrr ?? 0);
+    setVal("edit-team-description", t.description || '');
+
+    const prev = document.getElementById("edit-team-logo-preview");
+    if (prev) {
+        prev.onerror = function () { this.onerror = null; this.src = "assets/images/logo.png"; };
+        prev.src = adminResolveEntityLogo(cleanLogo);
+    }
+    const clr = document.getElementById("edit-team-clear-logo");
+    if (clr) clr.checked = false;
+    const fEl = document.getElementById("edit-team-logo-file");
+    if (fEl) fEl.value = "";
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('editTeamModal')).show();
+}
+
+function handleAdminEditTeamLogoFile(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    adminCompressImageFile(file, 400, (dataUrl) => {
+        const inp = document.getElementById("edit-team-logo");
+        const prev = document.getElementById("edit-team-logo-preview");
+        const clr = document.getElementById("edit-team-clear-logo");
+        if (inp) inp.value = dataUrl;
+        if (prev) prev.src = dataUrl;
+        if (clr) clr.checked = false;
+    });
 }
 
 function submitEditTeam() {
-    let id = document.getElementById("edit-team-id").value;
-    let name = document.getElementById("edit-team-name").value.trim();
-    let captain = document.getElementById("edit-team-captain").value.trim();
-    let logo = document.getElementById("edit-team-logo").value.trim();
-    let matches_played = document.getElementById("edit-team-played").value;
-    let wins = document.getElementById("edit-team-wins").value;
-    let win_percentage = document.getElementById("edit-team-percentage").value;
+    const g = (eid) => document.getElementById(eid)?.value.trim() ?? '';
+    const payload = {
+        id: g("edit-team-id"),
+        name: g("edit-team-name"),
+        abbreviation: g("edit-team-abbr"),
+        color: g("edit-team-color") || '#dc2626',
+        captain: g("edit-team-captain"),
+        is_verified: Number(g("edit-team-verified") || 0),
+        status: g("edit-team-status") || 'active',
+        city: g("edit-team-city"),
+        district: g("edit-team-district"),
+        home_ground: g("edit-team-home-ground"),
+        logo: g("edit-team-logo"),
+        clear_logo: Boolean(document.getElementById("edit-team-clear-logo")?.checked) ? 1 : 0,
+        matches_played: g("edit-team-played"),
+        wins: g("edit-team-wins"),
+        losses: g("edit-team-losses") || 0,
+        draws: g("edit-team-draws") || 0,
+        win_percentage: g("edit-team-percentage"),
+        nrr: g("edit-team-nrr") || 0,
+        description: g("edit-team-description")
+    };
 
     let xhr = new XMLHttpRequest();
     xhr.open("POST", "app/admin-api.php?action=edit_team", true);
     xhr.setRequestHeader("Content-Type", "application/json");
-    xhr.send(JSON.stringify({ id, name, captain, logo, matches_played, wins, win_percentage }));
+    xhr.send(JSON.stringify(payload));
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
             let res = JSON.parse(xhr.responseText);
             if (res.status === "success") {
-                let modalEl = document.getElementById('editTeamModal');
-                let modal = bootstrap.Modal.getInstance(modalEl);
-                if (modal) modal.hide();
+                bootstrap.Modal.getInstance(document.getElementById('editTeamModal'))?.hide();
                 initAdminTeams();
             } else {
                 alert("Error: " + res.message);
             }
         }
     };
+}
+
+async function openTeam360Modal(teamId) {
+    const tid = parseInt(teamId || 0, 10);
+    if (!tid) return;
+    window._activeTeam360Id = tid;
+    const bodyEl = document.getElementById('team-360-body');
+    const modalEl = document.getElementById('team360Modal');
+    if (!bodyEl || !modalEl) return;
+    bodyEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading complete team details...</div>';
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    try {
+        const r = await fetch(`app/admin-api.php?action=get_team_full_overview&id=${encodeURIComponent(tid)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const res = await r.json();
+        if (!r.ok || !res || res.status !== 'success') throw new Error((res && res.message) || 'Could not load team details.');
+        renderTeam360ModalContent(res.data);
+    } catch (e) {
+        bodyEl.innerHTML = `<div class="alert alert-danger m-3">${adminEsc(e.message)}</div>`;
+    }
+}
+
+async function team360Action(action, payload, confirmText = '') {
+    if (confirmText && !confirm(confirmText)) return;
+    try {
+        await adminApiPost(action, payload);
+        if (window._activeTeam360Id) await openTeam360Modal(window._activeTeam360Id);
+        if (document.getElementById('teams-table-tbody')) initAdminTeams();
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+function renderTeam360ModalContent(d) {
+    const bodyEl = document.getElementById('team-360-body');
+    if (!bodyEl || !d || !d.team) return;
+    const t = d.team;
+    const squad = d.squad || [];
+    const reqs = d.join_requests || [];
+    const matches = d.matches || [];
+    const tourns = d.tournaments || [];
+    const logo = adminResolveEntityLogo(t.logo);
+    const escAttr = (v) => String(v ?? '').replace(/'/g, "\\'");
+
+    bodyEl.innerHTML = `
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 rounded-4 border bg-light mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <img src="${adminEsc(logo)}" alt="" class="rounded-circle border" style="width:64px;height:64px;object-fit:cover;" onerror="this.onerror=null;this.src='assets/images/logo.png';">
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h5 class="fw-bold mb-0">${adminEsc(t.name)}</h5>
+                        ${adminCopyIdPill(t.team_code)}
+                        ${t.is_verified == 1 ? '<span class="admin-badge active">Verified</span>' : '<span class="admin-badge pending">Unverified</span>'}
+                        <span class="admin-badge ${t.status === 'active' ? 'active' : 'banned'}">${adminEsc(t.status || 'active')}</span>
+                    </div>
+                    <div class="small text-muted mt-1">
+                        Captain: <b>${adminEsc(t.captain || '—')}</b>
+                        ${t.owner_name ? ` · Owner: <a href="javascript:void(0)" onclick="openUser360Modal(${Number(t.owner_id)})">${adminEsc(t.owner_name)}</a>` : ''}
+                        ${[t.city, t.district, t.home_ground].filter(Boolean).length ? ' · ' + adminEsc([t.city, t.district, t.home_ground].filter(Boolean).join(', ')) : ''}
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('team360Modal'))?.hide(); editTeamModalOpen(${Number(t.id)}, '${escAttr(t.name)}', '${escAttr(t.captain || '')}', '${escAttr(t.logo || '')}', ${Number(t.matches_played || 0)}, ${Number(t.wins || 0)}, ${Number(t.win_percentage || 0)});">Edit Full Team</button>
+                <button type="button" class="btn btn-sm ${t.is_verified == 1 ? 'btn-outline-secondary' : 'btn-primary'} rounded-pill px-3" onclick="team360Action('update_team', { id: ${Number(t.id)}, is_verified: ${t.is_verified == 1 ? 0 : 1} })">${t.is_verified == 1 ? 'Unverify' : 'Verify'}</button>
+                <button type="button" class="btn btn-sm btn-danger rounded-pill px-3" onclick="if(confirm('Delete this team? (Saved to Recovery Vault)')){adminApiPost('delete_team',{id:${Number(t.id)}}).then(()=>{bootstrap.Modal.getInstance(document.getElementById('team360Modal'))?.hide();initAdminTeams();}).catch(e=>alert(e.message));}">Delete Team</button>
+            </div>
+        </div>
+
+        <ul class="nav nav-pills mb-3 gap-1" role="tablist">
+            <li class="nav-item"><button type="button" class="nav-link active py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#t360-squad">Squad (${squad.length}) &amp; Requests (${reqs.filter(r => r.status === 'pending').length})</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#t360-matches">Matches (${matches.length})</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#t360-tourns">Tournaments (${tourns.length})</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="t360-squad">
+                ${reqs.length ? `
+                    <h6 class="fw-bold mb-2">Join Requests</h6>
+                    <div class="admin-table-wrapper mb-3"><table class="admin-table"><thead><tr><th>Player</th><th>Role</th><th>Status</th><th>Requested</th><th>Action</th></tr></thead><tbody>
+                        ${reqs.map(r => `<tr>
+                            <td><div class="fw-bold">${adminEsc(r.name || ('User #' + r.player_id))}</div><div class="small text-muted">${adminEsc(r.mobile || '')}</div></td>
+                            <td class="small">${adminEsc(r.cricket_role || 'Player')}</td>
+                            <td><span class="admin-badge ${r.status === 'approved' ? 'active' : (r.status === 'pending' ? 'pending' : 'banned')}">${adminEsc(r.status)}</span></td>
+                            <td class="small text-muted">${adminEsc(String(r.requested_at || '').slice(0, 16))}</td>
+                            <td>${r.status === 'pending' ? `<button class="btn-admin-action verify me-1" onclick="team360Action('admin_team_member_action',{team_id:${Number(t.id)},request_id:${Number(r.id)},sub_action:'approve_request'})">Approve</button><button class="btn-admin-action ban" onclick="team360Action('admin_team_member_action',{team_id:${Number(t.id)},request_id:${Number(r.id)},sub_action:'reject_request'})">Reject</button>` : '—'}</td>
+                        </tr>`).join('')}
+                    </tbody></table></div>
+                ` : ''}
+                <h6 class="fw-bold mb-2">Team Squad</h6>
+                <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>Player</th><th>Cricket Role</th><th>Badges</th><th>Squad Controls</th></tr></thead><tbody>
+                    ${squad.length ? squad.map(sp => {
+                        const av = adminResolveUserAvatar(sp.profile_image);
+                        return `<tr>
+                            <td><div class="admin-table-avatar-info"><img src="${adminEsc(av)}" alt="" onerror="this.onerror=null;this.src='${ADMIN_DEFAULT_USER_AVATAR}';"><div><div class="fw-bold">${adminEsc(sp.name || ('Player #' + sp.player_id))}</div><div class="small text-muted">${adminEsc(sp.player_code)} · ${adminEsc(sp.mobile || '')}</div></div></div></td>
+                            <td class="small">${adminEsc([sp.cricket_role, sp.batting_style, sp.bowling_style].filter(Boolean).join(' · ') || 'Player')}</td>
+                            <td>${sp.is_captain == 1 ? '<span class="admin-badge active me-1">Captain</span>' : ''}${sp.is_vice_captain == 1 ? '<span class="admin-badge upcoming me-1">VC</span>' : ''}${sp.is_bench == 1 ? '<span class="admin-badge pending">Bench</span>' : ''}</td>
+                            <td>
+                                ${sp.is_captain != 1 ? `<button class="btn-admin-action verify me-1" onclick="team360Action('admin_team_member_action',{team_id:${Number(t.id)},player_id:${Number(sp.player_id)},sub_action:'set_captain'})">Make Captain</button>` : ''}
+                                <button class="btn-admin-action me-1" onclick="team360Action('admin_team_member_action',{team_id:${Number(t.id)},player_id:${Number(sp.player_id)},sub_action:'toggle_vc',value:${sp.is_vice_captain == 1 ? 0 : 1}})">${sp.is_vice_captain == 1 ? 'Unset VC' : 'Make VC'}</button>
+                                <button class="btn-admin-action me-1" onclick="team360Action('admin_team_member_action',{team_id:${Number(t.id)},player_id:${Number(sp.player_id)},sub_action:'toggle_bench',value:${sp.is_bench == 1 ? 0 : 1}})">${sp.is_bench == 1 ? 'Activate' : 'Bench'}</button>
+                                <button class="btn-admin-action ban" onclick="team360Action('admin_team_member_action',{team_id:${Number(t.id)},player_id:${Number(sp.player_id)},sub_action:'remove_member'},'Remove this player from squad?')">Remove</button>
+                            </td>
+                        </tr>`;
+                    }).join('') : '<tr><td colspan="4" class="text-center text-muted py-3">No squad players found.</td></tr>'}
+                </tbody></table></div>
+            </div>
+            <div class="tab-pane fade" id="t360-matches">
+                <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>ID</th><th>Match</th><th>Venue</th><th>Status / Winner</th><th>Actions</th></tr></thead><tbody>
+                    ${matches.length ? matches.map(m => `<tr>
+                        <td>${adminCopyIdPill(m.match_code)}</td>
+                        <td><div class="fw-bold">${adminEsc(m.title || (m.team1 + ' vs ' + m.team2))}</div><div class="small text-muted">${adminEsc(m.team1)} vs ${adminEsc(m.team2)}${m.tournament_name ? ' · 🏆 ' + adminEsc(m.tournament_name) : ''}</div></td>
+                        <td class="small">${adminEsc(m.venue || '—')}</td>
+                        <td><span class="admin-badge ${m.status === 'completed' ? 'active' : (m.status === 'running' ? 'upcoming' : 'banned')}">${adminEsc(m.status)}</span>${m.winner ? `<div class="small fw-semibold">${adminEsc(m.winner)}</div>` : ''}</td>
+                        <td><a class="btn-admin-action me-1 text-decoration-none" href="./?v=scorecard&id=${Number(m.id)}" target="_blank">Scorecard</a><button class="btn-admin-action ban" onclick="team360Action('delete_match',{id:${Number(m.id)}},'Delete match? (Saved to Recovery Vault)')">Delete</button></td>
+                    </tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">No matches found for this team.</td></tr>'}
+                </tbody></table></div>
+            </div>
+            <div class="tab-pane fade" id="t360-tourns">
+                <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>ID</th><th>Tournament</th><th>Group / Points</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                    ${tourns.length ? tourns.map(tr => `<tr>
+                        <td>${adminCopyIdPill(tr.tournament_code)}</td>
+                        <td class="fw-bold">${adminEsc(tr.name)}<div class="small text-muted fw-normal">${adminEsc(tr.format || 'League')} · ${Number(tr.overs || 20)} ov</div></td>
+                        <td class="small">${adminEsc(tr.group_name || 'Group A')} · Adj Pts: <b>${Number(tr.manual_points || 0)}</b> · NRR: <b>${Number(tr.manual_nrr || 0).toFixed(2)}</b></td>
+                        <td><span class="admin-badge ${tr.entry_status === 'approved' ? 'active' : 'pending'}">${adminEsc(tr.entry_status)}</span></td>
+                        <td><a class="btn-admin-action me-1 text-decoration-none" href="./?v=tournament_view&id=${Number(tr.tournament_id)}" target="_blank">Open</a></td>
+                    </tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">Not enrolled in any tournament.</td></tr>'}
+                </tbody></table></div>
+            </div>
+        </div>`;
 }
 
 function editMatchModalOpen(id, title, team1, team2, venue, status, winner, startTime) {
@@ -2891,7 +3285,7 @@ function submitEditMatch() {
 }
 
 function deleteMatch(matchId) {
-    if (!confirm("Are you sure you want to permanently delete this match? This cannot be undone.")) return;
+    if (!confirm("Delete this match? (A backup snapshot is automatically saved in Errors & Recovery Vault.)")) return;
     let xhr = new XMLHttpRequest();
     xhr.open("POST", "app/admin-api.php?action=delete_match", true);
     xhr.setRequestHeader("Content-Type", "application/json");
@@ -2908,41 +3302,326 @@ function deleteMatch(matchId) {
     };
 }
 
-function editTournamentModalOpen(id, name, teamsCount, matchesCount, status) {
-    document.getElementById("edit-tourn-id").value = id;
-    document.getElementById("edit-tourn-name").value = name;
-    document.getElementById("edit-tourn-teams").value = teamsCount;
-    document.getElementById("edit-tourn-matches").value = matchesCount;
-    document.getElementById("edit-tourn-status").value = status;
-    const privSel = document.getElementById("edit-tourn-privacy");
-    if (privSel) {
-        const tObj = (window._adminTournsMap && window._adminTournsMap[id]) ? window._adminTournsMap[id] : null;
-        privSel.value = (tObj && String(tObj.privacy).toLowerCase() === 'private') ? 'private' : 'public';
+async function openMatchRepairModal(matchId) {
+    const mid = parseInt(matchId || 0, 10);
+    if (!mid) return;
+    window._activeMatchRepairId = mid;
+    const bodyEl = document.getElementById('match-repair-body');
+    const modalEl = document.getElementById('matchRepairModal');
+    if (!bodyEl || !modalEl) return;
+    bodyEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading technical match diagnostics...</div>';
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+    try {
+        const r = await fetch(`app/admin-api.php?action=get_match_technical_details&id=${encodeURIComponent(mid)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const res = await r.json();
+        if (!r.ok || !res || res.status !== 'success') throw new Error((res && res.message) || 'Could not load match technical state.');
+        renderMatchRepairModalContent(res.data);
+    } catch (e) {
+        bodyEl.innerHTML = `<div class="alert alert-danger m-3">${adminEsc(e.message)}</div>`;
     }
-    
-    let modal = new bootstrap.Modal(document.getElementById('editTournamentModal'));
-    modal.show();
+}
+
+function renderMatchRepairModalContent(d) {
+    const bodyEl = document.getElementById('match-repair-body');
+    if (!bodyEl || !d || !d.match) return;
+    const m = d.match;
+    const ps = d.parsed_summary || {};
+    const i1 = ps.inn1 || {};
+    const i2 = ps.inn2 || {};
+    const backups = d.backups || [];
+
+    bodyEl.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3 rounded-4 border bg-light mb-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <h5 class="fw-bold mb-0">${adminEsc(m.title || (m.team1 + ' vs ' + m.team2))}</h5>
+                    ${adminCopyIdPill(m.match_code)}
+                    ${d.json_valid ? '<span class="admin-badge active">JSON Valid</span>' : `<span class="admin-badge banned">JSON Glitch: ${adminEsc(d.json_error)}</span>`}
+                    ${Number(m.is_finalized || 0) === 1 ? '<span class="admin-badge pending">Finalized / Locked</span>' : '<span class="admin-badge upcoming">Unlocked</span>'}
+                </div>
+                <div class="small text-muted mt-1">${adminEsc(m.team1)} vs ${adminEsc(m.team2)} · Venue: ${adminEsc(m.venue || '—')} · Scorer: ${adminEsc(m.scorer_name || 'Unassigned')} (#${Number(m.primary_scorer_id || 0)})</div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="createMatchManualBackup(${Number(m.id)})"><i class="fas fa-floppy-disk me-1"></i>Save Backup Snapshot</button>
+                <a class="btn btn-sm btn-outline-dark rounded-pill px-3" href="./?v=scorecard&id=${Number(m.id)}" target="_blank">Open Scorecard</a>
+            </div>
+        </div>
+
+        <form onsubmit="event.preventDefault(); submitMatchTechnicalRepair(${Number(m.id)});">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">Match Status</label>
+                    <select id="rep-match-status" class="form-select rounded-3">
+                        <option value="upcoming" ${m.status === 'upcoming' ? 'selected' : ''}>Upcoming</option>
+                        <option value="running" ${m.status === 'running' ? 'selected' : ''}>Running (Live)</option>
+                        <option value="completed" ${m.status === 'completed' ? 'selected' : ''}>Completed</option>
+                        <option value="abandoned" ${m.status === 'abandoned' ? 'selected' : ''}>Abandoned</option>
+                        <option value="cancelled" ${m.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">Scoring Lock (is_finalized)</label>
+                    <select id="rep-match-finalized" class="form-select rounded-3">
+                        <option value="0" ${Number(m.is_finalized || 0) === 0 ? 'selected' : ''}>Unlocked (Allow Scoring/Edit)</option>
+                        <option value="1" ${Number(m.is_finalized || 0) === 1 ? 'selected' : ''}>Finalized (Locked)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">Winner / Result</label>
+                    <input type="text" id="rep-match-winner" class="form-control rounded-3" value="${adminEsc(m.winner || '')}" placeholder="Team Name / Tied">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">Primary Scorer User ID</label>
+                    <input type="number" id="rep-match-scorer-id" class="form-control rounded-3" value="${Number(m.primary_scorer_id || 0) || ''}" placeholder="User ID">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">Umpire User ID</label>
+                    <input type="number" id="rep-match-umpire-id" class="form-control rounded-3" value="${Number(m.umpire_user_id || 0) || ''}" placeholder="User ID">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">Overs Limit (noOfOvers)</label>
+                    <input type="number" id="rep-match-overs" class="form-control rounded-3" min="1" value="${Number(ps.noOfOvers || 20)}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">Current Inning (1 or 2)</label>
+                    <select id="rep-match-inning" class="form-select rounded-3">
+                        <option value="1" ${Number(ps.currentInning || 1) === 1 ? 'selected' : ''}>1st Inning</option>
+                        <option value="2" ${Number(ps.currentInning || 1) === 2 ? 'selected' : ''}>2nd Inning</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="rep-match-rollback">
+                        <label class="form-check-label small fw-semibold text-warning" for="rep-match-rollback">Rollback Stats if Unlocking</label>
+                    </div>
+                </div>
+
+                <div class="col-12 mt-2"><div class="fw-bold small text-uppercase text-muted border-bottom pb-1">Innings Score Glitch Fix (Leave or Adjust Directly)</div></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Inn 1 Runs</label><input type="number" id="rep-inn1-runs" class="form-control form-control-sm" min="0" value="${Number(i1.totalRunScored || 0)}"></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Inn 1 Wkts</label><input type="number" id="rep-inn1-wkts" class="form-control form-control-sm" min="0" max="10" value="${Number(i1.wicketFall ?? i1.totalWicket ?? 0)}"></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Inn 1 Legal Balls</label><input type="number" id="rep-inn1-balls" class="form-control form-control-sm" min="0" value="${Number(i1.ballsPlayed || 0)}"></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Inn 2 Runs</label><input type="number" id="rep-inn2-runs" class="form-control form-control-sm" min="0" value="${Number(i2.totalRunScored || 0)}"></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Inn 2 Wkts</label><input type="number" id="rep-inn2-wkts" class="form-control form-control-sm" min="0" max="10" value="${Number(i2.wicketFall ?? i2.totalWicket ?? 0)}"></div>
+                <div class="col-md-2"><label class="form-label small text-muted">Inn 2 Legal Balls</label><input type="number" id="rep-inn2-balls" class="form-control form-control-sm" min="0" value="${Number(i2.ballsPlayed || 0)}"></div>
+
+                <div class="col-12">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label small fw-bold text-muted mb-0">Raw match_data JSON (Optional Expert Edit / Auto-Healed on Save)</label>
+                        <div class="form-check small mb-0"><input class="form-check-input" type="checkbox" id="rep-apply-raw-json"><label class="form-check-label fw-semibold" for="rep-apply-raw-json">Apply Raw JSON Edits Below</label></div>
+                    </div>
+                    <textarea id="rep-raw-json" class="form-control font-monospace" rows="6" style="font-size:11px;">${adminEsc(m.match_data || '')}</textarea>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+                <span class="small text-muted"><i class="fas fa-shield-halved text-success me-1"></i>A pre-repair snapshot is automatically saved before applying fixes.</span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4"><i class="fas fa-wrench me-1"></i>Repair &amp; Save Match</button>
+                </div>
+            </div>
+        </form>
+
+        ${backups.length ? `
+            <hr class="my-3">
+            <h6 class="fw-bold mb-2"><i class="fas fa-history me-1 text-primary"></i>Saved Match Snapshots (1-Click Rollback)</h6>
+            <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>Snapshot #</th><th>Kind</th><th>Source</th><th>Saved At</th><th>Action</th></tr></thead><tbody>
+                ${backups.map(b => `<tr>
+                    <td>#${Number(b.id)}</td>
+                    <td><span class="admin-badge upcoming">${adminEsc(b.snapshot_kind)}</span></td>
+                    <td class="small">${adminEsc(b.source)}</td>
+                    <td class="small text-muted">${adminEsc(String(b.created_at || '').slice(0, 16))}</td>
+                    <td><button type="button" class="btn-admin-action verify" onclick="restoreMatchFromRepairBackup(${Number(b.id)})">Restore Snapshot</button></td>
+                </tr>`).join('')}
+            </tbody></table></div>
+        ` : ''}
+    `;
+}
+
+async function createMatchManualBackup(matchId) {
+    try {
+        const res = await adminApiPost('create_match_backup', { id: matchId });
+        alert(`Match backup #${res.vault_id || ''} saved to Recovery Vault!`);
+        openMatchRepairModal(matchId);
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+async function restoreMatchFromRepairBackup(vaultId) {
+    if (!confirm('Restore this saved snapshot over the current match?')) return;
+    try {
+        await adminApiPost('restore_deleted_entity', { id: vaultId });
+        alert('Match snapshot restored!');
+        if (window._activeMatchRepairId) await openMatchRepairModal(window._activeMatchRepairId);
+        if (document.getElementById('matches-table-tbody')) initAdminMatches();
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+async function submitMatchTechnicalRepair(matchId) {
+    const g = (eid) => document.getElementById(eid)?.value.trim() ?? '';
+    const payload = {
+        id: matchId,
+        status: g('rep-match-status'),
+        is_finalized: Number(g('rep-match-finalized') || 0),
+        winner: g('rep-match-winner'),
+        primary_scorer_id: g('rep-match-scorer-id'),
+        umpire_user_id: g('rep-match-umpire-id'),
+        noOfOvers: g('rep-match-overs'),
+        currentInning: g('rep-match-inning'),
+        rollback_stats: Boolean(document.getElementById('rep-match-rollback')?.checked) ? 1 : 0,
+        inn1_runs: g('rep-inn1-runs'),
+        inn1_wickets: g('rep-inn1-wkts'),
+        inn1_balls: g('rep-inn1-balls'),
+        inn2_runs: g('rep-inn2-runs'),
+        inn2_wickets: g('rep-inn2-wkts'),
+        inn2_balls: g('rep-inn2-balls')
+    };
+    if (document.getElementById('rep-apply-raw-json')?.checked) {
+        payload.raw_match_data = document.getElementById('rep-raw-json')?.value ?? '';
+    }
+    try {
+        const res = await adminApiPost('repair_match_technical', payload);
+        alert(res.message || 'Match repaired cleanly!');
+        await openMatchRepairModal(matchId);
+        if (document.getElementById('matches-table-tbody')) initAdminMatches();
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+function editTournamentModalOpen(id, name, teamsCount, matchesCount, status) {
+    const t = (window._adminTournsMap && window._adminTournsMap[id]) ? window._adminTournsMap[id] : {};
+    const setVal = (eid, v) => { const el = document.getElementById(eid); if (el) el.value = v ?? ''; };
+    const setChk = (eid, v) => { const el = document.getElementById(eid); if (el) el.checked = Boolean(v); };
+
+    setVal("edit-tourn-id", id);
+    setVal("edit-tourn-name", name ?? t.name ?? '');
+    setVal("edit-tourn-teams", teamsCount ?? t.teams_count ?? 8);
+    setVal("edit-tourn-matches", matchesCount ?? t.matches_count ?? 0);
+    setVal("edit-tourn-status", status ?? t.status ?? 'upcoming');
+    setVal("edit-tourn-privacy", (String(t.privacy || 'public').toLowerCase() === 'private') ? 'private' : 'public');
+    setVal("edit-tourn-format", t.format || 'League');
+    setVal("edit-tourn-type", t.type || 'T20');
+    setVal("edit-tourn-overs", t.overs ?? 20);
+    setVal("edit-tourn-ball-type", t.ball_type || 'Leather');
+    setVal("edit-tourn-city", t.city || '');
+    setVal("edit-tourn-venue", t.venue || '');
+    setVal("edit-tourn-start-date", t.start_date || '');
+    setVal("edit-tourn-end-date", t.end_date || '');
+    setVal("edit-tourn-stage", t.current_stage || 'Registration');
+    setVal("edit-tourn-squad-size", t.squad_size ?? 15);
+    setVal("edit-tourn-xi-count", t.playing_xi_count ?? 11);
+    setVal("edit-tourn-win-pts", t.win_points ?? 2);
+    setVal("edit-tourn-tie-pts", t.tie_points ?? 1);
+    setVal("edit-tourn-nr-pts", t.nr_points ?? 1);
+    setVal("edit-tourn-loss-pts", t.loss_points ?? 0);
+    setVal("edit-tourn-tie-breaker", t.tie_breaker || 'NRR');
+    setChk("edit-tourn-super-over", Number(t.super_over_enabled ?? 1) === 1);
+    setChk("edit-tourn-archived", Number(t.is_archived || 0) === 1);
+    setVal("edit-tourn-description", t.description || '');
+    setVal("edit-tourn-logo-url", t.logo_url || '');
+    setVal("edit-tourn-banner-url", t.banner_url || '');
+    setChk("edit-tourn-clear-logo", false);
+    setChk("edit-tourn-clear-banner", false);
+
+    const prev = document.getElementById("edit-tourn-logo-preview");
+    if (prev) {
+        prev.onerror = function () { this.onerror = null; this.src = "assets/images/logo.png"; };
+        prev.src = adminResolveEntityLogo(t.logo_url);
+    }
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('editTournamentModal')).show();
+
+    fetch(`app/admin-api.php?action=get_tournament_full_overview&id=${encodeURIComponent(id)}&_t=${Date.now()}`, { cache: 'no-store' })
+        .then(r => r.json())
+        .then(res => {
+            if (res && res.status === 'success' && res.data?.tournament && String(document.getElementById("edit-tourn-id")?.value) === String(id)) {
+                window._adminTournsMap[id] = res.data.tournament;
+                const ft = res.data.tournament;
+                setVal("edit-tourn-squad-size", ft.squad_size ?? 15);
+                setVal("edit-tourn-xi-count", ft.playing_xi_count ?? 11);
+                setVal("edit-tourn-win-pts", ft.win_points ?? 2);
+                setVal("edit-tourn-tie-pts", ft.tie_points ?? 1);
+                setVal("edit-tourn-nr-pts", ft.nr_points ?? 1);
+                setVal("edit-tourn-loss-pts", ft.loss_points ?? 0);
+                setVal("edit-tourn-tie-breaker", ft.tie_breaker || 'NRR');
+                setVal("edit-tourn-description", ft.description || '');
+                setChk("edit-tourn-super-over", Number(ft.super_over_enabled ?? 1) === 1);
+                setChk("edit-tourn-archived", Number(ft.is_archived || 0) === 1);
+            }
+        })
+        .catch(() => {});
+}
+
+function handleAdminEditTournMediaFile(input, kind) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    adminCompressImageFile(file, kind === 'banner' ? 900 : 400, (dataUrl) => {
+        if (kind === 'banner') {
+            const b = document.getElementById("edit-tourn-banner-url");
+            const cb = document.getElementById("edit-tourn-clear-banner");
+            if (b) b.value = dataUrl;
+            if (cb) cb.checked = false;
+        } else {
+            const l = document.getElementById("edit-tourn-logo-url");
+            const p = document.getElementById("edit-tourn-logo-preview");
+            const cl = document.getElementById("edit-tourn-clear-logo");
+            if (l) l.value = dataUrl;
+            if (p) p.src = dataUrl;
+            if (cl) cl.checked = false;
+        }
+    });
 }
 
 function submitEditTournament() {
-    let id = document.getElementById("edit-tourn-id").value;
-    let name = document.getElementById("edit-tourn-name").value.trim();
-    let teams_count = document.getElementById("edit-tourn-teams").value;
-    let matches_count = document.getElementById("edit-tourn-matches").value;
-    let status = document.getElementById("edit-tourn-status").value;
-    let privacy = document.getElementById("edit-tourn-privacy") ? document.getElementById("edit-tourn-privacy").value : 'public';
+    const g = (eid) => document.getElementById(eid)?.value.trim() ?? '';
+    const c = (eid) => Boolean(document.getElementById(eid)?.checked) ? 1 : 0;
+    const payload = {
+        id: g("edit-tourn-id"),
+        name: g("edit-tourn-name"),
+        teams_count: g("edit-tourn-teams"),
+        matches_count: g("edit-tourn-matches"),
+        status: g("edit-tourn-status"),
+        privacy: g("edit-tourn-privacy") || 'public',
+        format: g("edit-tourn-format"),
+        type: g("edit-tourn-type"),
+        overs: g("edit-tourn-overs"),
+        ball_type: g("edit-tourn-ball-type"),
+        city: g("edit-tourn-city"),
+        venue: g("edit-tourn-venue"),
+        start_date: g("edit-tourn-start-date"),
+        end_date: g("edit-tourn-end-date"),
+        current_stage: g("edit-tourn-stage"),
+        squad_size: g("edit-tourn-squad-size"),
+        playing_xi_count: g("edit-tourn-xi-count"),
+        win_points: g("edit-tourn-win-pts"),
+        tie_points: g("edit-tourn-tie-pts"),
+        nr_points: g("edit-tourn-nr-pts"),
+        loss_points: g("edit-tourn-loss-pts"),
+        tie_breaker: g("edit-tourn-tie-breaker"),
+        super_over_enabled: c("edit-tourn-super-over"),
+        is_archived: c("edit-tourn-archived"),
+        description: g("edit-tourn-description"),
+        logo_url: g("edit-tourn-logo-url"),
+        banner_url: g("edit-tourn-banner-url"),
+        clear_logo: c("edit-tourn-clear-logo"),
+        clear_banner: c("edit-tourn-clear-banner")
+    };
 
     let xhr = new XMLHttpRequest();
     xhr.open("POST", "app/admin-api.php?action=edit_tournament", true);
     xhr.setRequestHeader("Content-Type", "application/json");
-    xhr.send(JSON.stringify({ id, name, teams_count, matches_count, status, privacy }));
+    xhr.send(JSON.stringify(payload));
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
             let res = JSON.parse(xhr.responseText);
             if (res.status === "success") {
-                let modalEl = document.getElementById('editTournamentModal');
-                let modal = bootstrap.Modal.getInstance(modalEl);
-                if (modal) modal.hide();
+                bootstrap.Modal.getInstance(document.getElementById('editTournamentModal'))?.hide();
                 initAdminTournaments();
             } else {
                 alert("Error: " + res.message);
@@ -2952,7 +3631,7 @@ function submitEditTournament() {
 }
 
 function deleteTournament(tournId) {
-    if (!confirm("Are you sure you want to permanently delete this tournament?")) return;
+    if (!confirm("Delete this tournament and its fixtures? (Full backup is automatically saved in Errors & Recovery Vault.)")) return;
     let xhr = new XMLHttpRequest();
     xhr.open("POST", "app/admin-api.php?action=delete_tournament", true);
     xhr.setRequestHeader("Content-Type", "application/json");
@@ -2967,6 +3646,148 @@ function deleteTournament(tournId) {
             }
         }
     };
+}
+
+async function openTournament360Modal(tournId) {
+    const tid = parseInt(tournId || 0, 10);
+    if (!tid) return;
+    window._activeTournament360Id = tid;
+    const bodyEl = document.getElementById('tournament-360-body');
+    const modalEl = document.getElementById('tournament360Modal');
+    if (!bodyEl || !modalEl) return;
+    bodyEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading complete tournament details...</div>';
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+    try {
+        const r = await fetch(`app/admin-api.php?action=get_tournament_full_overview&id=${encodeURIComponent(tid)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const res = await r.json();
+        if (!r.ok || !res || res.status !== 'success') throw new Error((res && res.message) || 'Could not load tournament details.');
+        renderTournament360ModalContent(res.data);
+    } catch (e) {
+        bodyEl.innerHTML = `<div class="alert alert-danger m-3">${adminEsc(e.message)}</div>`;
+    }
+}
+
+async function tournament360Action(action, payload, confirmText = '') {
+    if (confirmText && !confirm(confirmText)) return;
+    try {
+        await adminApiPost(action, payload);
+        if (window._activeTournament360Id) await openTournament360Modal(window._activeTournament360Id);
+        if (document.getElementById('tournaments-table-tbody')) initAdminTournaments();
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+function adjustTournamentTeamPointsPrompt(tournId, teamId, curGroup, curPts, curNrr) {
+    const grp = prompt('Group name (e.g. Group A):', curGroup || 'Group A');
+    if (grp === null) return;
+    const pts = prompt('Manual Points Adjustment (integer, e.g. +2 or -1 or 0):', String(curPts || 0));
+    if (pts === null) return;
+    const nrr = prompt('Manual NRR Adjustment (decimal, e.g. 0.250 or 0):', String(curNrr || 0));
+    if (nrr === null) return;
+    const note = prompt('Adjustment Note:', 'Admin technical adjustment') || '';
+    tournament360Action('admin_tournament_team_action', {
+        tournament_id: tournId,
+        team_id: teamId,
+        sub_action: 'update',
+        group_name: grp,
+        manual_points: parseInt(pts || 0, 10),
+        manual_nrr: parseFloat(nrr || 0),
+        adjustment_note: note
+    });
+}
+
+function renderTournament360ModalContent(d) {
+    const bodyEl = document.getElementById('tournament-360-body');
+    if (!bodyEl || !d || !d.tournament) return;
+    const t = d.tournament;
+    const teams = d.teams || [];
+    const matches = d.matches || [];
+    const roles = d.roles || [];
+    const awards = d.awards || [];
+    const logo = adminResolveEntityLogo(t.logo_url);
+    const escAttr = (v) => String(v ?? '').replace(/'/g, "\\'");
+
+    bodyEl.innerHTML = `
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 rounded-4 border bg-light mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <img src="${adminEsc(logo)}" alt="" class="rounded border" style="width:64px;height:64px;object-fit:cover;" onerror="this.onerror=null;this.src='assets/images/logo.png';">
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h5 class="fw-bold mb-0">${adminEsc(t.name)}</h5>
+                        ${adminCopyIdPill(t.tournament_code)}
+                        <span class="admin-badge ${t.status}">${adminEsc(t.status)}</span>
+                        <span class="badge bg-secondary-subtle text-dark border">${adminEsc(t.privacy || 'public')}</span>
+                    </div>
+                    <div class="small text-muted mt-1">
+                        ${adminEsc([t.format, t.type, t.overs ? (t.overs + ' overs') : '', t.ball_type, t.city, t.venue].filter(Boolean).join(' · '))}
+                        ${t.organizer_user_name ? ` · Org: <a href="javascript:void(0)" onclick="openUser360Modal(${Number(t.created_by)})">${adminEsc(t.organizer_user_name)}</a>` : ''}
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-sm btn-outline-primary rounded-pill px-3" href="./?v=tournament_view&id=${Number(t.id)}" target="_blank">Open Live View</a>
+                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('tournament360Modal'))?.hide(); editTournamentModalOpen(${Number(t.id)}, '${escAttr(t.name)}', ${Number(t.teams_count || 8)}, ${Number(t.matches_count || 0)}, '${escAttr(t.status)}');">Edit Rules &amp; Media</button>
+                <button type="button" class="btn btn-sm btn-danger rounded-pill px-3" onclick="if(confirm('Delete tournament? (Saved to Recovery Vault)')){adminApiPost('delete_tournament',{id:${Number(t.id)}}).then(()=>{bootstrap.Modal.getInstance(document.getElementById('tournament360Modal'))?.hide();initAdminTournaments();}).catch(e=>alert(e.message));}">Delete Tournament</button>
+            </div>
+        </div>
+
+        <ul class="nav nav-pills mb-3 gap-1" role="tablist">
+            <li class="nav-item"><button type="button" class="nav-link active py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#tr360-teams">Teams &amp; Points (${teams.length})</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#tr360-matches">Fixtures &amp; Matches (${matches.length})</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#tr360-roles">Roles (${roles.length}) &amp; Awards (${awards.length})</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="tr360-teams">
+                <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>Team</th><th>Group &amp; Lock</th><th>Manual Adjust</th><th>Status</th><th>Controls</th></tr></thead><tbody>
+                    ${teams.length ? teams.map(tm => `<tr>
+                        <td><div class="fw-bold"><a href="javascript:void(0)" onclick="bootstrap.Modal.getInstance(document.getElementById('tournament360Modal'))?.hide(); openTeam360Modal(${Number(tm.team_id)});">${adminEsc(tm.name || ('Team #' + tm.team_id))}</a></div><div class="small text-muted">${adminEsc(tm.team_code)} · Cap: ${adminEsc(tm.captain || '—')}</div></td>
+                        <td class="small">${adminEsc(tm.group_name || 'Group A')} · ${tm.squad_locked == 1 ? '<span class="badge bg-warning-subtle text-dark">Locked</span>' : '<span class="badge bg-light text-muted">Open</span>'}</td>
+                        <td class="small">Pts: <b>${Number(tm.manual_points || 0)}</b> · NRR: <b>${Number(tm.manual_nrr || 0).toFixed(2)}</b>${tm.adjustment_note ? `<div class="text-muted">${adminEsc(tm.adjustment_note)}</div>` : ''}</td>
+                        <td><span class="admin-badge ${tm.status === 'approved' ? 'active' : (tm.status === 'pending' ? 'pending' : 'banned')}">${adminEsc(tm.status)}</span></td>
+                        <td>
+                            ${tm.status !== 'approved' ? `<button class="btn-admin-action verify me-1" onclick="tournament360Action('admin_tournament_team_action',{tournament_id:${Number(t.id)},team_id:${Number(tm.team_id)},sub_action:'approve'})">Approve</button>` : ''}
+                            <button class="btn-admin-action me-1" onclick="adjustTournamentTeamPointsPrompt(${Number(t.id)}, ${Number(tm.team_id)}, '${escAttr(tm.group_name || 'Group A')}', ${Number(tm.manual_points || 0)}, ${Number(tm.manual_nrr || 0)})">Adjust Pts/Grp</button>
+                            <button class="btn-admin-action me-1" onclick="tournament360Action('admin_tournament_team_action',{tournament_id:${Number(t.id)},team_id:${Number(tm.team_id)},sub_action:'update',squad_locked:${tm.squad_locked == 1 ? 0 : 1}})">${tm.squad_locked == 1 ? 'Unlock' : 'Lock'}</button>
+                            <button class="btn-admin-action ban" onclick="tournament360Action('admin_tournament_team_action',{tournament_id:${Number(t.id)},team_id:${Number(tm.team_id)},sub_action:'remove'},'Remove team from tournament?')">Remove</button>
+                        </td>
+                    </tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">No teams enrolled yet.</td></tr>'}
+                </tbody></table></div>
+            </div>
+            <div class="tab-pane fade" id="tr360-matches">
+                <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>ID</th><th>Fixture &amp; Stage</th><th>Venue / Date</th><th>Status / Winner</th><th>Actions</th></tr></thead><tbody>
+                    ${matches.length ? matches.map(m => `<tr>
+                        <td>${adminCopyIdPill(m.match_code)}</td>
+                        <td><div class="fw-bold">${adminEsc(m.team1)} vs ${adminEsc(m.team2)}</div><div class="small text-muted">${adminEsc([m.stage, m.round_name, m.group_name].filter(Boolean).join(' · '))}${m.scorer_name ? ' · Scorer: ' + adminEsc(m.scorer_name) : ''}</div></td>
+                        <td class="small">${adminEsc(m.venue || '—')}<div class="text-muted">${adminEsc(m.start_time || '')}</div></td>
+                        <td><span class="admin-badge ${m.status === 'completed' ? 'active' : (m.status === 'running' ? 'upcoming' : 'banned')}">${adminEsc(m.status)}</span>${m.winner ? `<div class="small fw-semibold">${adminEsc(m.winner)}</div>` : ''}</td>
+                        <td>
+                            <button class="btn-admin-action verify me-1" onclick="bootstrap.Modal.getInstance(document.getElementById('tournament360Modal'))?.hide(); loadAdminMatches(); setTimeout(()=>openMatchRepairModal(${Number(m.id)}),350);">Repair</button>
+                            <a class="btn-admin-action me-1 text-decoration-none" href="./?v=scorecard&id=${Number(m.id)}" target="_blank">Score</a>
+                            <button class="btn-admin-action ban" onclick="tournament360Action('delete_match',{id:${Number(m.id)}},'Delete fixture? (Saved to Recovery Vault)')">Delete</button>
+                        </td>
+                    </tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">No fixtures scheduled yet.</td></tr>'}
+                </tbody></table></div>
+            </div>
+            <div class="tab-pane fade" id="tr360-roles">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h6 class="fw-bold">Assigned Roles &amp; Scorers</h6>
+                        <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>User</th><th>Roles</th></tr></thead><tbody>
+                            ${roles.length ? roles.map(r => `<tr><td><div class="fw-bold">${adminEsc(r.name || ('User #' + r.user_id))}</div><div class="small text-muted">${adminEsc(r.mobile || '')}</div></td><td><span class="badge bg-light text-dark border">${adminEsc(r.roles || 'scorer')}</span></td></tr>`).join('') : '<tr><td colspan="2" class="text-center text-muted py-3">No custom roles assigned.</td></tr>'}
+                        </tbody></table></div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="fw-bold">Awards</h6>
+                        <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>Award</th><th>Winner</th></tr></thead><tbody>
+                            ${awards.length ? awards.map(a => `<tr><td class="fw-bold">${adminEsc(a.award_name)}</td><td>${adminEsc(a.winner_name || '—')} <span class="small text-muted">${adminEsc(a.winner_team || '')}</span></td></tr>`).join('') : '<tr><td colspan="2" class="text-center text-muted py-3">No awards recorded.</td></tr>'}
+                        </tbody></table></div>
+                    </div>
+                </div>
+            </div>
+        </div>`;
 }
 
 function editVenueModalOpen(id) {

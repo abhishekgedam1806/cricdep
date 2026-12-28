@@ -1,27 +1,137 @@
 <script>
-    document.querySelector("#admin-current-module").innerText = "System Exceptions Logging";
+    document.querySelector("#admin-current-module").innerText = "System Errors, Match Repair & Recovery Center";
 </script>
 
-<div class="admin-card">
-    <div class="admin-card-header mb-4">
-        <h5 class="admin-card-title">Uncaught Scorer Exceptions & Javascript Crashes</h5>
+<!-- A-to-Z Summary & Quick Tools -->
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="admin-card h-100 mb-0">
+            <div class="small text-muted fw-bold text-uppercase">Pending Technical Errors</div>
+            <div class="fs-3 fw-bold text-danger mt-1" id="err-summary-pending">0</div>
+            <div class="small text-muted">JS crashes, async promise failures &amp; scorer exceptions</div>
+        </div>
     </div>
+    <div class="col-md-4">
+        <div class="admin-card h-100 mb-0">
+            <div class="small text-muted fw-bold text-uppercase">Resolved Errors Log</div>
+            <div class="fs-3 fw-bold text-success mt-1" id="err-summary-resolved">0</div>
+            <div class="small text-muted">Handled errors preserved for technical audit</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-card h-100 mb-0">
+            <div class="small text-muted fw-bold text-uppercase">Recoverable Deleted &amp; Backups</div>
+            <div class="fs-3 fw-bold text-primary mt-1" id="err-summary-vault">0</div>
+            <div class="small text-muted">1-click restore for deleted Matches, Teams, Tournaments &amp; Users</div>
+        </div>
+    </div>
+</div>
 
-    <div class="admin-table-wrapper">
-        <table class="admin-table">
-            <thead>
-                <tr>
-                    <th style="width: 80px;">Log ID</th>
-                    <th>Exception Message</th>
-                    <th>Source File / Position</th>
-                    <th>User ID</th>
-                    <th>Date Logged</th>
-                    <th>Stack Trace & Resolution</th>
-                </tr>
-            </thead>
-            <tbody id="errors-table-tbody">
-                <!-- Dynamically Loaded via AJAX -->
-            </tbody>
-        </table>
+<div class="admin-card">
+    <ul class="nav nav-pills mb-3 gap-2" id="admin-errors-main-tabs" role="tablist">
+        <li class="nav-item">
+            <button type="button" class="nav-link active fw-semibold" id="tab-btn-err-logs" data-bs-toggle="pill" data-bs-target="#pane-err-logs">
+                <i class="fas fa-bug me-1"></i>Error Logs
+            </button>
+        </li>
+        <li class="nav-item">
+            <button type="button" class="nav-link fw-semibold" id="tab-btn-err-health" data-bs-toggle="pill" data-bs-target="#pane-err-health" onclick="loadSystemHealthCheck()">
+                <i class="fas fa-stethoscope me-1"></i>A-to-Z Health &amp; Auto-Fix
+            </button>
+        </li>
+        <li class="nav-item">
+            <button type="button" class="nav-link fw-semibold" id="tab-btn-err-vault" data-bs-toggle="pill" data-bs-target="#pane-err-vault" onclick="loadRecoveryVault()">
+                <i class="fas fa-rotate-left me-1"></i>Deleted &amp; Match Recovery Vault
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- Tab 1: Error Logs -->
+        <div class="tab-pane fade show active" id="pane-err-logs">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-dark active" id="err-filter-pending" onclick="initAdminErrors('pending')">Pending</button>
+                    <button type="button" class="btn btn-outline-dark" id="err-filter-resolved" onclick="initAdminErrors('resolved')">Resolved</button>
+                    <button type="button" class="btn btn-outline-dark" id="err-filter-all" onclick="initAdminErrors('all')">All Logs</button>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <input type="text" id="errors-search-input" class="form-control form-control-sm" placeholder="Filter error message, file, user..." style="width:220px;" oninput="filterAdminErrorRows(this.value)">
+                    <button type="button" class="btn btn-sm btn-outline-success" onclick="resolveAllSystemErrors()"><i class="fas fa-check-double me-1"></i>Resolve All Pending</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearResolvedSystemErrors()"><i class="fas fa-trash me-1"></i>Clear Resolved</button>
+                </div>
+            </div>
+
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 75px;">Log ID</th>
+                            <th>Exception Message</th>
+                            <th>Source File / Line</th>
+                            <th>User ID</th>
+                            <th>Status &amp; Time</th>
+                            <th>Stack Trace &amp; Control</th>
+                        </tr>
+                    </thead>
+                    <tbody id="errors-table-tbody">
+                        <!-- Dynamically Loaded via AJAX -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 2: A-to-Z Health Check & Auto-Repair -->
+        <div class="tab-pane fade" id="pane-err-health">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="small text-muted">Scans Match JSON integrity, Stuck Live Matches, Orphaned Squad/Tournament Links, Legacy Avatar Paths, and Server Environment.</div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-dark" onclick="loadSystemHealthCheck()"><i class="fas fa-rotate me-1"></i>Re-Scan System</button>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="autoRepairSystemTask('all')"><i class="fas fa-wand-magic-sparkles me-1"></i>Auto-Fix Safe Issues</button>
+                </div>
+            </div>
+            <div id="system-health-container">
+                <div class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Running platform diagnostics...</div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Deleted & Backup Recovery Vault -->
+        <div class="tab-pane fade" id="pane-err-vault">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="vault-type-filter" class="form-select form-select-sm w-auto" onchange="loadRecoveryVault()">
+                        <option value="all">All Types</option>
+                        <option value="match">Matches</option>
+                        <option value="team">Teams</option>
+                        <option value="tournament">Tournaments</option>
+                        <option value="user">Users</option>
+                        <option value="series">Series</option>
+                    </select>
+                    <select id="vault-status-filter" class="form-select form-select-sm w-auto" onchange="loadRecoveryVault()">
+                        <option value="recoverable">Recoverable</option>
+                        <option value="restored">Already Restored</option>
+                        <option value="all">All Snapshots</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-dark" onclick="loadRecoveryVault()"><i class="fas fa-rotate me-1"></i>Refresh Vault</button>
+            </div>
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Vault ID</th>
+                            <th>Type &amp; Code</th>
+                            <th>Title &amp; Source</th>
+                            <th>Snapshot Kind</th>
+                            <th>Captured At</th>
+                            <th>Restore Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recovery-vault-tbody">
+                        <tr><td colspan="6" class="text-center text-muted py-4">Open tab to load recovery snapshots...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </div>

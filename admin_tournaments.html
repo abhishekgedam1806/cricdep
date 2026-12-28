@@ -25,11 +25,12 @@
     <!-- Tournaments List -->
     <div class="col-md-8">
         <div class="admin-card">
-            <div class="admin-card-header mb-3">
-                <h5 class="admin-card-title mb-0">Tournament Fixtures & Standing Logs</h5>
-                <div class="d-flex gap-2">
-                    <input type="text" id="tournaments-search-input" class="form-control form-control-sm" placeholder="Search title or CD-T..." style="width: 200px;" oninput="filterAdminTournaments(this.value)">
+            <div class="admin-card-header mb-3 flex-wrap gap-2">
+                <h5 class="admin-card-title mb-0">Tournament Fixtures &amp; Standing Logs</h5>
+                <div class="d-flex flex-wrap gap-2">
+                    <input type="text" id="tournaments-search-input" class="form-control form-control-sm" placeholder="Search title, city or CD-T..." style="width: 210px;" oninput="filterAdminTournaments(this.value)">
                     <button type="button" class="btn-admin-action-primary btn-sm px-3 py-1" onclick="filterAdminTournaments(document.getElementById('tournaments-search-input').value)">Search</button>
+                    <button type="button" class="btn-admin-action btn-sm px-3 py-1" onclick="openRecoveryVaultQuick('tournament')"><i class="fas fa-rotate-left me-1"></i>Restore Deleted</button>
                 </div>
             </div>
             
@@ -37,10 +38,9 @@
                 <table class="admin-table">
                     <thead>
                         <tr>
-                            <th style="width: 110px;">Unique ID</th>
-                            <th>Tournament Title</th>
-                            <th>Teams Count</th>
-                            <th>Matches Scheduled</th>
+                            <th>Tournament &amp; ID</th>
+                            <th>Format / Location</th>
+                            <th>Teams / Matches</th>
                             <th>Privacy &amp; Status</th>
                             <th>Operations</th>
                         </tr>
@@ -54,36 +54,58 @@
     </div>
 </div>
 
-<!-- Edit Tournament Modal -->
+<!-- Full Edit Tournament Modal -->
 <div class="modal fade" id="editTournamentModal" tabindex="-1" aria-labelledby="editTournamentModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content" style="border-radius: var(--admin-radius-lg);">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="editTournamentModalLabel"><i class="fas fa-edit text-danger me-2"></i>Edit Tournament Details</h5>
+                <h5 class="modal-title fw-bold" id="editTournamentModalLabel"><i class="fas fa-trophy text-danger me-2"></i>Edit Full Tournament Details &amp; Rules</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form id="edit-tournament-form" onsubmit="event.preventDefault(); submitEditTournament();">
                     <input type="hidden" id="edit-tourn-id">
-                    
-                    <div class="mb-3">
-                        <label class="form-label text-muted small fw-bold mb-1">Tournament Branding Name</label>
-                        <input type="text" id="edit-tourn-name" class="form-control rounded-3" style="font-size: 14px;" required>
-                    </div>
-                    
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 rounded-3 bg-light border">
+                                <div class="d-flex align-items-center gap-3 flex-wrap">
+                                    <img id="edit-tourn-logo-preview" src="assets/images/logo.png" onerror="this.onerror=null;this.src='assets/images/logo.png';" alt="Logo" class="rounded border" style="width:52px;height:52px;object-fit:cover;">
+                                    <input type="file" id="edit-tourn-logo-file" accept="image/*" class="d-none" onchange="handleAdminEditTournMediaFile(this, 'logo')">
+                                    <input type="file" id="edit-tourn-banner-file" accept="image/*" class="d-none" onchange="handleAdminEditTournMediaFile(this, 'banner')">
+                                    <div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0" style="font-size:12px;" onclick="document.getElementById('edit-tourn-logo-file').click();"><i class="fas fa-camera me-1"></i>Logo</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0" style="font-size:12px;" onclick="document.getElementById('edit-tourn-banner-file').click();"><i class="fas fa-image me-1"></i>Banner</button>
+                                            <div class="form-check small mb-0"><input class="form-check-input" type="checkbox" id="edit-tourn-clear-logo"><label class="form-check-label text-danger" for="edit-tourn-clear-logo">Clear Logo</label></div>
+                                            <div class="form-check small mb-0"><input class="form-check-input" type="checkbox" id="edit-tourn-clear-banner"><label class="form-check-label text-danger" for="edit-tourn-clear-banner">Clear Banner</label></div>
+                                        </div>
+                                        <div class="d-flex gap-2 flex-wrap">
+                                            <input type="text" id="edit-tourn-logo-url" class="form-control form-control-sm rounded-3" placeholder="Logo URL / data URL..." style="width:210px;font-size:11px;" oninput="if(this.value.trim())document.getElementById('edit-tourn-logo-preview').src=this.value.trim();">
+                                            <input type="text" id="edit-tourn-banner-url" class="form-control form-control-sm rounded-3" placeholder="Banner URL / data URL..." style="width:210px;font-size:11px;">
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3" onclick="const tid=document.getElementById('edit-tourn-id').value; bootstrap.Modal.getInstance(document.getElementById('editTournamentModal'))?.hide(); openTournament360Modal(tid);">
+                                    <i class="fas fa-eye me-1"></i>View 360°
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small fw-bold mb-1">Tournament Branding Name *</label>
+                            <input type="text" id="edit-tourn-name" class="form-control rounded-3" style="font-size: 14px;" required>
+                        </div>
+                        <div class="col-md-3">
                             <label class="form-label text-muted small fw-bold mb-1">Teams Limit</label>
                             <input type="number" id="edit-tourn-teams" class="form-control rounded-3" style="font-size: 14px;" required min="1">
                         </div>
-                        <div class="col-md-6 mb-3">
+                        <div class="col-md-3">
                             <label class="form-label text-muted small fw-bold mb-1">Matches Count</label>
                             <input type="number" id="edit-tourn-matches" class="form-control rounded-3" style="font-size: 14px;" required min="0">
                         </div>
-                    </div>
-                    
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
+
+                        <div class="col-md-3">
                             <label class="form-label text-muted small fw-bold mb-1">Ecosystem Status</label>
                             <select id="edit-tourn-status" class="form-select rounded-3" style="font-size: 14px;">
                                 <option value="upcoming">Upcoming</option>
@@ -92,20 +114,96 @@
                                 <option value="pending_approval">Pending Approval</option>
                             </select>
                         </div>
-                        <div class="col-md-6 mb-3">
+                        <div class="col-md-3">
                             <label class="form-label text-muted small fw-bold mb-1">Privacy</label>
                             <select id="edit-tourn-privacy" class="form-select rounded-3" style="font-size: 14px;">
                                 <option value="public">Public</option>
                                 <option value="private">Private</option>
                             </select>
                         </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-muted small fw-bold mb-1">Format</label>
+                            <select id="edit-tourn-format" class="form-select rounded-3" style="font-size: 14px;">
+                                <option value="League">League</option>
+                                <option value="Knockout">Knockout</option>
+                                <option value="Group + Knockout">Group + Knockout</option>
+                                <option value="Round Robin">Round Robin</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-muted small fw-bold mb-1">Match Type</label>
+                            <input type="text" id="edit-tourn-type" class="form-control rounded-3" style="font-size: 14px;" placeholder="T20 / ODI / Tennis">
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label text-muted small fw-bold mb-1">Overs</label>
+                            <input type="number" id="edit-tourn-overs" class="form-control rounded-3" min="1" value="20">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-muted small fw-bold mb-1">Ball Type</label>
+                            <input type="text" id="edit-tourn-ball-type" class="form-control rounded-3" placeholder="Leather / Tennis">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-muted small fw-bold mb-1">City</label>
+                            <input type="text" id="edit-tourn-city" class="form-control rounded-3">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-muted small fw-bold mb-1">Primary Venue</label>
+                            <input type="text" id="edit-tourn-venue" class="form-control rounded-3">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small fw-bold mb-1">Start Date</label>
+                            <input type="text" id="edit-tourn-start-date" class="form-control rounded-3" placeholder="YYYY-MM-DD">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small fw-bold mb-1">End Date</label>
+                            <input type="text" id="edit-tourn-end-date" class="form-control rounded-3" placeholder="YYYY-MM-DD">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small fw-bold mb-1">Current Stage</label>
+                            <input type="text" id="edit-tourn-stage" class="form-control rounded-3" placeholder="Registration / Group Stage / Playoffs">
+                        </div>
+
+                        <div class="col-12 mt-2"><div class="fw-bold small text-uppercase text-muted border-bottom pb-1">Points &amp; Squad Rules</div></div>
+                        <div class="col-md-2"><label class="form-label text-muted small fw-bold mb-1">Squad Size</label><input type="number" id="edit-tourn-squad-size" class="form-control rounded-3" min="5" value="15"></div>
+                        <div class="col-md-2"><label class="form-label text-muted small fw-bold mb-1">Playing XI</label><input type="number" id="edit-tourn-xi-count" class="form-control rounded-3" min="2" value="11"></div>
+                        <div class="col-md-2"><label class="form-label text-muted small fw-bold mb-1">Win Pts</label><input type="number" id="edit-tourn-win-pts" class="form-control rounded-3" min="0" value="2"></div>
+                        <div class="col-md-2"><label class="form-label text-muted small fw-bold mb-1">Tie Pts</label><input type="number" id="edit-tourn-tie-pts" class="form-control rounded-3" min="0" value="1"></div>
+                        <div class="col-md-2"><label class="form-label text-muted small fw-bold mb-1">NR Pts</label><input type="number" id="edit-tourn-nr-pts" class="form-control rounded-3" min="0" value="1"></div>
+                        <div class="col-md-2"><label class="form-label text-muted small fw-bold mb-1">Loss Pts</label><input type="number" id="edit-tourn-loss-pts" class="form-control rounded-3" min="0" value="0"></div>
+
+                        <div class="col-md-4"><label class="form-label text-muted small fw-bold mb-1">Tie Breaker</label><input type="text" id="edit-tourn-tie-breaker" class="form-control rounded-3" value="NRR"></div>
+                        <div class="col-md-4 d-flex align-items-end gap-3">
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="edit-tourn-super-over"><label class="form-check-label small fw-semibold" for="edit-tourn-super-over">Super Over</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" id="edit-tourn-archived"><label class="form-check-label small fw-semibold text-warning" for="edit-tourn-archived">Archived</label></div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-muted small fw-bold mb-1">Description / Rules Note</label>
+                            <textarea id="edit-tourn-description" class="form-control rounded-3" rows="2" style="font-size: 13px;"></textarea>
+                        </div>
                     </div>
-                    
+
                     <div class="d-flex justify-content-end gap-2 mt-4">
                         <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-danger rounded-pill px-4">Save Changes</button>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4">Save Tournament</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tournament 360° Complete Inspector & Points/Teams Control Modal -->
+<div class="modal fade" id="tournament360Modal" tabindex="-1" aria-labelledby="tournament360ModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content" style="border-radius: var(--admin-radius-lg);">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="tournament360ModalLabel"><i class="fas fa-trophy text-danger me-2"></i>Tournament 360° Overview, Teams, Fixtures &amp; Points Control</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="tournament-360-body">
+                <div class="text-center py-5 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading complete tournament data...</div>
             </div>
         </div>
     </div>
