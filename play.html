@@ -9238,7 +9238,7 @@
 
       document.querySelectorAll(".score-counter").forEach(yy => yy.classList.add("d-none"));
       let verdEl = document.querySelector("#verdict");
-      if (verdEl) verdEl.innerHTML = resultMsg;
+      if (verdEl) verdEl.innerHTML = window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(resultMsg) : resultMsg;
 
       localStorage.setItem("match", JSON.stringify(match));
       if (typeof syncMatchToDb === 'function') syncMatchToDb();
@@ -9272,7 +9272,7 @@
         }
       }
       let resultTextEl = document.querySelector("#match-ended-result-text");
-      if (resultTextEl) resultTextEl.innerHTML = resultMsg;
+      if (resultTextEl) resultTextEl.innerHTML = window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(resultMsg) : resultMsg;
       if (modalEl && typeof bootstrap !== 'undefined') {
         let modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
         modalInstance.show();

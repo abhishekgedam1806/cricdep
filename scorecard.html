@@ -1012,6 +1012,23 @@
 			letter-spacing: 0;
 			margin-bottom: 16px;
 		}
+		.sum-result-title .cd-hl-win,
+		.sum-result-title .cd-hl-need-runs {
+			background: #ffffff;
+			color: #dc2626;
+			font-weight: 800;
+			padding: 1px 8px;
+			border-radius: 6px;
+			display: inline-block;
+		}
+		.sum-result-title .cd-hl-need-balls {
+			background: rgba(255, 255, 255, 0.22);
+			color: #ffffff;
+			font-weight: 800;
+			padding: 1px 7px;
+			border-radius: 6px;
+			display: inline-block;
+		}
 
 		.sum-result-team-grid {
 			display: grid;
@@ -3110,7 +3127,7 @@
 					</div>
 				</div>
 				<div class="sum-result-badge${badgeClass}">${badgeText}</div>
-				<div class="sum-result-title">${resultTitle || 'In Progress'}</div>
+				<div class="sum-result-title">${window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(resultTitle || 'In Progress') : (resultTitle || 'In Progress')}</div>
 				<div class="sum-result-team-grid">
 					<div class="sum-result-team">
 						<div class="sum-result-team-logo" id="sum-team-logo-${firstBatTrack}" style="${logoBg1}">
@@ -4712,7 +4729,7 @@
 									<div class="cd-cmp-row"><span class="cd-cmp-name">${esc(m.team1 || 'Team 1')}</span><span class="cd-cmp-score">${sc0}</span></div>
 									<div class="cd-cmp-row"><span class="cd-cmp-name">${esc(m.team2 || 'Team 2')}</span><span class="cd-cmp-score">${sc1}</span></div>
 								</div>
-								${verdictTxt ? `<div class="cd-cmp-div"></div><div class="cd-cmp-foot"><span class="cd-cmp-verdict">${esc(verdictTxt)}</span><span class="cd-cmp-link">Scorecard &rsaquo;</span></div>` : ''}
+								${verdictTxt ? `<div class="cd-cmp-div"></div><div class="cd-cmp-foot"><span class="cd-cmp-verdict">${window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(verdictTxt) : esc(verdictTxt)}</span><span class="cd-cmp-link">Scorecard &rsaquo;</span></div>` : ''}
 							</div>`;
 						}).join('') : '<div class="text-center py-4 text-muted small">No matches found at this venue.</div>';
 

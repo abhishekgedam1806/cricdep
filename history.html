@@ -915,7 +915,7 @@ function mpCard(m,idx){
     +cdHtml
     +'<div class="cd-cmp-div"></div>'
     +'<div class="cd-cmp-foot">'
-      +'<span class="cd-cmp-verdict">'+esc(vText)+'</span>'
+      +'<span class="cd-cmp-verdict">'+(window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(vText) : esc(vText))+'</span>'
       +(ctaAct?'<div class="cd-cmp-links"><button type="button" class="cd-cmp-link" onclick="event.stopPropagation();'+ctaAct+'">'+ctaLbl+' &rsaquo;</button></div>':'')
     +'</div>'
   +'</div>';

@@ -1651,6 +1651,22 @@ let formatCricketMatchResult = (match) => {
 	return `${capitalizeTeamName(winner)} Won${margin ? ` by ${margin}` : ''}`;
 };
 
+window.formatMatchVerdictHighlight = (rawText) => {
+	const str = String(rawText ?? '').trim();
+	if (!str) return '';
+	let out = str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+	if (/\bwon\s+by\s+\d+\s*(?:runs?|wickets?|wkts?|balls?)/i.test(out)) {
+		out = out.replace(/\bwon\s+by\s+\d+\s*(?:runs?|wickets?|wkts?|balls?)/i, m => `<span class="cd-hl-win">${m}</span>`);
+	} else if (/\bwon\s+via\s+super\s+over\b/i.test(out)) {
+		out = out.replace(/\bwon\s+via\s+super\s+over\b/i, m => `<span class="cd-hl-win">${m}</span>`);
+	} else if (/\bwon\b/i.test(out) && !/\bwon\s+toss\b/i.test(out)) {
+		out = out.replace(/\bwon\b/i, m => `<span class="cd-hl-win">${m}</span>`);
+	}
+	out = out.replace(/(\bneeds?\s+)(\d+\s*(?:runs?|r)\b)/i, '$1<span class="cd-hl-need-runs">$2</span>');
+	out = out.replace(/(\b(?:in|from)\s+)(\d+\s*(?:balls?|b)\b)/i, '$1<span class="cd-hl-need-balls">$2</span>');
+	return out;
+};
+
 let parseMatchScore = (m) => {
 	if (m) {
 		if (m.team1) m.team1 = capitalizeTeamName(m.team1);
@@ -1772,7 +1788,7 @@ let renderCricHeroLiveCard = (m) => {
 		let target = firstInningsRuns + 1;
 		let runsNeeded = target - curRuns;
 		let remBalls = (totalOvers * bpo) - curBalls;
-		statRight = `<span>Need <strong style="color:#0F172A;">${runsNeeded > 0 ? runsNeeded : 0}</strong> <span style="color:#64748B;">(${remBalls > 0 ? remBalls : 0}b)</span></span>`;
+		statRight = `<span>Need <strong class="cd-hl-need-runs">${runsNeeded > 0 ? runsNeeded : 0}</strong> <span style="color:#64748B;">(<strong class="cd-hl-need-balls">${remBalls > 0 ? remBalls : 0}b</strong>)</span></span>`;
 	} else {
 		let proj = Math.round(parseFloat(crr) * totalOvers);
 		statRight = `<span>Proj: <strong style="color:#0F172A;">${proj > 0 ? proj : 0}</strong></span>`;
@@ -2127,9 +2143,9 @@ let renderRecentMatchCard = (m) => {
 		</div>
 		
 		<!-- Winner Verdict Banner with Runs/Wickets & MoM -->
-		<div class="d-flex align-items-center justify-content-between px-3 py-2 rounded-3 mb-3" style="background: #F0FDF4; border: 1px solid #DCFCE7;">
-			<span class="fw-bold text-truncate" style="font-size: 13px; color: #065F46;">
-				${verdictText}
+		<div class="d-flex align-items-center justify-content-between px-3 py-2 rounded-3 mb-3" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
+			<span class="fw-bold text-truncate" style="font-size: 13px; color: #0F172A;">
+				${window.formatMatchVerdictHighlight(verdictText)}
 			</span>
 			${momHtml}
 		</div>
@@ -3970,7 +3986,7 @@ function renderOfficialPublicProfile(container, profile, activity, reviews) {
 				teams.append(line);
 			});
 			const footer = card.querySelector('footer');
-			footer.firstElementChild.textContent = match.result || (live ? 'Match in progress' : 'Match completed');
+			footer.firstElementChild.innerHTML = window.formatMatchVerdictHighlight(match.result || (live ? 'Match in progress' : 'Match completed'));
 			if (localStorage.getItem('user')) {
 				const links = document.createElement('div');
 				links.className = 'cd-cmp-links';
@@ -5928,7 +5944,7 @@ window.renderCompactGroundMatchCard = (m) => {
 		<div class="cd-cmp-div" aria-hidden="true"></div>
 		<div class="cd-cmp-teams">${rowsHtml}</div>
 		<div class="cd-cmp-div" aria-hidden="true"></div>
-		<footer class="cd-cmp-foot"><span class="cd-cmp-verdict">${safe(verdict)}</span><div class="cd-cmp-links"><button type="button" class="cd-cmp-link" onclick="viewSavedScorecard(${Number(m.id)})">${isLive ? 'Live Scorecard ›' : 'Scorecard ›'}</button></div></footer>
+		<footer class="cd-cmp-foot"><span class="cd-cmp-verdict">${window.formatMatchVerdictHighlight(verdict)}</span><div class="cd-cmp-links"><button type="button" class="cd-cmp-link" onclick="viewSavedScorecard(${Number(m.id)})">${isLive ? 'Live Scorecard ›' : 'Scorecard ›'}</button></div></footer>
 	</article>`;
 };
 
@@ -7161,7 +7177,7 @@ let viewMatchSummary = (matchId) => {
 
 					document.getElementById("sum-team1-score").innerText = score1;
 					document.getElementById("sum-team2-score").innerText = score2;
-					document.getElementById("sum-match-verdict").innerText = m.verdict || "Match in progress";
+					document.getElementById("sum-match-verdict").innerHTML = window.formatMatchVerdictHighlight(m.verdict || "Match in progress");
 
 					let modal = new bootstrap.Modal(document.getElementById("matchSummaryModal"));
 					modal.show();
@@ -9418,9 +9434,9 @@ let renderTournamentDashboard = (res) => {
 					</div>
 
 					<!-- Verdict Banner with Winner & MoM/Scorecard Button -->
-					<div class="d-flex align-items-center justify-content-between p-2 rounded-3 gap-2" style="background: #ECFDF5; border: 1px solid #A7F3D0;">
+					<div class="d-flex align-items-center justify-content-between p-2 rounded-3 gap-2" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
 						<div class="d-flex align-items-center text-truncate" style="min-width: 0; flex: 1;">
-							<span class="fw-bold text-truncate" style="color: #065F46; font-size: 12.5px;">${winnerText}</span>
+							<span class="fw-bold text-truncate" style="color: #0F172A; font-size: 12.5px;">${window.formatMatchVerdictHighlight(winnerText)}</span>
 						</div>
 						<div class="d-flex align-items-center gap-1.5 flex-shrink-0">
 							${momBadgeHtml}
@@ -10516,7 +10532,7 @@ let renderTournamentHeaderAndTab = (res, tabId) => {
                 };
                 resultBox.innerHTML=`<div class="ov-match-meta"><b>${escapeText(lrBadgeText)}</b><span>${escapeText(formatTournDateTime(lr.start_time))}</span></div>
                 ${overviewTeam(0)}${overviewTeam(1)}
-                <div class="ov-verdict"><i class="fas fa-trophy"></i>${escapeText(formatCricketMatchResult(lr)||'Completed')}</div>
+                <div class="ov-verdict"><i class="fas fa-trophy"></i><span>${window.formatMatchVerdictHighlight(formatCricketMatchResult(lr)||'Completed')}</span></div>
                 <button class="ov-link" onclick="viewTournamentMatchScorecard(${Number(lr.id)})">View scorecard <i class="fas fa-arrow-right"></i></button>`;
 			}
 		}

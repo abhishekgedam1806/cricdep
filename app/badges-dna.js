@@ -2515,7 +2515,7 @@
 									</div>
 									<div class="cd-cmp-div"></div>
 									<div class="cd-cmp-foot">
-										<span class="cd-cmp-verdict">${m.winner ? esc(m.winner) + ' won' : (isLive ? 'Match in progress' : 'Match completed')}</span>
+										<span class="cd-cmp-verdict">${(window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(m.winner ? m.winner + ' won' : (isLive ? 'Match in progress' : 'Match completed')) : (m.winner ? esc(m.winner) + ' won' : (isLive ? 'Match in progress' : 'Match completed')))}</span>
 										<div class="cd-cmp-links">
 											<button type="button" class="cd-cmp-link" data-bs-dismiss="modal" onclick="event.stopPropagation();if(typeof viewSavedScorecard==='function')viewSavedScorecard(${Number(m.id)});">Scorecard &rsaquo;</button>
 										</div>
@@ -2807,7 +2807,7 @@
 						<span class="cd-vs-ov">${s2.ov}</span>
 					</div>
 				</div>
-				${verdictText ? `<div class="cd-vs-strip ${statusType === 'live' ? 'is-live' : ''}"><span class="cd-vs-strip-txt">${verdictText}</span>${momHtml || ''}</div>` : ''}
+				${verdictText ? `<div class="cd-vs-strip ${statusType === 'live' ? 'is-live' : ''}"><span class="cd-vs-strip-txt">${window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(verdictText) : verdictText}</span>${momHtml || ''}</div>` : ''}
 				${linksHtml ? `<div class="cd-vs-links">${linksHtml}</div>` : ''}
 				<button type="button" class="cd-vs-cta" onclick="${ctaOnclick}">
 					<span style="width:14px;"></span>
@@ -2961,7 +2961,7 @@
 					</div>
 					<div class="cd-cmp-div"></div>
 					<div class="cd-cmp-foot">
-						<span class="cd-cmp-verdict">${verdictText}</span>
+						<span class="cd-cmp-verdict">${window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(verdictText) : verdictText}</span>
 						<div class="cd-cmp-links">
 							<button type="button" class="cd-cmp-link" onclick="event.stopPropagation();${ctaOnclick}">${ctaText} &rsaquo;</button>
 						</div>
@@ -3047,7 +3047,7 @@
 						<div class="cd-cmp-row"><span class="cd-cmp-name">${t1}</span></div>
 						<div class="cd-cmp-row"><span class="cd-cmp-name">${t2}</span></div>
 					</div>
-					${resEl ? `<div class="cd-cmp-div"></div><div class="cd-cmp-foot"><span class="cd-cmp-verdict">${resEl.textContent.trim()}</span><div class="cd-cmp-links"><span class="cd-cmp-link">Summary &rsaquo;</span></div></div>` : ''}
+					${resEl ? `<div class="cd-cmp-div"></div><div class="cd-cmp-foot"><span class="cd-cmp-verdict">${window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(resEl.textContent.trim()) : resEl.textContent.trim()}</span><div class="cd-cmp-links"><span class="cd-cmp-link">Summary &rsaquo;</span></div></div>` : ''}
 				`;
 			} catch (err) { }
 		});

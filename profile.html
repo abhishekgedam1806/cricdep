@@ -3240,7 +3240,7 @@
                             <span class="cd-vs-ov">(${ov1} Ov)</span>
                         </div>
                     </div>
-                    ${verdict ? `<div class="cd-vs-strip ${isLive ? 'is-live' : ''}"><span class="cd-vs-strip-txt">${verdict}</span></div>` : ''}
+                    ${verdict ? `<div class="cd-vs-strip ${isLive ? 'is-live' : ''}"><span class="cd-vs-strip-txt">${window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(verdict) : verdict}</span></div>` : ''}
                     <div class="d-flex justify-content-between align-items-center" style="font-size:11.5px;color:#64748B;">
                         <span>Org: <strong style="color:#0F172A;">${m.organizer_name || 'Guest'}</strong>${m.created_by ? ' (#' + m.created_by + ')' : ''} • Scorer: ${m.scorer_name || m.organizer_name || 'Guest'}</span>
                     </div>

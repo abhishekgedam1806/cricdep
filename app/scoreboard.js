@@ -114,7 +114,10 @@ let getVerdict = () => {
 
 		let match = JSON.parse(localStorage.getItem("match")) || {};
 		let resultTextEl = document.querySelector("#match-ended-result-text");
-		if (resultTextEl) resultTextEl.innerHTML = msg || match.verdict || "Match Completed";
+		if (resultTextEl) {
+			const vMsg = msg || match.verdict || "Match Completed";
+			resultTextEl.innerHTML = window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(vMsg) : vMsg;
+		}
 
 		let t1Name = (match.teams && match.teams[0]) ? match.teams[0] : "Team 1";
 		let t2Name = (match.teams && match.teams[1]) ? match.teams[1] : "Team 2";
@@ -459,14 +462,17 @@ let getVerdict = () => {
 			showMatchEndedModal(match.verdict);
 		}
 	}
-	document.querySelector("#verdict").innerHTML = match.verdict;
+	document.querySelector("#verdict").innerHTML = window.formatMatchVerdictHighlight
+		? window.formatMatchVerdictHighlight(match.verdict)
+		: match.verdict;
 	const endedBanner = document.getElementById("match-ended-banner");
 	const endedBannerVerdict = document.getElementById("match-ended-banner-verdict");
 	const isMatchEndedState = match.verdictFlag == 4 || match.status === "completed" || match.status === "finalized" || match.status === "abandoned";
 	if (endedBanner) {
 		endedBanner.classList.toggle("d-none", !isMatchEndedState);
 		if (endedBannerVerdict && isMatchEndedState) {
-			endedBannerVerdict.textContent = match.verdict || "Match has ended";
+			const vBanner = match.verdict || "Match has ended";
+			endedBannerVerdict.innerHTML = window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(vBanner) : vBanner;
 		}
 	}
 	if (isMatchEndedState) {
@@ -936,16 +942,22 @@ window.loadScore = () => {
 				: (match.teamScoreboard[1 - track].totalRunScored + 1);
 			let runsNeeded = targetVal - match.teamScoreboard[track].totalRunScored;
 			let remBowls = match.noOfOvers * bpo - match.teamScoreboard[track].ballsPlayed;
-			verdictEl.innerHTML = `${match.batting} need <strong class="status-runs-text" style="display:inline; font-size:15px; margin:0;">${runsNeeded} runs</strong> in <strong>${remBowls} balls</strong>`;
+			let needText = `${match.batting} need ${runsNeeded} ${runsNeeded === 1 ? 'run' : 'runs'} in ${remBowls} ${remBowls === 1 ? 'ball' : 'balls'}`;
+			verdictEl.innerHTML = window.formatMatchVerdictHighlight
+				? window.formatMatchVerdictHighlight(needText)
+				: `${match.batting} need <strong class="cd-hl-need-runs">${runsNeeded} runs</strong> in <strong class="cd-hl-need-balls">${remBowls} balls</strong>`;
 			if (verdictCard) verdictCard.style.borderColor = "var(--live-red)";
 		} else {
-			verdictEl.innerHTML = match.verdict || "Match just started";
+			verdictEl.innerHTML = window.formatMatchVerdictHighlight
+				? window.formatMatchVerdictHighlight(match.verdict || "Match just started")
+				: (match.verdict || "Match just started");
 			if (verdictCard) {
 				if (match.verdictFlag === 4) {
-					verdictCard.style.borderColor = "var(--live-green)";
-					verdictCard.style.background = "rgba(15, 157, 88, 0.05)";
-					verdictEl.style.color = "var(--live-green)";
-					verdictEl.innerHTML = `<div><strong>${match.verdict}</strong></div>
+					verdictCard.style.borderColor = "#E2E8F0";
+					verdictCard.style.background = "#F8FAFC";
+					verdictEl.style.color = "#0F172A";
+					let vHtml = window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(match.verdict) : match.verdict;
+					verdictEl.innerHTML = `<div><strong>${vHtml}</strong></div>
 						<div class="mt-2 text-center">
 							<button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1.5 fw-bold shadow-sm" style="display: inline-flex; align-items: center; justify-content: center; gap: 5px;" onclick="goToMatchSummary()">
 								<i class="fas fa-crown text-warning" aria-hidden="true" style="flex: 0 0 auto;"></i><span>View Player of the Match &amp; Awards</span>
@@ -2823,17 +2835,23 @@ let loadFullScorecard = (track) => {
 				elChase.classList.remove("d-none");
 				if (need <= 0) {
 					let wktsLeft = Math.max(1, maxWkts - actWkts);
-					elChase.style.borderColor = "#16A34A";
-					elChase.innerHTML = `<strong style="color:#006837;font-weight:800;">${safeStr(battingName)}</strong> won by <strong style="color:#006837;font-weight:800;">${wktsLeft} ${wktsLeft === 1 ? 'wicket' : 'wickets'}</strong>`;
+					elChase.style.borderColor = "#E2E8F0";
+					let winTxt = `${battingName} won by ${wktsLeft} ${wktsLeft === 1 ? 'wicket' : 'wickets'}`;
+					elChase.innerHTML = window.formatMatchVerdictHighlight
+						? window.formatMatchVerdictHighlight(winTxt)
+						: `<strong style="color:#0F172A;font-weight:800;">${safeStr(battingName)}</strong> <strong class="cd-hl-win">won by ${wktsLeft} ${wktsLeft === 1 ? 'wicket' : 'wickets'}</strong>`;
 				} else {
 					elChase.style.borderColor = "#F87171";
-					elChase.innerHTML = `${safeStr(battingName)} need <strong style="color:#E21C28;font-weight:800;">${need} ${need === 1 ? 'run' : 'runs'}</strong> in <strong style="color:#0F172A;font-weight:800;">${remB} ${remB === 1 ? 'ball' : 'balls'}</strong>`;
+					elChase.innerHTML = `${safeStr(battingName)} need <strong class="cd-hl-need-runs">${need} ${need === 1 ? 'run' : 'runs'}</strong> in <strong class="cd-hl-need-balls">${remB} ${remB === 1 ? 'ball' : 'balls'}</strong>`;
 				}
 			} else if (!isLive && !isSummaryActive && match.verdict && String(match.verdict).trim() !== '') {
 				let safeStr = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 				elChase.classList.remove("d-none");
-				elChase.style.borderColor = "#006837";
-				elChase.innerHTML = `<strong style="color:#006837;font-weight:800;">${safeStr(match.verdict)}</strong>`;
+				elChase.style.borderColor = "#E2E8F0";
+				elChase.style.color = "#0F172A";
+				elChase.innerHTML = window.formatMatchVerdictHighlight
+					? `<strong>${window.formatMatchVerdictHighlight(match.verdict)}</strong>`
+					: `<strong style="color:#0F172A;font-weight:800;">${safeStr(match.verdict)}</strong>`;
 			} else {
 				elChase.classList.add("d-none");
 				elChase.textContent = "";
