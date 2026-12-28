@@ -189,18 +189,32 @@ switch ($action) {
 
     case 'list_users':
         try {
-            $stmt = $pdo->query("SELECT id, name, mobile, email, city, cricket_role, profile_image, role, status FROM users ORDER BY id DESC");
+            $hasPosts = adminTableExists($pdo, 'community_posts');
+            $hasSeries = adminTableExists($pdo, 'series');
+            $postsSub = $hasPosts ? "(SELECT COUNT(*) FROM community_posts cp WHERE cp.user_id = u.id)" : "0";
+            $seriesSub = $hasSeries ? "(SELECT COUNT(*) FROM series sr WHERE sr.created_by = u.id)" : "0";
+            $stmt = $pdo->query("SELECT u.id, u.name, u.mobile, u.email, u.city, u.state, u.country, u.cricket_role,
+                u.batting_style, u.bowling_style, u.profile_image, u.role, u.status, u.bat_matches, u.bat_runs, u.bowl_wickets, u.mvp_points,
+                (SELECT COUNT(*) FROM teams t WHERE t.owner_id = u.id) AS owned_teams_count,
+                (SELECT COUNT(*) FROM matches m WHERE m.created_by = u.id OR m.primary_scorer_id = u.id OR m.umpire_user_id = u.id) AS matches_count,
+                (SELECT COUNT(*) FROM tournaments tr WHERE tr.created_by = u.id) AS tournaments_count,
+                $seriesSub AS series_count,
+                (SELECT COUNT(*) FROM grounds g WHERE g.created_by = u.id) AS grounds_count,
+                $postsSub AS posts_count
+                FROM users u ORDER BY u.id DESC");
             $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $officialMap = [];
             try {
-                $rStmt = $pdo->query("SELECT user_id, role, status FROM cricket_role_profiles WHERE status IN ('approved','pending')");
-                foreach ($rStmt->fetchAll(PDO::FETCH_ASSOC) as $rr) {
-                    $uid = (int)$rr['user_id'];
-                    $officialMap[$uid][] = [
-                        'role' => $rr['role'],
-                        'status' => $rr['status'],
-                        'code' => adminEntityCode(adminOfficialPrefix($rr['role']), $uid, 4)
-                    ];
+                if (adminTableExists($pdo, 'cricket_role_profiles')) {
+                    $rStmt = $pdo->query("SELECT user_id, role, status FROM cricket_role_profiles WHERE status IN ('approved','pending')");
+                    foreach ($rStmt->fetchAll(PDO::FETCH_ASSOC) as $rr) {
+                        $uid = (int)$rr['user_id'];
+                        $officialMap[$uid][] = [
+                            'role' => $rr['role'],
+                            'status' => $rr['status'],
+                            'code' => adminEntityCode(adminOfficialPrefix($rr['role']), $uid, 4)
+                        ];
+                    }
                 }
             } catch (Throwable $ignore) {}
             foreach ($users as &$u) {
@@ -820,20 +834,271 @@ switch ($action) {
         }
         break;
 
+    case 'get_user_full_overview':
+        try {
+            $uid = (int)($_GET['id'] ?? 0);
+            if ($uid < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid user ID."]);
+                break;
+            }
+            $uSt = $pdo->prepare("SELECT id, name, mobile, email, profile_image, cover_image, role, status,
+                batting_style, bowling_style, cricket_role, jersey_number, favorite_shot,
+                city, state, country, dob, privacy_profile, privacy_stats,
+                is_available, availability_days, availability_formats, availability_note,
+                bat_matches, bat_innings, bat_runs, bat_balls, bat_notouts, bat_highest,
+                bat_hundreds, bat_fifties, bat_fours, bat_sixes,
+                bowl_wickets, bowl_balls, bowl_runs, bowl_maidens, mvp_points, wins, created_at
+                FROM users WHERE id = ? LIMIT 1");
+            $uSt->execute([$uid]);
+            $user = $uSt->fetch(PDO::FETCH_ASSOC);
+            if (!$user) {
+                echo json_encode(["status" => "error", "message" => "User not found."]);
+                break;
+            }
+            $user['cricket_id'] = adminEntityCode('CD-P', $uid, 4);
+
+            // Teams owned or joined
+            $tSt = $pdo->prepare("SELECT DISTINCT t.id, t.name, t.captain, t.city, t.status, t.is_verified,
+                t.matches_played, t.wins, t.win_percentage, t.owner_id,
+                (t.owner_id = ?) AS is_owner, tp.role AS member_role, tp.status AS member_status
+                FROM teams t
+                LEFT JOIN team_players tp ON tp.team_id = t.id AND tp.player_id = ?
+                WHERE t.owner_id = ? OR tp.player_id = ?
+                ORDER BY is_owner DESC, t.id DESC LIMIT 100");
+            $tSt->execute([$uid, $uid, $uid, $uid]);
+            $teams = $tSt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($teams as &$tm) {
+                $tm['team_code'] = adminEntityCode('CD-TM', $tm['id'], 4);
+            }
+            unset($tm);
+
+            // Matches created, scored, or umpired
+            $mSt = $pdo->prepare("SELECT m.id, m.title, m.team1, m.team2, m.venue, m.status, m.winner, m.start_time,
+                m.stream_url, m.tournament_id, m.created_by, m.primary_scorer_id, m.umpire_user_id,
+                tr.name AS tournament_name
+                FROM matches m
+                LEFT JOIN tournaments tr ON tr.id = m.tournament_id
+                WHERE m.created_by = ? OR m.primary_scorer_id = ? OR m.umpire_user_id = ?
+                ORDER BY m.id DESC LIMIT 120");
+            $mSt->execute([$uid, $uid, $uid]);
+            $matches = $mSt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($matches as &$m) {
+                $m['match_code'] = adminEntityCode('CD-M', $m['id'], 5);
+                $roles = [];
+                if ((int)($m['created_by'] ?? 0) === $uid) $roles[] = 'Creator';
+                if ((int)($m['primary_scorer_id'] ?? 0) === $uid) $roles[] = 'Scorer';
+                if ((int)($m['umpire_user_id'] ?? 0) === $uid) $roles[] = 'Umpire';
+                $m['user_roles'] = implode(', ', $roles);
+            }
+            unset($m);
+
+            // Tournaments created
+            $trSt = $pdo->prepare("SELECT id, name, teams_count, matches_count, status, privacy, created_at
+                FROM tournaments WHERE created_by = ? ORDER BY id DESC LIMIT 100");
+            $trSt->execute([$uid]);
+            $tournaments = $trSt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($tournaments as &$tr) {
+                $tr['tournament_code'] = adminEntityCode('CD-T', $tr['id'], 4);
+            }
+            unset($tr);
+
+            // Series created
+            $series = [];
+            if (adminTableExists($pdo, 'series')) {
+                $srSt = $pdo->prepare("SELECT id, name, team1, team2, total_matches, overs, format, visibility, city, venue, status
+                    FROM series WHERE created_by = ? ORDER BY id DESC LIMIT 80");
+                $srSt->execute([$uid]);
+                $series = $srSt->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($series as &$sr) {
+                    $sr['series_code'] = adminEntityCode('CD-SR', $sr['id'], 4);
+                }
+                unset($sr);
+            }
+
+            // Grounds listed/owned
+            $hasGld = adminTableExists($pdo, 'ground_listing_details');
+            if ($hasGld) {
+                $gSt = $pdo->prepare("SELECT DISTINCT g.id, g.name, g.area, g.city, g.status, g.pitch_type
+                    FROM grounds g LEFT JOIN ground_listing_details d ON d.ground_id = g.id
+                    WHERE g.created_by = ? OR d.owner_user_id = ? ORDER BY g.id DESC LIMIT 80");
+                $gSt->execute([$uid, $uid]);
+            } else {
+                $gSt = $pdo->prepare("SELECT id, name, area, city, status, pitch_type FROM grounds WHERE created_by = ? ORDER BY id DESC LIMIT 80");
+                $gSt->execute([$uid]);
+            }
+            $grounds = $gSt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($grounds as &$g) {
+                $g['ground_code'] = adminEntityCode('CD-G', $g['id'], 4);
+            }
+            unset($g);
+
+            // Ground bookings & reviews
+            $groundBookings = [];
+            if (adminTableExists($pdo, 'ground_bookings')) {
+                $gbSt = $pdo->prepare("SELECT gb.*, g.name AS ground_name FROM ground_bookings gb LEFT JOIN grounds g ON g.id = gb.ground_id WHERE gb.user_id = ? ORDER BY gb.id DESC LIMIT 80");
+                $gbSt->execute([$uid]);
+                $groundBookings = $gbSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+            $groundReviews = [];
+            if (adminTableExists($pdo, 'ground_reviews')) {
+                $grSt = $pdo->prepare("SELECT gr.*, g.name AS ground_name FROM ground_reviews gr LEFT JOIN grounds g ON g.id = gr.ground_id WHERE gr.user_id = ? ORDER BY gr.id DESC LIMIT 80");
+                $grSt->execute([$uid]);
+                $groundReviews = $grSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            // Official profiles, gigs, official reviews
+            $officialProfiles = [];
+            if (adminTableExists($pdo, 'cricket_role_profiles')) {
+                $opSt = $pdo->prepare("SELECT * FROM cricket_role_profiles WHERE user_id = ?");
+                $opSt->execute([$uid]);
+                $officialProfiles = $opSt->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($officialProfiles as &$op) {
+                    $op['official_code'] = adminEntityCode(adminOfficialPrefix($op['role']), $uid, 4);
+                }
+                unset($op);
+            }
+            $officialGigs = [];
+            if (adminTableExists($pdo, 'official_opportunities')) {
+                $ogSt = $pdo->prepare("SELECT * FROM official_opportunities WHERE posted_by = ? ORDER BY id DESC LIMIT 80");
+                $ogSt->execute([$uid]);
+                $officialGigs = $ogSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+            $officialReviews = [];
+            if (adminTableExists($pdo, 'official_reviews')) {
+                $orSt = $pdo->prepare("SELECT r.*, uo.name AS official_name, ur.name AS reviewer_display
+                    FROM official_reviews r
+                    LEFT JOIN users uo ON uo.id = r.official_user_id
+                    LEFT JOIN users ur ON ur.id = r.reviewer_user_id
+                    WHERE r.reviewer_user_id = ? OR r.official_user_id = ? ORDER BY r.id DESC LIMIT 80");
+                $orSt->execute([$uid, $uid]);
+                $officialReviews = $orSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            // Community posts, comments, highlight comments, opponent challenges, messages
+            $communityPosts = [];
+            if (adminTableExists($pdo, 'community_posts')) {
+                $cpSt = $pdo->prepare("SELECT * FROM community_posts WHERE user_id = ? ORDER BY id DESC LIMIT 80");
+                $cpSt->execute([$uid]);
+                $communityPosts = $cpSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+            $communityComments = [];
+            if (adminTableExists($pdo, 'community_comments')) {
+                $ccSt = $pdo->prepare("SELECT c.*, p.title AS post_title FROM community_comments c LEFT JOIN community_posts p ON p.id = c.post_id WHERE c.user_id = ? ORDER BY c.id DESC LIMIT 80");
+                $ccSt->execute([$uid]);
+                $communityComments = $ccSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+            $highlightComments = [];
+            if (adminTableExists($pdo, 'community_highlight_comments')) {
+                $hcSt = $pdo->prepare("SELECT * FROM community_highlight_comments WHERE user_id = ? ORDER BY id DESC LIMIT 80");
+                $hcSt->execute([$uid]);
+                $highlightComments = $hcSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+            $opponentChallenges = [];
+            if (adminTableExists($pdo, 'opponent_challenges')) {
+                $ocSt = $pdo->prepare("SELECT * FROM opponent_challenges WHERE user_id = ? ORDER BY id DESC LIMIT 80");
+                $ocSt->execute([$uid]);
+                $opponentChallenges = $ocSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+            $communityMessages = [];
+            if (adminTableExists($pdo, 'community_messages')) {
+                $cmSt = $pdo->prepare("SELECT m.*, us.name AS sender_name, ur.name AS recipient_name
+                    FROM community_messages m
+                    LEFT JOIN users us ON us.id = m.sender_id
+                    LEFT JOIN users ur ON ur.id = m.recipient_id
+                    WHERE m.sender_id = ? OR m.recipient_id = ? ORDER BY m.id DESC LIMIT 80");
+                $cmSt->execute([$uid, $uid]);
+                $communityMessages = $cmSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            echo json_encode([
+                "status" => "success",
+                "data" => [
+                    "user" => $user,
+                    "teams" => $teams,
+                    "matches" => $matches,
+                    "tournaments" => $tournaments,
+                    "series" => $series,
+                    "grounds" => $grounds,
+                    "ground_bookings" => $groundBookings,
+                    "ground_reviews" => $groundReviews,
+                    "official_profiles" => $officialProfiles,
+                    "official_gigs" => $officialGigs,
+                    "official_reviews" => $officialReviews,
+                    "community_posts" => $communityPosts,
+                    "community_comments" => $communityComments,
+                    "highlight_comments" => $highlightComments,
+                    "opponent_challenges" => $opponentChallenges,
+                    "community_messages" => $communityMessages
+                ]
+            ]);
+        } catch (Throwable $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
     case 'edit_user_full':
         try {
-            $json = file_get_contents("php://input");
-            $data = json_decode($json, true);
+            $data = adminPostData();
             $id = isset($data['id']) ? (int)$data['id'] : 0;
-            $name = formatTeamName(trim($data['name']));
-            $mobile = trim($data['mobile']);
-            $email = !empty($data['email']) ? trim($data['email']) : null;
-            $role = trim($data['role']);
-            $status = trim($data['status']);
-            
-            $stmt = $pdo->prepare("UPDATE users SET name = ?, mobile = ?, email = ?, role = ?, status = ? WHERE id = ?");
-            $stmt->execute([$name, $mobile, $email, $role, $status, $id]);
-            logAdminAction($pdo, "Edited details of User #$id ($name)");
+            if ($id < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid user ID."]);
+                break;
+            }
+            $name = formatTeamName(trim((string)($data['name'] ?? '')));
+            $mobile = trim((string)($data['mobile'] ?? ''));
+            $email = !empty($data['email']) ? trim((string)$data['email']) : null;
+            $role = trim((string)($data['role'] ?? 'user'));
+            $status = trim((string)($data['status'] ?? 'active'));
+
+            if ($role === 'super_admin') {
+                $chkSa = $pdo->prepare("SELECT id FROM users WHERE role = 'super_admin' AND id != ? LIMIT 1");
+                $chkSa->execute([$id]);
+                if ($chkSa->fetchColumn()) {
+                    echo json_encode(["status" => "error", "message" => "Only 1 Super Admin is allowed in the system."]);
+                    break;
+                }
+            }
+
+            $sets = ["name = ?", "mobile = ?", "email = ?", "role = ?", "status = ?"];
+            $vals = [$name, $mobile, $email, $role, $status];
+
+            $strCols = [
+                'city', 'state', 'country', 'dob', 'cricket_role',
+                'batting_style', 'bowling_style', 'jersey_number', 'favorite_shot',
+                'privacy_profile', 'privacy_stats',
+                'availability_days', 'availability_formats', 'availability_note'
+            ];
+            foreach ($strCols as $col) {
+                if (array_key_exists($col, $data)) {
+                    $sets[] = "`$col` = ?";
+                    $vals[] = trim((string)$data[$col]);
+                }
+            }
+            if (array_key_exists('is_available', $data)) {
+                $sets[] = "`is_available` = ?";
+                $vals[] = !empty($data['is_available']) ? 1 : 0;
+            }
+            $intCols = [
+                'bat_matches', 'bat_innings', 'bat_runs', 'bat_balls', 'bat_highest',
+                'bowl_wickets', 'bowl_balls', 'bowl_runs', 'mvp_points', 'wins'
+            ];
+            foreach ($intCols as $col) {
+                if (array_key_exists($col, $data) && $data[$col] !== '' && $data[$col] !== null) {
+                    $sets[] = "`$col` = ?";
+                    $vals[] = max(0, (int)$data[$col]);
+                }
+            }
+            if (!empty($data['clear_profile_image'])) {
+                $sets[] = "`profile_image` = NULL";
+            }
+            if (!empty($data['clear_cover_image'])) {
+                $sets[] = "`cover_image` = NULL";
+            }
+
+            $vals[] = $id;
+            $stmt = $pdo->prepare("UPDATE users SET " . implode(', ', $sets) . " WHERE id = ?");
+            $stmt->execute($vals);
+            logAdminAction($pdo, "Edited full profile details of User #$id ($name)");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);

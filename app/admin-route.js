@@ -563,6 +563,8 @@ function filterAdminUsers(rawQ = '') {
             || String(u.name || '').toLowerCase().includes(q)
             || String(u.mobile || '').toLowerCase().includes(q)
             || String(u.email || '').toLowerCase().includes(q)
+            || String(u.city || '').toLowerCase().includes(q)
+            || String(u.cricket_role || '').toLowerCase().includes(q)
             || String(u.role || '').toLowerCase().includes(q);
     });
     tbody.innerHTML = "";
@@ -571,28 +573,44 @@ function filterAdminUsers(rawQ = '') {
         return;
     }
     list.forEach(user => {
+        if (!window._adminUsersMap) window._adminUsersMap = {};
+        window._adminUsersMap[user.id] = user;
         let avatar = user.profile_image ? user.profile_image : 'assets/images/logo.png';
         let cid = user.cricket_id || adminFormatCode('CD-P', user.id, 4);
         let offHtml = (user.official_ids || []).map(o => {
             const clr = o.status === 'approved' ? 'background:#ECFDF5;border-color:#A7F3D0;color:#047857;' : 'background:#FEF3C7;border-color:#FDE68A;color:#92400E;';
             return adminCopyIdPill(o.code, clr + 'font-size:10px;padding:1px 6px;margin-left:4px;');
         }).join('');
+        let subMeta = [user.cricket_role, user.city].filter(Boolean).join(' · ');
+        let activityLine = [
+            `Teams: <b>${Number(user.owned_teams_count || 0)}</b>`,
+            `Matches: <b>${Number(user.matches_count || 0)}</b>`,
+            `Tourns: <b>${Number(user.tournaments_count || 0)}</b>`,
+            `Series: <b>${Number(user.series_count || 0)}</b>`,
+            `Grounds: <b>${Number(user.grounds_count || 0)}</b>`,
+            `Posts: <b>${Number(user.posts_count || 0)}</b>`
+        ].join(' · ');
         let row = `
             <tr>
                 <td>
                     <div class="admin-table-avatar-info">
                         <img src="${avatar}" alt="user">
                         <div>
-                            <div class="fw-bold">${adminEsc(user.name)}</div>
+                            <div class="fw-bold"><a href="javascript:void(0)" class="text-dark text-decoration-none" onclick="openUser360Modal(${Number(user.id)})">${adminEsc(user.name)}</a></div>
+                            ${subMeta ? `<div class="small text-muted">${adminEsc(subMeta)}</div>` : ''}
                             <div class="mt-1 d-flex flex-wrap align-items-center">${adminCopyIdPill(cid)}${offHtml}</div>
                         </div>
                     </div>
                 </td>
-                <td>${adminEsc(user.mobile)}</td>
-                <td><span class="admin-badge ${user.role === 'super_admin'?'banned':(user.role==='admin'?'upcoming':'active')}" style="font-weight:700;">${adminEsc(user.role)}</span></td>
-                <td><span class="admin-badge ${user.status === 'banned' ? 'banned' : 'active'}">${adminEsc(user.status)}</span></td>
+                <td><div>${adminEsc(user.mobile)}</div>${user.email ? `<div class="small text-muted">${adminEsc(user.email)}</div>` : ''}</td>
                 <td>
-                    <button class="btn-admin-action me-2" onclick="editUserModalOpen(${user.id}, '${String(user.name || '').replace(/'/g, "\\'")}', '${String(user.mobile || '')}', '${user.email ? String(user.email).replace(/'/g, "\\'") : ''}', '${user.role}', '${user.status}')">Edit</button>
+                    <span class="admin-badge ${user.role === 'super_admin'?'banned':(user.role==='admin'?'upcoming':'active')} me-1" style="font-weight:700;">${adminEsc(user.role)}</span>
+                    <span class="admin-badge ${user.status === 'banned' ? 'banned' : 'active'}">${adminEsc(user.status)}</span>
+                </td>
+                <td class="small text-muted" style="max-width:240px;white-space:normal;line-height:1.45;">${activityLine}</td>
+                <td>
+                    <button class="btn-admin-action verify me-1" onclick="openUser360Modal(${Number(user.id)})">View All</button>
+                    <button class="btn-admin-action me-1" onclick="editUserModalOpen(${user.id}, '${String(user.name || '').replace(/'/g, "\\'")}', '${String(user.mobile || '').replace(/'/g, "\\'")}', '${user.email ? String(user.email).replace(/'/g, "\\'") : ''}', '${user.role}', '${user.status}')">Edit</button>
                     <button class="btn-admin-action ban" onclick="deleteUser(${user.id})" ${user.role === 'super_admin' ? 'disabled' : ''}>Delete</button>
                 </td>
             </tr>`;
@@ -2124,30 +2142,116 @@ function resolveSystemError(id) {
 
 // Full Edit/Delete Client Side Controllers
 
+function populateEditUserFields(u) {
+    if (!u) return;
+    document.getElementById("edit-user-id").value = u.id;
+    document.getElementById("edit-user-name").value = u.name || '';
+    document.getElementById("edit-user-mobile").value = u.mobile || '';
+    document.getElementById("edit-user-email").value = (!u.email || u.email === 'null' || u.email === 'undefined') ? '' : u.email;
+
+    const roleSel = document.getElementById("edit-user-role");
+    const roleVal = String(u.role || 'user').trim().toLowerCase() || 'user';
+    if (roleSel) {
+        if (!Array.from(roleSel.options).some(o => o.value === roleVal)) {
+            roleSel.add(new Option(roleVal, roleVal));
+        }
+        roleSel.value = roleVal;
+    }
+    const stSel = document.getElementById("edit-user-status");
+    if (stSel) stSel.value = (String(u.status || 'active').toLowerCase() === 'banned') ? 'banned' : 'active';
+
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+    const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+
+    const avPrev = document.getElementById("edit-user-avatar-preview");
+    if (avPrev) avPrev.src = u.profile_image || 'assets/images/logo.png';
+    setChk("edit-user-clear-avatar", false);
+    setChk("edit-user-clear-cover", false);
+
+    setVal("edit-user-city", u.city || '');
+    setVal("edit-user-state", u.state || '');
+    setVal("edit-user-country", u.country || '');
+    setVal("edit-user-cricket-role", u.cricket_role || '');
+    setVal("edit-user-batting-style", u.batting_style || '');
+    setVal("edit-user-bowling-style", u.bowling_style || '');
+    setVal("edit-user-jersey", u.jersey_number || '');
+    setVal("edit-user-dob", u.dob || '');
+    setVal("edit-user-fav-shot", u.favorite_shot || '');
+    setVal("edit-user-privacy-profile", (u.privacy_profile === 'private') ? 'private' : 'public');
+    setVal("edit-user-privacy-stats", (u.privacy_stats === 'private') ? 'private' : 'public');
+    setChk("edit-user-available", Number(u.is_available || 0) === 1);
+    setVal("edit-user-bat-matches", u.bat_matches ?? 0);
+    setVal("edit-user-bat-innings", u.bat_innings ?? 0);
+    setVal("edit-user-bat-runs", u.bat_runs ?? 0);
+    setVal("edit-user-bat-highest", u.bat_highest ?? 0);
+    setVal("edit-user-bowl-wickets", u.bowl_wickets ?? 0);
+    setVal("edit-user-bowl-runs", u.bowl_runs ?? 0);
+    setVal("edit-user-mvp", u.mvp_points ?? 0);
+    setVal("edit-user-wins", u.wins ?? 0);
+}
+
 function editUserModalOpen(id, name, mobile, email, role, status) {
-    document.getElementById("edit-user-id").value = id;
-    document.getElementById("edit-user-name").value = name;
-    document.getElementById("edit-user-mobile").value = mobile;
-    document.getElementById("edit-user-email").value = (email === 'null' || email === 'undefined') ? '' : email;
-    document.getElementById("edit-user-role").value = role;
-    document.getElementById("edit-user-status").value = status;
-    
-    let modal = new bootstrap.Modal(document.getElementById('editUserModal'));
-    modal.show();
+    const cached = (window._adminUsersMap && window._adminUsersMap[id]) ? window._adminUsersMap[id] : {};
+    populateEditUserFields({
+        ...cached,
+        id,
+        name: name ?? cached.name ?? '',
+        mobile: mobile ?? cached.mobile ?? '',
+        email: email ?? cached.email ?? '',
+        role: role ?? cached.role ?? 'user',
+        status: status ?? cached.status ?? 'active'
+    });
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('editUserModal')).show();
+
+    fetch(`app/admin-api.php?action=get_user_full_overview&id=${encodeURIComponent(id)}&_t=${Date.now()}`, { cache: 'no-store' })
+        .then(r => r.json())
+        .then(res => {
+            if (res && res.status === 'success' && res.data?.user && String(document.getElementById("edit-user-id")?.value) === String(id)) {
+                populateEditUserFields(res.data.user);
+            }
+        })
+        .catch(() => {});
 }
 
 function submitEditUser() {
-    let id = document.getElementById("edit-user-id").value;
-    let name = document.getElementById("edit-user-name").value.trim();
-    let mobile = document.getElementById("edit-user-mobile").value.trim();
-    let email = document.getElementById("edit-user-email").value.trim();
-    let role = document.getElementById("edit-user-role").value;
-    let status = document.getElementById("edit-user-status").value;
+    const getVal = (id) => document.getElementById(id)?.value.trim() ?? '';
+    const getChk = (id) => Boolean(document.getElementById(id)?.checked);
+    const payload = {
+        id: getVal("edit-user-id"),
+        name: getVal("edit-user-name"),
+        mobile: getVal("edit-user-mobile"),
+        email: getVal("edit-user-email"),
+        role: getVal("edit-user-role"),
+        status: getVal("edit-user-status"),
+        city: getVal("edit-user-city"),
+        state: getVal("edit-user-state"),
+        country: getVal("edit-user-country"),
+        cricket_role: getVal("edit-user-cricket-role"),
+        batting_style: getVal("edit-user-batting-style"),
+        bowling_style: getVal("edit-user-bowling-style"),
+        jersey_number: getVal("edit-user-jersey"),
+        dob: getVal("edit-user-dob"),
+        favorite_shot: getVal("edit-user-fav-shot"),
+        privacy_profile: getVal("edit-user-privacy-profile") || 'public',
+        privacy_stats: getVal("edit-user-privacy-stats") || 'public',
+        is_available: getChk("edit-user-available") ? 1 : 0,
+        bat_matches: getVal("edit-user-bat-matches"),
+        bat_innings: getVal("edit-user-bat-innings"),
+        bat_runs: getVal("edit-user-bat-runs"),
+        bat_highest: getVal("edit-user-bat-highest"),
+        bowl_wickets: getVal("edit-user-bowl-wickets"),
+        bowl_runs: getVal("edit-user-bowl-runs"),
+        mvp_points: getVal("edit-user-mvp"),
+        wins: getVal("edit-user-wins"),
+        clear_profile_image: getChk("edit-user-clear-avatar") ? 1 : 0,
+        clear_cover_image: getChk("edit-user-clear-cover") ? 1 : 0
+    };
 
     let xhr = new XMLHttpRequest();
     xhr.open("POST", "app/admin-api.php?action=edit_user_full", true);
     xhr.setRequestHeader("Content-Type", "application/json");
-    xhr.send(JSON.stringify({ id, name, mobile, email, role, status }));
+    xhr.send(JSON.stringify(payload));
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
             let res = JSON.parse(xhr.responseText);
@@ -2161,6 +2265,399 @@ function submitEditUser() {
             }
         }
     };
+}
+
+async function openUser360Modal(userId) {
+    const uid = parseInt(userId || 0, 10);
+    if (!uid) return;
+    window._activeUser360Id = uid;
+    const bodyEl = document.getElementById('user-360-body');
+    const modalEl = document.getElementById('user360Modal');
+    if (!bodyEl || !modalEl) return;
+    bodyEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading complete user data...</div>';
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+    try {
+        const r = await fetch(`app/admin-api.php?action=get_user_full_overview&id=${encodeURIComponent(uid)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const res = await r.json();
+        if (!r.ok || !res || res.status !== 'success') throw new Error((res && res.message) || 'Could not load user details.');
+        renderUser360ModalContent(res.data);
+    } catch (e) {
+        bodyEl.innerHTML = `<div class="alert alert-danger m-3">${adminEsc(e.message)}</div>`;
+    }
+}
+
+async function user360Action(action, payload, confirmText = '') {
+    if (confirmText && !confirm(confirmText)) return;
+    try {
+        await adminApiPost(action, payload);
+        if (window._activeUser360Id) await openUser360Modal(window._activeUser360Id);
+        if (document.getElementById('users-table-tbody')) initAdminUsers();
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+function renderUser360ModalContent(d) {
+    const bodyEl = document.getElementById('user-360-body');
+    if (!bodyEl || !d || !d.user) return;
+    const u = d.user;
+    const matches = d.matches || [];
+    const tourns = d.tournaments || [];
+    const series = d.series || [];
+    const teams = d.teams || [];
+    const grounds = d.grounds || [];
+    const bookings = d.ground_bookings || [];
+    const gReviews = d.ground_reviews || [];
+    const offProfiles = d.official_profiles || [];
+    const offGigs = d.official_gigs || [];
+    const offReviews = d.official_reviews || [];
+    const posts = d.community_posts || [];
+    const comments = d.community_comments || [];
+    const hlComments = d.highlight_comments || [];
+    const challenges = d.opponent_challenges || [];
+    const dms = d.community_messages || [];
+
+    const avatar = u.profile_image || 'assets/images/logo.png';
+    const isBanned = String(u.status || '').toLowerCase() === 'banned';
+    const escAttr = (v) => String(v ?? '').replace(/'/g, "\\'");
+
+    const emptyRow = (cols, msg) => `<tr><td colspan="${cols}" class="text-center text-muted py-3">${msg}</td></tr>`;
+
+    bodyEl.innerHTML = `
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 rounded-4 border bg-light mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <img src="${avatar}" alt="" class="rounded-circle border" style="width:64px;height:64px;object-fit:cover;">
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h5 class="fw-bold mb-0">${adminEsc(u.name)}</h5>
+                        ${adminCopyIdPill(u.cricket_id)}
+                        <span class="admin-badge ${u.role === 'super_admin' ? 'banned' : (u.role === 'admin' ? 'upcoming' : 'active')}">${adminEsc(u.role)}</span>
+                        <span class="admin-badge ${isBanned ? 'banned' : 'active'}">${adminEsc(u.status)}</span>
+                    </div>
+                    <div class="small text-muted mt-1">
+                        Mobile: <strong>${adminEsc(u.mobile)}</strong>
+                        ${u.email ? ` · Email: <strong>${adminEsc(u.email)}</strong>` : ''}
+                        ${u.city ? ` · ${adminEsc([u.city, u.state, u.country].filter(Boolean).join(', '))}` : ''}
+                    </div>
+                    <div class="small text-secondary mt-1">
+                        ${[u.cricket_role, u.batting_style, u.bowling_style, u.jersey_number ? `#${u.jersey_number}` : ''].filter(Boolean).map(adminEsc).join(' · ') || 'No cricket style set'}
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="./?v=profile&id=${Number(u.id)}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Public Profile</a>
+                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('user360Modal'))?.hide(); editUserModalOpen(${Number(u.id)}, '${escAttr(u.name)}', '${escAttr(u.mobile)}', '${escAttr(u.email || '')}', '${escAttr(u.role)}', '${escAttr(u.status)}');">Edit Profile &amp; Stats</button>
+                <button type="button" class="btn btn-sm ${isBanned ? 'btn-success' : 'btn-warning'} rounded-pill px-3" onclick="user360Action('update_user', { id: ${Number(u.id)}, status: '${isBanned ? 'active' : 'banned'}' })">${isBanned ? 'Unban User' : 'Ban User'}</button>
+                ${u.role !== 'super_admin' ? `<button type="button" class="btn btn-sm btn-danger rounded-pill px-3" onclick="if(confirm('Permanently delete this user?')){adminApiPost('delete_user',{id:${Number(u.id)}}).then(()=>{bootstrap.Modal.getInstance(document.getElementById('user360Modal'))?.hide();initAdminUsers();}).catch(e=>alert(e.message));}">Delete User</button>` : ''}
+            </div>
+        </div>
+
+        <ul class="nav nav-pills mb-3 gap-2 flex-wrap" role="tablist">
+            <li class="nav-item"><button class="nav-link active small py-1.5 px-3 rounded-pill" data-bs-toggle="pill" data-bs-target="#u360-profile" type="button">Profile &amp; Stats</button></li>
+            <li class="nav-item"><button class="nav-link small py-1.5 px-3 rounded-pill" data-bs-toggle="pill" data-bs-target="#u360-matches" type="button">Matches (${matches.length})</button></li>
+            <li class="nav-item"><button class="nav-link small py-1.5 px-3 rounded-pill" data-bs-toggle="pill" data-bs-target="#u360-tourns" type="button">Tournaments &amp; Series (${tourns.length + series.length})</button></li>
+            <li class="nav-item"><button class="nav-link small py-1.5 px-3 rounded-pill" data-bs-toggle="pill" data-bs-target="#u360-teams" type="button">Teams (${teams.length})</button></li>
+            <li class="nav-item"><button class="nav-link small py-1.5 px-3 rounded-pill" data-bs-toggle="pill" data-bs-target="#u360-grounds" type="button">Grounds &amp; Bookings (${grounds.length + bookings.length + gReviews.length})</button></li>
+            <li class="nav-item"><button class="nav-link small py-1.5 px-3 rounded-pill" data-bs-toggle="pill" data-bs-target="#u360-officials" type="button">Officials &amp; Gigs (${offProfiles.length + offGigs.length + offReviews.length})</button></li>
+            <li class="nav-item"><button class="nav-link small py-1.5 px-3 rounded-pill" data-bs-toggle="pill" data-bs-target="#u360-community" type="button">Community &amp; Chat (${posts.length + comments.length + hlComments.length + challenges.length + dms.length})</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Profile & Stats -->
+            <div class="tab-pane fade show active" id="u360-profile">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="border rounded-3 p-3 h-100">
+                            <h6 class="fw-bold mb-2">Full Profile Fields</h6>
+                            <div class="small lh-lg">
+                                <div><span class="text-muted">Joined:</span> ${adminEsc(u.created_at || '—')}</div>
+                                <div><span class="text-muted">Location:</span> ${adminEsc([u.city, u.state, u.country].filter(Boolean).join(', ') || '—')}</div>
+                                <div><span class="text-muted">DOB / Jersey / Shot:</span> ${adminEsc([u.dob || '—', u.jersey_number ? '#' + u.jersey_number : '—', u.favorite_shot || '—'].join(' · '))}</div>
+                                <div><span class="text-muted">Privacy:</span> Profile = <strong>${adminEsc(u.privacy_profile || 'public')}</strong>, Stats = <strong>${adminEsc(u.privacy_stats || 'public')}</strong></div>
+                                <div><span class="text-muted">Match Availability:</span> ${Number(u.is_available) ? '<span class="text-success fw-bold">Available</span>' : 'Off'} ${u.availability_days ? `(${adminEsc(u.availability_days)} · ${adminEsc(u.availability_formats || '')})` : ''}</div>
+                                ${u.availability_note ? `<div><span class="text-muted">Note:</span> ${adminEsc(u.availability_note)}</div>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="border rounded-3 p-3 h-100">
+                            <h6 class="fw-bold mb-2">Career Statistics</h6>
+                            <div class="row g-2 text-center">
+                                <div class="col-4"><div class="border rounded p-2"><div class="fw-bold">${Number(u.bat_matches || 0)}</div><div class="small text-muted">Matches</div></div></div>
+                                <div class="col-4"><div class="border rounded p-2"><div class="fw-bold">${Number(u.bat_runs || 0)}</div><div class="small text-muted">Runs</div></div></div>
+                                <div class="col-4"><div class="border rounded p-2"><div class="fw-bold">${Number(u.bat_highest || 0)}</div><div class="small text-muted">Highest</div></div></div>
+                                <div class="col-4"><div class="border rounded p-2"><div class="fw-bold">${Number(u.bowl_wickets || 0)}</div><div class="small text-muted">Wickets</div></div></div>
+                                <div class="col-4"><div class="border rounded p-2"><div class="fw-bold">${Number(u.mvp_points || 0)}</div><div class="small text-muted">MVP</div></div></div>
+                                <div class="col-4"><div class="border rounded p-2"><div class="fw-bold">${Number(u.wins || 0)}</div><div class="small text-muted">Wins</div></div></div>
+                            </div>
+                            ${u.cover_image ? `<div class="mt-2 small text-muted">Cover photo uploaded <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2" onclick="user360Action('edit_user_full',{id:${Number(u.id)},name:'${escAttr(u.name)}',mobile:'${escAttr(u.mobile)}',email:'${escAttr(u.email || '')}',role:'${escAttr(u.role)}',status:'${escAttr(u.status)}',clear_cover_image:1},'Remove cover photo?')">Remove Cover</button></div>` : ''}
+                            ${u.profile_image ? `<div class="mt-1 small text-muted">Profile photo uploaded <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2" onclick="user360Action('edit_user_full',{id:${Number(u.id)},name:'${escAttr(u.name)}',mobile:'${escAttr(u.mobile)}',email:'${escAttr(u.email || '')}',role:'${escAttr(u.role)}',status:'${escAttr(u.status)}',clear_profile_image:1},'Remove profile photo?')">Remove Photo</button></div>` : ''}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Matches -->
+            <div class="tab-pane fade" id="u360-matches">
+                <div class="admin-table-wrapper">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Match &amp; Role</th><th>Venue &amp; Date</th><th>Status / Winner</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${matches.length ? matches.map(m => `
+                                <tr>
+                                    <td>${adminCopyIdPill(m.match_code)}</td>
+                                    <td><div class="fw-bold">${adminEsc(m.title || (m.team1 + ' vs ' + m.team2))}</div><div class="small text-muted">${adminEsc(m.team1)} vs ${adminEsc(m.team2)} · <span class="text-primary fw-semibold">${adminEsc(m.user_roles)}</span></div>${m.tournament_name ? `<div class="small text-muted">🏆 ${adminEsc(m.tournament_name)}</div>` : ''}</td>
+                                    <td class="small"><div>${adminEsc(m.venue || '—')}</div><div class="text-muted">${adminEsc(m.start_time || '')}</div></td>
+                                    <td><span class="admin-badge ${m.status === 'completed' ? 'active' : (m.status === 'running' ? 'upcoming' : 'banned')}">${adminEsc(m.status)}</span>${m.winner ? `<div class="small text-muted mt-1">${adminEsc(m.winner)}</div>` : ''}</td>
+                                    <td>
+                                        <a href="./?v=scorecard&id=${Number(m.id)}" target="_blank" rel="noopener" class="btn-admin-action me-1 text-decoration-none">Open</a>
+                                        <button type="button" class="btn-admin-action me-1" onclick="bootstrap.Modal.getInstance(document.getElementById('user360Modal'))?.hide(); jumpToAdminEntity('match','${escAttr(m.match_code)}')">Manage</button>
+                                        ${m.status === 'running' ? `<button type="button" class="btn-admin-action ban me-1" onclick="user360Action('update_match',{id:${Number(m.id)},status:'cancelled'},'Force cancel this match?')">Cancel</button>` : ''}
+                                        <button type="button" class="btn-admin-action ban" onclick="user360Action('delete_match',{id:${Number(m.id)}},'Delete this match permanently?')">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('') : emptyRow(5, 'No matches created, scored, or umpired by this user.')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tournaments & Series -->
+            <div class="tab-pane fade" id="u360-tourns">
+                <h6 class="fw-bold mb-2">Tournaments Created (${tourns.length})</h6>
+                <div class="admin-table-wrapper mb-4">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Title</th><th>Teams / Matches</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${tourns.length ? tourns.map(t => `
+                                <tr>
+                                    <td>${adminCopyIdPill(t.tournament_code)}</td>
+                                    <td class="fw-bold">${adminEsc(t.name)} <span class="badge bg-light text-dark border">${adminEsc(t.privacy || 'public')}</span></td>
+                                    <td class="small">${Number(t.teams_count || 0)} teams · ${Number(t.matches_count || 0)} matches</td>
+                                    <td><span class="admin-badge ${t.status}">${adminEsc(t.status)}</span></td>
+                                    <td>
+                                        <a href="./?v=tournament_view&id=${Number(t.id)}" target="_blank" rel="noopener" class="btn-admin-action me-1 text-decoration-none">Open</a>
+                                        <button type="button" class="btn-admin-action me-1" onclick="bootstrap.Modal.getInstance(document.getElementById('user360Modal'))?.hide(); jumpToAdminEntity('tournament','${escAttr(t.tournament_code)}')">Manage</button>
+                                        <button type="button" class="btn-admin-action ban" onclick="user360Action('delete_tournament',{id:${Number(t.id)}},'Delete this tournament permanently?')">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('') : emptyRow(5, 'No tournaments created by this user.')}
+                        </tbody>
+                    </table>
+                </div>
+                <h6 class="fw-bold mb-2">Series Created (${series.length})</h6>
+                <div class="admin-table-wrapper">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Series</th><th>Format / Overs</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${series.length ? series.map(s => `
+                                <tr>
+                                    <td>${adminCopyIdPill(s.series_code)}</td>
+                                    <td class="fw-bold">${adminEsc(s.name)}</td>
+                                    <td class="small">${adminEsc([s.team1, s.team2].filter(Boolean).join(' vs ') || s.format)} · ${Number(s.overs || 20)} ov</td>
+                                    <td><span class="admin-badge ${s.status === 'active' ? 'active' : 'upcoming'}">${adminEsc(s.status)}</span></td>
+                                    <td>
+                                        <a href="./?v=series_view&id=${Number(s.id)}" target="_blank" rel="noopener" class="btn-admin-action me-1 text-decoration-none">Open</a>
+                                        <button type="button" class="btn-admin-action me-1" onclick="bootstrap.Modal.getInstance(document.getElementById('user360Modal'))?.hide(); jumpToAdminEntity('series','${escAttr(s.series_code)}')">Manage</button>
+                                        <button type="button" class="btn-admin-action ban" onclick="user360Action('delete_series',{id:${Number(s.id)}},'Delete this series?')">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('') : emptyRow(5, 'No series created by this user.')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Teams -->
+            <div class="tab-pane fade" id="u360-teams">
+                <div class="admin-table-wrapper">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Team Name</th><th>Relation</th><th>Stats &amp; Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${teams.length ? teams.map(tm => `
+                                <tr>
+                                    <td>${adminCopyIdPill(tm.team_code)}</td>
+                                    <td class="fw-bold">${adminEsc(tm.name)} ${tm.is_verified == 1 ? '<i class="fas fa-circle-check text-primary"></i>' : ''}</td>
+                                    <td class="small">${Number(tm.is_owner) ? '<span class="badge bg-primary-subtle text-primary border">Owner</span>' : adminEsc(tm.member_role || 'Member')}</td>
+                                    <td class="small">${Number(tm.matches_played || 0)}m · ${Number(tm.wins || 0)}w · <span class="admin-badge ${tm.status === 'active' ? 'active' : 'banned'}">${adminEsc(tm.status)}</span></td>
+                                    <td>
+                                        <button type="button" class="btn-admin-action verify me-1" onclick="user360Action('update_team',{id:${Number(tm.id)},is_verified:${tm.is_verified == 1 ? 0 : 1}})">${tm.is_verified == 1 ? 'Unverify' : 'Verify'}</button>
+                                        <button type="button" class="btn-admin-action me-1" onclick="bootstrap.Modal.getInstance(document.getElementById('user360Modal'))?.hide(); jumpToAdminEntity('team','${escAttr(tm.team_code)}')">Manage</button>
+                                        <button type="button" class="btn-admin-action ban" onclick="user360Action('delete_team',{id:${Number(tm.id)}},'Delete this team?')">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('') : emptyRow(5, 'No teams owned or joined by this user.')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Grounds, Bookings & Reviews -->
+            <div class="tab-pane fade" id="u360-grounds">
+                <h6 class="fw-bold mb-2">Grounds Listed / Owned (${grounds.length})</h6>
+                <div class="admin-table-wrapper mb-3">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Ground</th><th>City</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${grounds.length ? grounds.map(g => `
+                                <tr>
+                                    <td>${adminCopyIdPill(g.ground_code)}</td>
+                                    <td class="fw-bold">${adminEsc(g.name)}</td>
+                                    <td class="small">${adminEsc([g.area, g.city].filter(Boolean).join(', ') || '—')}</td>
+                                    <td><span class="admin-badge ${g.status === 'approved' ? 'active' : 'banned'}">${adminEsc(g.status)}</span></td>
+                                    <td>
+                                        <button type="button" class="btn-admin-action me-1" onclick="bootstrap.Modal.getInstance(document.getElementById('user360Modal'))?.hide(); jumpToAdminEntity('venue','${escAttr(g.ground_code)}')">Manage</button>
+                                        <button type="button" class="btn-admin-action ban" onclick="user360Action('delete_venue',{id:${Number(g.id)}},'Suspend/delete this ground?')">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('') : emptyRow(5, 'No grounds listed by this user.')}
+                        </tbody>
+                    </table>
+                </div>
+                <h6 class="fw-bold mb-2">Ground Bookings (${bookings.length})</h6>
+                <div class="admin-table-wrapper mb-3">
+                    <table class="admin-table">
+                        <thead><tr><th>Ground</th><th>Date &amp; Slot</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${bookings.length ? bookings.map(b => `
+                                <tr>
+                                    <td class="fw-semibold">${adminEsc(b.ground_name || 'Ground #' + b.ground_id)}</td>
+                                    <td class="small">${adminEsc(b.booking_date)} · ${adminEsc(b.slot)}</td>
+                                    <td><span class="admin-badge ${b.status === 'approved' ? 'active' : 'banned'}">${adminEsc(b.status)}</span></td>
+                                    <td>
+                                        <button type="button" class="btn-admin-action verify me-1" onclick="user360Action('update_ground_booking',{id:${Number(b.id)},status:'approved'})">Approve</button>
+                                        <button type="button" class="btn-admin-action me-1" onclick="user360Action('update_ground_booking',{id:${Number(b.id)},status:'cancelled'})">Cancel</button>
+                                        <button type="button" class="btn-admin-action ban" onclick="user360Action('delete_ground_booking',{id:${Number(b.id)}},'Delete booking?')">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('') : emptyRow(4, 'No ground bookings by this user.')}
+                        </tbody>
+                    </table>
+                </div>
+                <h6 class="fw-bold mb-2">Ground Reviews (${gReviews.length})</h6>
+                <div class="admin-table-wrapper">
+                    <table class="admin-table">
+                        <thead><tr><th>Ground</th><th>Rating</th><th>Comment</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${gReviews.length ? gReviews.map(gr => `
+                                <tr>
+                                    <td class="fw-semibold">${adminEsc(gr.ground_name || 'Ground #' + gr.ground_id)}</td>
+                                    <td>${Number(gr.rating)} ★</td>
+                                    <td class="small" style="white-space:normal;">${adminEsc(gr.comment || '—')}</td>
+                                    <td><button type="button" class="btn-admin-action ban" onclick="user360Action('delete_ground_review',{id:${Number(gr.id)}},'Delete this ground review?')">Delete</button></td>
+                                </tr>
+                            `).join('') : emptyRow(4, 'No ground reviews by this user.')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Officials & Gigs -->
+            <div class="tab-pane fade" id="u360-officials">
+                <h6 class="fw-bold mb-2">Official Role Profiles (${offProfiles.length})</h6>
+                <div class="admin-table-wrapper mb-3">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Role</th><th>Area / Fees</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${offProfiles.length ? offProfiles.map(op => `
+                                <tr>
+                                    <td>${adminCopyIdPill(op.official_code)}</td>
+                                    <td class="fw-bold text-capitalize">${adminEsc(op.role)}</td>
+                                    <td class="small">${adminEsc(op.service_location || '—')}</td>
+                                    <td><span class="admin-badge ${op.status === 'approved' ? 'active' : 'banned'}">${adminEsc(op.status)}</span></td>
+                                    <td>
+                                        ${op.status !== 'approved' ? `<button type="button" class="btn-admin-action verify me-1" onclick="user360Action('update_cricket_official',{user_id:${Number(op.user_id)},role:'${escAttr(op.role)}',status:'approved'})">Approve</button>` : `<button type="button" class="btn-admin-action me-1" onclick="user360Action('update_cricket_official',{user_id:${Number(op.user_id)},role:'${escAttr(op.role)}',status:'changes_requested',review_note:'Suspended by Admin'})">Suspend</button>`}
+                                        <button type="button" class="btn-admin-action ban" onclick="user360Action('delete_cricket_official',{user_id:${Number(op.user_id)},role:'${escAttr(op.role)}'},'Remove this official profile?')">Remove</button>
+                                    </td>
+                                </tr>
+                            `).join('') : emptyRow(5, 'No official profiles registered.')}
+                        </tbody>
+                    </table>
+                </div>
+                <h6 class="fw-bold mb-2">Posted Official Gigs (${offGigs.length})</h6>
+                <div class="admin-table-wrapper mb-3">
+                    <table class="admin-table">
+                        <thead><tr><th>Title</th><th>Role / City</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${offGigs.length ? offGigs.map(og => `
+                                <tr>
+                                    <td class="fw-bold">${adminEsc(og.title)}</td>
+                                    <td class="small">${adminEsc(og.role)} · ${adminEsc(og.city)} (${adminEsc(og.match_date)})</td>
+                                    <td><span class="admin-badge ${og.status === 'open' ? 'active' : 'banned'}">${adminEsc(og.status)}</span></td>
+                                    <td>
+                                        <button type="button" class="btn-admin-action me-1" onclick="user360Action('update_official_opportunity',{id:${Number(og.id)},status:'${og.status === 'open' ? 'closed' : 'open'}'})">${og.status === 'open' ? 'Close' : 'Reopen'}</button>
+                                        <button type="button" class="btn-admin-action ban" onclick="user360Action('delete_official_opportunity',{id:${Number(og.id)}},'Delete this gig?')">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('') : emptyRow(4, 'No gigs posted by this user.')}
+                        </tbody>
+                    </table>
+                </div>
+                <h6 class="fw-bold mb-2">Official Reviews (${offReviews.length})</h6>
+                <div class="admin-table-wrapper">
+                    <table class="admin-table">
+                        <thead><tr><th>Official</th><th>Reviewer</th><th>Rating</th><th>Comment</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${offReviews.length ? offReviews.map(or => `
+                                <tr>
+                                    <td class="small">${adminEsc(or.official_name || '#' + or.official_user_id)}</td>
+                                    <td class="small">${adminEsc(or.reviewer_display || or.reviewer_name)}</td>
+                                    <td>${Number(or.rating)} ★</td>
+                                    <td class="small" style="white-space:normal;">${adminEsc(or.comment || '—')}</td>
+                                    <td><button type="button" class="btn-admin-action ban" onclick="user360Action('delete_official_review',{id:${Number(or.id)}},'Delete official review?')">Delete</button></td>
+                                </tr>
+                            `).join('') : emptyRow(5, 'No official reviews found.')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Community & Chat -->
+            <div class="tab-pane fade" id="u360-community">
+                <h6 class="fw-bold mb-2">Feed Posts &amp; Polls (${posts.length})</h6>
+                <div class="admin-table-wrapper mb-3">
+                    <table class="admin-table">
+                        <thead><tr><th>Kind</th><th>Content</th><th>Date</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${posts.length ? posts.map(p => `
+                                <tr>
+                                    <td><span class="badge bg-light text-dark border">${adminEsc(p.kind)}</span></td>
+                                    <td class="small" style="white-space:normal;"><strong>${adminEsc(p.title || '')}</strong> ${adminEsc(p.body)}</td>
+                                    <td class="small text-muted">${adminEsc(String(p.created_at || '').slice(0, 16))}</td>
+                                    <td><button type="button" class="btn-admin-action ban" onclick="user360Action('delete_community_post',{id:${Number(p.id)}},'Delete this post?')">Delete</button></td>
+                                </tr>
+                            `).join('') : emptyRow(4, 'No community posts.')}
+                        </tbody>
+                    </table>
+                </div>
+                <h6 class="fw-bold mb-2">Post &amp; Highlight Comments (${comments.length + hlComments.length})</h6>
+                <div class="admin-table-wrapper mb-3">
+                    <table class="admin-table">
+                        <thead><tr><th>Type</th><th>Comment</th><th>Date</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${(comments.length || hlComments.length) ? [
+                                ...comments.map(c => `<tr><td class="small">Post #${Number(c.post_id)}</td><td class="small" style="white-space:normal;">${adminEsc(c.body)}</td><td class="small text-muted">${adminEsc(String(c.created_at || '').slice(0, 16))}</td><td><button type="button" class="btn-admin-action ban" onclick="user360Action('delete_community_comment',{id:${Number(c.id)}},'Delete comment?')">Delete</button></td></tr>`),
+                                ...hlComments.map(hc => `<tr><td class="small">Highlight: ${adminEsc(hc.highlight_key)}</td><td class="small" style="white-space:normal;">${adminEsc(hc.body)}</td><td class="small text-muted">${adminEsc(String(hc.created_at || '').slice(0, 16))}</td><td><button type="button" class="btn-admin-action ban" onclick="user360Action('delete_highlight_comment',{id:${Number(hc.id)}},'Delete highlight comment?')">Delete</button></td></tr>`)
+                            ].join('') : emptyRow(4, 'No comments posted.')}
+                        </tbody>
+                    </table>
+                </div>
+                <h6 class="fw-bold mb-2">Opponent Challenges (${challenges.length}) &amp; Direct Messages (${dms.length})</h6>
+                <div class="admin-table-wrapper">
+                    <table class="admin-table">
+                        <thead><tr><th>Type</th><th>Details</th><th>Date / Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            ${(challenges.length || dms.length) ? [
+                                ...challenges.map(ch => `<tr><td class="small fw-semibold">Challenge (${adminEsc(ch.team_name)})</td><td class="small" style="white-space:normal;">${adminEsc(ch.match_date)} · ${adminEsc(ch.overs)} · ${adminEsc([ch.ground_name, ch.city].filter(Boolean).join(', '))} ${ch.notes ? '— ' + adminEsc(ch.notes) : ''}</td><td><span class="admin-badge ${ch.status === 'open' ? 'active' : 'banned'}">${adminEsc(ch.status)}</span></td><td>${ch.status === 'open' ? `<button type="button" class="btn-admin-action me-1" onclick="user360Action('update_opponent_challenge_status',{id:${Number(ch.id)},status:'closed'})">Close</button>` : ''}<button type="button" class="btn-admin-action ban" onclick="user360Action('delete_opponent_challenge',{id:${Number(ch.id)}},'Delete challenge?')">Delete</button></td></tr>`),
+                                ...dms.map(dm => `<tr><td class="small fw-semibold">DM (${adminEsc(dm.sender_name || dm.sender_id)} → ${adminEsc(dm.recipient_name || dm.recipient_id)})</td><td class="small" style="white-space:normal;">${adminEsc(dm.body)}</td><td class="small text-muted">${adminEsc(String(dm.created_at || '').slice(0, 16))}</td><td><button type="button" class="btn-admin-action ban" onclick="user360Action('delete_community_message',{id:${Number(dm.id)}},'Delete message?')">Delete</button></td></tr>`)
+                            ].join('') : emptyRow(4, 'No challenges or messages.')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    `;
 }
 
 function deleteUser(userId) {
