@@ -276,7 +276,7 @@ function cricAuthDemoOtpEnabled() {
 function cricAuthLocalAdminDemoEnabled() {
     $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
     $host = preg_replace('/:\\d+$/', '', $host);
-    return in_array($host, ['localhost', '127.0.0.1', '::1'], true);
+    return in_array($host, ['localhost', '127.0.0.1', '::1', 'cricdemo.solocomdigi.com'], true);
 }
 function cricAuthFirebaseSession($pdo, $data) {
     $identity = cricAuthFirebaseIdentity($data['idToken'] ?? '');

@@ -183,7 +183,7 @@
 
                 <div id="admin-local-demo-toggle" class="d-none mt-3 pt-2 border-top">
                     <button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none" onclick="openLocalDemoAdminLogin()">
-                        <i class="fas fa-mobile-screen-button me-1"></i> Use Localhost Demo Mobile
+                        <i class="fas fa-mobile-screen-button me-1"></i> Use Demo Admin Mobile
                     </button>
                 </div>
             </div>
@@ -210,7 +210,7 @@
                         <div class="d-flex align-items-center border rounded-3 p-2 bg-white" style="border-width: 1.5px !important; min-height: 48px;">
                             <span class="fw-bold text-dark me-2 small">+91</span>
                             <div style="width: 1.5px; height: 16px; background-color: var(--admin-border); margin-right: 8px;"></div>
-                            <input type="tel" id="admin-mobile" class="admin-demo-mobile w-100" placeholder="Enter admin mobile" maxlength="10" inputmode="numeric" autocomplete="tel-national">
+                            <input type="tel" id="admin-mobile" class="admin-demo-mobile w-100" placeholder="Enter admin mobile" maxlength="10" inputmode="numeric" autocomplete="tel-national" onkeydown="if(event.key==='Enter'){event.preventDefault();sendAdminOtp();}">
                         </div>
                         <div class="form-text text-start text-muted mt-1" style="font-size: 11px;">
                             Demo numbers <strong>8888888888</strong> or <strong>7777777777</strong>
@@ -218,7 +218,7 @@
                     </div>
                 </div>
                 <button type="button" id="btn-send-otp" class="btn-admin-action-primary w-100 py-3 rounded-3 mb-2" onclick="sendAdminOtp()">Send Security Code</button>
-                <button type="button" class="btn btn-link btn-sm text-secondary w-100" onclick="backToSecureLogin()">Back to Email / Google Sign In</button>
+                <button type="button" class="btn btn-link btn-sm text-secondary w-100" onclick="backToSecureLogin()">Sign in with Email / Google</button>
             </div>
 
             <div id="step-otp" class="d-none">
@@ -229,7 +229,7 @@
                             <label for="admin-otp">Enter 4-Digit Security Code</label>
                             <span class="text-danger fw-bold small" style="font-size: 11px;">Demo Code: 1234</span>
                         </div>
-                        <input type="text" id="admin-otp" class="admin-form-control text-center tracking-widest fs-4 fw-bold" placeholder="• • • •" inputmode="numeric" autocomplete="one-time-code" maxlength="4" style="height: 48px;">
+                        <input type="text" id="admin-otp" class="admin-form-control text-center tracking-widest fs-4 fw-bold" placeholder="• • • •" inputmode="numeric" autocomplete="one-time-code" maxlength="4" style="height: 48px;" onkeydown="if(event.key==='Enter'){event.preventDefault();verifyAdminOtp();}">
                     </div>
                 </div>
                 <button type="button" id="btn-verify-otp" class="btn-admin-action-primary w-100 py-3 rounded-3 mb-2" onclick="verifyAdminOtp()">Verify &amp; Authenticate</button>
@@ -245,7 +245,7 @@
     <script type="module" src="app/firebase-auth.js?v=1"></script>
     <script>
         const demoAdminMobiles = ["8888888888", "7777777777"];
-        const localAdminDemoHost = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+        const localAdminDemoHost = ["localhost", "127.0.0.1", "::1", "cricdemo.solocomdigi.com"].includes(window.location.hostname.toLowerCase());
         const adminAuth = { mobile: "", otpSent: false };
         let adminSuppressAutoMfa = false;
         let adminExplicitSignIn = false;
