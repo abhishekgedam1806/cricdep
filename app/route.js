@@ -1256,14 +1256,23 @@ function openHomeQuickCreate() {
 
 async function loadHomePromotions() {
     const host = document.getElementById('cd-promotions');
+    if (window._cdPromoTimer) {
+        clearInterval(window._cdPromoTimer);
+        window._cdPromoTimer = null;
+    }
     if (!host) return;
     try {
         const result = await fetch('app/api.php?action=home_promotions', {cache:'no-store'}).then(r=>r.json());
-        if (!host.isConnected || !result.data?.length) return;
+        const cfg = result.settings || {};
+        if (!host.isConnected || cfg.banners_enabled === false || !result.data?.length) {
+            host.replaceChildren();
+            host.hidden = true;
+            return;
+        }
         const rail = document.createElement('div');
         rail.className = 'cd-promos';
         for (const b of result.data) {
-            if (!/^(https?:\/\/|data:image\/webp;base64,)/i.test(b.image_url)) continue;
+            if (!/^(https?:\/\/|data:image\/(?:webp|jpeg|png);base64,)/i.test(b.image_url)) continue;
             const linked = /^https?:\/\//i.test(b.link);
             const item = document.createElement(linked ? 'a' : 'div');
             if (linked) {
@@ -1285,10 +1294,10 @@ async function loadHomePromotions() {
         controls.className = 'cd-switch';
         const counter = document.createElement('span');
         const slides = () => Array.from(rail.children).filter(c => !c.hidden);
-        const position = () => Math.round(rail.scrollLeft/(rail.clientWidth+12));
+        const position = () => rail.clientWidth > 0 ? Math.round(rail.scrollLeft/(rail.clientWidth+12)) : 0;
         function refresh() {
             const count = slides().length;
-            controls.hidden = count<2;
+            controls.hidden = count<2 || cfg.banners_show_arrows === false;
             host.hidden = count===0;
             counter.textContent = (position()+1)+' / '+count;
         }
@@ -1299,6 +1308,7 @@ async function loadHomePromotions() {
             arrow.textContent = step<0?'❮':'❯';
             arrow.onclick = () => {
                 const count = slides().length;
+                if (count < 2) return;
                 rail.scrollTo({left:((position()+step+count)%count)*(rail.clientWidth+12),behavior:'smooth'});
             };
             controls.append(arrow);
@@ -1307,10 +1317,179 @@ async function loadHomePromotions() {
         rail.onscroll = refresh;
         host.replaceChildren(rail, controls);
         refresh();
-    } catch { host.hidden = true; }
+        const autoSec = Number(cfg.banners_autoplay_seconds || 0);
+        if (autoSec > 0 && slides().length > 1) {
+            const clamped = Math.max(1, Math.min(60, autoSec));
+            window._cdPromoTimer = setInterval(() => {
+                if (!host.isConnected) {
+                    clearInterval(window._cdPromoTimer);
+                    window._cdPromoTimer = null;
+                    return;
+                }
+                const count = slides().length;
+                if (count < 2) return;
+                rail.scrollTo({left:((position()+1)%count)*(rail.clientWidth+12),behavior:'smooth'});
+            }, clamped * 1000);
+        }
+    } catch { host.replaceChildren(); host.hidden = true; }
+}
+
+async function loadHomeAnnouncements() {
+    const host = document.getElementById('cd-announcements');
+    if (!host) return;
+    try {
+        const result = await fetch('app/api.php?action=active_announcements', {cache:'no-store'}).then(r=>r.json());
+        const cfg = result.settings || {};
+        if (!host.isConnected || result.status !== 'success' || cfg.announcements_enabled === false || cfg.announcements_show_home === false || !result.data?.length) {
+            host.replaceChildren();
+            host.hidden = true;
+            return;
+        }
+        const dismissKey = 'cd_dismissed_announcements';
+        let dismissed = [];
+        try { dismissed = JSON.parse(localStorage.getItem(dismissKey) || '[]'); } catch { dismissed = []; }
+        if (!Array.isArray(dismissed)) dismissed = [];
+        const dismissAllowed = cfg.announcements_dismissible !== false;
+        const rows = dismissAllowed
+            ? result.data.filter(a => !dismissed.includes(Number(a.id)))
+            : result.data;
+        if (!rows.length) {
+            host.replaceChildren();
+            host.hidden = true;
+            return;
+        }
+        const styleMode = ['banner', 'card', 'ticker'].includes(cfg.announcements_display_style)
+            ? cfg.announcements_display_style : 'banner';
+        const tones = {
+            info:    { bg: '#eff6ff', border: '#93c5fd', text: '#1e3a8a', accent: '#2563eb', icon: 'fa-bullhorn' },
+            success: { bg: '#ecfdf5', border: '#6ee7b7', text: '#065f46', accent: '#059669', icon: 'fa-circle-check' },
+            warning: { bg: '#fffbeb', border: '#fcd34d', text: '#92400e', accent: '#d97706', icon: 'fa-triangle-exclamation' },
+            urgent:  { bg: '#fef2f2', border: '#fca5a5', text: '#991b1b', accent: '#dc2626', icon: 'fa-fire-flame-curved' }
+        };
+
+        const wrap = document.createElement('div');
+        wrap.className = 'd-flex flex-column gap-2';
+        const renderList = styleMode === 'ticker' ? rows.slice(0, 1) : rows;
+        for (const a of renderList) {
+            const t = tones[String(a.tone || 'info').toLowerCase()] || tones.info;
+            const box = document.createElement('div');
+            box.className = styleMode === 'ticker'
+                ? 'd-flex align-items-center justify-content-between gap-2 px-3 py-2 rounded-3'
+                : 'd-flex align-items-start justify-content-between gap-2 px-3 py-2 rounded-3';
+            box.style.background = t.bg;
+            box.style.border = `1px solid ${t.border}`;
+            box.style.color = t.text;
+            box.style.boxShadow = styleMode === 'card' ? '0 2px 8px rgba(15,23,42,0.06)' : 'none';
+
+            const left = document.createElement('div');
+            left.className = 'd-flex align-items-start gap-2 flex-grow-1';
+            left.style.minWidth = '0';
+
+            const ic = document.createElement('i');
+            ic.className = `fas ${t.icon} mt-1`;
+            ic.style.color = t.accent;
+            ic.style.fontSize = '14px';
+            left.append(ic);
+
+            const bodyWrap = document.createElement('div');
+            bodyWrap.style.minWidth = '0';
+            const titleLine = document.createElement('div');
+            titleLine.className = 'fw-bold';
+            titleLine.style.fontSize = styleMode === 'ticker' ? '12.5px' : '13px';
+            if (Number(a.pinned)) {
+                const pin = document.createElement('span');
+                pin.className = 'badge me-1';
+                pin.style.background = t.accent;
+                pin.style.color = '#fff';
+                pin.style.fontSize = '10px';
+                pin.textContent = 'PINNED';
+                titleLine.append(pin);
+            }
+            titleLine.append(document.createTextNode(a.title || 'Announcement'));
+            bodyWrap.append(titleLine);
+
+            if (styleMode !== 'ticker' && a.content) {
+                const msg = document.createElement('div');
+                msg.style.fontSize = styleMode === 'card' ? '12.5px' : '12px';
+                msg.style.opacity = '0.92';
+                msg.textContent = a.content;
+                bodyWrap.append(msg);
+            } else if (styleMode === 'ticker' && a.content) {
+                const inline = document.createElement('span');
+                inline.className = 'fw-normal ms-2';
+                inline.style.fontSize = '12px';
+                inline.style.opacity = '0.9';
+                inline.textContent = '— ' + a.content;
+                titleLine.append(inline);
+            }
+
+            const rawCta = String(a.cta_link || '').trim();
+            const internalRoutes = {
+                tournaments: () => typeof loadTournaments === 'function' && loadTournaments(),
+                teams: () => typeof loadTeams === 'function' && loadTeams(),
+                matches: () => typeof loadHistory === 'function' && loadHistory(),
+                history: () => typeof loadHistory === 'function' && loadHistory(),
+                leaderboard: () => typeof loadLeaderboard === 'function' && loadLeaderboard(),
+                series: () => typeof window.loadSeriesHub === 'function' && window.loadSeriesHub(),
+                officials: () => typeof loadMatchOfficials === 'function' && loadMatchOfficials(),
+                grounds: () => { window._initialCommunityTab = 'grounds'; return typeof window.loadCommunityHub === 'function' && window.loadCommunityHub(); },
+                community: () => { window._initialCommunityTab = 'feed'; return typeof window.loadCommunityHub === 'function' && window.loadCommunityHub(); }
+            };
+            const routeKey = rawCta.replace(/^#/, '').toLowerCase();
+            if (rawCta && (internalRoutes[routeKey] || /^(https?:\/\/|\/|\?)/i.test(rawCta))) {
+                const link = document.createElement('a');
+                if (internalRoutes[routeKey]) {
+                    link.href = 'javascript:void(0)';
+                    link.onclick = (ev) => { ev.preventDefault(); internalRoutes[routeKey](); };
+                } else {
+                    link.href = rawCta;
+                    if (/^https?:\/\//i.test(rawCta)) {
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                    }
+                }
+                link.className = 'd-inline-block mt-1 fw-semibold text-decoration-none';
+                link.style.fontSize = '12px';
+                link.style.color = t.accent;
+                link.textContent = 'View details →';
+                bodyWrap.append(link);
+            }
+            left.append(bodyWrap);
+            box.append(left);
+
+            if (dismissAllowed) {
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.setAttribute('aria-label', 'Dismiss announcement');
+                closeBtn.className = 'btn btn-sm p-0 border-0';
+                closeBtn.style.color = t.text;
+                closeBtn.style.opacity = '0.65';
+                closeBtn.style.lineHeight = '1';
+                closeBtn.textContent = '✕';
+                closeBtn.onclick = () => {
+                    const next = Array.from(new Set([...dismissed, Number(a.id)]));
+                    dismissed = next;
+                    try { localStorage.setItem(dismissKey, JSON.stringify(next)); } catch {}
+                    box.remove();
+                    if (!wrap.children.length) {
+                        host.replaceChildren();
+                        host.hidden = true;
+                    }
+                };
+                box.append(closeBtn);
+            }
+            wrap.append(box);
+        }
+        host.replaceChildren(wrap);
+        host.hidden = false;
+    } catch {
+        host.replaceChildren();
+        host.hidden = true;
+    }
 }
 
 let initDashboardView = () => {
+	loadHomeAnnouncements();
 	loadHomePromotions();
 	loadHomeFeaturedTeams();
 	// 1. Dynamic Header + Sidebar Update (single source of truth)

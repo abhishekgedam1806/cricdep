@@ -1134,40 +1134,165 @@ function createVenueSubmit() {
     };
 }
 
-function initAdminAnnouncements() {
-    let xhr = new XMLHttpRequest();
-    xhr.open("GET", "app/admin-api.php?action=list_announcements", true);
-    xhr.send();
-    xhr.onreadystatechange = function() {
-        if (xhr.readyState == 4 && xhr.status == 200) {
-            let res = JSON.parse(xhr.responseText);
-            if (res.status === "success") {
-                let tbody = document.querySelector("#ann-table-tbody");
-                if (!tbody) return;
-                tbody.innerHTML = "";
-                if (!res.data || !res.data.length) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No announcements posted yet.</td></tr>';
-                    return;
-                }
-                res.data.forEach(a => {
-                    const isActive = String(a.status || 'active').toLowerCase() === 'active';
-                    const nextStatus = isActive ? 'inactive' : 'active';
-                    let row = `
-                        <tr>
-                            <td class="fw-bold">${adminEsc(a.title)}</td>
-                            <td style="max-width:280px;white-space:normal;">${adminEsc(a.content)}</td>
-                            <td>${adminEsc(a.target_role || 'all')}</td>
-                            <td><span class="admin-badge ${isActive ? 'active' : 'banned'}">${adminEsc(a.status)}</span></td>
-                            <td>
-                                <button class="btn-admin-action me-1" onclick="toggleAdminAnnouncement(${Number(a.id)}, '${nextStatus}')">${isActive ? 'Disable' : 'Enable'}</button>
-                                <button class="btn-admin-action ban" onclick="deleteAdminAnnouncement(${Number(a.id)})">Delete</button>
-                            </td>
-                        </tr>`;
-                    tbody.innerHTML += row;
-                });
-            }
-        }
+const ADMIN_BOOL_SETTING_KEYS = new Set([
+    'banners_enabled', 'banners_show_arrows', 'banners_track_clicks',
+    'announcements_enabled', 'announcements_show_home', 'announcements_dismissible', 'announcements_push_inbox'
+]);
+
+function adminApplySettingMap(cfg = {}) {
+    Object.entries(cfg).forEach(([key, val]) => {
+        const el = document.querySelector(`#setting-${key}`);
+        if (!el) return;
+        if (el.type === 'checkbox') el.checked = val === 'true';
+        else if (ADMIN_BOOL_SETTING_KEYS.has(key) && el.tagName === 'SELECT') el.value = val === 'false' ? '0' : '1';
+        else el.value = val;
+    });
+}
+
+let adminAnnouncementsCache = [];
+
+function populateAnnouncementSettingsForm(cfg = {}) {
+    const map = {
+        'ann-setting-enabled': (cfg.announcements_enabled ?? 'true') !== 'false' ? '1' : '0',
+        'ann-setting-show-home': (cfg.announcements_show_home ?? 'true') !== 'false' ? '1' : '0',
+        'ann-setting-style': ['banner', 'card', 'ticker'].includes(cfg.announcements_display_style) ? cfg.announcements_display_style : 'banner',
+        'ann-setting-dismissible': (cfg.announcements_dismissible ?? 'true') !== 'false' ? '1' : '0',
+        'ann-setting-push-inbox': (cfg.announcements_push_inbox ?? 'true') !== 'false' ? '1' : '0'
     };
+    Object.entries(map).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+    });
+}
+
+async function saveAnnouncementSettingsSubmit() {
+    const settings = [
+        { key: 'announcements_enabled', val: (document.getElementById('ann-setting-enabled')?.value ?? '1') === '1' ? 'true' : 'false' },
+        { key: 'announcements_show_home', val: (document.getElementById('ann-setting-show-home')?.value ?? '1') === '1' ? 'true' : 'false' },
+        { key: 'announcements_display_style', val: document.getElementById('ann-setting-style')?.value || 'banner' },
+        { key: 'announcements_dismissible', val: (document.getElementById('ann-setting-dismissible')?.value ?? '1') === '1' ? 'true' : 'false' },
+        { key: 'announcements_push_inbox', val: (document.getElementById('ann-setting-push-inbox')?.value ?? '1') === '1' ? 'true' : 'false' }
+    ];
+    try {
+        await adminApiPost('save_settings', { settings });
+        alert('Announcement settings saved!');
+    } catch (e) { alert(e.message || 'Failed to save announcement settings'); }
+}
+
+function initAdminAnnouncements() {
+    fetch('app/admin-api.php?action=list_announcements', { cache: 'no-store' })
+        .then(r => r.json())
+        .then(res => {
+            if (res.status !== 'success') throw new Error(res.message || 'Failed to load announcements');
+            adminAnnouncementsCache = Array.isArray(res.data) ? res.data : [];
+            populateAnnouncementSettingsForm(res.settings || {});
+            renderAdminAnnouncements();
+        })
+        .catch(e => {
+            const tbody = document.querySelector('#ann-table-tbody');
+            if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">${adminEsc(e.message)}</td></tr>`;
+        });
+}
+
+function filterAdminAnnouncements() {
+    renderAdminAnnouncements();
+}
+
+function renderAdminAnnouncements() {
+    const tbody = document.querySelector('#ann-table-tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('ann-search-input')?.value || '').trim().toLowerCase();
+    const statusFilter = (document.getElementById('ann-status-filter')?.value || 'all').toLowerCase();
+    const list = adminAnnouncementsCache.filter(a => {
+        const st = String(a.status || 'active').toLowerCase();
+        if (statusFilter === 'active' && st !== 'active') return false;
+        if (statusFilter === 'inactive' && st !== 'inactive') return false;
+        if (statusFilter === 'pinned' && !Number(a.pinned)) return false;
+        if (q) {
+            const hay = `${a.title || ''} ${a.content || ''} ${a.cta_link || ''} ${a.target_role || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    });
+    tbody.innerHTML = '';
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No matching announcements found.</td></tr>';
+        return;
+    }
+    const toneClass = { info: 'text-primary', success: 'text-success', warning: 'text-warning', urgent: 'text-danger' };
+    list.forEach(a => {
+        const isActive = String(a.status || 'active').toLowerCase() === 'active';
+        const nextStatus = isActive ? 'inactive' : 'active';
+        const tone = String(a.tone || 'info').toLowerCase();
+        const pinTag = Number(a.pinned) ? '<span class="badge bg-dark me-1">Pinned</span>' : '';
+        const ctaTag = a.cta_link ? `<div class="small text-muted text-truncate" style="max-width:240px"><i class="fas fa-link me-1"></i>${adminEsc(a.cta_link)}</div>` : '';
+        const sched = `${a.start_date || 'Any'} – ${a.end_date || 'Any'}`;
+        tbody.innerHTML += `
+            <tr>
+                <td style="max-width:270px;white-space:normal;">
+                    <div class="fw-bold">${pinTag}${adminEsc(a.title)}</div>
+                    <div class="small text-muted">${adminEsc(a.content)}</div>
+                    ${ctaTag}
+                </td>
+                <td>
+                    <div>${adminEsc(a.target_role || 'all')}</div>
+                    <div class="small fw-semibold ${toneClass[tone] || 'text-primary'} text-uppercase">${adminEsc(tone)}</div>
+                </td>
+                <td class="small text-muted">${adminEsc(sched)}</td>
+                <td><span class="admin-badge ${isActive ? 'active' : 'banned'}">${adminEsc(a.status)}</span></td>
+                <td class="text-nowrap">
+                    <button class="btn-admin-action me-1" onclick="openEditAnnouncementModal(${Number(a.id)})">Edit</button>
+                    <button class="btn-admin-action me-1" onclick="toggleAdminAnnouncement(${Number(a.id)}, '${nextStatus}')">${isActive ? 'Disable' : 'Enable'}</button>
+                    <button class="btn-admin-action me-1" title="Re-push Bell Notification" onclick="resendAnnouncementBell(${Number(a.id)})"><i class="fas fa-bell"></i></button>
+                    <button class="btn-admin-action ban" onclick="deleteAdminAnnouncement(${Number(a.id)})">Delete</button>
+                </td>
+            </tr>`;
+    });
+}
+
+function openEditAnnouncementModal(id) {
+    const a = adminAnnouncementsCache.find(item => Number(item.id) === Number(id));
+    if (!a) return;
+    document.getElementById('edit-ann-id').value = Number(a.id);
+    document.getElementById('edit-ann-title').value = a.title || '';
+    document.getElementById('edit-ann-content').value = a.content || '';
+    document.getElementById('edit-ann-role').value = (a.target_role || 'all').toLowerCase();
+    document.getElementById('edit-ann-tone').value = (a.tone || 'info').toLowerCase();
+    document.getElementById('edit-ann-status').value = (a.status || 'active').toLowerCase();
+    document.getElementById('edit-ann-cta').value = a.cta_link || '';
+    document.getElementById('edit-ann-start').value = a.start_date || '';
+    document.getElementById('edit-ann-end').value = a.end_date || '';
+    document.getElementById('edit-ann-pinned').checked = Boolean(Number(a.pinned));
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('editAnnouncementModal')).show();
+}
+
+async function submitEditAnnouncement() {
+    const payload = {
+        id: Number(document.getElementById('edit-ann-id')?.value || 0),
+        title: (document.getElementById('edit-ann-title')?.value || '').trim(),
+        content: (document.getElementById('edit-ann-content')?.value || '').trim(),
+        target_role: document.getElementById('edit-ann-role')?.value || 'all',
+        tone: document.getElementById('edit-ann-tone')?.value || 'info',
+        status: document.getElementById('edit-ann-status')?.value || 'active',
+        cta_link: (document.getElementById('edit-ann-cta')?.value || '').trim(),
+        start_date: document.getElementById('edit-ann-start')?.value || '',
+        end_date: document.getElementById('edit-ann-end')?.value || '',
+        pinned: document.getElementById('edit-ann-pinned')?.checked ? 1 : 0
+    };
+    if (!payload.title || !payload.content) return alert('Title and content are required.');
+    try {
+        await adminApiPost('edit_announcement', payload);
+        bootstrap.Modal.getInstance(document.getElementById('editAnnouncementModal'))?.hide();
+        initAdminAnnouncements();
+    } catch (e) { alert(e.message); }
+}
+
+async function resendAnnouncementBell(id) {
+    if (!confirm('Send this announcement again to active users\' notification bells?')) return;
+    try {
+        const res = await adminApiPost('resend_announcement_notification', { id });
+        alert(`Bell notification pushed to ${Number(res.sent || 0)} active users.`);
+    } catch (e) { alert(e.message); }
 }
 
 async function toggleAdminAnnouncement(id, status) {
@@ -1185,23 +1310,32 @@ async function deleteAdminAnnouncement(id) {
     } catch (e) { alert(e.message); }
 }
 
-function createAnnSubmit() {
-    let title = document.querySelector("#new-ann-title").value.trim();
-    let content = document.querySelector("#new-ann-content").value.trim();
-    let role = document.querySelector("#new-ann-role").value;
-    if (!title || !content) return alert("Title and content are required");
-    
-    let xhr = new XMLHttpRequest();
-    xhr.open("POST", "app/admin-api.php?action=create_announcement", true);
-    xhr.setRequestHeader("Content-Type", "application/json");
-    xhr.send(JSON.stringify({ title: title, content: content, target_role: role }));
-    xhr.onreadystatechange = function() {
-        if (xhr.readyState == 4 && xhr.status == 200) {
-            document.querySelector("#new-ann-title").value = "";
-            document.querySelector("#new-ann-content").value = "";
-            initAdminAnnouncements();
-        }
+async function createAnnSubmit() {
+    const titleEl = document.querySelector('#new-ann-title');
+    const contentEl = document.querySelector('#new-ann-content');
+    const title = titleEl.value.trim();
+    const content = contentEl.value.trim();
+    if (!title || !content) return alert('Title and content are required');
+    const payload = {
+        title,
+        content,
+        target_role: document.querySelector('#new-ann-role')?.value || 'all',
+        tone: document.querySelector('#new-ann-tone')?.value || 'info',
+        cta_link: (document.querySelector('#new-ann-cta')?.value || '').trim(),
+        start_date: document.querySelector('#new-ann-start')?.value || '',
+        end_date: document.querySelector('#new-ann-end')?.value || '',
+        pinned: document.querySelector('#new-ann-pinned')?.checked ? 1 : 0
     };
+    try {
+        await adminApiPost('create_announcement', payload);
+        titleEl.value = '';
+        contentEl.value = '';
+        if (document.querySelector('#new-ann-cta')) document.querySelector('#new-ann-cta').value = '';
+        if (document.querySelector('#new-ann-start')) document.querySelector('#new-ann-start').value = '';
+        if (document.querySelector('#new-ann-end')) document.querySelector('#new-ann-end').value = '';
+        if (document.querySelector('#new-ann-pinned')) document.querySelector('#new-ann-pinned').checked = false;
+        initAdminAnnouncements();
+    } catch (e) { alert(e.message || 'Failed to publish announcement'); }
 }
 
 let promoRows = [], promoImage = '', promoRevision = 0;
@@ -1213,34 +1347,130 @@ async function bannerRequest(action, body) {
     if (result.status !== 'success') throw new Error(result.message || 'Banner request failed');
     return result.data;
 }
+function populateBannerSettingsForm(cfg = {}) {
+    const map = {
+        'banner-setting-enabled': (cfg.banners_enabled ?? 'true') !== 'false' ? '1' : '0',
+        'banner-setting-max-count': String(cfg.banners_max_count ?? '10'),
+        'banner-setting-autoplay': String(cfg.banners_autoplay_seconds ?? '5'),
+        'banner-setting-arrows': (cfg.banners_show_arrows ?? 'true') !== 'false' ? '1' : '0',
+        'banner-setting-track-clicks': (cfg.banners_track_clicks ?? 'true') !== 'false' ? '1' : '0'
+    };
+    Object.entries(map).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+    });
+}
+async function saveBannerSettingsSubmit() {
+    const maxCount = Math.max(1, Math.min(20, parseInt(document.getElementById('banner-setting-max-count')?.value || '10', 10) || 10));
+    const autoplay = Math.max(0, Math.min(60, parseInt(document.getElementById('banner-setting-autoplay')?.value || '5', 10) || 0));
+    const settings = [
+        { key: 'banners_enabled', val: (document.getElementById('banner-setting-enabled')?.value ?? '1') === '1' ? 'true' : 'false' },
+        { key: 'banners_max_count', val: String(maxCount) },
+        { key: 'banners_autoplay_seconds', val: String(autoplay) },
+        { key: 'banners_show_arrows', val: (document.getElementById('banner-setting-arrows')?.value ?? '1') === '1' ? 'true' : 'false' },
+        { key: 'banners_track_clicks', val: (document.getElementById('banner-setting-track-clicks')?.value ?? '1') === '1' ? 'true' : 'false' }
+    ];
+    try {
+        await adminApiPost('save_settings', { settings });
+        alert('Banner settings saved!');
+    } catch (e) { alert(e.message || 'Failed to save banner settings'); }
+}
+function filterAdminBanners() {
+    renderAdminBanners();
+}
+function renderAdminBanners() {
+    const tbody = document.getElementById('banners-table-tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('banners-search-input')?.value || '').trim().toLowerCase();
+    const filter = (document.getElementById('banners-status-filter')?.value || 'all').toLowerCase();
+    const todayIst = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+    const filtered = promoRows.filter(b => {
+        const st = String(b.status || 'active').toLowerCase();
+        if (filter === 'active' && st !== 'active') return false;
+        if (filter === 'inactive' && st !== 'inactive') return false;
+        if (filter === 'live') {
+            if (st !== 'active') return false;
+            if (b.start_date && b.start_date > todayIst) return false;
+            if (b.end_date && b.end_date < todayIst) return false;
+        }
+        if (q) {
+            const hay = `${b.title || ''} ${b.link || ''} ${b.start_date || ''} ${b.end_date || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    });
+    tbody.replaceChildren();
+    if (!filtered.length) {
+        const r = tbody.insertRow(), c = r.insertCell();
+        c.colSpan = 6;
+        c.className = 'text-center text-muted py-4';
+        c.textContent = promoRows.length ? 'No banners match your filter.' : 'No promotions yet.';
+        return;
+    }
+    for (const b of filtered) {
+        const row = tbody.insertRow(), cell = row.insertCell(), img = new Image();
+        img.width = 104;
+        img.style.cssText = 'border-radius:8px;max-height:52px;object-fit:cover;';
+        img.loading = 'lazy';
+        img.src = b.image_url;
+        img.alt = '';
+        const titleEl = document.createElement('div');
+        titleEl.className = 'fw-bold mt-1';
+        titleEl.textContent = b.title || 'Untitled';
+        cell.append(img, titleEl);
+        if (b.link && b.link !== '#') {
+            const urlEl = document.createElement('div');
+            urlEl.className = 'small text-muted text-truncate';
+            urlEl.style.maxWidth = '200px';
+            urlEl.textContent = b.link;
+            cell.append(urlEl);
+        }
+        cell.title = b.link || '';
+        row.insertCell().textContent = (b.start_date || 'Any')+' – '+(b.end_date || 'Any');
+        row.insertCell().textContent = b.priority;
+        const statusCell = row.insertCell();
+        const isActive = String(b.status || 'active').toLowerCase() === 'active';
+        const stBadge = document.createElement('span');
+        stBadge.className = 'admin-badge ' + (isActive ? 'active' : 'banned');
+        stBadge.textContent = b.status;
+        statusCell.append(stBadge);
+        row.insertCell().textContent = b.clicks;
+        const actions = row.insertCell();
+        actions.className = 'text-nowrap';
+        const mkBtn = (label, cls, fn) => {
+            const button = document.createElement('button');
+            button.className = cls;
+            button.textContent = label;
+            button.onclick = fn;
+            actions.append(button);
+        };
+        mkBtn('Edit', 'btn-admin-action me-1', () => editHomeBanner(b));
+        mkBtn(isActive ? 'Disable' : 'Enable', 'btn-admin-action me-1', () => toggleBannerStatus(b.id, isActive ? 'inactive' : 'active'));
+        if (Number(b.clicks) > 0) mkBtn('Reset Clicks', 'btn-admin-action me-1', () => resetBannerClicks(b.id));
+        mkBtn('Delete', 'btn-admin-action ban', () => deleteBanner(b.id));
+    }
+}
 async function initAdminBanners() {
     const tbody = document.getElementById('banners-table-tbody');
     if (!tbody) return;
     document.getElementById('admin-current-module').textContent = 'Marketing Banners';
     tbody.textContent = 'Loading…';
     try {
-        promoRows = await bannerRequest('list_banners');
-        tbody.replaceChildren();
-        if (!promoRows.length) tbody.textContent = 'No promotions yet.';
-        for (const b of promoRows) {
-            const row = tbody.insertRow(), cell = row.insertCell(), img = new Image();
-            img.width = 104;
-            img.loading = 'lazy';
-            img.src = b.image_url;
-            img.alt = '';
-            cell.append(img, document.createElement('br'), b.title || 'Untitled');
-            cell.title = b.link || '';
-            for (const value of [(b.start_date || 'Any')+' – '+(b.end_date || 'Any'),b.priority,b.status,b.clicks]) row.insertCell().textContent = value;
-            const actions = row.insertCell();
-            for (const label of ['Edit','Delete']) {
-                const button = document.createElement('button');
-                button.className = 'btn btn-sm '+(label==='Edit'?'btn-light':'btn-outline-danger');
-                button.textContent = label;
-                button.onclick = () => label==='Edit' ? editHomeBanner(b) : deleteBanner(b.id);
-                actions.append(button);
-            }
-        }
+        const res = await fetch('app/admin-api.php?action=list_banners', { cache: 'no-store' }).then(r => r.json());
+        if (res.status !== 'success') throw new Error(res.message || 'Banner request failed');
+        promoRows = Array.isArray(res.data) ? res.data : [];
+        populateBannerSettingsForm(res.settings || {});
+        renderAdminBanners();
     } catch (e) { tbody.textContent = e.message; }
+}
+async function toggleBannerStatus(id, status) {
+    try { await bannerRequest('toggle_banner_status', { id, status }); initAdminBanners(); }
+    catch (e) { alert(e.message); }
+}
+async function resetBannerClicks(id) {
+    if (!confirm('Reset click counter to 0 for this banner?')) return;
+    try { await bannerRequest('reset_banner_clicks', { id }); initAdminBanners(); }
+    catch (e) { alert(e.message); }
 }
 function setPromoPreview(src) {
     const img = document.getElementById('promo-preview');
@@ -1287,9 +1517,10 @@ async function previewUpload(input) {
         canvas.height = Math.round(src.height*scale);
         canvas.getContext('2d').drawImage(src,0,0,canvas.width,canvas.height);
         src.close();
-        const webp = canvas.toDataURL('image/webp',0.86);
-        if (!webp.startsWith('data:image/webp;') || webp.length>1398100) throw new Error();
-        if (revision === promoRevision) setPromoPreview(webp);
+        let encoded = canvas.toDataURL('image/webp',0.86);
+        if (!/^data:image\/webp;/i.test(encoded)) encoded = canvas.toDataURL('image/jpeg',0.85);
+        if (!/^data:image\/(?:webp|jpeg|png);/i.test(encoded) || encoded.length > 1950000) throw new Error();
+        if (revision === promoRevision) setPromoPreview(encoded);
     } catch {
         if (revision === promoRevision) error.textContent = 'Choose a valid JPG, PNG or WebP under 8 MB.';
     } finally { if (revision === promoRevision) save.disabled = false; }
@@ -1863,16 +2094,9 @@ function initAdminSettings() {
         if (xhr.readyState == 4 && xhr.status == 200) {
             let res = JSON.parse(xhr.responseText);
             if (res.status === "success") {
-                res.data.forEach(s => {
-                    let input = document.querySelector(`#setting-${s.setting_key}`);
-                    if (input) {
-                        if (input.type === 'checkbox') {
-                            input.checked = s.setting_value === 'true';
-                        } else {
-                            input.value = s.setting_value;
-                        }
-                    }
-                });
+                const cfg = {};
+                res.data.forEach(s => { cfg[s.setting_key] = s.setting_value; });
+                adminApplySettingMap(cfg);
             }
         }
     };
@@ -1884,10 +2108,25 @@ function saveSettingsSubmit() {
         { key: 'no_ball_runs', val: document.querySelector('#setting-no_ball_runs').value },
         { key: 'free_hit_enabled', val: document.querySelector('#setting-free_hit_enabled').checked ? 'true' : 'false' },
         { key: 'powerplay_overs', val: document.querySelector('#setting-powerplay_overs').value },
-        { key: 'super_over_enabled', val: document.querySelector('#setting-super_over_enabled').checked ? 'true' : 'false' }
-        ,{ key: 'support_email', val: document.querySelector('#setting-support_email')?.value.trim() || '' }
-        ,{ key: 'support_whatsapp', val: document.querySelector('#setting-support_whatsapp')?.value.trim() || '' }
+        { key: 'super_over_enabled', val: document.querySelector('#setting-super_over_enabled').checked ? 'true' : 'false' },
+        { key: 'support_email', val: document.querySelector('#setting-support_email')?.value.trim() || '' },
+        { key: 'support_whatsapp', val: document.querySelector('#setting-support_whatsapp')?.value.trim() || '' }
     ];
+    const optionalKeys = [
+        'banners_enabled', 'banners_max_count', 'banners_autoplay_seconds',
+        'banners_show_arrows', 'banners_track_clicks',
+        'announcements_enabled', 'announcements_show_home', 'announcements_display_style',
+        'announcements_dismissible', 'announcements_push_inbox'
+    ];
+    for (const key of optionalKeys) {
+        const el = document.querySelector(`#setting-${key}`);
+        if (!el) continue;
+        let val = el.type === 'checkbox' ? (el.checked ? 'true' : 'false') : String(el.value ?? '').trim();
+        if (ADMIN_BOOL_SETTING_KEYS.has(key) && el.tagName === 'SELECT') {
+            val = (val === '0' || val === 'false') ? 'false' : 'true';
+        }
+        settings.push({ key, val });
+    }
 
     let xhr = new XMLHttpRequest();
     xhr.open("POST", "app/admin-api.php?action=save_settings", true);
@@ -1895,7 +2134,7 @@ function saveSettingsSubmit() {
     xhr.send(JSON.stringify({ settings: settings }));
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
-            alert("Cricket Operating Rules updated successfully!");
+            alert("Platform settings updated successfully!");
         }
     };
 }

@@ -1118,6 +1118,58 @@ try {
         }
     }
 
+    if (!function_exists('cricEnsureAnnouncementExtraCols')) {
+        function cricEnsureAnnouncementExtraCols($pdo) {
+            static $done = false;
+            if ($done) return;
+            try {
+                $existing = $pdo->query("SHOW COLUMNS FROM `announcements`")->fetchAll(PDO::FETCH_COLUMN);
+                $want = [
+                    'tone' => "VARCHAR(20) NOT NULL DEFAULT 'info'",
+                    'pinned' => "TINYINT(1) NOT NULL DEFAULT 0",
+                    'cta_link' => "VARCHAR(255) DEFAULT NULL",
+                    'start_date' => "DATE DEFAULT NULL",
+                    'end_date' => "DATE DEFAULT NULL"
+                ];
+                foreach ($want as $col => $def) {
+                    if (!in_array($col, $existing, true)) {
+                        $pdo->exec("ALTER TABLE `announcements` ADD COLUMN `$col` $def");
+                    }
+                }
+            } catch (Throwable $ignore) {}
+            $done = true;
+        }
+    }
+
+    if (!function_exists('cricDefaultPromoAnnSettings')) {
+        function cricDefaultPromoAnnSettings() {
+            return [
+                'banners_enabled' => 'true',
+                'banners_max_count' => '10',
+                'banners_autoplay_seconds' => '5',
+                'banners_track_clicks' => 'true',
+                'banners_show_arrows' => 'true',
+                'announcements_enabled' => 'true',
+                'announcements_display_style' => 'banner',
+                'announcements_show_home' => 'true',
+                'announcements_dismissible' => 'true',
+                'announcements_push_inbox' => 'true'
+            ];
+        }
+    }
+
+    if (!function_exists('cricGetSystemSettingsMap')) {
+        function cricGetSystemSettingsMap($pdo, array $defaults = []) {
+            $out = $defaults;
+            try {
+                foreach ($pdo->query("SELECT setting_key, setting_value FROM `system_settings`") as $r) {
+                    $out[$r['setting_key']] = $r['setting_value'];
+                }
+            } catch (Throwable $ignore) {}
+            return $out;
+        }
+    }
+
     
 } catch (PDOException $e) {
     header("Content-Type: application/json");

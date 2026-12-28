@@ -66,3 +66,106 @@
     </div>
 </div>
 
+<div class="admin-card mt-3">
+    <div class="admin-card-header mb-3 flex-wrap gap-2">
+        <div>
+            <h5 class="admin-card-title mb-1">Banner & Announcement Settings</h5>
+            <p class="text-muted small mb-0">Control Home promotion banners and global notice bar behavior from one place.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn-admin-action btn-sm px-3 py-1" onclick="loadAdminModule('banners')">Manage Banners</button>
+            <button type="button" class="btn-admin-action btn-sm px-3 py-1" onclick="loadAdminModule('announcements')">Manage Announcements</button>
+        </div>
+    </div>
+    <div class="row g-3">
+        <div class="col-md-4 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-banners_enabled">Home Banners Module</label>
+                <select id="setting-banners_enabled" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Enabled</option>
+                    <option value="0">Disabled</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-banners_max_count">Max Active Banners</label>
+                <input type="number" id="setting-banners_max_count" class="admin-form-control" min="1" max="20" value="10">
+            </div>
+        </div>
+        <div class="col-md-4 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-banners_autoplay_seconds">Banner Auto-Slide (sec, 0=Off)</label>
+                <input type="number" id="setting-banners_autoplay_seconds" class="admin-form-control" min="0" max="60" value="5">
+            </div>
+        </div>
+        <div class="col-md-4 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-banners_show_arrows">Banner Navigation Arrows</label>
+                <select id="setting-banners_show_arrows" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Show Arrows</option>
+                    <option value="0">Hide Arrows</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-banners_track_clicks">Track Banner Clicks</label>
+                <select id="setting-banners_track_clicks" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Enabled</option>
+                    <option value="0">Disabled</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-announcements_enabled">Announcements Module</label>
+                <select id="setting-announcements_enabled" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Enabled</option>
+                    <option value="0">Disabled</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-announcements_show_home">Show Notices on Home</label>
+                <select id="setting-announcements_show_home" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Visible on Home</option>
+                    <option value="0">Inbox Only</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-announcements_display_style">Announcement Style</label>
+                <select id="setting-announcements_display_style" class="form-select form-select-sm border rounded-3">
+                    <option value="banner">Highlight Banner Strip</option>
+                    <option value="card">Detailed Notice Card</option>
+                    <option value="ticker">Compact Ticker Bar</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-announcements_dismissible">Allow Dismiss</label>
+                <select id="setting-announcements_dismissible" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Yes</option>
+                    <option value="0">No (Pinned)</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-announcements_push_inbox">Auto Bell Alert</label>
+                <select id="setting-announcements_push_inbox" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Yes</option>
+                    <option value="0">No</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="mt-3 pt-3 border-top text-start">
+        <button type="button" class="btn-admin-action-primary px-4 py-2" onclick="saveSettingsSubmit()">Save All Settings</button>
+    </div>
+</div>
+

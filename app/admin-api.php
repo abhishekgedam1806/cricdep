@@ -642,39 +642,118 @@ switch ($action) {
 
     case 'list_announcements':
         try {
-            $stmt = $pdo->query("SELECT id, title, content, target_role, status FROM announcements ORDER BY id DESC");
+            if (function_exists('cricEnsureAnnouncementExtraCols')) cricEnsureAnnouncementExtraCols($pdo);
+            $stmt = $pdo->query("SELECT id, title, content, target_role, status, tone, pinned, cta_link, start_date, end_date, created_at FROM announcements ORDER BY pinned DESC, id DESC");
             $ann = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            echo json_encode(["status" => "success", "data" => $ann]);
+            $cfg = function_exists('cricGetSystemSettingsMap')
+                ? cricGetSystemSettingsMap($pdo, function_exists('cricDefaultPromoAnnSettings') ? cricDefaultPromoAnnSettings() : [])
+                : [];
+            echo json_encode(["status" => "success", "data" => $ann, "settings" => $cfg]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
         break;
 
     case 'create_announcement':
+    case 'edit_announcement':
         try {
-            $json = file_get_contents("php://input");
-            $data = json_decode($json, true);
-            $title = $data['title'];
-            $content = $data['content'];
-            $role = isset($data['target_role']) ? $data['target_role'] : 'all';
-            
-            $stmt = $pdo->prepare("INSERT INTO announcements (title, content, target_role, status) VALUES (?, ?, ?, 'active')");
-            $stmt->execute([$title, $content, $role]);
-            $annId = (int)$pdo->lastInsertId();
-            logAdminAction($pdo, "Created announcement: '$title'");
-            try {
-                $uStmt = $pdo->query("SELECT id FROM users WHERE status = 'active' LIMIT 250");
-                $uIds = array_map('intval', $uStmt->fetchAll(PDO::FETCH_COLUMN));
-                if ($uIds) {
-                    $preview = trim($title . ($content !== '' ? ': ' . mb_substr($content, 0, 80) : ''));
-                    cricNotifyInbox($pdo, $uIds, "admin_ann:{$annId}", "CricketDep: {$preview}", [
-                        'pref_key' => 'feed_announcements',
-                        'meta' => ['community_tab' => 'feed'],
-                    ]);
+            if (function_exists('cricEnsureAnnouncementExtraCols')) cricEnsureAnnouncementExtraCols($pdo);
+            $data = adminPostData();
+            $id = (int)($data['id'] ?? 0);
+            $title = trim((string)($data['title'] ?? ''));
+            $content = trim((string)($data['content'] ?? ''));
+            $role = strtolower(trim((string)($data['target_role'] ?? 'all')));
+            if (!in_array($role, ['all', 'scorer', 'organizer', 'player', 'user', 'admin'], true)) $role = 'all';
+            $status = strtolower(trim((string)($data['status'] ?? 'active')));
+            if (!in_array($status, ['active', 'inactive'], true)) $status = 'active';
+            $tone = strtolower(trim((string)($data['tone'] ?? 'info')));
+            if (!in_array($tone, ['info', 'success', 'warning', 'urgent'], true)) $tone = 'info';
+            $pinned = !empty($data['pinned']) ? 1 : 0;
+            $ctaLink = trim((string)($data['cta_link'] ?? '')) ?: null;
+            $startDate = trim((string)($data['start_date'] ?? '')) ?: null;
+            $endDate = trim((string)($data['end_date'] ?? '')) ?: null;
+            if ($title === '' || $content === '') {
+                echo json_encode(["status" => "error", "message" => "Title and content are required."]);
+                break;
+            }
+            if ($ctaLink !== null && mb_strlen($ctaLink) > 255) {
+                echo json_encode(["status" => "error", "message" => "CTA link is too long."]);
+                break;
+            }
+            foreach ([$startDate, $endDate] as $dVal) {
+                if (!$dVal) continue;
+                $parsed = DateTime::createFromFormat('!Y-m-d', $dVal);
+                if (!$parsed || $parsed->format('Y-m-d') !== $dVal) {
+                    echo json_encode(["status" => "error", "message" => "Invalid schedule date (use YYYY-MM-DD)."]);
+                    break 2;
                 }
-            } catch (Throwable $ignore) {}
+            }
+            if ($startDate && $endDate && $endDate < $startDate) {
+                echo json_encode(["status" => "error", "message" => "End date must be on or after start date."]);
+                break;
+            }
+
+            if ($action === 'edit_announcement') {
+                if ($id < 1) {
+                    echo json_encode(["status" => "error", "message" => "Invalid announcement ID."]);
+                    break;
+                }
+                $stmt = $pdo->prepare("UPDATE announcements SET title=?, content=?, target_role=?, status=?, tone=?, pinned=?, cta_link=?, start_date=?, end_date=? WHERE id=?");
+                $stmt->execute([$title, $content, $role, $status, $tone, $pinned, $ctaLink, $startDate, $endDate, $id]);
+                logAdminAction($pdo, "Edited announcement #$id: '$title'");
+            } else {
+                $stmt = $pdo->prepare("INSERT INTO announcements (title, content, target_role, status, tone, pinned, cta_link, start_date, end_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt->execute([$title, $content, $role, $status, $tone, $pinned, $ctaLink, $startDate, $endDate]);
+                $annId = (int)$pdo->lastInsertId();
+                logAdminAction($pdo, "Created announcement: '$title'");
+
+                $cfg = function_exists('cricGetSystemSettingsMap') ? cricGetSystemSettingsMap($pdo, ['announcements_push_inbox' => 'true']) : [];
+                $pushInbox = array_key_exists('push_inbox', $data) ? !empty($data['push_inbox']) : (($cfg['announcements_push_inbox'] ?? 'true') !== 'false');
+                if ($pushInbox && $status === 'active') {
+                    try {
+                        $uStmt = $pdo->query("SELECT id FROM users WHERE status = 'active' LIMIT 250");
+                        $uIds = array_map('intval', $uStmt->fetchAll(PDO::FETCH_COLUMN));
+                        if ($uIds) {
+                            $preview = trim($title . ($content !== '' ? ': ' . mb_substr($content, 0, 80) : ''));
+                            cricNotifyInbox($pdo, $uIds, "admin_ann:{$annId}", "CricketDep: {$preview}", [
+                                'pref_key' => 'feed_announcements',
+                                'meta' => ['community_tab' => 'feed'],
+                            ]);
+                        }
+                    } catch (Throwable $ignore) {}
+                }
+            }
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'resend_announcement_notification':
+        try {
+            $data = adminPostData();
+            $id = (int)($data['id'] ?? 0);
+            $st = $pdo->prepare("SELECT id, title, content FROM announcements WHERE id = ? LIMIT 1");
+            $st->execute([$id]);
+            $ann = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$ann) {
+                echo json_encode(["status" => "error", "message" => "Announcement not found."]);
+                break;
+            }
+            $uStmt = $pdo->query("SELECT id FROM users WHERE status = 'active' LIMIT 250");
+            $uIds = array_map('intval', $uStmt->fetchAll(PDO::FETCH_COLUMN));
+            $sent = 0;
+            if ($uIds) {
+                $preview = trim($ann['title'] . ($ann['content'] !== '' ? ': ' . mb_substr($ann['content'], 0, 80) : ''));
+                cricNotifyInbox($pdo, $uIds, "admin_ann:{$id}:" . time(), "CricketDep: {$preview}", [
+                    'pref_key' => 'feed_announcements',
+                    'meta' => ['community_tab' => 'feed'],
+                ]);
+                $sent = count($uIds);
+            }
+            logAdminAction($pdo, "Re-pushed Announcement #$id alert to $sent users");
+            echo json_encode(["status" => "success", "sent" => $sent]);
+        } catch (Throwable $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
         break;
@@ -716,11 +795,16 @@ switch ($action) {
     case 'list_banners':
     case 'create_banner':
     case 'update_banner':
+    case 'toggle_banner_status':
+    case 'reset_banner_clicks':
     case 'delete_banner':
         try {
             if ($action === 'list_banners') {
                 $rows = $pdo->query("SELECT * FROM banners ORDER BY priority DESC,id DESC")->fetchAll(PDO::FETCH_ASSOC);
-                echo json_encode(['status'=>'success','data'=>$rows]);
+                $cfg = function_exists('cricGetSystemSettingsMap')
+                    ? cricGetSystemSettingsMap($pdo, function_exists('cricDefaultPromoAnnSettings') ? cricDefaultPromoAnnSettings() : [])
+                    : [];
+                echo json_encode(['status'=>'success','data'=>$rows,'settings'=>$cfg]);
                 break;
             }
             if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')) {
@@ -731,6 +815,12 @@ switch ($action) {
             if ($action !== 'create_banner' && $id < 1) throw new InvalidArgumentException('Choose a banner.');
             if ($action === 'delete_banner') {
                 adminSnapshotRowAndDelete($pdo, 'banners', $id, 'banner', 'title', '', $authAdminUser['id'] ?? null);
+            } elseif ($action === 'toggle_banner_status') {
+                $stVal = strtolower(trim((string)($data['status'] ?? 'active')));
+                if (!in_array($stVal, ['active', 'inactive'], true)) throw new InvalidArgumentException('Invalid status.');
+                $pdo->prepare("UPDATE banners SET status = ? WHERE id = ?")->execute([$stVal, $id]);
+            } elseif ($action === 'reset_banner_clicks') {
+                $pdo->prepare("UPDATE banners SET clicks = 0 WHERE id = ?")->execute([$id]);
             } else {
                 $title = trim($data['title'] ?? '');
                 $url = trim($data['image_url'] ?? '');
@@ -748,10 +838,12 @@ switch ($action) {
                 if (!$title || mb_strlen($title)>120 || !in_array($status,['active','inactive'],true) || abs($priority)>9999) throw new InvalidArgumentException('Check title, priority and status.');
                 $web = static fn($v) => filter_var($v,FILTER_VALIDATE_URL) && in_array(parse_url($v,PHP_URL_SCHEME),['http','https'],true);
                 if ($link && (!$web($link) || strlen($link)>255)) throw new InvalidArgumentException('Enter a valid HTTP or HTTPS destination.');
-                if (str_starts_with($url,'data:image/webp;base64,')) {
-                    $bytes = base64_decode(substr($url,23),true);
+                if (preg_match('/^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+\/=]+)$/i', $url, $im)) {
+                    $bytes = base64_decode($im[2], true);
                     $size = $bytes ? @getimagesizefromstring($bytes) : false;
-                    if (!$size || $size[2] !== IMAGETYPE_WEBP || strlen($bytes)>1048576 || $size[0]>1600 || $size[1]>1600) throw new InvalidArgumentException('Invalid WebP upload.');
+                    if (!$size || !in_array($size[2], [IMAGETYPE_WEBP, IMAGETYPE_JPEG, IMAGETYPE_PNG], true) || strlen($bytes) > 1572864 || $size[0] > 1800 || $size[1] > 1800) {
+                        throw new InvalidArgumentException('Invalid image upload (max 1.5MB, 1800px).');
+                    }
                 } elseif (!$web($url) || strlen($url)>2048) throw new InvalidArgumentException('Choose an image or enter an image URL.');
                 $values = [$url,$link,$title,$status,$priority,$start,$end];
                 if ($action === 'create_banner') {
@@ -833,8 +925,12 @@ switch ($action) {
 
     case 'list_settings':
         try {
-            $stmt = $pdo->query("SELECT setting_key, setting_value FROM system_settings");
-            $settings = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $defaults = function_exists('cricDefaultPromoAnnSettings') ? cricDefaultPromoAnnSettings() : [];
+            $map = function_exists('cricGetSystemSettingsMap') ? cricGetSystemSettingsMap($pdo, $defaults) : [];
+            $settings = [];
+            foreach ($map as $k => $v) {
+                $settings[] = ['setting_key' => $k, 'setting_value' => $v];
+            }
             echo json_encode(["status" => "success", "data" => $settings]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);

@@ -1822,19 +1822,88 @@ switch ($action) {
     case 'promotion_click':
         $today = (new DateTimeImmutable('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
         $active = "status='active' AND (start_date IS NULL OR start_date<=?) AND (end_date IS NULL OR end_date>=?)";
+        $bCfg = function_exists('cricGetSystemSettingsMap')
+            ? cricGetSystemSettingsMap($pdo, function_exists('cricDefaultPromoAnnSettings') ? cricDefaultPromoAnnSettings() : [])
+            : [];
+        $bEnabled = ($bCfg['banners_enabled'] ?? 'true') !== 'false';
+        $bMax = max(1, min(20, (int)($bCfg['banners_max_count'] ?? 10)));
+        $bAutoplay = max(0, min(60, (int)($bCfg['banners_autoplay_seconds'] ?? 5)));
+        $bArrows = ($bCfg['banners_show_arrows'] ?? 'true') !== 'false';
+        $bTrack = ($bCfg['banners_track_clicks'] ?? 'true') !== 'false';
         try {
             if ($action === 'promotion_click') {
                 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); break; }
-                $stmt = $pdo->prepare("UPDATE banners SET clicks=clicks+1 WHERE id=? AND $active");
-                $stmt->execute([(int)($_GET['id'] ?? 0),$today,$today]);
+                if ($bTrack) {
+                    $stmt = $pdo->prepare("UPDATE banners SET clicks=clicks+1 WHERE id=? AND $active");
+                    $stmt->execute([(int)($_GET['id'] ?? 0),$today,$today]);
+                }
                 echo json_encode(['status'=>'success']);
             } else {
-                $stmt = $pdo->prepare("SELECT id,title,image_url,link FROM banners WHERE $active ORDER BY priority DESC,id DESC LIMIT 10");
-                $stmt->execute([$today,$today]);
-                echo json_encode(['status'=>'success','data'=>$stmt->fetchAll(PDO::FETCH_ASSOC)],JSON_UNESCAPED_SLASHES);
+                $rows = [];
+                if ($bEnabled) {
+                    $stmt = $pdo->prepare("SELECT id,title,image_url,link FROM banners WHERE $active ORDER BY priority DESC,id DESC LIMIT $bMax");
+                    $stmt->execute([$today,$today]);
+                    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                }
+                echo json_encode([
+                    'status'=>'success',
+                    'data'=>$rows,
+                    'settings'=>[
+                        'banners_enabled' => $bEnabled,
+                        'banners_max_count' => $bMax,
+                        'banners_autoplay_seconds' => $bAutoplay,
+                        'banners_show_arrows' => $bArrows,
+                        'banners_track_clicks' => $bTrack
+                    ]
+                ],JSON_UNESCAPED_SLASHES);
             }
         } catch (PDOException $e) {
             echo json_encode(['status'=>'error','message'=>'Promotions unavailable.']);
+        }
+        break;
+
+    case 'active_announcements':
+        try {
+            if (function_exists('cricEnsureAnnouncementExtraCols')) cricEnsureAnnouncementExtraCols($pdo);
+            $aCfg = function_exists('cricGetSystemSettingsMap')
+                ? cricGetSystemSettingsMap($pdo, function_exists('cricDefaultPromoAnnSettings') ? cricDefaultPromoAnnSettings() : [])
+                : [];
+            $aEnabled = ($aCfg['announcements_enabled'] ?? 'true') !== 'false';
+            $aShowHome = ($aCfg['announcements_show_home'] ?? 'true') !== 'false';
+            $aStyle = in_array($aCfg['announcements_display_style'] ?? 'banner', ['banner', 'card', 'ticker'], true)
+                ? $aCfg['announcements_display_style'] : 'banner';
+            $aDismiss = ($aCfg['announcements_dismissible'] ?? 'true') !== 'false';
+            $today = (new DateTimeImmutable('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
+            $sessRole = strtolower(trim((string)($_SESSION['role'] ?? 'all')));
+            $rows = [];
+            if ($aEnabled && $aShowHome) {
+                $roleCond = ($sessRole !== '' && $sessRole !== 'all')
+                    ? "(target_role = 'all' OR LOWER(target_role) = ?)"
+                    : "target_role = 'all'";
+                $sql = "SELECT id, title, content, target_role, tone, pinned, cta_link, start_date, end_date, created_at
+                    FROM announcements
+                    WHERE status = 'active'
+                      AND (start_date IS NULL OR start_date <= ?)
+                      AND (end_date IS NULL OR end_date >= ?)
+                      AND $roleCond
+                    ORDER BY pinned DESC, id DESC LIMIT 10";
+                $st = $pdo->prepare($sql);
+                $params = ($sessRole !== '' && $sessRole !== 'all') ? [$today, $today, $sessRole] : [$today, $today];
+                $st->execute($params);
+                $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+            }
+            echo json_encode([
+                'status' => 'success',
+                'data' => $rows,
+                'settings' => [
+                    'announcements_enabled' => $aEnabled,
+                    'announcements_show_home' => $aShowHome,
+                    'announcements_display_style' => $aStyle,
+                    'announcements_dismissible' => $aDismiss
+                ]
+            ]);
+        } catch (Throwable $e) {
+            echo json_encode(['status' => 'error', 'message' => 'Announcements unavailable.']);
         }
         break;
 

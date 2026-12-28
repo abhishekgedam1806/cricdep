@@ -2,30 +2,126 @@
     document.querySelector("#admin-current-module").innerText = "Platform Announcements";
 </script>
 
-<div class="row">
+<!-- Global Announcement Settings -->
+<div class="admin-card mb-3">
+    <div class="admin-card-header mb-3 flex-wrap gap-2">
+        <div>
+            <h5 class="admin-card-title mb-0">Announcement Settings</h5>
+            <div class="small text-muted">Control live Home notice bar, layout style, user dismiss permissions, and automatic bell alerts.</div>
+        </div>
+        <button type="button" class="btn-admin-action-primary btn-sm px-3 py-1" onclick="saveAnnouncementSettingsSubmit()"><i class="fas fa-save me-1"></i>Save Announcement Settings</button>
+    </div>
+    <div class="row g-3">
+        <div class="col-md-2 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="ann-setting-enabled">Module Status</label>
+                <select id="ann-setting-enabled" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Enabled</option>
+                    <option value="0">Disabled</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="ann-setting-show-home">Home Screen Notice Bar</label>
+                <select id="ann-setting-show-home" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Show on Home Screen</option>
+                    <option value="0">Hide from Home (Inbox Only)</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="ann-setting-style">Display Style</label>
+                <select id="ann-setting-style" class="form-select form-select-sm border rounded-3">
+                    <option value="banner">Highlight Banner Strip</option>
+                    <option value="card">Detailed Notice Card</option>
+                    <option value="ticker">Compact Ticker Bar</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="ann-setting-dismissible">Allow Dismiss</label>
+                <select id="ann-setting-dismissible" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Users Can Close</option>
+                    <option value="0">Always Pinned</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-2 col-12">
+            <div class="admin-form-group mb-0">
+                <label for="ann-setting-push-inbox">Auto Bell Alert</label>
+                <select id="ann-setting-push-inbox" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Send Bell Alert</option>
+                    <option value="0">Home Notice Only</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
     <!-- Post Announcement -->
     <div class="col-md-4">
         <div class="admin-card">
-            <h5 class="admin-card-title mb-4">Post Global Notice</h5>
+            <h5 class="admin-card-title mb-3">Post Global Notice</h5>
             
             <div class="admin-settings-row">
                 <div class="admin-form-group">
-                    <label>Announcement Title</label>
+                    <label for="new-ann-title">Announcement Title</label>
                     <input type="text" id="new-ann-title" class="admin-form-control" placeholder="e.g. Tournament starting next week!">
                 </div>
                 <div class="admin-form-group mt-2">
-                    <label>Notice Content</label>
-                    <textarea id="new-ann-content" class="admin-form-control" rows="4" placeholder="Enter broadcast text body..."></textarea>
+                    <label for="new-ann-content">Notice Content</label>
+                    <textarea id="new-ann-content" class="admin-form-control" rows="3" placeholder="Enter broadcast text body..."></textarea>
+                </div>
+                <div class="row g-2 mt-1">
+                    <div class="col-6">
+                        <div class="admin-form-group mb-0">
+                            <label for="new-ann-role">Audience Role</label>
+                            <select id="new-ann-role" class="form-select form-select-sm border rounded-3 p-2" style="font-size: 13px;">
+                                <option value="all">All Users</option>
+                                <option value="scorer">Scorers Only</option>
+                                <option value="organizer">Organizers Only</option>
+                                <option value="player">Players Only</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="admin-form-group mb-0">
+                            <label for="new-ann-tone">Style / Tone</label>
+                            <select id="new-ann-tone" class="form-select form-select-sm border rounded-3 p-2" style="font-size: 13px;">
+                                <option value="info">Info (Blue)</option>
+                                <option value="success">Success (Green)</option>
+                                <option value="warning">Warning (Amber)</option>
+                                <option value="urgent">Urgent (Red)</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
                 <div class="admin-form-group mt-2">
-                    <label>Target Audience Role</label>
-                    <select id="new-ann-role" class="form-select form-select-sm border rounded-3 p-2" style="font-size: 13px;">
-                        <option value="all">All Registered Users</option>
-                        <option value="scorer">Scorers Only</option>
-                        <option value="organizer">Tournament Organizers Only</option>
-                        <option value="player">Players Only</option>
-                    </select>
+                    <label for="new-ann-cta">Action Link (optional URL or route)</label>
+                    <input type="text" id="new-ann-cta" class="admin-form-control" placeholder="https://... or tournaments">
                 </div>
+                <div class="row g-2 mt-1">
+                    <div class="col-6">
+                        <div class="admin-form-group mb-0">
+                            <label for="new-ann-start">Start Date</label>
+                            <input type="date" id="new-ann-start" class="admin-form-control">
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="admin-form-group mb-0">
+                            <label for="new-ann-end">End Date</label>
+                            <input type="date" id="new-ann-end" class="admin-form-control">
+                        </div>
+                    </div>
+                </div>
+                <label class="d-flex align-items-center gap-2 mt-3 small text-muted" style="cursor:pointer">
+                    <input type="checkbox" id="new-ann-pinned" class="form-check-input mt-0">
+                    <span>Pin notice at top of Home</span>
+                </label>
                 <button type="button" class="btn-admin-action-primary w-100 py-2 mt-3" onclick="createAnnSubmit()">Publish Notice</button>
             </div>
         </div>
@@ -34,18 +130,27 @@
     <!-- Notices List -->
     <div class="col-md-8">
         <div class="admin-card">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-                <h5 class="admin-card-title mb-0">Active Public Notices</h5>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h5 class="admin-card-title mb-0">Public Notices</h5>
                 <button type="button" class="btn-admin-action btn-sm px-3 py-1" onclick="openRecoveryVaultQuick('announcement')"><i class="fas fa-rotate-left me-1"></i>Restore Deleted</button>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <input type="search" id="ann-search-input" class="admin-form-control" style="max-width:260px" placeholder="Search title or notice text..." oninput="filterAdminAnnouncements()">
+                <select id="ann-status-filter" class="form-select form-select-sm border rounded-3" style="max-width:170px" onchange="filterAdminAnnouncements()">
+                    <option value="all">All Status</option>
+                    <option value="active">Active Only</option>
+                    <option value="inactive">Inactive Only</option>
+                    <option value="pinned">Pinned Only</option>
+                </select>
             </div>
             
             <div class="admin-table-wrapper">
                 <table class="admin-table">
                     <thead>
                         <tr>
-                            <th>Notice Title</th>
-                            <th>Text Content</th>
-                            <th>Audience Role</th>
+                            <th>Notice</th>
+                            <th>Audience & Tone</th>
+                            <th>Schedule</th>
                             <th>Status</th>
                             <th>Actions</th>
                         </tr>
@@ -54,6 +159,88 @@
                         <!-- Dynamically Loaded via AJAX -->
                     </tbody>
                 </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Announcement Modal -->
+<div class="modal fade" id="editAnnouncementModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold">Edit Announcement</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body d-grid gap-2">
+                <input type="hidden" id="edit-ann-id">
+                <div class="admin-form-group mb-0">
+                    <label for="edit-ann-title">Title</label>
+                    <input type="text" id="edit-ann-title" class="admin-form-control" maxlength="200">
+                </div>
+                <div class="admin-form-group mb-0">
+                    <label for="edit-ann-content">Notice Content</label>
+                    <textarea id="edit-ann-content" class="admin-form-control" rows="4"></textarea>
+                </div>
+                <div class="row g-2">
+                    <div class="col-4">
+                        <div class="admin-form-group mb-0">
+                            <label for="edit-ann-role">Audience Role</label>
+                            <select id="edit-ann-role" class="form-select form-select-sm border rounded-3">
+                                <option value="all">All Users</option>
+                                <option value="scorer">Scorers Only</option>
+                                <option value="organizer">Organizers Only</option>
+                                <option value="player">Players Only</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="admin-form-group mb-0">
+                            <label for="edit-ann-tone">Tone</label>
+                            <select id="edit-ann-tone" class="form-select form-select-sm border rounded-3">
+                                <option value="info">Info</option>
+                                <option value="success">Success</option>
+                                <option value="warning">Warning</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="admin-form-group mb-0">
+                            <label for="edit-ann-status">Status</label>
+                            <select id="edit-ann-status" class="form-select form-select-sm border rounded-3">
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="admin-form-group mb-0">
+                    <label for="edit-ann-cta">Action Link (optional)</label>
+                    <input type="text" id="edit-ann-cta" class="admin-form-control" placeholder="https://... or tournaments">
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="admin-form-group mb-0">
+                            <label for="edit-ann-start">Start Date</label>
+                            <input type="date" id="edit-ann-start" class="admin-form-control">
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="admin-form-group mb-0">
+                            <label for="edit-ann-end">End Date</label>
+                            <input type="date" id="edit-ann-end" class="admin-form-control">
+                        </div>
+                    </div>
+                </div>
+                <label class="d-flex align-items-center gap-2 mt-2 small text-muted" style="cursor:pointer">
+                    <input type="checkbox" id="edit-ann-pinned" class="form-check-input mt-0">
+                    <span>Pin notice at top of Home</span>
+                </label>
+            </div>
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn-admin-action-primary px-4 py-2" onclick="submitEditAnnouncement()">Save Changes</button>
             </div>
         </div>
     </div>
