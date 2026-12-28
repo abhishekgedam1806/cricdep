@@ -34,7 +34,10 @@
     <!-- Notices List -->
     <div class="col-md-8">
         <div class="admin-card">
-            <h5 class="admin-card-title mb-4">Active Public Notices</h5>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                <h5 class="admin-card-title mb-0">Active Public Notices</h5>
+                <button type="button" class="btn-admin-action btn-sm px-3 py-1" onclick="openRecoveryVaultQuick('announcement')"><i class="fas fa-rotate-left me-1"></i>Restore Deleted</button>
+            </div>
             
             <div class="admin-table-wrapper">
                 <table class="admin-table">

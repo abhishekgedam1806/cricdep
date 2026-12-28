@@ -164,6 +164,27 @@ function adminInsertSnapshotRow($pdo, $table, array $row, $preferExactId = true)
     return !empty($filtered['id']) ? (int)$filtered['id'] : (int)$pdo->lastInsertId();
 }
 
+function adminSnapshotRowAndDelete($pdo, $table, $id, $entityType, $titleField, $codePrefix = '', $adminId = null, $extraFn = null) {
+    if ($id < 1 || !adminTableExists($pdo, $table)) return false;
+    if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+    $st = $pdo->prepare("SELECT * FROM `$table` WHERE id = ? LIMIT 1");
+    $st->execute([$id]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$row) return false;
+    $snap = ['row' => $row];
+    if (is_callable($extraFn)) {
+        $extra = $extraFn($pdo, $id, $row);
+        if (is_array($extra)) $snap = array_merge($snap, $extra);
+    }
+    $title = trim((string)($row[$titleField] ?? ($table . ' #' . $id)));
+    if (function_exists('cricSnapshotForRecovery')) {
+        $code = $codePrefix !== '' ? adminEntityCode($codePrefix, $id, 4) : '';
+        cricSnapshotForRecovery($pdo, $entityType, $id, $title, $snap, $adminId, 'admin', 'deleted', $code);
+    }
+    $pdo->prepare("DELETE FROM `$table` WHERE id = ?")->execute([$id]);
+    return true;
+}
+
 switch ($action) {
     case 'dashboard_stats':
         try {
@@ -388,14 +409,52 @@ switch ($action) {
 
     case 'list_matches':
         try {
-            $stmt = $pdo->query("SELECT m.id, m.title, m.team1, m.team2, m.venue, m.status, m.winner, m.start_time, m.is_finalized, m.created_by, m.primary_scorer_id, m.umpire_user_id, m.stream_url, m.tournament_id, m.series_id, u_org.name AS organizer_name, u_sc.name AS scorer_name, t.name AS tournament_name FROM matches m LEFT JOIN users u_org ON m.created_by = u_org.id LEFT JOIN users u_sc ON m.primary_scorer_id = u_sc.id LEFT JOIN tournaments t ON m.tournament_id = t.id ORDER BY m.id DESC");
+            $hasSeries = adminTableExists($pdo, 'series');
+            $srSelect = $hasSeries ? ", sr.name AS series_name" : ", NULL AS series_name";
+            $srJoin = $hasSeries ? "LEFT JOIN series sr ON m.series_id = sr.id" : "";
+            $stmt = $pdo->query("SELECT m.id, m.title, m.team1, m.team2, m.venue, m.status, m.winner, m.start_time,
+                m.is_finalized, m.created_by, m.primary_scorer_id, m.umpire_user_id, m.stream_url, m.tournament_id,
+                m.series_id, m.ground_id, m.match_uuid, m.stage, m.round_name, m.group_name, m.created_at, m.match_data,
+                u_org.name AS organizer_name, u_sc.name AS scorer_name, u_um.name AS umpire_name,
+                t.name AS tournament_name, g.city AS ground_city $srSelect
+                FROM matches m
+                LEFT JOIN users u_org ON m.created_by = u_org.id
+                LEFT JOIN users u_sc ON m.primary_scorer_id = u_sc.id
+                LEFT JOIN users u_um ON m.umpire_user_id = u_um.id
+                LEFT JOIN tournaments t ON m.tournament_id = t.id
+                LEFT JOIN grounds g ON m.ground_id = g.id
+                $srJoin
+                ORDER BY m.id DESC");
             $matches = $stmt->fetchAll(PDO::FETCH_ASSOC);
             foreach ($matches as &$m) {
                 $m['match_code'] = adminEntityCode('CD-M', $m['id'], 5);
                 $m['tournament_code'] = !empty($m['tournament_id']) ? adminEntityCode('CD-T', $m['tournament_id'], 4) : '';
+                $m['series_code'] = !empty($m['series_id']) ? adminEntityCode('CD-SR', $m['series_id'], 4) : '';
+                $m['ground_code'] = !empty($m['ground_id']) ? adminEntityCode('CD-G', $m['ground_id'], 4) : '';
                 $m['organizer_code'] = !empty($m['created_by']) ? adminEntityCode('CD-P', $m['created_by'], 4) : '';
                 $scUid = !empty($m['primary_scorer_id']) ? (int)$m['primary_scorer_id'] : (int)($m['created_by'] ?? 0);
                 $m['scorer_code'] = $scUid > 0 ? adminEntityCode('CD-P', $scUid, 4) : '';
+                $m['umpire_code'] = !empty($m['umpire_user_id']) ? adminEntityCode('CD-P', $m['umpire_user_id'], 4) : '';
+
+                $rawJson = (string)($m['match_data'] ?? '');
+                $parsed = json_decode($rawJson, true);
+                $m['json_valid'] = ($rawJson !== '' && json_last_error() === JSON_ERROR_NONE && is_array($parsed)) ? 1 : 0;
+                $m['no_of_overs'] = is_array($parsed) ? (int)($parsed['noOfOvers'] ?? 20) : 20;
+                $m['ball_type'] = is_array($parsed) ? (string)($parsed['ballType'] ?? ($parsed['ball_type'] ?? '')) : '';
+                $m['pitch_type'] = is_array($parsed) ? (string)($parsed['pitchType'] ?? ($parsed['pitch_type'] ?? '')) : '';
+                $tossArr = is_array($parsed['toss'] ?? null) ? $parsed['toss'] : null;
+                $m['toss_summary'] = $tossArr ? trim(($tossArr['wonBy'] ?? '') . ($tossArr['decision'] ? ' (' . $tossArr['decision'] . ')' : '')) : (is_string($parsed['toss'] ?? null) ? $parsed['toss'] : '');
+                $fmtInn = static function ($sb) {
+                    if (!is_array($sb)) return '';
+                    $r = (int)($sb['totalRunScored'] ?? 0);
+                    $w = (int)($sb['wicketFall'] ?? ($sb['totalWicket'] ?? 0));
+                    $b = (int)($sb['ballsPlayed'] ?? 0);
+                    $ov = $sb['overs'] ?? (intdiv($b, 6) . '.' . ($b % 6));
+                    return ($r || $w || $b) ? "{$r}/{$w} ({$ov})" : '';
+                };
+                $m['inn1_score'] = $fmtInn($parsed['teamScoreboard'][0] ?? null);
+                $m['inn2_score'] = $fmtInn($parsed['teamScoreboard'][1] ?? null);
+                unset($m['match_data']);
             }
             unset($m);
             echo json_encode(["status" => "success", "data" => $matches]);
@@ -483,13 +542,22 @@ switch ($action) {
 
     case 'list_venues':
         try {
+            $hasMedia = adminTableExists($pdo, 'ground_media');
+            $hasBk = adminTableExists($pdo, 'ground_bookings');
+            $hasRev = adminTableExists($pdo, 'ground_reviews');
+            $mediaSel = $hasMedia ? "(SELECT COUNT(*) FROM ground_media gm WHERE gm.ground_id = g.id)" : "0";
+            $bkSel = $hasBk ? "(SELECT COUNT(*) FROM ground_bookings gb WHERE gb.ground_id = g.id)" : "0";
+            $revSel = $hasRev ? "(SELECT COUNT(*) FROM ground_reviews gr WHERE gr.ground_id = g.id)" : "0";
             $stmt = $pdo->query("SELECT g.id, g.name, g.area, g.city, g.address, g.latitude, g.longitude, g.status, g.pitch_type,
-                g.facilities, g.contact_details, g.created_by,
+                g.facilities, g.contact_details, g.photo, g.created_by,
                 d.owner_user_id, d.contact_name, d.contact_phone, d.fee_per_hour, d.fee_per_match, d.fee_per_day,
                 d.services, d.ground_size, d.description, d.availability, d.map_link,
                 lu.name AS listed_by_name,
                 COALESCE(NULLIF(CONCAT_WS(', ', NULLIF(g.area, ''), NULLIF(g.city, '')), ''), g.address, g.city) AS location,
-                (SELECT COUNT(*) FROM matches m WHERE m.ground_id = g.id OR LOWER(TRIM(m.venue)) = LOWER(TRIM(g.name))) AS match_count
+                (SELECT COUNT(*) FROM matches m WHERE m.ground_id = g.id OR LOWER(TRIM(m.venue)) = LOWER(TRIM(g.name))) AS match_count,
+                $mediaSel AS media_count,
+                $bkSel AS bookings_count,
+                $revSel AS reviews_count
                 FROM grounds g
                 LEFT JOIN ground_listing_details d ON d.ground_id = g.id
                 LEFT JOIN users lu ON lu.id = COALESCE(d.owner_user_id, g.created_by)
@@ -537,24 +605,34 @@ switch ($action) {
 
     case 'delete_venue':
         try {
-            $json = file_get_contents("php://input");
-            $data = json_decode($json, true);
+            $data = adminPostData();
             $id = isset($data['id']) ? (int)$data['id'] : 0;
-            
-            // Check if matches have been played here
+
             $stmtC = $pdo->prepare("SELECT COUNT(*) FROM matches WHERE ground_id = ?");
             $stmtC->execute([$id]);
             $count = $stmtC->fetchColumn();
 
             if ($count > 0) {
-                // Soft delete / suspend to protect historical data
                 $stmt = $pdo->prepare("UPDATE grounds SET status = 'suspended' WHERE id = ?");
                 $stmt->execute([$id]);
                 logAdminAction($pdo, "Suspended Ground #$id (has historical matches)");
             } else {
-                $stmt = $pdo->prepare("DELETE FROM grounds WHERE id = ?");
-                $stmt->execute([$id]);
-                logAdminAction($pdo, "Deleted Ground #$id");
+                adminSnapshotRowAndDelete($pdo, 'grounds', $id, 'ground', 'name', 'CD-G', $authAdminUser['id'] ?? null, function ($pdo, $gid) {
+                    $det = null;
+                    if (adminTableExists($pdo, 'ground_listing_details')) {
+                        $s = $pdo->prepare("SELECT * FROM ground_listing_details WHERE ground_id = ? LIMIT 1");
+                        $s->execute([$gid]);
+                        $det = $s->fetch(PDO::FETCH_ASSOC) ?: null;
+                    }
+                    $med = [];
+                    if (adminTableExists($pdo, 'ground_media')) {
+                        $sm = $pdo->prepare("SELECT * FROM ground_media WHERE ground_id = ?");
+                        $sm->execute([$gid]);
+                        $med = $sm->fetchAll(PDO::FETCH_ASSOC);
+                    }
+                    return ['details' => $det, 'media' => $med];
+                });
+                logAdminAction($pdo, "Deleted Ground #$id (saved to Recovery Vault)");
             }
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
@@ -627,9 +705,8 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid announcement ID."]);
                 break;
             }
-            $stmt = $pdo->prepare("DELETE FROM announcements WHERE id = ?");
-            $stmt->execute([$id]);
-            logAdminAction($pdo, "Deleted Announcement #$id");
+            adminSnapshotRowAndDelete($pdo, 'announcements', $id, 'announcement', 'title', '', $authAdminUser['id'] ?? null);
+            logAdminAction($pdo, "Deleted Announcement #$id (saved to Recovery Vault)");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
@@ -653,7 +730,7 @@ switch ($action) {
             $id = (int)($data['id'] ?? 0);
             if ($action !== 'create_banner' && $id < 1) throw new InvalidArgumentException('Choose a banner.');
             if ($action === 'delete_banner') {
-                $pdo->prepare("DELETE FROM banners WHERE id=?")->execute([$id]);
+                adminSnapshotRowAndDelete($pdo, 'banners', $id, 'banner', 'title', '', $authAdminUser['id'] ?? null);
             } else {
                 $title = trim($data['title'] ?? '');
                 $url = trim($data['image_url'] ?? '');
@@ -1577,9 +1654,24 @@ switch ($action) {
             }
 
             $norm = preg_replace('/[^a-z0-9]/', '', strtolower($name));
+            $photoSetsSql = "";
+            $photoVals = [];
+            if (!empty($data['clear_photo'])) {
+                $photoSetsSql = ", photo=NULL";
+            } elseif (array_key_exists('photo', $data) && trim((string)$data['photo']) !== '') {
+                $normPhoto = adminNormalizeMediaImage($data['photo']);
+                if ($normPhoto === false) {
+                    echo json_encode(["status" => "error", "message" => "Invalid ground photo format or size."]);
+                    break;
+                }
+                $photoSetsSql = ", photo=?";
+                $photoVals[] = $normPhoto;
+            }
+
             $pdo->beginTransaction();
-            $stmt = $pdo->prepare("UPDATE grounds SET name=?, normalized_name=?, area=?, city=?, address=?, latitude=?, longitude=?, pitch_type=?, facilities=?, contact_details=?, status=? WHERE id=?");
-            $stmt->execute([$name, $norm, $area, $city, $address, $lat, $lng, $pitchType, $facilities, $contactPhone !== '' ? $contactPhone : null, $status, $id]);
+            $stmt = $pdo->prepare("UPDATE grounds SET name=?, normalized_name=?, area=?, city=?, address=?, latitude=?, longitude=?, pitch_type=?, facilities=?, contact_details=?, status=? $photoSetsSql WHERE id=?");
+            $gParams = array_merge([$name, $norm, $area, $city, $address, $lat, $lng, $pitchType, $facilities, $contactPhone !== '' ? $contactPhone : null, $status], $photoVals, [$id]);
+            $stmt->execute($gParams);
 
             $pdo->prepare("INSERT INTO ground_listing_details (ground_id, owner_user_id, contact_name, contact_phone, fee_per_hour, fee_per_match, fee_per_day, services, ground_size, description, availability, map_link)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
@@ -1808,8 +1900,17 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid post ID."]);
                 break;
             }
-            $pdo->prepare("DELETE FROM community_posts WHERE id = ?")->execute([$id]);
-            logAdminAction($pdo, "Deleted Community Post #$id");
+            adminSnapshotRowAndDelete($pdo, 'community_posts', $id, 'community_post', 'body', '', $authAdminUser['id'] ?? null, function ($pdo, $pid) {
+                $cm = [];
+                if (adminTableExists($pdo, 'community_comments')) {
+                    $s = $pdo->prepare("SELECT * FROM community_comments WHERE post_id = ?");
+                    $s->execute([$pid]);
+                    $cm = $s->fetchAll(PDO::FETCH_ASSOC);
+                    $pdo->prepare("DELETE FROM community_comments WHERE post_id = ?")->execute([$pid]);
+                }
+                return ['comments' => $cm];
+            });
+            logAdminAction($pdo, "Deleted Community Post #$id (saved to Recovery Vault)");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
@@ -1824,7 +1925,7 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid comment ID."]);
                 break;
             }
-            $pdo->prepare("DELETE FROM community_comments WHERE id = ?")->execute([$id]);
+            adminSnapshotRowAndDelete($pdo, 'community_comments', $id, 'community_comment', 'body', '', $authAdminUser['id'] ?? null);
             logAdminAction($pdo, "Deleted Community Comment #$id");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
@@ -1860,7 +1961,7 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid highlight comment ID."]);
                 break;
             }
-            $pdo->prepare("DELETE FROM community_highlight_comments WHERE id = ?")->execute([$id]);
+            adminSnapshotRowAndDelete($pdo, 'community_highlight_comments', $id, 'highlight_comment', 'body', '', $authAdminUser['id'] ?? null);
             logAdminAction($pdo, "Deleted Highlight Comment #$id");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
@@ -1913,7 +2014,7 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid challenge ID."]);
                 break;
             }
-            $pdo->prepare("DELETE FROM opponent_challenges WHERE id = ?")->execute([$id]);
+            adminSnapshotRowAndDelete($pdo, 'opponent_challenges', $id, 'challenge', 'team_name', '', $authAdminUser['id'] ?? null);
             logAdminAction($pdo, "Deleted Opponent Challenge #$id");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
@@ -1952,7 +2053,7 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid message ID."]);
                 break;
             }
-            $pdo->prepare("DELETE FROM community_messages WHERE id = ?")->execute([$id]);
+            adminSnapshotRowAndDelete($pdo, 'community_messages', $id, 'message', 'body', '', $authAdminUser['id'] ?? null);
             logAdminAction($pdo, "Deleted Community DM #$id");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
@@ -2102,6 +2203,15 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid official profile."]);
                 break;
             }
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
+            $stO = $pdo->prepare("SELECT cp.*, u.name AS user_name FROM cricket_role_profiles cp LEFT JOIN users u ON u.id = cp.user_id WHERE cp.user_id = ? AND cp.role = ? LIMIT 1");
+            $stO->execute([$uid, $role]);
+            $oRow = $stO->fetch(PDO::FETCH_ASSOC);
+            if ($oRow && function_exists('cricSnapshotForRecovery')) {
+                $oTitle = trim(($oRow['user_name'] ?? "User #$uid") . " ($role)");
+                unset($oRow['user_name']);
+                cricSnapshotForRecovery($pdo, 'official', $uid, $oTitle, ['row' => $oRow], $authAdminUser['id'] ?? null, 'admin', 'deleted', adminEntityCode(adminOfficialPrefix($role), $uid, 4));
+            }
             $pdo->prepare("DELETE FROM cricket_role_profiles WHERE user_id = ? AND role = ?")->execute([$uid, $role]);
             logAdminAction($pdo, "Deleted Official profile for User #$uid ($role)");
             echo json_encode(["status" => "success"]);
@@ -2157,13 +2267,20 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid gig ID."]);
                 break;
             }
+            if (function_exists('cricEnsureRecoveryVaultTable')) cricEnsureRecoveryVaultTable($pdo);
             $pdo->beginTransaction();
-            if (adminTableExists($pdo, 'official_opportunity_applications')) {
-                $pdo->prepare("DELETE FROM official_opportunity_applications WHERE opportunity_id = ?")->execute([$id]);
-            }
-            $pdo->prepare("DELETE FROM official_opportunities WHERE id = ?")->execute([$id]);
+            adminSnapshotRowAndDelete($pdo, 'official_opportunities', $id, 'official_gig', 'title', '', $authAdminUser['id'] ?? null, function ($pdo, $oid) {
+                $apps = [];
+                if (adminTableExists($pdo, 'official_opportunity_applications')) {
+                    $sa = $pdo->prepare("SELECT * FROM official_opportunity_applications WHERE opportunity_id = ?");
+                    $sa->execute([$oid]);
+                    $apps = $sa->fetchAll(PDO::FETCH_ASSOC);
+                    $pdo->prepare("DELETE FROM official_opportunity_applications WHERE opportunity_id = ?")->execute([$oid]);
+                }
+                return ['applications' => $apps];
+            });
             $pdo->commit();
-            logAdminAction($pdo, "Deleted Official Gig #$id");
+            logAdminAction($pdo, "Deleted Official Gig #$id (saved to Recovery Vault)");
             echo json_encode(["status" => "success"]);
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -2201,7 +2318,7 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid review ID."]);
                 break;
             }
-            $pdo->prepare("DELETE FROM official_reviews WHERE id = ?")->execute([$id]);
+            adminSnapshotRowAndDelete($pdo, 'official_reviews', $id, 'official_review', 'comment', '', $authAdminUser['id'] ?? null);
             logAdminAction($pdo, "Deleted Official Review #$id");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
@@ -2258,7 +2375,7 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid ground booking ID."]);
                 break;
             }
-            $pdo->prepare("DELETE FROM ground_bookings WHERE id = ?")->execute([$id]);
+            adminSnapshotRowAndDelete($pdo, 'ground_bookings', $id, 'ground_booking', 'team_name', '', $authAdminUser['id'] ?? null);
             logAdminAction($pdo, "Deleted Ground Booking #$id");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
@@ -2298,7 +2415,7 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid ground review ID."]);
                 break;
             }
-            $pdo->prepare("DELETE FROM ground_reviews WHERE id = ?")->execute([$id]);
+            adminSnapshotRowAndDelete($pdo, 'ground_reviews', $id, 'ground_review', 'comment', '', $authAdminUser['id'] ?? null);
             logAdminAction($pdo, "Deleted Ground Review #$id");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
@@ -2946,10 +3063,67 @@ switch ($action) {
                         $pdo->prepare("UPDATE matches SET series_id = ? WHERE id = ?")->execute([$restoredId, (int)$midVal]);
                     }
                 }
+            } elseif ($eType === 'ground' && !empty($snap['row']) && is_array($snap['row'])) {
+                $restoredId = adminInsertSnapshotRow($pdo, 'grounds', $snap['row'], true);
+                if ($restoredId > 0 && !empty($snap['details']) && is_array($snap['details']) && adminTableExists($pdo, 'ground_listing_details')) {
+                    $det = $snap['details'];
+                    $det['ground_id'] = $restoredId;
+                    adminInsertSnapshotRow($pdo, 'ground_listing_details', $det, false);
+                }
+                if ($restoredId > 0 && !empty($snap['media']) && is_array($snap['media']) && adminTableExists($pdo, 'ground_media')) {
+                    foreach ($snap['media'] as $gm) {
+                        if (!is_array($gm)) continue;
+                        $gm['ground_id'] = $restoredId;
+                        adminInsertSnapshotRow($pdo, 'ground_media', $gm, true);
+                    }
+                }
+            } elseif ($eType === 'community_post' && !empty($snap['row']) && is_array($snap['row'])) {
+                $restoredId = adminInsertSnapshotRow($pdo, 'community_posts', $snap['row'], true);
+                if ($restoredId > 0 && !empty($snap['comments']) && is_array($snap['comments']) && adminTableExists($pdo, 'community_comments')) {
+                    foreach ($snap['comments'] as $cm) {
+                        if (!is_array($cm)) continue;
+                        $cm['post_id'] = $restoredId;
+                        adminInsertSnapshotRow($pdo, 'community_comments', $cm, true);
+                    }
+                }
+            } elseif ($eType === 'official_gig' && !empty($snap['row']) && is_array($snap['row'])) {
+                $restoredId = adminInsertSnapshotRow($pdo, 'official_opportunities', $snap['row'], true);
+                if ($restoredId > 0 && !empty($snap['applications']) && is_array($snap['applications']) && adminTableExists($pdo, 'official_opportunity_applications')) {
+                    foreach ($snap['applications'] as $ap) {
+                        if (!is_array($ap)) continue;
+                        $ap['opportunity_id'] = $restoredId;
+                        adminInsertSnapshotRow($pdo, 'official_opportunity_applications', $ap, true);
+                    }
+                }
+            } elseif ($eType === 'official' && !empty($snap['row']) && is_array($snap['row']) && adminTableExists($pdo, 'cricket_role_profiles')) {
+                $oRow = $snap['row'];
+                $oUid = (int)($oRow['user_id'] ?? 0);
+                $oRole = (string)($oRow['role'] ?? 'scorer');
+                $chk = $pdo->prepare("SELECT 1 FROM cricket_role_profiles WHERE user_id = ? AND role = ? LIMIT 1");
+                $chk->execute([$oUid, $oRole]);
+                if (!$chk->fetchColumn()) {
+                    adminInsertSnapshotRow($pdo, 'cricket_role_profiles', $oRow, false);
+                }
+                $restoredId = $oUid;
             } else {
-                $pdo->rollBack();
-                echo json_encode(["status" => "error", "message" => "Unsupported recovery type: $eType"]);
-                break;
+                $simpleMap = [
+                    'announcement' => 'announcements',
+                    'banner' => 'banners',
+                    'community_comment' => 'community_comments',
+                    'highlight_comment' => 'community_highlight_comments',
+                    'challenge' => 'opponent_challenges',
+                    'message' => 'community_messages',
+                    'official_review' => 'official_reviews',
+                    'ground_booking' => 'ground_bookings',
+                    'ground_review' => 'ground_reviews'
+                ];
+                if (isset($simpleMap[$eType]) && !empty($snap['row']) && is_array($snap['row']) && adminTableExists($pdo, $simpleMap[$eType])) {
+                    $restoredId = adminInsertSnapshotRow($pdo, $simpleMap[$eType], $snap['row'], true);
+                } else {
+                    $pdo->rollBack();
+                    echo json_encode(["status" => "error", "message" => "Unsupported recovery type: $eType"]);
+                    break;
+                }
             }
 
             $pdo->prepare("UPDATE admin_recovery_vault SET status = 'restored', restored_entity_id = ?, restored_at = NOW() WHERE id = ?")
@@ -3109,6 +3283,205 @@ switch ($action) {
             logAdminAction($pdo, "System Auto-Repair ($task): " . json_encode($fixed));
             echo json_encode(["status" => "success", "fixed" => $fixed]);
         } catch (Throwable $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    // ── Match 360° Minor-Detail Inspector, Ground 360° & Series 360° ──
+    case 'get_match_full_overview':
+        try {
+            $mid = (int)($_GET['id'] ?? 0);
+            if ($mid < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid match ID."]);
+                break;
+            }
+            $hasSeries = adminTableExists($pdo, 'series');
+            $srSelect = $hasSeries ? ", sr.name AS series_name" : ", NULL AS series_name";
+            $srJoin = $hasSeries ? "LEFT JOIN series sr ON sr.id = m.series_id" : "";
+            $st = $pdo->prepare("SELECT m.*,
+                u_org.name AS organizer_name, u_org.mobile AS organizer_mobile,
+                u_sc.name AS scorer_name, u_sc.mobile AS scorer_mobile,
+                u_um.name AS umpire_name, u_um.mobile AS umpire_mobile,
+                t.name AS tournament_name, g.name AS ground_name, g.city AS ground_city, g.area AS ground_area $srSelect
+                FROM matches m
+                LEFT JOIN users u_org ON u_org.id = m.created_by
+                LEFT JOIN users u_sc ON u_sc.id = m.primary_scorer_id
+                LEFT JOIN users u_um ON u_um.id = m.umpire_user_id
+                LEFT JOIN tournaments t ON t.id = m.tournament_id
+                LEFT JOIN grounds g ON g.id = m.ground_id
+                $srJoin
+                WHERE m.id = ? LIMIT 1");
+            $st->execute([$mid]);
+            $m = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$m) {
+                echo json_encode(["status" => "error", "message" => "Match not found."]);
+                break;
+            }
+            $m['match_code'] = adminEntityCode('CD-M', $mid, 5);
+            $m['tournament_code'] = !empty($m['tournament_id']) ? adminEntityCode('CD-T', $m['tournament_id'], 4) : '';
+            $m['series_code'] = !empty($m['series_id']) ? adminEntityCode('CD-SR', $m['series_id'], 4) : '';
+            $m['ground_code'] = !empty($m['ground_id']) ? adminEntityCode('CD-G', $m['ground_id'], 4) : '';
+            $m['organizer_code'] = !empty($m['created_by']) ? adminEntityCode('CD-P', $m['created_by'], 4) : '';
+            $m['scorer_code'] = !empty($m['primary_scorer_id']) ? adminEntityCode('CD-P', $m['primary_scorer_id'], 4) : '';
+            $m['umpire_code'] = !empty($m['umpire_user_id']) ? adminEntityCode('CD-P', $m['umpire_user_id'], 4) : '';
+
+            $rawJson = (string)($m['match_data'] ?? '');
+            $parsed = json_decode($rawJson, true);
+            $jsonValid = ($rawJson !== '' && json_last_error() === JSON_ERROR_NONE && is_array($parsed));
+            $jsonError = $rawJson === '' ? 'Empty match_data' : ($jsonValid ? '' : json_last_error_msg());
+
+            $backups = adminTableExists($pdo, 'admin_recovery_vault')
+                ? $pdo->query("SELECT id, title, snapshot_kind, source, status, created_at FROM admin_recovery_vault WHERE entity_type = 'match' AND entity_id = $mid ORDER BY id DESC LIMIT 20")->fetchAll(PDO::FETCH_ASSOC)
+                : [];
+            $reports = adminTableExists($pdo, 'reports')
+                ? $pdo->query("SELECT * FROM reports WHERE type = 'score_error' AND item_id = $mid ORDER BY id DESC LIMIT 20")->fetchAll(PDO::FETCH_ASSOC)
+                : [];
+            $hlComments = [];
+            if (adminTableExists($pdo, 'community_highlight_comments')) {
+                $hlSt = $pdo->prepare("SELECT hc.id, hc.highlight_key, hc.user_id, hc.body, hc.created_at, u.name AS author_name
+                    FROM community_highlight_comments hc LEFT JOIN users u ON u.id = hc.user_id
+                    WHERE hc.highlight_key LIKE ? OR hc.highlight_key LIKE ? ORDER BY hc.id DESC LIMIT 50");
+                $hlSt->execute(["match:{$mid}:%", "%_{$mid}_%"]);
+                $hlComments = $hlSt->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            echo json_encode([
+                "status" => "success",
+                "data" => [
+                    "match" => $m,
+                    "parsed" => $jsonValid ? $parsed : null,
+                    "json_valid" => $jsonValid,
+                    "json_error" => $jsonError,
+                    "backups" => $backups,
+                    "reports" => $reports,
+                    "highlight_comments" => $hlComments
+                ]
+            ]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'get_ground_full_overview':
+        try {
+            $gid = (int)($_GET['id'] ?? 0);
+            if ($gid < 1) {
+                echo json_encode(["status" => "error", "message" => "Invalid ground ID."]);
+                break;
+            }
+            $hasDetails = adminTableExists($pdo, 'ground_listing_details');
+            $detSelect = $hasDetails ? ", d.owner_user_id, d.contact_name, d.contact_phone, d.fee_per_hour, d.fee_per_match, d.fee_per_day, d.services, d.ground_size, d.description, d.availability, d.map_link" : "";
+            $detJoin = $hasDetails ? "LEFT JOIN ground_listing_details d ON d.ground_id = g.id" : "";
+            $ownerExpr = $hasDetails ? "COALESCE(d.owner_user_id, g.created_by)" : "g.created_by";
+            $st = $pdo->prepare("SELECT g.* $detSelect, lu.name AS owner_name, lu.mobile AS owner_mobile
+                FROM grounds g $detJoin LEFT JOIN users lu ON lu.id = $ownerExpr WHERE g.id = ? LIMIT 1");
+            $st->execute([$gid]);
+            $ground = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$ground) {
+                echo json_encode(["status" => "error", "message" => "Ground not found."]);
+                break;
+            }
+            $ground['ground_code'] = adminEntityCode('CD-G', $gid, 4);
+            $ownerUid = (int)($ground['owner_user_id'] ?? $ground['created_by'] ?? 0);
+            $ground['owner_code'] = $ownerUid > 0 ? adminEntityCode('CD-P', $ownerUid, 4) : '';
+
+            $media = adminTableExists($pdo, 'ground_media')
+                ? $pdo->query("SELECT * FROM ground_media WHERE ground_id = $gid ORDER BY id DESC LIMIT 40")->fetchAll(PDO::FETCH_ASSOC)
+                : [];
+            $bookings = adminTableExists($pdo, 'ground_bookings')
+                ? $pdo->query("SELECT gb.*, u.name AS user_name, u.mobile AS user_mobile FROM ground_bookings gb LEFT JOIN users u ON u.id = gb.user_id WHERE gb.ground_id = $gid ORDER BY gb.id DESC LIMIT 100")->fetchAll(PDO::FETCH_ASSOC)
+                : [];
+            $reviews = adminTableExists($pdo, 'ground_reviews')
+                ? $pdo->query("SELECT gr.*, u.name AS user_name FROM ground_reviews gr LEFT JOIN users u ON u.id = gr.user_id WHERE gr.ground_id = $gid ORDER BY gr.id DESC LIMIT 100")->fetchAll(PDO::FETCH_ASSOC)
+                : [];
+
+            $gNameLower = mb_strtolower(trim((string)($ground['name'] ?? '')), 'UTF-8');
+            $mSt = $pdo->prepare("SELECT m.id, m.title, m.team1, m.team2, m.start_time, m.status, m.winner, m.is_finalized, t.name AS tournament_name
+                FROM matches m LEFT JOIN tournaments t ON t.id = m.tournament_id
+                WHERE m.ground_id = ? OR LOWER(TRIM(m.venue)) = ? ORDER BY m.id DESC LIMIT 100");
+            $mSt->execute([$gid, $gNameLower]);
+            $matches = $mSt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($matches as &$mr) {
+                $mr['match_code'] = adminEntityCode('CD-M', $mr['id'], 5);
+            }
+            unset($mr);
+
+            echo json_encode([
+                "status" => "success",
+                "data" => [
+                    "ground" => $ground,
+                    "media" => $media,
+                    "bookings" => $bookings,
+                    "reviews" => $reviews,
+                    "matches" => $matches
+                ]
+            ]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'admin_ground_media_action':
+        try {
+            $data = adminPostData();
+            $sub = strtolower(trim((string)($data['sub_action'] ?? '')));
+            if ($sub === 'delete_media' && !empty($data['media_id']) && adminTableExists($pdo, 'ground_media')) {
+                $mid = (int)$data['media_id'];
+                $pdo->prepare("DELETE FROM ground_media WHERE id = ?")->execute([$mid]);
+                logAdminAction($pdo, "Deleted Ground Media #$mid");
+            } elseif ($sub === 'add_media' && !empty($data['ground_id'])) {
+                $gid = (int)$data['ground_id'];
+                $img = adminNormalizeMediaImage($data['image_url'] ?? '');
+                if ($img === false || $img === '') {
+                    echo json_encode(["status" => "error", "message" => "Invalid image format or size."]);
+                    break;
+                }
+                if (!empty($data['set_primary'])) {
+                    $pdo->prepare("UPDATE grounds SET photo = ? WHERE id = ?")->execute([$img, $gid]);
+                }
+                if (adminTableExists($pdo, 'ground_media') && strlen($img) <= 500) {
+                    $pdo->prepare("INSERT INTO ground_media (ground_id, user_id, image_url) VALUES (?, ?, ?)")->execute([$gid, $authAdminUser['id'] ?? null, $img]);
+                }
+                logAdminAction($pdo, "Added photo to Ground #$gid");
+            } else {
+                echo json_encode(["status" => "error", "message" => "Unsupported ground media action."]);
+                break;
+            }
+            echo json_encode(["status" => "success"]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'get_series_full_overview':
+        try {
+            $sid = (int)($_GET['id'] ?? 0);
+            if ($sid < 1 || !adminTableExists($pdo, 'series')) {
+                echo json_encode(["status" => "error", "message" => "Invalid series ID."]);
+                break;
+            }
+            $st = $pdo->prepare("SELECT s.*, u_cr.name AS creator_name, u_cr.mobile AS creator_mobile, u_um.name AS umpire_name
+                FROM series s
+                LEFT JOIN users u_cr ON u_cr.id = s.created_by
+                LEFT JOIN users u_um ON u_um.id = s.umpire_user_id
+                WHERE s.id = ? LIMIT 1");
+            $st->execute([$sid]);
+            $sr = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$sr) {
+                echo json_encode(["status" => "error", "message" => "Series not found."]);
+                break;
+            }
+            $sr['series_code'] = adminEntityCode('CD-SR', $sid, 4);
+            $sr['creator_code'] = !empty($sr['created_by']) ? adminEntityCode('CD-P', $sr['created_by'], 4) : '';
+            $mSt = $pdo->prepare("SELECT id, title, team1, team2, venue, start_time, status, winner, is_finalized FROM matches WHERE series_id = ? ORDER BY id ASC");
+            $mSt->execute([$sid]);
+            $matches = $mSt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($matches as &$mr) {
+                $mr['match_code'] = adminEntityCode('CD-M', $mr['id'], 5);
+            }
+            unset($mr);
+            echo json_encode(["status" => "success", "data" => ["series" => $sr, "matches" => $matches]]);
+        } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
         break;

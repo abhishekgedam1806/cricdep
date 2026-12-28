@@ -5,9 +5,10 @@
 <div class="admin-card">
     <div class="admin-card-header mb-3">
         <h5 class="admin-card-title mb-0"><i class="fas fa-layer-group text-danger me-2"></i>All Cricket Series</h5>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
             <input type="text" id="series-search-input" class="form-control form-control-sm" placeholder="Search series, team, CD-SR..." style="width: 220px;" oninput="filterAdminSeries(this.value)">
             <button type="button" class="btn-admin-action-primary btn-sm px-3 py-1" onclick="filterAdminSeries(document.getElementById('series-search-input').value)">Search</button>
+            <button type="button" class="btn-admin-action btn-sm px-3 py-1" onclick="openRecoveryVaultQuick('series')"><i class="fas fa-rotate-left me-1"></i>Restore Deleted</button>
         </div>
     </div>
 
@@ -101,6 +102,21 @@
                         <button type="submit" class="btn btn-danger rounded-pill px-4">Save Changes</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Series 360° Complete Inspector Modal -->
+<div class="modal fade" id="series360Modal" tabindex="-1" aria-labelledby="series360ModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content" style="border-radius: var(--admin-radius-lg);">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="series360ModalLabel"><i class="fas fa-layer-group text-danger me-2"></i>Series 360° Details, Officials &amp; Matches</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="series-360-body">
+                <div class="text-center py-5 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading series details...</div>
             </div>
         </div>
     </div>

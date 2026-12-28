@@ -37,9 +37,10 @@
                         <button class="nav-link small py-1.5 px-3 rounded-pill" data-bs-toggle="pill" data-bs-target="#venues-reviews-pane" type="button" role="tab" onclick="loadAdminGroundReviews()">Reviews</button>
                     </li>
                 </ul>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2">
                     <input type="text" id="venues-search-input" class="form-control form-control-sm" placeholder="Search ground, user, CD-G..." style="width: 210px;" oninput="filterAdminVenues(this.value)">
                     <button type="button" class="btn-admin-action-primary btn-sm px-3 py-1" onclick="filterAdminVenues(document.getElementById('venues-search-input').value)">Search</button>
+                    <button type="button" class="btn-admin-action btn-sm px-3 py-1" onclick="openRecoveryVaultQuick('ground')"><i class="fas fa-rotate-left me-1"></i>Restore Deleted</button>
                 </div>
             </div>
 
@@ -117,6 +118,22 @@
                     <input type="hidden" id="edit-venue-id">
 
                     <div class="row g-3">
+                        <div class="col-12">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 rounded-3 bg-light border">
+                                <div class="d-flex align-items-center gap-3 flex-wrap">
+                                    <img id="edit-venue-photo-preview" src="assets/images/logo.png" onerror="this.onerror=null;this.src='assets/images/logo.png';" alt="Ground" class="rounded border" style="width:54px;height:54px;object-fit:cover;">
+                                    <input type="file" id="edit-venue-photo-file" accept="image/*" class="d-none" onchange="handleAdminEditVenuePhotoFile(this)">
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0" style="font-size:12px;" onclick="document.getElementById('edit-venue-photo-file').click();"><i class="fas fa-camera me-1"></i>Upload Photo</button>
+                                            <div class="form-check small mb-0"><input class="form-check-input" type="checkbox" id="edit-venue-clear-photo" onchange="if(this.checked){document.getElementById('edit-venue-photo-input').value='';document.getElementById('edit-venue-photo-preview').src='assets/images/logo.png';}"><label class="form-check-label text-danger fw-semibold" for="edit-venue-clear-photo">Remove Photo</label></div>
+                                        </div>
+                                        <input type="text" id="edit-venue-photo-input" class="form-control form-control-sm rounded-3" placeholder="Or paste Photo URL / data URL..." style="min-width:250px;font-size:12px;" oninput="if(this.value.trim()){document.getElementById('edit-venue-clear-photo').checked=false;document.getElementById('edit-venue-photo-preview').src=this.value.trim();}">
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3" onclick="const gid=document.getElementById('edit-venue-id').value; bootstrap.Modal.getInstance(document.getElementById('editVenueModal'))?.hide(); openGround360Modal(gid);"><i class="fas fa-eye me-1"></i>View 360° Ground</button>
+                            </div>
+                        </div>
                         <div class="col-md-7">
                             <label class="form-label text-muted small fw-bold mb-1">Stadium / Ground Name *</label>
                             <input type="text" id="edit-venue-name-input" class="form-control rounded-3" style="font-size: 14px;" required>
@@ -219,6 +236,21 @@
                         <button type="submit" class="btn btn-danger rounded-pill px-4">Save Changes</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ground 360° Complete Inspector Modal -->
+<div class="modal fade" id="ground360Modal" tabindex="-1" aria-labelledby="ground360ModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content" style="border-radius: var(--admin-radius-lg);">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="ground360ModalLabel"><i class="fas fa-map-location-dot text-danger me-2"></i>Ground 360° Details, Photos, Bookings, Reviews &amp; Matches</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="ground-360-body">
+                <div class="text-center py-5 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading complete ground details...</div>
             </div>
         </div>
     </div>

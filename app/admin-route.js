@@ -817,23 +817,30 @@ function initAdminMatches() {
     };
 }
 
-function filterAdminMatches(rawQ = '') {
+function filterAdminMatches(rawQ) {
     let tbody = document.querySelector("#matches-table-tbody");
     if (!tbody) return;
-    const q = String(rawQ || '').trim().toLowerCase();
+    const inp = document.getElementById("matches-search-input");
+    const q = String((rawQ !== undefined ? rawQ : (inp ? inp.value : '')) || '').trim().toLowerCase();
+    const stFilter = (document.getElementById("matches-status-filter")?.value || 'all').toLowerCase();
+    const techFilter = (document.getElementById("matches-tech-filter")?.value || 'all').toLowerCase();
+
     const list = (window._adminMatchesCache || []).filter(m => {
+        if (stFilter !== 'all' && String(m.status || '').toLowerCase() !== stFilter) return false;
+        if (techFilter === 'locked' && Number(m.is_finalized || 0) !== 1) return false;
+        if (techFilter === 'unlocked' && Number(m.is_finalized || 0) === 1) return false;
+        if (techFilter === 'glitch' && Number(m.json_valid ?? 1) === 1) return false;
+        if (techFilter === 'stream' && !m.stream_url) return false;
         if (!q) return true;
+
         const mCode = (m.match_code || adminFormatCode('CD-M', m.id, 5)).toLowerCase();
-        const tCode = String(m.tournament_code || '').toLowerCase();
-        const oCode = String(m.organizer_code || '').toLowerCase();
-        const sCode = String(m.scorer_code || '').toLowerCase();
-        return mCode.includes(q) || tCode.includes(q) || oCode.includes(q) || sCode.includes(q) || String(m.id) === q
-            || String(m.title || '').toLowerCase().includes(q)
-            || String(m.team1 || '').toLowerCase().includes(q)
-            || String(m.team2 || '').toLowerCase().includes(q)
-            || String(m.venue || '').toLowerCase().includes(q)
-            || String(m.organizer_name || '').toLowerCase().includes(q)
-            || String(m.scorer_name || '').toLowerCase().includes(q);
+        return [
+            mCode, String(m.id), m.match_uuid, m.title, m.team1, m.team2, m.venue, m.ground_city, m.ground_code,
+            m.organizer_name, m.organizer_code, m.scorer_name, m.scorer_code, m.umpire_name, m.umpire_code,
+            m.tournament_name, m.tournament_code, m.series_name, m.series_code,
+            m.ball_type, m.pitch_type, m.toss_summary, m.winner, m.status, m.stage, m.round_name, m.group_name,
+            m.inn1_score, m.inn2_score, m.start_time
+        ].some(v => String(v || '').toLowerCase().includes(q));
     });
     tbody.innerHTML = "";
     if (!list.length) {
@@ -849,19 +856,33 @@ function filterAdminMatches(rawQ = '') {
         let scCode = m.scorer_code || (m.primary_scorer_id ? adminFormatCode('CD-P', m.primary_scorer_id, 4) : orgCode);
         let orgLabel = (m.organizer_name || 'Guest') + (orgCode ? ` <span class="text-muted">(${adminEsc(orgCode)})</span>` : '');
         let scLabel = (m.scorer_name || m.organizer_name || 'Guest') + (scCode ? ` <span class="text-muted">(${adminEsc(scCode)})</span>` : '');
+        let umLabel = m.umpire_name ? `<div class="text-muted" style="font-size:11px;">Umpire: ${adminEsc(m.umpire_name)} (${adminEsc(m.umpire_code || '')})</div>` : '';
         let tourSub = m.tournament_name ? `<div class="text-muted" style="font-size:11px;">🏆 ${adminEsc(m.tournament_name)}${m.tournament_code ? ` · ${adminEsc(m.tournament_code)}` : ''}</div>` : '';
+        let srSub = m.series_name ? `<div class="text-muted" style="font-size:11px;">📚 ${adminEsc(m.series_name)}</div>` : '';
+        let specsLine = [m.no_of_overs ? `${m.no_of_overs} ov` : '', m.ball_type, m.pitch_type, m.stage].filter(Boolean).join(' · ');
+        let scoresLine = [m.inn1_score, m.inn2_score].filter(Boolean).join(' | ');
         let streamBadge = m.stream_url ? ` <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size:10px;">STREAM</span>` : '';
         let lockBadge = Number(m.is_finalized || 0) === 1 ? ` <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:10px;">LOCKED</span>` : '';
+        let glitchBadge = Number(m.json_valid ?? 1) === 0 ? ` <span class="badge bg-danger text-white" style="font-size:10px;">GLITCH</span>` : '';
         let row = `
             <tr>
                 <td>${adminCopyIdPill(mCode)}</td>
-                <td class="fw-bold">${adminEsc(m.title)}${streamBadge}${lockBadge}${tourSub}</td>
-                <td>${adminEsc(m.team1)} vs ${adminEsc(m.team2)}</td>
-                <td><div class="fw-semibold" style="font-size:12px;">Org: ${orgLabel}</div><div class="text-muted" style="font-size:11px;">Scorer: ${scLabel}</div></td>
-                <td>${adminEsc(m.venue)}</td>
+                <td>
+                    <div class="fw-bold"><a href="javascript:void(0)" class="text-dark text-decoration-none" onclick="openMatch360Modal(${Number(m.id)})">${adminEsc(m.title || (m.team1 + ' vs ' + m.team2))}</a>${streamBadge}${lockBadge}${glitchBadge}</div>
+                    ${specsLine ? `<div class="small text-muted">${adminEsc(specsLine)}</div>` : ''}
+                    ${m.toss_summary ? `<div class="text-muted" style="font-size:11px;">Toss: ${adminEsc(m.toss_summary)}</div>` : ''}
+                </td>
+                <td>
+                    <div class="fw-semibold">${adminEsc(m.team1)} vs ${adminEsc(m.team2)}</div>
+                    ${scoresLine ? `<div class="small text-primary fw-semibold">${adminEsc(scoresLine)}</div>` : ''}
+                    ${m.start_time ? `<div class="text-muted" style="font-size:11px;">${adminEsc(String(m.start_time).slice(0, 16))}</div>` : ''}
+                </td>
+                <td><div class="fw-semibold" style="font-size:12px;">Org: ${orgLabel}</div><div class="text-muted" style="font-size:11px;">Scorer: ${scLabel}</div>${umLabel}</td>
+                <td><div>${m.ground_id ? `<a href="javascript:void(0)" onclick="loadAdminVenues(); setTimeout(()=>openGround360Modal(${Number(m.ground_id)}),350);">${adminEsc(m.venue || m.ground_code)}</a>` : adminEsc(m.venue)}</div>${tourSub}${srSub}</td>
                 <td><span class="admin-badge ${badgeClass}">${adminEsc(m.status)}</span></td>
                 <td>${m.winner ? adminEsc(m.winner) : '-'}</td>
                 <td>
+                    <button class="btn-admin-action verify me-1" onclick="openMatch360Modal(${Number(m.id)})">View All</button>
                     <button class="btn-admin-action verify me-1" onclick="openMatchRepairModal(${Number(m.id)})" title="Fix match glitches, scores, lock or backup"><i class="fas fa-wrench"></i> Repair</button>
                     <button class="btn-admin-action me-1" onclick="editMatchModalOpen(${m.id}, '${String(m.title || '').replace(/'/g, "\\'")}', '${String(m.team1 || '').replace(/'/g, "\\'")}', '${String(m.team2 || '').replace(/'/g, "\\'")}', '${String(m.venue || '').replace(/'/g, "\\'")}', '${m.status}', '${m.winner ? String(m.winner).replace(/'/g, "\\'") : ''}', '${m.start_time}')">Edit</button>
                     <button class="btn-admin-action me-1" onclick="editMatchScoreModal(${m.id})">Score</button>
@@ -1055,15 +1076,26 @@ function filterAdminVenues(rawQ = '') {
         const newBadge = Number(v.match_count || 0) < 5
             ? ` <span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:#006837;color:#fff;font-size:10px;font-weight:800;letter-spacing:0.4px;vertical-align:middle;margin-left:4px;">NEW</span>`
             : '';
+        const gPhoto = adminResolveEntityLogo(v.photo);
+        const metaLine = [v.pitch_type, `Photos: ${Number(v.media_count || 0)}`, `Bookings: ${Number(v.bookings_count || 0)}`, `Reviews: ${Number(v.reviews_count || 0)}`].filter(Boolean).join(' · ');
         let row = `
             <tr>
                 <td>${adminCopyIdPill(gCode)}</td>
-                <td class="fw-bold">${adminEsc(v.name)}${newBadge}${v.listed_by_name ? `<div class="small text-muted fw-normal">Owner: ${adminEsc(v.listed_by_name)}${v.owner_code ? ` (${adminEsc(v.owner_code)})` : ''}</div>` : ''}</td>
-                <td>${adminEsc(v.location || '—')}${ratesTxt ? `<div class="small text-success fw-bold">${adminEsc(ratesTxt)}</div>` : ''}</td>
+                <td>
+                    <div class="admin-table-avatar-info">
+                        <img src="${adminEsc(gPhoto)}" alt="ground" onerror="this.onerror=null;this.src='assets/images/logo.png';">
+                        <div>
+                            <div class="fw-bold"><a href="javascript:void(0)" class="text-dark text-decoration-none" onclick="openGround360Modal(${Number(v.id)})">${adminEsc(v.name)}</a>${newBadge}</div>
+                            ${v.listed_by_name ? `<div class="small text-muted fw-normal">Owner: ${adminEsc(v.listed_by_name)}${v.owner_code ? ` (${adminEsc(v.owner_code)})` : ''}</div>` : ''}
+                        </div>
+                    </div>
+                </td>
+                <td>${adminEsc(v.location || '—')}${ratesTxt ? `<div class="small text-success fw-bold">${adminEsc(ratesTxt)}</div>` : ''}<div class="small text-muted">${adminEsc(metaLine)}</div></td>
                 <td><span class="badge rounded-pill bg-light text-success border fw-bold">${Number(v.match_count || 0)} Matches</span></td>
                 <td><span class="admin-badge ${isLive ? 'active' : 'banned'}">${adminEsc(v.status)}</span></td>
                 <td>
-                    <button class="btn-admin-action me-2" onclick="editVenueModalOpen(${Number(v.id)})">Edit</button>
+                    <button class="btn-admin-action verify me-1" onclick="openGround360Modal(${Number(v.id)})">View All</button>
+                    <button class="btn-admin-action me-1" onclick="editVenueModalOpen(${Number(v.id)})">Edit</button>
                     <button class="btn-admin-action ban" onclick="deleteVenue(${Number(v.id)})">Delete</button>
                 </td>
             </tr>`;
@@ -3798,6 +3830,17 @@ function editVenueModalOpen(id) {
     document.getElementById("edit-venue-id").value = id;
     document.getElementById("edit-venue-name-input").value = v.name || '';
     document.getElementById("edit-venue-status-input").value = statusVal;
+    const vPhotoInp = document.getElementById("edit-venue-photo-input");
+    const vPhotoPrev = document.getElementById("edit-venue-photo-preview");
+    const vPhotoClr = document.getElementById("edit-venue-clear-photo");
+    const vPhotoFile = document.getElementById("edit-venue-photo-file");
+    if (vPhotoInp) vPhotoInp.value = v.photo || '';
+    if (vPhotoPrev) {
+        vPhotoPrev.onerror = function () { this.onerror = null; this.src = "assets/images/logo.png"; };
+        vPhotoPrev.src = adminResolveEntityLogo(v.photo);
+    }
+    if (vPhotoClr) vPhotoClr.checked = false;
+    if (vPhotoFile) vPhotoFile.value = "";
     document.getElementById("edit-venue-area-input").value = v.area || '';
     document.getElementById("edit-venue-city-input").value = v.city || 'Nagpur';
     document.getElementById("edit-venue-address-input").value = v.address || '';
@@ -3848,11 +3891,26 @@ function editVenueModalOpen(id) {
     modal.show();
 }
 
+function handleAdminEditVenuePhotoFile(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    adminCompressImageFile(file, 700, (dataUrl) => {
+        const inp = document.getElementById("edit-venue-photo-input");
+        const prev = document.getElementById("edit-venue-photo-preview");
+        const clr = document.getElementById("edit-venue-clear-photo");
+        if (inp) inp.value = dataUrl;
+        if (prev) prev.src = dataUrl;
+        if (clr) clr.checked = false;
+    });
+}
+
 function submitEditVenue() {
     const payload = {
         id: document.getElementById("edit-venue-id").value,
         name: document.getElementById("edit-venue-name-input").value.trim(),
         status: document.getElementById("edit-venue-status-input").value,
+        photo: document.getElementById("edit-venue-photo-input")?.value.trim() || '',
+        clear_photo: Boolean(document.getElementById("edit-venue-clear-photo")?.checked) ? 1 : 0,
         area: document.getElementById("edit-venue-area-input").value.trim(),
         city: document.getElementById("edit-venue-city-input").value.trim(),
         address: document.getElementById("edit-venue-address-input").value.trim(),
@@ -4135,6 +4193,7 @@ function filterAdminSeries(rawQ = '') {
             <td>${Number(s.linked_matches || 0)} / ${Number(s.total_matches || 0)}</td>
             <td><span class="badge bg-light text-dark border me-1">${adminEsc(s.visibility || 'public')}</span><span class="admin-badge ${s.status === 'active' ? 'active' : 'upcoming'}">${adminEsc(s.status || 'active')}</span></td>
             <td>
+                <button class="btn-admin-action verify me-1" onclick="openSeries360Modal(${Number(s.id)})">View All</button>
                 <a class="btn-admin-action me-1 text-decoration-none" href="./?v=series_view&id=${Number(s.id)}" target="_blank" rel="noopener">Open</a>
                 <button class="btn-admin-action me-1" onclick="editSeriesModalOpen(${Number(s.id)})">Edit</button>
                 <button class="btn-admin-action ban" onclick="deleteAdminSeries(${Number(s.id)})">Delete</button>
@@ -4588,4 +4647,367 @@ async function deleteAdminOfficialReview(id) {
     if (!confirm('Delete this official review?')) return;
     try { await adminApiPost('delete_official_review', { id }); loadAdminOfficialReviews(); }
     catch (e) { alert(e.message); }
+}
+
+// ── Match 360° Complete Minor-Details Inspector ──
+async function openMatch360Modal(matchId) {
+    const mid = parseInt(matchId || 0, 10);
+    if (!mid) return;
+    window._activeMatch360Id = mid;
+    const bodyEl = document.getElementById('match-360-body');
+    const modalEl = document.getElementById('match360Modal');
+    if (!bodyEl || !modalEl) return;
+    bodyEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading complete match minor details...</div>';
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    try {
+        const r = await fetch(`app/admin-api.php?action=get_match_full_overview&id=${encodeURIComponent(mid)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const res = await r.json();
+        if (!r.ok || !res || res.status !== 'success') throw new Error((res && res.message) || 'Could not load match details.');
+        renderMatch360ModalContent(res.data);
+    } catch (e) {
+        bodyEl.innerHTML = `<div class="alert alert-danger m-3">${adminEsc(e.message)}</div>`;
+    }
+}
+
+function renderMatch360ModalContent(d) {
+    const bodyEl = document.getElementById('match-360-body');
+    if (!bodyEl || !d || !d.match) return;
+    const m = d.match;
+    const p = d.parsed || {};
+    const sb = Array.isArray(p.teamScoreboard) ? p.teamScoreboard : [];
+    const lineups = Array.isArray(p.teamLineUp) ? p.teamLineUp : [[], []];
+    const fow = Array.isArray(p.fallOfWickets) ? p.fallOfWickets : [];
+    const balls = Array.isArray(p.ballHistory) ? p.ballHistory : (Array.isArray(p.recentBalls) ? p.recentBalls : []);
+    const hlComments = d.highlight_comments || [];
+    const backups = d.backups || [];
+    const reports = d.reports || [];
+    const escAttr = (v) => String(v ?? '').replace(/'/g, "\\'");
+
+    const fmtToss = () => {
+        if (!p.toss) return '—';
+        if (typeof p.toss === 'string') return p.toss;
+        return [p.toss.wonBy ? `${p.toss.wonBy} won toss` : '', p.toss.decision ? `opted to ${p.toss.decision}` : ''].filter(Boolean).join(' · ') || '—';
+    };
+
+    const renderSquadList = (idx, label) => {
+        const arr = Array.isArray(lineups[idx]) ? lineups[idx] : [];
+        return `
+            <div class="col-md-6">
+                <h6 class="fw-bold mb-2">${adminEsc(label)} (${arr.length} Players)</h6>
+                <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>Player</th><th>Bat (R/B/4s/6s)</th><th>Bowl (O/R/W)</th><th>Status</th></tr></thead><tbody>
+                    ${arr.length ? arr.map(pl => {
+                        const bBalls = Number(pl.ballBowled || 0);
+                        const bOvers = `${Math.floor(bBalls / 6)}.${bBalls % 6}`;
+                        const pid = Number(pl.player_id || 0);
+                        return `<tr>
+                            <td>${pid > 0 ? `<a href="javascript:void(0)" class="fw-bold" onclick="bootstrap.Modal.getInstance(document.getElementById('match360Modal'))?.hide(); openUser360Modal(${pid});">${adminEsc(pl.name || pl.playerName || 'Player')}</a>` : `<strong>${adminEsc(pl.name || pl.playerName || 'Player')}</strong>`}${pl.isCaptain ? ' <span class="badge bg-warning-subtle text-dark">C</span>' : ''}${pl.isWicketKeeper ? ' <span class="badge bg-info-subtle text-dark">WK</span>' : ''}</td>
+                            <td class="small">${Number(pl.runScored || 0)} (${Number(pl.ballFaced || 0)}) · ${Number(pl.fourHitted || 0)}×4 · ${Number(pl.sixHitted || 0)}×6</td>
+                            <td class="small">${bOvers} · ${Number(pl.runGiven || 0)} · <b>${Number(pl.wicketTaken || 0)}w</b></td>
+                            <td class="small text-muted">${adminEsc(pl.outReason || pl.status || '—')}</td>
+                        </tr>`;
+                    }).join('') : '<tr><td colspan="4" class="text-center text-muted py-3">Lineup empty</td></tr>'}
+                </tbody></table></div>
+            </div>`;
+    };
+
+    const renderInnSummary = (idx, label) => {
+        const inn = sb[idx] || {};
+        const r = Number(inn.totalRunScored || 0);
+        const w = Number(inn.wicketFall ?? inn.totalWicket ?? 0);
+        const b = Number(inn.ballsPlayed || 0);
+        const ov = inn.overs || `${Math.floor(b / 6)}.${b % 6}`;
+        const ext = inn.extras || {};
+        const extStr = `Wd: ${Number(ext.wide || inn.wides || 0)}, NB: ${Number(ext.noball || inn.noBalls || 0)}, B: ${Number(ext.bye || inn.byes || 0)}, LB: ${Number(ext.legbye || inn.legByes || 0)}`;
+        return `
+            <div class="col-md-6">
+                <div class="border rounded-3 p-3 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong>Inning ${idx + 1}: ${adminEsc(label)}</strong>
+                        <span class="fs-5 fw-bold text-primary">${r}/${w} <span class="small text-muted">(${adminEsc(String(ov))} ov)</span></span>
+                    </div>
+                    <div class="small text-muted">Extras: ${adminEsc(extStr)}</div>
+                </div>
+            </div>`;
+    };
+
+    bodyEl.innerHTML = `
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 rounded-4 border bg-light mb-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <h5 class="fw-bold mb-0">${adminEsc(m.title || (m.team1 + ' vs ' + m.team2))}</h5>
+                    ${adminCopyIdPill(m.match_code)}
+                    <span class="admin-badge ${m.status === 'completed' ? 'active' : (m.status === 'running' ? 'upcoming' : 'banned')}">${adminEsc(m.status)}</span>
+                    ${Number(m.is_finalized || 0) === 1 ? '<span class="admin-badge pending">Finalized/Locked</span>' : '<span class="admin-badge upcoming">Unlocked</span>'}
+                    ${d.json_valid ? '<span class="admin-badge active">JSON Valid</span>' : `<span class="admin-badge banned">JSON Glitch: ${adminEsc(d.json_error)}</span>`}
+                </div>
+                <div class="small text-muted mt-1">
+                    ${adminEsc(m.team1)} vs ${adminEsc(m.team2)} · Venue: ${adminEsc(m.venue || m.ground_name || '—')}
+                    ${m.winner ? ` · Winner: <b>${adminEsc(m.winner)}</b>` : ''}
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-sm btn-outline-primary rounded-pill px-3" href="./?v=scorecard&id=${Number(m.id)}" target="_blank">Scorecard</a>
+                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('match360Modal'))?.hide(); openMatchRepairModal(${Number(m.id)});"><i class="fas fa-wrench me-1"></i>Repair / Unlock</button>
+                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('match360Modal'))?.hide(); editMatchModalOpen(${Number(m.id)}, '${escAttr(m.title || '')}', '${escAttr(m.team1 || '')}', '${escAttr(m.team2 || '')}', '${escAttr(m.venue || '')}', '${escAttr(m.status)}', '${escAttr(m.winner || '')}', '${escAttr(m.start_time || '')}');">Edit</button>
+                <button type="button" class="btn btn-sm btn-danger rounded-pill px-3" onclick="if(confirm('Delete this match? (Saved to Recovery Vault)')){adminApiPost('delete_match',{id:${Number(m.id)}}).then(()=>{bootstrap.Modal.getInstance(document.getElementById('match360Modal'))?.hide();initAdminMatches();}).catch(e=>alert(e.message));}">Delete</button>
+            </div>
+        </div>
+
+        <ul class="nav nav-pills mb-3 gap-1" role="tablist">
+            <li class="nav-item"><button type="button" class="nav-link active py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#m360-overview">Minor Specs &amp; Officials</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#m360-squads">Scorecard &amp; Playing XI</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#m360-balls">Balls (${balls.length}) &amp; Comments (${hlComments.length})</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#m360-backups">Backups (${backups.length}) &amp; Reports (${reports.length})</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="m360-overview">
+                <div class="row g-3 mb-3">
+                    ${renderInnSummary(0, (p.teams && p.teams[0]) || m.team1)}
+                    ${renderInnSummary(1, (p.teams && p.teams[1]) || m.team2)}
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="border rounded-3 p-3 h-100 small">
+                            <h6 class="fw-bold mb-2">Technical &amp; Format Specs</h6>
+                            <div><strong>UUID:</strong> <span class="font-monospace">${adminEsc(m.match_uuid || '—')}</span></div>
+                            <div><strong>Overs / Current Inning:</strong> ${Number(p.noOfOvers || 20)} overs · Inning ${Number(p.currentInning || 1)}</div>
+                            <div><strong>Ball &amp; Pitch Type:</strong> ${adminEsc([p.ballType || p.ball_type, p.pitchType || p.pitch_type].filter(Boolean).join(' · ') || '—')}</div>
+                            <div><strong>Toss:</strong> ${adminEsc(fmtToss())}</div>
+                            <div><strong>Verdict:</strong> ${adminEsc(p.verdict || m.winner || '—')}</div>
+                            <div><strong>Tournament Stage:</strong> ${adminEsc([m.stage, m.round_name, m.group_name].filter(Boolean).join(' · ') || 'Standalone Match')}</div>
+                            <div><strong>Start Time / Updated:</strong> ${adminEsc(m.start_time || '—')} / ${adminEsc(String(m.updated_at || '').slice(0, 16))}</div>
+                            <div><strong>Stream URL:</strong> ${m.stream_url ? `<a href="${adminEsc(m.stream_url)}" target="_blank">${adminEsc(m.stream_url)}</a>` : 'None'}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="border rounded-3 p-3 h-100 small">
+                            <h6 class="fw-bold mb-2">Linked Officials, Ground &amp; Competitions</h6>
+                            <div><strong>Organizer:</strong> ${m.created_by ? `<a href="javascript:void(0)" onclick="bootstrap.Modal.getInstance(document.getElementById('match360Modal'))?.hide(); loadAdminUsers(); setTimeout(()=>openUser360Modal(${Number(m.created_by)}),350);">${adminEsc(m.organizer_name || ('User #' + m.created_by))} (${adminEsc(m.organizer_code)})</a>` : 'Guest'}</div>
+                            <div><strong>Primary Scorer:</strong> ${m.primary_scorer_id ? `<a href="javascript:void(0)" onclick="bootstrap.Modal.getInstance(document.getElementById('match360Modal'))?.hide(); loadAdminUsers(); setTimeout(()=>openUser360Modal(${Number(m.primary_scorer_id)}),350);">${adminEsc(m.scorer_name || ('User #' + m.primary_scorer_id))} (${adminEsc(m.scorer_code)})</a>` : 'Unassigned'}</div>
+                            <div><strong>Assistant Scorers:</strong> ${adminEsc(m.assistant_scorer_ids || 'None')}</div>
+                            <div><strong>Umpire:</strong> ${m.umpire_user_id ? `<a href="javascript:void(0)" onclick="bootstrap.Modal.getInstance(document.getElementById('match360Modal'))?.hide(); loadAdminUsers(); setTimeout(()=>openUser360Modal(${Number(m.umpire_user_id)}),350);">${adminEsc(m.umpire_name || ('User #' + m.umpire_user_id))} (${adminEsc(m.umpire_code)})</a>` : 'None'}</div>
+                            <div><strong>Ground / Venue:</strong> ${m.ground_id ? `<a href="javascript:void(0)" onclick="bootstrap.Modal.getInstance(document.getElementById('match360Modal'))?.hide(); loadAdminVenues(); setTimeout(()=>openGround360Modal(${Number(m.ground_id)}),350);">${adminEsc(m.ground_name || m.venue)} (${adminEsc(m.ground_code)})</a>` : adminEsc(m.venue || '—')}</div>
+                            <div><strong>Tournament:</strong> ${m.tournament_id ? `<a href="javascript:void(0)" onclick="bootstrap.Modal.getInstance(document.getElementById('match360Modal'))?.hide(); loadAdminTournaments(); setTimeout(()=>openTournament360Modal(${Number(m.tournament_id)}),350);">${adminEsc(m.tournament_name || m.tournament_code)}</a>` : 'None'}</div>
+                            <div><strong>Series:</strong> ${m.series_id ? `<a href="javascript:void(0)" onclick="bootstrap.Modal.getInstance(document.getElementById('match360Modal'))?.hide(); loadAdminSeries(); setTimeout(()=>openSeries360Modal(${Number(m.series_id)}),350);">${adminEsc(m.series_name || m.series_code)}</a>` : 'None'}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="m360-squads">
+                <div class="row g-3">
+                    ${renderSquadList(0, (p.teams && p.teams[0]) || m.team1)}
+                    ${renderSquadList(1, (p.teams && p.teams[1]) || m.team2)}
+                </div>
+                ${fow.length ? `<div class="mt-3 small"><strong>Fall of Wickets:</strong> ${adminEsc(JSON.stringify(fow))}</div>` : ''}
+            </div>
+
+            <div class="tab-pane fade" id="m360-balls">
+                <h6 class="fw-bold mb-2">Recent Ball Events (${balls.length})</h6>
+                <div class="p-2 rounded border bg-light font-monospace small mb-3" style="max-height:180px;overflow:auto;">
+                    ${balls.length ? adminEsc(JSON.stringify(balls.slice(-40))) : '<span class="text-muted">No ball-by-ball history stored in match_data.</span>'}
+                </div>
+                <h6 class="fw-bold mb-2">Highlight Comments (${hlComments.length})</h6>
+                <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>Author</th><th>Highlight</th><th>Comment</th><th>Date</th><th>Action</th></tr></thead><tbody>
+                    ${hlComments.length ? hlComments.map(hc => `<tr><td class="small fw-bold">${adminEsc(hc.author_name || ('User #' + hc.user_id))}</td><td class="small">${adminEsc(hc.highlight_key)}</td><td class="small">${adminEsc(hc.body)}</td><td class="small text-muted">${adminEsc(String(hc.created_at || '').slice(0, 16))}</td><td><button class="btn-admin-action ban" onclick="adminApiPost('delete_highlight_comment',{id:${Number(hc.id)}}).then(()=>openMatch360Modal(${Number(m.id)}))">Delete</button></td></tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">No highlight comments on this match.</td></tr>'}
+                </tbody></table></div>
+            </div>
+
+            <div class="tab-pane fade" id="m360-backups">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">Match Snapshots (${backups.length})</h6>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="adminApiPost('create_match_backup',{id:${Number(m.id)}}).then(()=>openMatch360Modal(${Number(m.id)}))"><i class="fas fa-floppy-disk me-1"></i>Create Backup Now</button>
+                </div>
+                <div class="admin-table-wrapper mb-3"><table class="admin-table"><thead><tr><th>#</th><th>Kind</th><th>Source</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody>
+                    ${backups.length ? backups.map(b => `<tr><td>#${Number(b.id)}</td><td>${adminEsc(b.snapshot_kind)}</td><td class="small">${adminEsc(b.source)}</td><td>${adminEsc(b.status)}</td><td class="small text-muted">${adminEsc(String(b.created_at || '').slice(0, 16))}</td><td><button class="btn-admin-action verify" onclick="if(confirm('Restore this snapshot over match?')){adminApiPost('restore_deleted_entity',{id:${Number(b.id)}}).then(()=>openMatch360Modal(${Number(m.id)}))}">Restore</button></td></tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-3">No snapshots saved for this match yet.</td></tr>'}
+                </tbody></table></div>
+                <h6 class="fw-bold mb-2">Score Error Reports (${reports.length})</h6>
+                <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>#</th><th>Reported By</th><th>Description</th><th>Status</th></tr></thead><tbody>
+                    ${reports.length ? reports.map(rp => `<tr><td>#${Number(rp.id)}</td><td class="small">${adminEsc(rp.reported_by || 'User')}</td><td class="small">${adminEsc(rp.description)}</td><td>${adminEsc(rp.status)}</td></tr>`).join('') : '<tr><td colspan="4" class="text-center text-muted py-3">No score error reports on this match.</td></tr>'}
+                </tbody></table></div>
+            </div>
+        </div>`;
+}
+
+// ── Ground / Venue 360° Complete Inspector ──
+async function openGround360Modal(groundId) {
+    const gid = parseInt(groundId || 0, 10);
+    if (!gid) return;
+    window._activeGround360Id = gid;
+    const bodyEl = document.getElementById('ground-360-body');
+    const modalEl = document.getElementById('ground360Modal');
+    if (!bodyEl || !modalEl) return;
+    bodyEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading complete ground details...</div>';
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    try {
+        const r = await fetch(`app/admin-api.php?action=get_ground_full_overview&id=${encodeURIComponent(gid)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const res = await r.json();
+        if (!r.ok || !res || res.status !== 'success') throw new Error((res && res.message) || 'Could not load ground details.');
+        renderGround360ModalContent(res.data);
+    } catch (e) {
+        bodyEl.innerHTML = `<div class="alert alert-danger m-3">${adminEsc(e.message)}</div>`;
+    }
+}
+
+async function ground360Action(action, payload, confirmText = '') {
+    if (confirmText && !confirm(confirmText)) return;
+    try {
+        await adminApiPost(action, payload);
+        if (window._activeGround360Id) await openGround360Modal(window._activeGround360Id);
+        if (document.getElementById('venues-table-tbody')) initAdminVenues();
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+function addAdminGround360Media(groundId) {
+    const url = prompt('Paste Ground Image URL (http/https) or leave blank to use Edit Venue Upload Photo:');
+    if (!url || !url.trim()) return;
+    ground360Action('admin_ground_media_action', { ground_id: groundId, sub_action: 'add_media', image_url: url.trim(), set_primary: 1 });
+}
+
+function renderGround360ModalContent(d) {
+    const bodyEl = document.getElementById('ground-360-body');
+    if (!bodyEl || !d || !d.ground) return;
+    const g = d.ground;
+    const media = d.media || [];
+    const bookings = d.bookings || [];
+    const reviews = d.reviews || [];
+    const matches = d.matches || [];
+    const gPhoto = adminResolveEntityLogo(g.photo);
+
+    bodyEl.innerHTML = `
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 rounded-4 border bg-light mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <img src="${adminEsc(gPhoto)}" alt="" class="rounded border" style="width:64px;height:64px;object-fit:cover;" onerror="this.onerror=null;this.src='assets/images/logo.png';">
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h5 class="fw-bold mb-0">${adminEsc(g.name)}</h5>
+                        ${adminCopyIdPill(g.ground_code)}
+                        <span class="admin-badge ${(g.status === 'approved' || g.status === 'active') ? 'active' : 'banned'}">${adminEsc(g.status || 'approved')}</span>
+                    </div>
+                    <div class="small text-muted mt-1">
+                        ${adminEsc([g.area, g.city, g.pitch_type, g.ground_size].filter(Boolean).join(' · '))}
+                        ${g.owner_name ? ` · Owner: <a href="javascript:void(0)" onclick="bootstrap.Modal.getInstance(document.getElementById('ground360Modal'))?.hide(); loadAdminUsers(); setTimeout(()=>openUser360Modal(${Number(g.owner_user_id || g.created_by)}),350);">${adminEsc(g.owner_name)}</a>` : ''}
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="addAdminGround360Media(${Number(g.id)})"><i class="fas fa-image me-1"></i>Add Photo URL</button>
+                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('ground360Modal'))?.hide(); editVenueModalOpen(${Number(g.id)});">Edit Full Venue</button>
+                <button type="button" class="btn btn-sm btn-danger rounded-pill px-3" onclick="if(confirm('Delete or suspend this ground?')){adminApiPost('delete_venue',{id:${Number(g.id)}}).then(()=>{bootstrap.Modal.getInstance(document.getElementById('ground360Modal'))?.hide();initAdminVenues();}).catch(e=>alert(e.message));}">Delete / Suspend</button>
+            </div>
+        </div>
+
+        <ul class="nav nav-pills mb-3 gap-1" role="tablist">
+            <li class="nav-item"><button type="button" class="nav-link active py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#g360-profile">Details &amp; Photos (${media.length})</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#g360-bookings">Bookings (${bookings.length})</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#g360-reviews">Reviews (${reviews.length})</button></li>
+            <li class="nav-item"><button type="button" class="nav-link py-1 px-3 small fw-semibold" data-bs-toggle="pill" data-bs-target="#g360-matches">Matches (${matches.length})</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="g360-profile">
+                <div class="row g-3">
+                    <div class="col-md-6 small border rounded-3 p-3">
+                        <h6 class="fw-bold mb-2">Venue Specs &amp; Pricing</h6>
+                        <div><strong>Address:</strong> ${adminEsc(g.address || '—')}</div>
+                        <div><strong>Rates:</strong> ₹${g.fee_per_hour ?? '—'}/hr · ₹${g.fee_per_match ?? '—'}/match · ₹${g.fee_per_day ?? '—'}/day</div>
+                        <div><strong>Availability:</strong> ${adminEsc(g.availability || '—')}</div>
+                        <div><strong>Facilities:</strong> ${adminEsc(g.facilities || '—')}</div>
+                        <div><strong>Services:</strong> ${adminEsc(g.services || '—')}</div>
+                        <div><strong>Contact:</strong> ${adminEsc([g.contact_name, g.contact_phone || g.contact_details].filter(Boolean).join(' · ') || '—')}</div>
+                        <div><strong>Coordinates / Map:</strong> ${adminEsc([g.latitude, g.longitude].filter(Boolean).join(', ') || '—')} ${g.map_link ? `<a href="${adminEsc(g.map_link)}" target="_blank">Open Map</a>` : ''}</div>
+                        ${g.description ? `<div class="mt-2 text-muted">${adminEsc(g.description)}</div>` : ''}
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="fw-bold mb-2">Gallery Media (${media.length})</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            ${media.length ? media.map(pm => `
+                                <div class="position-relative border rounded p-1" style="width:110px;">
+                                    <img src="${adminEsc(adminResolveEntityLogo(pm.image_url))}" class="rounded" style="width:100%;height:76px;object-fit:cover;" onerror="this.onerror=null;this.src='assets/images/logo.png';">
+                                    <button type="button" class="btn btn-sm btn-danger w-100 py-0 mt-1" style="font-size:10px;" onclick="ground360Action('admin_ground_media_action',{sub_action:'delete_media',media_id:${Number(pm.id)}},'Delete this ground photo?')">Delete</button>
+                                </div>
+                            `).join('') : '<div class="text-muted small">No extra gallery photos uploaded.</div>'}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="g360-bookings">
+                <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>User</th><th>Date &amp; Slot</th><th>Team / Fee</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                    ${bookings.length ? bookings.map(b => `<tr>
+                        <td><div class="fw-bold">${adminEsc(b.user_name || ('User #' + b.user_id))}</div><div class="small text-muted">${adminEsc(b.user_mobile || '')}</div></td>
+                        <td class="small">${adminEsc(b.booking_date)} · ${adminEsc(b.slot)}</td>
+                        <td class="small">${adminEsc(b.team_name || '—')} · ${b.estimated_fee ? '₹' + b.estimated_fee : '—'}</td>
+                        <td><span class="admin-badge ${b.status === 'approved' ? 'active' : (b.status === 'pending' ? 'pending' : 'banned')}">${adminEsc(b.status)}</span></td>
+                        <td>
+                            ${b.status === 'pending' ? `<button class="btn-admin-action verify me-1" onclick="ground360Action('update_ground_booking',{id:${Number(b.id)},status:'approved'})">Approve</button><button class="btn-admin-action ban me-1" onclick="ground360Action('update_ground_booking',{id:${Number(b.id)},status:'rejected'})">Reject</button>` : ''}
+                            <button class="btn-admin-action ban" onclick="ground360Action('delete_ground_booking',{id:${Number(b.id)}},'Delete booking?')">Delete</button>
+                        </td>
+                    </tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">No bookings found for this ground.</td></tr>'}
+                </tbody></table></div>
+            </div>
+            <div class="tab-pane fade" id="g360-reviews">
+                <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>Reviewer</th><th>Rating</th><th>Comment</th><th>Date</th><th>Action</th></tr></thead><tbody>
+                    ${reviews.length ? reviews.map(rv => `<tr><td class="fw-bold">${adminEsc(rv.user_name || ('User #' + rv.user_id))}</td><td>${Number(rv.rating)} ★</td><td class="small">${adminEsc(rv.comment || '—')}</td><td class="small text-muted">${adminEsc(String(rv.created_at || '').slice(0, 16))}</td><td><button class="btn-admin-action ban" onclick="ground360Action('delete_ground_review',{id:${Number(rv.id)}},'Delete review?')">Delete</button></td></tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">No ground reviews yet.</td></tr>'}
+                </tbody></table></div>
+            </div>
+            <div class="tab-pane fade" id="g360-matches">
+                <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>ID</th><th>Match</th><th>Status / Winner</th><th>Actions</th></tr></thead><tbody>
+                    ${matches.length ? matches.map(m => `<tr><td>${adminCopyIdPill(m.match_code)}</td><td><div class="fw-bold">${adminEsc(m.title || (m.team1 + ' vs ' + m.team2))}</div><div class="small text-muted">${adminEsc(m.team1)} vs ${adminEsc(m.team2)}${m.tournament_name ? ' · 🏆 ' + adminEsc(m.tournament_name) : ''}</div></td><td><span class="admin-badge ${m.status === 'completed' ? 'active' : 'upcoming'}">${adminEsc(m.status)}</span> ${m.winner ? adminEsc(m.winner) : ''}</td><td><button class="btn-admin-action verify me-1" onclick="bootstrap.Modal.getInstance(document.getElementById('ground360Modal'))?.hide(); loadAdminMatches(); setTimeout(()=>openMatch360Modal(${Number(m.id)}),350);">Match 360°</button></td></tr>`).join('') : '<tr><td colspan="4" class="text-center text-muted py-3">No matches played here yet.</td></tr>'}
+                </tbody></table></div>
+            </div>
+        </div>`;
+}
+
+// ── Series 360° Complete Inspector ──
+async function openSeries360Modal(seriesId) {
+    const sid = parseInt(seriesId || 0, 10);
+    if (!sid) return;
+    const bodyEl = document.getElementById('series-360-body');
+    const modalEl = document.getElementById('series360Modal');
+    if (!bodyEl || !modalEl) return;
+    bodyEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Loading series details...</div>';
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    try {
+        const r = await fetch(`app/admin-api.php?action=get_series_full_overview&id=${encodeURIComponent(sid)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const res = await r.json();
+        if (!r.ok || !res || res.status !== 'success') throw new Error((res && res.message) || 'Could not load series.');
+        renderSeries360ModalContent(res.data);
+    } catch (e) {
+        bodyEl.innerHTML = `<div class="alert alert-danger m-3">${adminEsc(e.message)}</div>`;
+    }
+}
+
+function renderSeries360ModalContent(d) {
+    const bodyEl = document.getElementById('series-360-body');
+    if (!bodyEl || !d || !d.series) return;
+    const s = d.series;
+    const matches = d.matches || [];
+    bodyEl.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3 rounded-4 border bg-light mb-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <h5 class="fw-bold mb-0">${adminEsc(s.name)}</h5>
+                    ${adminCopyIdPill(s.series_code)}
+                    <span class="admin-badge ${s.status === 'active' ? 'active' : 'upcoming'}">${adminEsc(s.status || 'active')}</span>
+                </div>
+                <div class="small text-muted mt-1">${adminEsc([s.team1 && s.team2 ? `${s.team1} vs ${s.team2}` : '', s.format, `${Number(s.overs || 20)} ov`, s.ball_type, s.pitch_type, s.city, s.venue].filter(Boolean).join(' · '))}</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-primary rounded-pill px-3" href="./?v=series_view&id=${Number(s.id)}" target="_blank">Open Live View</a>
+                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('series360Modal'))?.hide(); editSeriesModalOpen(${Number(s.id)});">Edit Series</button>
+            </div>
+        </div>
+        <div class="small border rounded-3 p-3 mb-3">
+            <div><strong>Creator:</strong> ${s.created_by ? `${adminEsc(s.creator_name || ('User #' + s.created_by))} (${adminEsc(s.creator_code)})` : '—'} · <strong>Umpire:</strong> ${adminEsc(s.umpire_name || '—')}</div>
+            <div><strong>Organizer Contact:</strong> ${adminEsc([s.organizer_name, s.organizer_contact].filter(Boolean).join(' · ') || '—')} · <strong>Schedule:</strong> ${adminEsc([s.start_date, s.start_time].filter(Boolean).join(' ') || '—')}</div>
+            ${s.description ? `<div class="mt-1 text-muted">${adminEsc(s.description)}</div>` : ''}
+        </div>
+        <h6 class="fw-bold mb-2">Linked Series Matches (${matches.length})</h6>
+        <div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>ID</th><th>Match</th><th>Venue</th><th>Status / Winner</th><th>Action</th></tr></thead><tbody>
+            ${matches.length ? matches.map(m => `<tr><td>${adminCopyIdPill(m.match_code)}</td><td class="fw-bold">${adminEsc(m.title || (m.team1 + ' vs ' + m.team2))}</td><td class="small">${adminEsc(m.venue || '—')}</td><td><span class="admin-badge ${m.status === 'completed' ? 'active' : 'upcoming'}">${adminEsc(m.status)}</span> ${m.winner ? adminEsc(m.winner) : ''}</td><td><button class="btn-admin-action verify" onclick="bootstrap.Modal.getInstance(document.getElementById('series360Modal'))?.hide(); loadAdminMatches(); setTimeout(()=>openMatch360Modal(${Number(m.id)}),350);">Match 360°</button></td></tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">No matches linked to this series.</td></tr>'}
+        </tbody></table></div>
+    `;
 }
