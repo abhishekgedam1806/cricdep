@@ -579,6 +579,13 @@ try {
                 foreach ($images as $image) $addPhoto->execute([$reviewId,$image]);
             }
             $pdo->commit();
+            try {
+                $gNameStmt = $pdo->prepare("SELECT name FROM grounds WHERE id = ? LIMIT 1");
+                $gNameStmt->execute([$id]);
+                $gNameTxt = (string)($gNameStmt->fetchColumn() ?: "Ground #{$id}");
+                $revBy = trim((string)($viewer['name'] ?? "User #{$userId}"));
+                cricNotifyAdmins($pdo, 'ground_review', $id, 'New ground review', "{$revBy} rated {$gNameTxt} {$rating}/5 stars.", false);
+            } catch (Throwable $ignore) {}
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $e;

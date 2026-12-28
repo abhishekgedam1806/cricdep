@@ -230,38 +230,167 @@ function initAdminNotifications() {
     }
 }
 
+const ADMIN_NOTIF_CATEGORIES = [
+    { key: 'all', label: 'All Alerts' },
+    { key: 'players', label: 'Players' },
+    { key: 'teams', label: 'Teams' },
+    { key: 'tournaments', label: 'Tournaments' },
+    { key: 'matches', label: 'Matches & Series' },
+    { key: 'venues_officials', label: 'Grounds & Officials' },
+    { key: 'community', label: 'Community' },
+    { key: 'system', label: 'System & Errors' }
+];
+
+const ADMIN_NOTIF_META = {
+    player_added:         { icon: 'fa-user-plus',             bg: '#EFF6FF', fg: '#2563EB', tag: 'Player Added' },
+    player_joined_team:   { icon: 'fa-user-check',            bg: '#EEF2FF', fg: '#4F46E5', tag: 'Squad Join' },
+    team_created:         { icon: 'fa-users-rectangle',       bg: '#ECFDF5', fg: '#059669', tag: 'New Team' },
+    tournament_added:     { icon: 'fa-trophy',                bg: '#FEF3C7', fg: '#D97706', tag: 'Tournament' },
+    tournament_team:      { icon: 'fa-shield-halved',         bg: '#FFFBEB', fg: '#B45309', tag: 'Tourn Entry' },
+    match_created:        { icon: 'fa-baseball-bat-ball',     bg: '#FEE2E2', fg: '#DC2626', tag: 'New Match' },
+    match_completed:      { icon: 'fa-flag-checkered',        bg: '#DCFCE7', fg: '#15803D', tag: 'Match Result' },
+    match_deleted:        { icon: 'fa-rotate-left',           bg: '#FEF2F2', fg: '#B91C1C', tag: 'Match Deleted' },
+    series_created:       { icon: 'fa-layer-group',           bg: '#CCFBF1', fg: '#0F766E', tag: 'Series' },
+    ground_added:         { icon: 'fa-map-location-dot',      bg: '#DCFCE7', fg: '#16A34A', tag: 'Ground' },
+    ground_booking:       { icon: 'fa-calendar-check',        bg: '#E0F2FE', fg: '#0284C7', tag: 'Booking' },
+    ground_review:        { icon: 'fa-star',                  bg: '#FEF9C3', fg: '#CA8A04', tag: 'Ground Review' },
+    official_role:        { icon: 'fa-user-tie',              bg: '#F3E8FF', fg: '#7C3AED', tag: 'Official' },
+    official_opportunity: { icon: 'fa-briefcase',             bg: '#E0E7FF', fg: '#4338CA', tag: 'Official Gig' },
+    official_review:      { icon: 'fa-star-half-stroke',      bg: '#FDF4FF', fg: '#A21CAF', tag: 'Official Review' },
+    community_post:       { icon: 'fa-comments',              bg: '#FCE7F3', fg: '#DB2777', tag: 'Community' },
+    opponent_challenge:   { icon: 'fa-handshake',             bg: '#FFEDD5', fg: '#EA580C', tag: 'Challenge' },
+    client_error:         { icon: 'fa-bug',                   bg: '#FEE2E2', fg: '#DC2626', tag: 'App Error' },
+    system_error:         { icon: 'fa-triangle-exclamation',  bg: '#FEF2F2', fg: '#991B1B', tag: 'System Error' },
+    entity_deleted:       { icon: 'fa-trash-arrow-up',        bg: '#F1F5F9', fg: '#475569', tag: 'Recovery' },
+    report_filed:         { icon: 'fa-circle-exclamation',    bg: '#FEF2F2', fg: '#E11D48', tag: 'Report' }
+};
+
+let dashboardNotifCategory = 'all';
+let dashboardNotifUnreadOnly = false;
+
+function getAdminNotifMeta(kind) {
+    return ADMIN_NOTIF_META[kind] || { icon: 'fa-bell', bg: '#F1F5F9', fg: '#334155', tag: kind || 'Alert' };
+}
+
+function updateAdminBellBadgeCount(unread) {
+    const num = Number(unread || 0);
+    const label = num > 99 ? '99+' : String(num);
+    ['admin-notif-badge', 'dash-notif-unread-badge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = label;
+        el.classList.toggle('d-none', num < 1);
+    });
+}
+
 function refreshAdminNotifications() {
-    const badge = document.getElementById("admin-notif-badge");
     const listEl = document.getElementById("admin-notif-list");
-    fetch("app/admin-api.php?action=list_admin_notifications&_t=" + Date.now(), { cache: "no-store" })
+    fetch("app/admin-api.php?action=list_admin_notifications&limit=25&_t=" + Date.now(), { cache: "no-store" })
         .then(r => r.json())
         .then(res => {
             if (!res || res.status !== "success") return;
-            const unread = Number(res.unread || 0);
-            if (badge) {
-                badge.textContent = unread > 99 ? "99+" : String(unread);
-                badge.classList.toggle("d-none", unread < 1);
-            }
+            updateAdminBellBadgeCount(res.unread);
             if (listEl) {
                 const items = Array.isArray(res.data) ? res.data : [];
                 if (!items.length) {
                     listEl.innerHTML = '<div style="padding:20px 14px;text-align:center;color:#64748B;font-size:12.5px;">No notifications yet.</div>';
-                    return;
+                } else {
+                    listEl.innerHTML = items.map(n => {
+                        const isUnread = !Number(n.is_read);
+                        const meta = getAdminNotifMeta(n.kind);
+                        const bg = isUnread ? '#F0FDF4' : '#FFFFFF';
+                        const dt = String(n.created_at || '').slice(0, 16).replace('T', ' ');
+                        return `<div onclick="openAdminNotification(${Number(n.id)}, '${adminEsc(n.kind)}', ${Number(n.ref_id || 0)})" style="padding:10px 14px;border-bottom:1px solid #F1F5F9;background:${bg};cursor:pointer;display:flex;gap:10px;align-items:flex-start;">
+                            <span style="width:28px;height:28px;border-radius:8px;background:${meta.bg};color:${meta.fg};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;margin-top:2px;"><i class="fas ${meta.icon}"></i></span>
+                            <div style="flex:1;min-width:0;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px;">
+                                    <strong style="font-size:12.5px;color:#0F172A;">${isUnread ? '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#006837;margin-right:5px;"></span>' : ''}${adminEsc(n.title)}</strong>
+                                    <span style="font-size:10.5px;color:#64748B;flex-shrink:0;">${adminEsc(dt)}</span>
+                                </div>
+                                <div style="font-size:12px;color:#334155;line-height:1.35;">${adminEsc(n.message)}</div>
+                            </div>
+                        </div>`;
+                    }).join("");
                 }
-                const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-                listEl.innerHTML = items.map(n => {
-                    const isUnread = !Number(n.is_read);
-                    const bg = isUnread ? '#F0FDF4' : '#FFFFFF';
-                    const dt = String(n.created_at || '').slice(0, 16).replace('T', ' ');
-                    return `<div onclick="openAdminNotification(${Number(n.id)}, '${esc(n.kind)}', ${Number(n.ref_id || 0)})" style="padding:11px 14px;border-bottom:1px solid #F1F5F9;background:${bg};cursor:pointer;">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;">
-                            <strong style="font-size:12.5px;color:#0F172A;">${isUnread ? '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#006837;margin-right:6px;"></span>' : ''}${esc(n.title)}</strong>
-                            <span style="font-size:10.5px;color:#64748B;flex-shrink:0;">${esc(dt)}</span>
-                        </div>
-                        <div style="font-size:12px;color:#334155;line-height:1.35;">${esc(n.message)}</div>
-                    </div>`;
-                }).join("");
             }
+            if (document.getElementById("admin-dashboard-notif-list")) {
+                loadDashboardNotifications();
+            }
+        })
+        .catch(() => {});
+}
+
+function setDashboardNotifCategory(cat) {
+    dashboardNotifCategory = cat || 'all';
+    loadDashboardNotifications();
+}
+
+function toggleDashboardNotifUnread() {
+    dashboardNotifUnreadOnly = !dashboardNotifUnreadOnly;
+    const btn = document.getElementById('dash-notif-unread-btn');
+    if (btn) btn.classList.toggle('btn-admin-action-primary', dashboardNotifUnreadOnly);
+    loadDashboardNotifications();
+}
+
+function loadDashboardNotifications() {
+    const listEl = document.getElementById('admin-dashboard-notif-list');
+    if (!listEl) return;
+    const q = (document.getElementById('dash-notif-search')?.value || '').trim();
+    const qs = new URLSearchParams({
+        action: 'list_admin_notifications',
+        limit: '60',
+        category: dashboardNotifCategory,
+        unread_only: dashboardNotifUnreadOnly ? '1' : '0',
+        q,
+        _t: String(Date.now())
+    });
+    fetch('app/admin-api.php?' + qs.toString(), { cache: 'no-store' })
+        .then(r => r.json())
+        .then(res => {
+            if (!res || res.status !== 'success') return;
+            updateAdminBellBadgeCount(res.unread);
+            const counts = res.counts || {};
+            const catsHost = document.getElementById('dash-notif-cats');
+            if (catsHost) {
+                catsHost.innerHTML = ADMIN_NOTIF_CATEGORIES.map(c => {
+                    const active = dashboardNotifCategory === c.key;
+                    const cUnread = c.key === 'all' ? Number(counts.unread || res.unread || 0) : Number(counts[c.key] || 0);
+                    const badge = cUnread > 0
+                        ? `<span class="badge ms-1 ${active ? 'bg-white text-dark' : 'bg-danger'}">${cUnread}</span>`
+                        : '';
+                    return `<button type="button" onclick="setDashboardNotifCategory('${c.key}')" class="${active ? 'btn-admin-action-primary' : 'btn-admin-action'} btn-sm px-2 py-1" style="font-size:12px;">${adminEsc(c.label)}${badge}</button>`;
+                }).join('');
+            }
+            const items = Array.isArray(res.data) ? res.data : [];
+            if (!items.length) {
+                listEl.innerHTML = '<div class="text-center text-muted py-4 small">No matching notifications in this category yet.</div>';
+                return;
+            }
+            listEl.innerHTML = items.map(n => {
+                const isUnread = !Number(n.is_read);
+                const meta = getAdminNotifMeta(n.kind);
+                const dt = String(n.created_at || '').slice(0, 16).replace('T', ' ');
+                const rowBg = isUnread ? '#F0FDF4' : '#FFFFFF';
+                const unreadDot = isUnread ? '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#16A34A;margin-right:6px;"></span>' : '';
+                return `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:11px 12px;border-bottom:1px solid #F1F5F9;background:${rowBg};border-radius:10px;margin-bottom:4px;">
+                    <div onclick="openAdminNotification(${Number(n.id)}, '${adminEsc(n.kind)}', ${Number(n.ref_id || 0)})" style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0;cursor:pointer;">
+                        <span style="width:34px;height:34px;border-radius:10px;background:${meta.bg};color:${meta.fg};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;"><i class="fas ${meta.icon}"></i></span>
+                        <div style="min-width:0;flex:1;">
+                            <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                                <strong style="font-size:13px;color:#0F172A;">${unreadDot}${adminEsc(n.title)}</strong>
+                                <span class="badge" style="background:${meta.bg};color:${meta.fg};font-size:10.5px;font-weight:700;">${adminEsc(meta.tag)}</span>
+                                <span class="small text-muted" style="font-size:11px;">${adminEsc(dt)}</span>
+                            </div>
+                            <div class="small text-secondary" style="font-size:12.5px;line-height:1.4;">${adminEsc(n.message)}</div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        <button type="button" class="btn-admin-action btn-sm px-2 py-1" onclick="openAdminNotification(${Number(n.id)}, '${adminEsc(n.kind)}', ${Number(n.ref_id || 0)})" title="Inspect details">Open</button>
+                        ${isUnread ? `<button type="button" class="btn-admin-action btn-sm px-2 py-1" onclick="markSingleAdminNotifRead(${Number(n.id)}, event)" title="Mark read"><i class="fas fa-check"></i></button>` : ''}
+                        <button type="button" class="btn-admin-action ban btn-sm px-2 py-1" onclick="deleteSingleAdminNotif(${Number(n.id)}, event)" title="Remove notification"><i class="fas fa-times"></i></button>
+                    </div>
+                </div>`;
+            }).join('');
         })
         .catch(() => {});
 }
@@ -274,35 +403,69 @@ function toggleAdminNotifications(ev) {
     if (!dd.classList.contains("d-none")) refreshAdminNotifications();
 }
 
-function markAllAdminNotificationsRead() {
+function markSingleAdminNotifRead(notifId, ev) {
+    if (ev) ev.stopPropagation();
     fetch("app/admin-api.php?action=mark_admin_notifications_read", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({})
+        body: JSON.stringify({ id: Number(notifId) })
+    }).then(() => refreshAdminNotifications()).catch(() => {});
+}
+
+function markAllAdminNotificationsRead(category = 'all') {
+    fetch("app/admin-api.php?action=mark_admin_notifications_read", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category: category || 'all' })
+    }).then(() => refreshAdminNotifications()).catch(() => {});
+}
+
+function clearReadAdminNotifications() {
+    fetch("app/admin-api.php?action=clear_admin_notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: 'read' })
+    }).then(() => refreshAdminNotifications()).catch(() => {});
+}
+
+function deleteSingleAdminNotif(notifId, ev) {
+    if (ev) ev.stopPropagation();
+    fetch("app/admin-api.php?action=clear_admin_notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: Number(notifId) })
     }).then(() => refreshAdminNotifications()).catch(() => {});
 }
 
 function openAdminNotification(notifId, kind, refId) {
     document.getElementById("admin-notif-dropdown")?.classList.add("d-none");
-    fetch("app/admin-api.php?action=mark_admin_notifications_read", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: notifId })
-    }).then(() => refreshAdminNotifications()).catch(() => {});
-    if (kind === "ground_added" || kind === "ground_booking") {
-        adminView("admin_venues.html", () => {
-            initAdminVenues();
-            if (kind === "ground_booking") {
-                setTimeout(() => { document.querySelector('[data-bs-target="#venues-bookings-pane"]')?.click(); }, 100);
-            } else if (refId > 0) {
-                setTimeout(() => { if (window._adminVenuesMap && window._adminVenuesMap[refId]) editVenueModalOpen(refId); }, 450);
-            }
-        });
-    } else if (kind === "tournament_added") {
-        adminView("admin_tournaments.html", initAdminTournaments);
-    } else if (kind === "official_opportunity" || kind === "official_role") {
-        adminView("admin_officials.html", initAdminOfficials);
-    }
+    markSingleAdminNotifRead(notifId);
+    const id = Number(refId || 0);
+    const routes = {
+        player_added:         () => adminView("admin_users.html", () => { initAdminUsers(); if (id > 0) openUser360Modal(id); }),
+        player_joined_team:   () => adminView("admin_teams.html", () => { initAdminTeams(); if (id > 0) openTeam360Modal(id); }),
+        team_created:         () => adminView("admin_teams.html", () => { initAdminTeams(); if (id > 0) openTeam360Modal(id); }),
+        tournament_added:     () => adminView("admin_tournaments.html", () => { initAdminTournaments(); if (id > 0) openTournament360Modal(id); }),
+        tournament_team:      () => adminView("admin_tournaments.html", () => { initAdminTournaments(); if (id > 0) openTournament360Modal(id); }),
+        match_created:        () => adminView("admin_matches.html", () => { initAdminMatches(); if (id > 0) openMatch360Modal(id); }),
+        match_completed:      () => adminView("admin_matches.html", () => { initAdminMatches(); if (id > 0) openMatch360Modal(id); }),
+        match_deleted:        () => openRecoveryVaultQuick('match'),
+        entity_deleted:       () => openRecoveryVaultQuick('all'),
+        series_created:       () => adminView("admin_series.html", () => { initAdminSeries(); if (id > 0) openSeries360Modal(id); }),
+        ground_added:         () => adminView("admin_venues.html", () => { initAdminVenues(); if (id > 0) openGround360Modal(id); }),
+        ground_review:        () => adminView("admin_venues.html", () => { initAdminVenues(); if (id > 0) openGround360Modal(id); }),
+        ground_booking:       () => adminView("admin_venues.html", () => { initAdminVenues(); setTimeout(() => { document.querySelector('[data-bs-target="#venues-bookings-pane"]')?.click(); }, 100); }),
+        official_opportunity: () => adminView("admin_officials.html", initAdminOfficials),
+        official_role:        () => adminView("admin_officials.html", initAdminOfficials),
+        official_review:      () => adminView("admin_officials.html", initAdminOfficials),
+        community_post:       () => adminView("admin_community.html", initAdminCommunity),
+        opponent_challenge:   () => adminView("admin_community.html", initAdminCommunity),
+        client_error:         () => adminView("admin_errors.html", initAdminErrors),
+        system_error:         () => adminView("admin_errors.html", initAdminErrors),
+        report_filed:         () => adminView("admin_reports.html", initAdminReports)
+    };
+    const handler = routes[kind];
+    if (handler) handler();
 }
 
 // Initial View Loaders
@@ -402,6 +565,7 @@ let logoutAdmin = async () => {
 // Module Visual Initialization Logic
 
 function initAdminDashboard() {
+    loadDashboardNotifications();
     let xhr = new XMLHttpRequest();
     xhr.open("GET", "app/admin-api.php?action=dashboard_stats", true);
     xhr.send();

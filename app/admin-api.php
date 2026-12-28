@@ -1787,19 +1787,57 @@ switch ($action) {
 
     case 'list_admin_notifications':
         try {
-            $pdo->exec("CREATE TABLE IF NOT EXISTS admin_notifications (
-                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                kind VARCHAR(40) NOT NULL DEFAULT 'ground_added',
-                ref_id INT DEFAULT NULL,
-                title VARCHAR(160) NOT NULL,
-                message VARCHAR(400) NOT NULL,
-                is_read TINYINT(1) NOT NULL DEFAULT 0,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                KEY admin_notif_unread (is_read, id)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-            $unread = (int)$pdo->query("SELECT COUNT(*) FROM admin_notifications WHERE is_read = 0")->fetchColumn();
-            $rows = $pdo->query("SELECT id, kind, ref_id, title, message, is_read, created_at FROM admin_notifications ORDER BY id DESC LIMIT 20")->fetchAll(PDO::FETCH_ASSOC);
-            echo json_encode(["status" => "success", "unread" => $unread, "data" => $rows]);
+            if (function_exists('cricEnsureNotificationTables')) cricEnsureNotificationTables($pdo);
+            $catMap = function_exists('cricAdminNotificationCategoryMap') ? cricAdminNotificationCategoryMap() : [];
+            $category = strtolower(trim((string)($_GET['category'] ?? 'all')));
+            $unreadOnly = ((string)($_GET['unread_only'] ?? '0') === '1');
+            $q = trim((string)($_GET['q'] ?? ''));
+            $limit = max(1, min(100, (int)($_GET['limit'] ?? 40)));
+
+            $kindToCat = [];
+            foreach ($catMap as $cat => $kinds) {
+                foreach ($kinds as $k) $kindToCat[$k] = $cat;
+            }
+            $counts = [
+                'all' => (int)$pdo->query("SELECT COUNT(*) FROM admin_notifications")->fetchColumn(),
+                'unread' => 0,
+                'players' => 0, 'teams' => 0, 'tournaments' => 0,
+                'matches' => 0, 'venues_officials' => 0, 'community' => 0, 'system' => 0
+            ];
+            foreach ($pdo->query("SELECT kind, COUNT(*) AS cnt FROM admin_notifications WHERE is_read = 0 GROUP BY kind") as $cr) {
+                $cnt = (int)$cr['cnt'];
+                $counts['unread'] += $cnt;
+                $catKey = $kindToCat[$cr['kind']] ?? 'system';
+                $counts[$catKey] += $cnt;
+            }
+
+            $where = [];
+            $params = [];
+            if ($category !== 'all' && isset($catMap[$category])) {
+                $kinds = $catMap[$category];
+                $where[] = 'kind IN (' . implode(',', array_fill(0, count($kinds), '?')) . ')';
+                $params = array_merge($params, $kinds);
+            }
+            if ($unreadOnly) {
+                $where[] = 'is_read = 0';
+            }
+            if ($q !== '') {
+                $like = '%' . $q . '%';
+                $where[] = '(title LIKE ? OR message LIKE ? OR kind LIKE ? OR CAST(COALESCE(ref_id, 0) AS CHAR) LIKE ?)';
+                array_push($params, $like, $like, $like, $like);
+            }
+            $whereSql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
+            $st = $pdo->prepare("SELECT id, kind, ref_id, title, message, is_read, created_at FROM admin_notifications $whereSql ORDER BY id DESC LIMIT $limit");
+            $st->execute($params);
+            $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+
+            echo json_encode([
+                "status" => "success",
+                "unread" => $counts['unread'],
+                "total" => $counts['all'],
+                "counts" => $counts,
+                "data" => $rows
+            ]);
         } catch (Throwable $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
@@ -1807,24 +1845,41 @@ switch ($action) {
 
     case 'mark_admin_notifications_read':
         try {
-            $pdo->exec("CREATE TABLE IF NOT EXISTS admin_notifications (
-                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                kind VARCHAR(40) NOT NULL DEFAULT 'ground_added',
-                ref_id INT DEFAULT NULL,
-                title VARCHAR(160) NOT NULL,
-                message VARCHAR(400) NOT NULL,
-                is_read TINYINT(1) NOT NULL DEFAULT 0,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                KEY admin_notif_unread (is_read, id)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            if (function_exists('cricEnsureNotificationTables')) cricEnsureNotificationTables($pdo);
+            $catMap = function_exists('cricAdminNotificationCategoryMap') ? cricAdminNotificationCategoryMap() : [];
             $json = file_get_contents("php://input");
             $data = json_decode($json, true) ?: [];
             $notifId = isset($data['id']) ? (int)$data['id'] : 0;
+            $category = strtolower(trim((string)($data['category'] ?? 'all')));
             if ($notifId > 0) {
                 $st = $pdo->prepare("UPDATE admin_notifications SET is_read = 1 WHERE id = ?");
                 $st->execute([$notifId]);
+            } elseif ($category !== 'all' && isset($catMap[$category])) {
+                $kinds = $catMap[$category];
+                $ph = implode(',', array_fill(0, count($kinds), '?'));
+                $pdo->prepare("UPDATE admin_notifications SET is_read = 1 WHERE is_read = 0 AND kind IN ($ph)")->execute($kinds);
             } else {
                 $pdo->exec("UPDATE admin_notifications SET is_read = 1 WHERE is_read = 0");
+            }
+            $unread = (int)$pdo->query("SELECT COUNT(*) FROM admin_notifications WHERE is_read = 0")->fetchColumn();
+            echo json_encode(["status" => "success", "unread" => $unread]);
+        } catch (Throwable $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'clear_admin_notifications':
+        try {
+            if (function_exists('cricEnsureNotificationTables')) cricEnsureNotificationTables($pdo);
+            $data = adminPostData();
+            $id = isset($data['id']) ? (int)$data['id'] : 0;
+            $mode = strtolower(trim((string)($data['mode'] ?? 'read')));
+            if ($id > 0) {
+                $pdo->prepare("DELETE FROM admin_notifications WHERE id = ?")->execute([$id]);
+            } elseif ($mode === 'all') {
+                $pdo->exec("DELETE FROM admin_notifications");
+            } else {
+                $pdo->exec("DELETE FROM admin_notifications WHERE is_read = 1");
             }
             $unread = (int)$pdo->query("SELECT COUNT(*) FROM admin_notifications WHERE is_read = 0")->fetchColumn();
             echo json_encode(["status" => "success", "unread" => $unread]);

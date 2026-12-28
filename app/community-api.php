@@ -766,6 +766,9 @@ try {
             $uSt = $pdo->prepare('SELECT name FROM users WHERE id = ? LIMIT 1');
             $uSt->execute([$uid]);
             $actorName = trim((string)($uSt->fetchColumn() ?: 'A player'));
+            $kindLabel = $kind === 'poll' ? 'Poll' : ($kind === 'looking' ? 'Looking For' : 'Post');
+            $postPreview = mb_substr($title !== '' ? $title : $body, 0, 120);
+            cricNotifyAdmins($pdo, 'community_post', $newPostId, "New community {$kindLabel}", "{$actorName}: {$postPreview}" . ($city !== '' ? " ({$city})" : ''), false);
             $fSt = $pdo->prepare('SELECT follower_id FROM user_followers WHERE following_id = ? LIMIT 120');
             $fSt->execute([$uid]);
             $followerIds = array_map('intval', $fSt->fetchAll(PDO::FETCH_COLUMN));
@@ -1106,7 +1109,9 @@ try {
 
         $ins = $pdo->prepare('INSERT INTO opponent_challenges (user_id, team_id, team_name, city, ground_name, match_date, time_slot, overs, ball_type, fee_split, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $ins->execute([$uid, $teamId, $teamName, $city, $groundName, $matchDate, $slot, $overs, $ball, $feeSplit, $notes]);
-        communityRespond('success', ['id' => (int)$pdo->lastInsertId()]);
+        $challengeId = (int)$pdo->lastInsertId();
+        cricNotifyAdmins($pdo, 'opponent_challenge', $challengeId, 'New opponent challenge', "{$teamName} seeks opponent on {$matchDate} in {$city} [#{$challengeId}].", false);
+        communityRespond('success', ['id' => $challengeId]);
     }
 
     if ($action === 'opponent_request' && $method === 'POST') {

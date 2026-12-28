@@ -71,6 +71,35 @@
     </div>
 </div>
 
+<!-- ALL-TYPE LIVE NOTIFICATIONS CENTER -->
+<div class="admin-card mb-4" id="admin-dashboard-notif-card">
+    <div class="admin-card-header flex-wrap gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2">
+            <span style="width:36px;height:36px;border-radius:10px;background:#FEF2F2;color:#DC2626;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="fas fa-bell"></i>
+            </span>
+            <div>
+                <h5 class="admin-card-title mb-0">
+                    Live Platform Notifications
+                    <span class="badge bg-danger ms-1 d-none" id="dash-notif-unread-badge">0</span>
+                </h5>
+                <div class="small text-muted">Players added, Teams created, Tournaments, Matches, Series, Grounds, Community &amp; Errors</div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <input type="search" id="dash-notif-search" class="admin-form-control" style="max-width:220px;padding:6px 10px;font-size:12.5px;" placeholder="Filter alerts by name or ID..." oninput="loadDashboardNotifications()">
+            <button type="button" id="dash-notif-unread-btn" class="btn-admin-action btn-sm px-2 py-1" onclick="toggleDashboardNotifUnread()">Unread Only</button>
+            <button type="button" class="btn-admin-action btn-sm px-2 py-1" onclick="loadDashboardNotifications()"><i class="fas fa-rotate me-1"></i>Refresh</button>
+            <button type="button" class="btn-admin-action btn-sm px-2 py-1" onclick="markAllAdminNotificationsRead(dashboardNotifCategory)">Mark Read</button>
+            <button type="button" class="btn-admin-action btn-sm px-2 py-1" onclick="clearReadAdminNotifications()">Clear Read</button>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mb-3" id="dash-notif-cats"></div>
+    <div id="admin-dashboard-notif-list" style="max-height:360px;overflow-y:auto;">
+        <div class="text-center text-muted py-4 small">Loading notifications...</div>
+    </div>
+</div>
+
 <!-- DASHBOARD GRID -->
 <div class="dashboard-grid">
     <!-- Live Ecosystem Control Overview -->

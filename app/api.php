@@ -2119,8 +2119,10 @@ switch ($action) {
             // Create new player record
             $stmt = $pdo->prepare("INSERT INTO users (name, mobile, city, cricket_role, role, status) VALUES (?, ?, ?, ?, 'user', 'active')");
             $stmt->execute([$name, $mobile, $city, $role]);
+            $newPlayerId = (int)$pdo->lastInsertId();
+            cricNotifyAdmins($pdo, 'player_added', $newPlayerId, 'New player registered', "{$name} ({$mobile}" . ($city !== '' ? ", {$city}" : '') . ") added [#{$newPlayerId}].", false);
             
-            echo json_encode(["status" => "success", "message" => "Player created successfully.", "id" => $pdo->lastInsertId()]);
+            echo json_encode(["status" => "success", "message" => "Player created successfully.", "id" => $newPlayerId]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
@@ -2221,6 +2223,7 @@ switch ($action) {
                     } catch (PDOException $e) {
                         error_log('Welcome notification write failed: ' . $e->getMessage());
                     }
+                    cricNotifyAdmins($pdo, 'player_added', $userId, 'New player registered', "{$name} ({$mobile}" . (!empty($city) ? ", {$city}" : '') . ") joined CricketDep [#{$userId}].", false);
                 }
             }
             
@@ -2683,6 +2686,7 @@ switch ($action) {
                 $updatedJson = json_encode($data);
                 $updateStmt = $pdo->prepare("UPDATE matches SET match_data = ? WHERE id = ?");
                 $updateStmt->execute([$updatedJson, $newId]);
+                cricNotifyAdmins($pdo, 'match_created', $newId, 'New match created', "{$title}" . ($venue !== '' ? " at {$venue}" : '') . " [{$status}] [#{$newId}].", false);
                 if ($startedScoring || $status === 'completed') notifyMatchInbox($pdo, $newId, $data, $status);
                 if ($umpireId && (int)$umpireId !== $createdBy) {
                     cricNotifyInbox($pdo, [(int)$umpireId], "umpire_assigned:{$newId}:{$umpireId}", "You were assigned as Match Umpire for {$title}.", [
@@ -3318,6 +3322,9 @@ switch ($action) {
 
             $pdo->commit();
             if ($dbMatch) {
+                $mAdminTitle = trim((string)($data['title'] ?? (($data['teams'][0] ?? 'Team A') . ' vs ' . ($data['teams'][1] ?? 'Team B'))));
+                $mAdminRes = trim((string)($winner ?: ($data['verdict'] ?? 'Completed')));
+                cricNotifyAdmins($pdo, 'match_completed', (int)$dbMatch['id'], 'Match completed', "{$mAdminTitle} — Result: {$mAdminRes} [#{$dbMatch['id']}].", false);
                 notifyMatchInbox($pdo, (int)$dbMatch['id'], $data, 'completed', !$isSuperOverResolve);
                 try {
                     evaluateAndStoreMatchAwards($pdo, (int)$dbMatch['id'], $data, $winner, $data['title'] ?? '', date('Y-m-d H:i:s'), true);
@@ -3377,6 +3384,8 @@ switch ($action) {
             $stmt = $pdo->prepare("DELETE FROM matches WHERE id = ?");
             $stmt->execute([$id]);
             $pdo->commit();
+            $mDelTitleTxt = trim((string)($matchRow['title'] ?: (($matchRow['team1'] ?? '') . ' vs ' . ($matchRow['team2'] ?? ''))));
+            cricNotifyAdmins($pdo, 'match_deleted', $id, 'Match deleted (Recovery Vault)', "{$mDelTitleTxt} [#{$id}] was deleted and snapshot saved.", false);
             echo json_encode(["status" => "success", "message" => "Match deleted and stats updated cleanly"]);
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -3399,6 +3408,8 @@ switch ($action) {
             
             $stmt = $pdo->prepare("INSERT INTO `errors` (user_id, message, source, lineno, colno, stack_trace, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')");
             $stmt->execute([$user_id, $message, $source, $lineno, $colno, $stack_trace]);
+            $errId = (int)$pdo->lastInsertId();
+            cricNotifyAdmins($pdo, 'client_error', $errId > 0 ? $errId : null, 'Client/App error reported', mb_substr($message, 0, 220) . ($source ? " ({$source})" : ''), false);
             
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
@@ -4804,6 +4815,7 @@ switch ($action) {
             $stmt->execute([$team_id, $user_id]);
             
             $pdo->commit();
+            cricNotifyAdmins($pdo, 'team_created', $team_id, 'New team created', "{$name}" . ($city !== '' ? " ({$city})" : ($home_ground !== '' ? " ({$home_ground})" : '')) . " [#{$team_id}] created by Captain {$captain}.", false);
             
             echo json_encode(["status" => "success", "message" => "Team registered successfully!", "team_id" => $team_id, "ground_id" => $ground_id]);
         } catch (PDOException $e) {
@@ -4837,6 +4849,16 @@ switch ($action) {
             
             $stmt = $pdo->prepare("INSERT INTO team_players (team_id, player_id) VALUES (?, ?)");
             $stmt->execute([$team_id, $player_id]);
+            try {
+                $tNmSt = $pdo->prepare("SELECT name FROM teams WHERE id = ? LIMIT 1");
+                $tNmSt->execute([$team_id]);
+                $tmLabel = (string)($tNmSt->fetchColumn() ?: "Team #{$team_id}");
+                if (!$existingManualId) {
+                    cricNotifyAdmins($pdo, 'player_added', $player_id, 'New player added', "{$name} ({$role}) added manually to {$tmLabel} [#{$player_id}].", false);
+                } else {
+                    cricNotifyAdmins($pdo, 'player_joined_team', $team_id, 'Player added to team', "{$name} ({$role}) joined {$tmLabel} [#{$team_id}].", false);
+                }
+            } catch (Throwable $ignore) {}
             
             echo json_encode(["status" => "success", "message" => "Manual player added successfully"]);
         } catch (PDOException $e) {
@@ -4914,6 +4936,7 @@ switch ($action) {
                     $stmt = $pdo->prepare("INSERT INTO users (name, mobile, role, status) VALUES (?, ?, 'user', 'active')");
                     $stmt->execute([$name, $mobile]);
                     $new_id = $pdo->lastInsertId();
+                    cricNotifyAdmins($pdo, 'player_added', (int)$new_id, 'New player created', "{$name} ({$mobile}) registered [#{$new_id}].", false);
                     echo json_encode(["status" => "success", "message" => "New user verified and created!", "player_id" => $new_id]);
                 }
             }
@@ -4973,6 +4996,11 @@ switch ($action) {
             }
             
             $pdo->commit();
+            if (empty($existingUserId)) {
+                cricNotifyAdmins($pdo, 'player_added', $player_id, 'New player added', "{$name} ({$role}) added" . ($team_id > 0 ? " to Team #{$team_id}" : '') . " [#{$player_id}].", false);
+            } elseif ($team_id > 0) {
+                cricNotifyAdmins($pdo, 'player_joined_team', $team_id, 'Player added to team', "{$name} added to Team #{$team_id}.", false);
+            }
             echo json_encode(["status" => "success", "message" => "Player created successfully", "player_id" => $player_id]);
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) {
@@ -5007,6 +5035,15 @@ switch ($action) {
             
             $stmt = $pdo->prepare("INSERT INTO team_players (team_id, player_id, is_captain, is_bench, role, status) VALUES (?, ?, 0, 0, 'member', 'approved') ON DUPLICATE KEY UPDATE status='approved'");
             $stmt->execute([$team_id, $player_id]);
+            try {
+                $pSt = $pdo->prepare("SELECT name FROM users WHERE id = ? LIMIT 1");
+                $pSt->execute([$player_id]);
+                $tSt = $pdo->prepare("SELECT name FROM teams WHERE id = ? LIMIT 1");
+                $tSt->execute([$team_id]);
+                $pNm = (string)($pSt->fetchColumn() ?: "Player #{$player_id}");
+                $tNm = (string)($tSt->fetchColumn() ?: "Team #{$team_id}");
+                cricNotifyAdmins($pdo, 'player_joined_team', $team_id, 'Player added to team', "{$pNm} added to squad of {$tNm} [#{$team_id}].", false);
+            } catch (Throwable $ignore) {}
             
             echo json_encode(["status" => "success", "message" => "Player added to squad"]);
         } catch (PDOException $e) {
@@ -5193,6 +5230,9 @@ switch ($action) {
             $message = "Your request to join {$team['name']} was $decision.";
             addInboxNotifications($pdo, [$player_id], "team_join_result:$team_id:request-$request_id", $message);
             $pdo->commit();
+            if ($approved) {
+                cricNotifyAdmins($pdo, 'player_joined_team', $team_id, 'Player joined team', "Player #{$player_id} approved into {$team['name']} [#{$team_id}].", false);
+            }
             echo json_encode(["status" => "success", "message" => "Request $decision"]);
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -6692,6 +6732,7 @@ switch ($action) {
                     $stmt = $pdo->prepare("INSERT INTO tournaments (name, type, start_date, end_date, venue, format, status, teams_count, created_by) VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?)");
                     $stmt->execute([$name, $type, $start_date, $end_date, $venue, $format, count($teams), $created_by]);
                     $id = (int)$pdo->lastInsertId();
+                    cricNotifyAdmins($pdo, 'tournament_added', $id, 'New tournament draft created', "{$name}" . ($venue !== '' ? " ({$venue})" : '') . " [#{$id}] saved as draft.", false);
                 }
             }
 
@@ -6785,6 +6826,15 @@ switch ($action) {
                 $duplicate = $canApprove ? 'status = VALUES(status), group_name = VALUES(group_name)' : 'team_id = VALUES(team_id)';
                 $stmt = $pdo->prepare("INSERT INTO tournament_teams (tournament_id, team_id, status, group_name) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE $duplicate");
                 $stmt->execute([$tournament_id, $team_id, $regStatus, $group]);
+                try {
+                    $tmSt = $pdo->prepare("SELECT name FROM teams WHERE id = ? LIMIT 1");
+                    $tmSt->execute([$team_id]);
+                    $trSt = $pdo->prepare("SELECT name FROM tournaments WHERE id = ? LIMIT 1");
+                    $trSt->execute([$tournament_id]);
+                    $tmNm = (string)($tmSt->fetchColumn() ?: "Team #{$team_id}");
+                    $trNm = (string)($trSt->fetchColumn() ?: "Tournament #{$tournament_id}");
+                    cricNotifyAdmins($pdo, 'tournament_team', $tournament_id, 'Tournament team registration', "{$tmNm} registered for {$trNm} ({$regStatus}).", false);
+                } catch (Throwable $ignore) {}
                 echo json_encode(["status" => "success", "message" => "Team registered successfully!", "team_id" => $team_id]);
             } else {
                 echo json_encode(["status" => "error", "message" => "Invalid sub_action."]);
@@ -7150,6 +7200,9 @@ switch ($action) {
 
             // Update tournament matches_count
             $pdo->prepare("UPDATE tournaments SET matches_count = (SELECT COUNT(*) FROM matches WHERE tournament_id = ?) WHERE id = ?")->execute([$tournament_id, $tournament_id]);
+            if ($insertedCount > 0) {
+                cricNotifyAdmins($pdo, 'tournament_added', $tournament_id, 'Tournament fixtures generated', "{$insertedCount} matches scheduled in " . ($tournament['name'] ?? "Tournament #{$tournament_id}") . ".", false);
+            }
 
             echo json_encode([
                 "status" => "success",
@@ -7368,6 +7421,7 @@ switch ($action) {
                 $assignedScorer ?: ($matchStatus === 'running' ? $user_id : null), $umpireId
             ]);
             $newFixtureId = (int)$pdo->lastInsertId();
+            cricNotifyAdmins($pdo, 'match_created', $newFixtureId, 'Tournament fixture scheduled', "{$title}" . ($venue !== '' ? " at {$venue}" : '') . " [#{$newFixtureId}].", false);
             if ($umpireId && (int)$umpireId !== (int)$user_id) {
                 cricNotifyInbox($pdo, [(int)$umpireId], "umpire_assigned:{$newFixtureId}:{$umpireId}", "You were assigned as Match Umpire for {$title}.", [
                     'match_id' => $newFixtureId,
@@ -8502,6 +8556,7 @@ switch ($action) {
                 }
             }
 
+            cricNotifyAdmins($pdo, 'series_created', $seriesId, 'New bilateral series created', "{$name} ({$team1Name} vs {$team2Name}, {$totalMatches} matches) [#{$seriesId}].", false);
             echo json_encode([
                 "status" => "success",
                 "series_id" => $seriesId,
@@ -8645,6 +8700,7 @@ switch ($action) {
                     ->execute([$t1Name, $t2Name, (int)$t1Row['id'], (int)$t2Row['id'], $seriesId]);
             }
 
+            cricNotifyAdmins($pdo, 'series_created', $seriesId, 'Series match added', "Match {$nextNo} ({$t1Name} vs {$t2Name}) added to {$series['name']} [#{$seriesId}].", false);
             echo json_encode(["status" => "success", "match_id" => $mid, "message" => "Match added to series."]);
         } catch (PDOException $e) {
             http_response_code(500);
@@ -9429,6 +9485,7 @@ switch ($action) {
                 VALUES (?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE rating = VALUES(rating), comment = VALUES(comment), reviewer_name = VALUES(reviewer_name), created_at = CURRENT_TIMESTAMP");
             $st->execute([$officialId, $reviewerId, $reviewerName, $rating, $comment]);
+            cricNotifyAdmins($pdo, 'official_review', $officialId, 'New official review', "{$reviewerName} rated Official #{$officialId} {$rating}/5 stars.", false);
 
             echo json_encode(["status" => "success", "message" => "Review submitted successfully."]);
         } catch (Exception $e) {

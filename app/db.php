@@ -1101,18 +1101,34 @@ try {
 
     if (!function_exists('cricLogTechnicalError')) {
         function cricLogTechnicalError($pdo, $message, $source = null, $lineno = null, $colno = null, $stackTrace = null, $userId = null) {
+            static $notifyingErr = false;
             try {
                 $stmt = $pdo->prepare("INSERT INTO `errors` (user_id, message, source, lineno, colno, stack_trace, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')");
+                $cleanMsg = mb_substr(trim((string)$message) ?: 'Unknown technical error', 0, 4000, 'UTF-8');
                 $stmt->execute([
                     $userId ? (int)$userId : null,
-                    mb_substr(trim((string)$message) ?: 'Unknown technical error', 0, 4000, 'UTF-8'),
+                    $cleanMsg,
                     $source ? mb_substr((string)$source, 0, 250, 'UTF-8') : null,
                     $lineno !== null ? (int)$lineno : null,
                     $colno !== null ? (int)$colno : null,
                     $stackTrace ? mb_substr((string)$stackTrace, 0, 12000, 'UTF-8') : null
                 ]);
+                $errId = (int)$pdo->lastInsertId();
+                if (!$notifyingErr && function_exists('cricNotifyAdmins')) {
+                    $notifyingErr = true;
+                    cricNotifyAdmins(
+                        $pdo,
+                        'system_error',
+                        $errId > 0 ? $errId : null,
+                        'Backend technical error',
+                        mb_substr($cleanMsg, 0, 220) . ($source ? " ({$source})" : ''),
+                        false
+                    );
+                    $notifyingErr = false;
+                }
                 return true;
             } catch (Throwable $ignore) {
+                $notifyingErr = false;
                 return false;
             }
         }

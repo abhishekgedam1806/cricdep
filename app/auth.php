@@ -335,6 +335,7 @@ function cricAuthFirebaseSession($pdo, $data) {
     if ($createdNewUser) {
         $GLOBALS['cric_just_welcomed_user_id'] = $userId;
         cricNotifyInbox($pdo, [$userId], 'welcome', 'Welcome to CricketDep! Your account is ready.');
+        cricNotifyAdmins($pdo, 'player_added', $userId, 'New player registered', "{$name}" . ($email ? " ({$email})" : ($phone ? " ({$phone})" : '')) . " joined CricketDep [#{$userId}].", false);
     }
 
     cricAuthUser($pdo, $userId);
@@ -445,6 +446,8 @@ try {
         if ($createdGoogleUser) {
             $GLOBALS['cric_just_welcomed_user_id'] = $id;
             cricNotifyInbox($pdo, [$id], 'welcome', 'Welcome to CricketDep! Your account is ready.');
+            $gName = mb_substr((string)($info['name'] ?? 'Player'), 0, 100);
+            cricNotifyAdmins($pdo, 'player_added', $id, 'New player registered (Google)', "{$gName} ({$email}) joined via Google [#{$id}].", false);
         }
         $result = cricAuthBegin($pdo, $id);
         cricAuthRedirect(!empty($result['mfaRequired']) ? 'mfa' : 'google');
@@ -501,6 +504,8 @@ try {
         $pdo->commit();
         if ($purpose === 'signup' && !empty($id)) {
             cricNotifyInbox($pdo, [(int)$id], 'welcome', 'Welcome to CricketDep! Your account is ready.');
+            $eName = trim((string)($payload['name'] ?? 'Player'));
+            cricNotifyAdmins($pdo, 'player_added', (int)$id, 'New player registered (Email)', "{$eName} ({$row['email']}) verified signup [#{$id}].", false);
         }
         cricAuthRedirect('verified');
     }
@@ -728,6 +733,7 @@ try {
         $id = (int)$pdo->lastInsertId();
         $GLOBALS['cric_just_welcomed_user_id'] = $id;
         cricNotifyInbox($pdo, [$id], 'welcome', 'Welcome to CricketDep! Your account is ready.');
+        cricNotifyAdmins($pdo, 'player_added', $id, 'New player registered', "{$name} ({$mobile}) registered [#{$id}].", false);
         echo json_encode(['status' => 'success', 'user' => cricAuthSignIn($pdo, $id)]);
     } else throw new InvalidArgumentException('Unknown authentication action.');
 } catch (Throwable $e) {

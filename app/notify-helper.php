@@ -79,6 +79,18 @@ function cricEnsureNotificationTables($pdo) {
     $ready = true;
 }
 
+function cricAdminNotificationCategoryMap() {
+    return [
+        'players' => ['player_added', 'player_joined_team'],
+        'teams' => ['team_created'],
+        'tournaments' => ['tournament_added', 'tournament_team'],
+        'matches' => ['match_created', 'match_completed', 'match_deleted', 'series_created'],
+        'venues_officials' => ['ground_added', 'ground_booking', 'ground_review', 'official_role', 'official_opportunity', 'official_review'],
+        'community' => ['community_post', 'opponent_challenge'],
+        'system' => ['client_error', 'system_error', 'entity_deleted', 'report_filed', 'admin_action']
+    ];
+}
+
 function cricFilterRecipientsBySetting($pdo, $recipients, $prefKey = null) {
     $ids = array_values(array_unique(array_filter(array_map('intval', (array)$recipients), fn($id) => $id > 0)));
     if (!$ids) return [];
