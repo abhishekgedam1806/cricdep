@@ -1956,7 +1956,9 @@
 				const unchanged = inbox && result.unread === inbox.unread && JSON.stringify(result.data) === JSON.stringify(inbox.data)
 					&& ['team_logos', 'match_profiles', 'notification_players', 'player_profiles']
 						.every(key => JSON.stringify(result[key]) === JSON.stringify(inbox[key]));
-				if (!inbox && !categorySelected && result.data.length && !result.data.some(item => categoryFor(item) === 'matches')) filter = 'general';
+				const hasUnreadMatches = result.data.some(item => categoryFor(item) === 'matches' && !item.read_at);
+				const hasUnreadGeneral = result.data.some(item => categoryFor(item) !== 'matches' && !item.read_at);
+				if (!inbox && !categorySelected && result.data.length && ((!hasUnreadMatches && hasUnreadGeneral) || !result.data.some(item => categoryFor(item) === 'matches'))) filter = 'general';
 				inbox = result;
 				if (!background || !unchanged || !retry.hidden) {
 					retry.hidden = true;

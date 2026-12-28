@@ -1998,7 +1998,7 @@ switch ($action) {
             $count->execute([$userId]);
             $items = $pdo->prepare("SELECT id, message, match_id, leaderboard, meta_json, created_at, read_at, event_key,
                 SUBSTRING_INDEX(event_key, ':', 1) AS notif_kind,
-                CASE WHEN SUBSTRING_INDEX(event_key, ':', 1) IN ('team_join', 'team_join_sent', 'team_join_result')
+                CASE WHEN SUBSTRING_INDEX(event_key, ':', 1) IN ('team_join', 'team_join_sent', 'team_join_result', 'team_added', 'team_squad_add')
                     THEN CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(event_key, ':', 2), ':', -1) AS UNSIGNED) END AS team_id,
                 CASE WHEN LEFT(event_key, 10) = 'team_join:' THEN CAST(SUBSTRING_INDEX(event_key, ':', -1) AS UNSIGNED) END AS request_player_id,
                 CASE WHEN SUBSTRING_INDEX(event_key, ':', 1) IN ('opp_new', 'opp_apply', 'opp_decision')
@@ -2026,7 +2026,7 @@ switch ($action) {
             foreach ($response['data'] as &$notification) {
                 $meta = !empty($notification['meta_json']) ? json_decode((string)$notification['meta_json'], true) : null;
                 if (is_array($meta)) {
-                    foreach (['tournament_id', 'tournament_tab', 'ground_id', 'community_tab', 'profile_user_id', 'official_role', 'challenge_id', 'match_tab', 'post_id'] as $mk) {
+                    foreach (['team_id', 'tournament_id', 'tournament_tab', 'ground_id', 'community_tab', 'profile_user_id', 'official_role', 'challenge_id', 'match_tab', 'post_id'] as $mk) {
                         if (isset($meta[$mk]) && $meta[$mk] !== '' && $meta[$mk] !== null) {
                             $notification[$mk] = $meta[$mk];
                         }
@@ -4858,6 +4858,10 @@ switch ($action) {
                 } else {
                     cricNotifyAdmins($pdo, 'player_joined_team', $team_id, 'Player added to team', "{$name} ({$role}) joined {$tmLabel} [#{$team_id}].", false);
                 }
+                if (function_exists('cricNotifyPlayerAddedToTeam')) {
+                    $actorId = (int)($_SESSION['user_id'] ?? ($data['user_id'] ?? 0));
+                    cricNotifyPlayerAddedToTeam($pdo, $team_id, $player_id, $actorId, '', $tmLabel);
+                }
             } catch (Throwable $ignore) {}
             
             echo json_encode(["status" => "success", "message" => "Manual player added successfully"]);
@@ -5001,6 +5005,9 @@ switch ($action) {
             } elseif ($team_id > 0) {
                 cricNotifyAdmins($pdo, 'player_joined_team', $team_id, 'Player added to team', "{$name} added to Team #{$team_id}.", false);
             }
+            if ($team_id > 0 && function_exists('cricNotifyPlayerAddedToTeam')) {
+                cricNotifyPlayerAddedToTeam($pdo, $team_id, $player_id, (int)$authUser['id'], trim((string)($authUser['name'] ?? '')));
+            }
             echo json_encode(["status" => "success", "message" => "Player created successfully", "player_id" => $player_id]);
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) {
@@ -5043,6 +5050,10 @@ switch ($action) {
                 $pNm = (string)($pSt->fetchColumn() ?: "Player #{$player_id}");
                 $tNm = (string)($tSt->fetchColumn() ?: "Team #{$team_id}");
                 cricNotifyAdmins($pdo, 'player_joined_team', $team_id, 'Player added to team', "{$pNm} added to squad of {$tNm} [#{$team_id}].", false);
+                $actorId = (int)($_SESSION['user_id'] ?? 0) ?: $user_id;
+                if (function_exists('cricNotifyPlayerAddedToTeam')) {
+                    cricNotifyPlayerAddedToTeam($pdo, $team_id, $player_id, $actorId, '', $tNm);
+                }
             } catch (Throwable $ignore) {}
             
             echo json_encode(["status" => "success", "message" => "Player added to squad"]);

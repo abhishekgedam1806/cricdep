@@ -163,6 +163,55 @@ function cricNotifyAdmins($pdo, $kind, $refId, $title, $message, $alsoAdminUserI
     }
 }
 
+function cricNotifyPlayerAddedToTeam($pdo, $teamId, $playerId, $actorId = 0, $actorName = '', $teamName = '') {
+    $teamId = (int)$teamId;
+    $playerId = (int)$playerId;
+    $actorId = (int)$actorId;
+    if ($teamId <= 0 || $playerId <= 0) return;
+    try {
+        $resolvedTeam = trim((string)$teamName);
+        if ($resolvedTeam === '') {
+            $tSt = $pdo->prepare("SELECT name FROM teams WHERE id = ? LIMIT 1");
+            $tSt->execute([$teamId]);
+            $resolvedTeam = trim((string)($tSt->fetchColumn() ?: ''));
+        }
+        $resolvedTeam = $resolvedTeam !== '' ? $resolvedTeam : "Team #{$teamId}";
+
+        $resolvedActor = trim((string)$actorName);
+        if ($resolvedActor === '' && $actorId > 0) {
+            $aSt = $pdo->prepare("SELECT name FROM users WHERE id = ? LIMIT 1");
+            $aSt->execute([$actorId]);
+            $resolvedActor = trim((string)($aSt->fetchColumn() ?: ''));
+        }
+
+        if ($playerId !== $actorId) {
+            $msg = $resolvedActor !== ''
+                ? "{$resolvedActor} added you to team {$resolvedTeam}."
+                : "You were added to team {$resolvedTeam}.";
+            cricNotifyInbox($pdo, [$playerId], "team_added:{$teamId}:{$playerId}", $msg, [
+                'reset_unread' => true,
+                'meta' => ['team_id' => $teamId]
+            ]);
+        }
+
+        $mgrSt = $pdo->prepare("SELECT owner_id FROM teams WHERE id = ? LIMIT 1");
+        $mgrSt->execute([$teamId]);
+        $ownerId = (int)$mgrSt->fetchColumn();
+        if ($ownerId > 0 && $ownerId !== $actorId && $ownerId !== $playerId) {
+            $pSt = $pdo->prepare("SELECT name FROM users WHERE id = ? LIMIT 1");
+            $pSt->execute([$playerId]);
+            $playerNm = trim((string)($pSt->fetchColumn() ?: "Player #{$playerId}"));
+            $byTxt = $resolvedActor !== '' ? " by {$resolvedActor}" : '';
+            cricNotifyInbox($pdo, [$ownerId], "team_squad_add:{$teamId}:{$playerId}", "{$playerNm} was added to {$resolvedTeam}{$byTxt}.", [
+                'reset_unread' => true,
+                'meta' => ['team_id' => $teamId, 'profile_user_id' => $playerId]
+            ]);
+        }
+    } catch (Throwable $e) {
+        error_log('cricNotifyPlayerAddedToTeam failed: ' . $e->getMessage());
+    }
+}
+
 function cricGetNotificationSettings($pdo, $userId) {
     $defaults = cricNotificationSettingDefaults();
     if ($userId < 1) return $defaults;

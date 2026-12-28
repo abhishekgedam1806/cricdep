@@ -2679,6 +2679,9 @@ switch ($action) {
                         ->execute([$authAdminUser['id'] ?? null, $reqId]);
                     $pdo->prepare("INSERT INTO team_players (team_id, player_id, status) VALUES (?, ?, 'approved') ON DUPLICATE KEY UPDATE status = 'approved'")
                         ->execute([$teamId, (int)$rq['player_id']]);
+                    if (function_exists('cricNotifyPlayerAddedToTeam')) {
+                        cricNotifyPlayerAddedToTeam($pdo, $teamId, (int)$rq['player_id'], (int)($authAdminUser['id'] ?? 0), 'CricketDep Admin');
+                    }
                     logAdminAction($pdo, "Approved join request #$reqId for Team #$teamId");
                 }
             } elseif ($sub === 'reject_request' && $reqId > 0 && adminTableExists($pdo, 'team_join_requests')) {
@@ -2693,6 +2696,17 @@ switch ($action) {
                 if ($capName = $pName->fetchColumn()) {
                     $pdo->prepare("UPDATE teams SET captain = ? WHERE id = ?")->execute([$capName, $teamId]);
                 }
+                try {
+                    $tmN = $pdo->prepare("SELECT name FROM teams WHERE id = ? LIMIT 1");
+                    $tmN->execute([$teamId]);
+                    $tmTitle = (string)($tmN->fetchColumn() ?: "Team #{$teamId}");
+                    if (function_exists('cricNotifyInbox')) {
+                        cricNotifyInbox($pdo, [$playerId], "team_added:{$teamId}:{$playerId}:captain", "You were appointed Captain of {$tmTitle}.", [
+                            'reset_unread' => true,
+                            'meta' => ['team_id' => $teamId]
+                        ]);
+                    }
+                } catch (Throwable $ignore) {}
                 logAdminAction($pdo, "Set Player #$playerId as Captain of Team #$teamId");
             } elseif ($sub === 'toggle_vc' && $playerId > 0) {
                 $val = !empty($data['value']) ? 1 : 0;
