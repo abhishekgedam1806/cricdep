@@ -183,11 +183,23 @@ function groundSaveImages($files, $prefix, $maxFiles = 6) {
         $image = function_exists('imagecreatefromstring') ? @imagecreatefromstring(file_get_contents($tmp)) : false;
         $basename = $prefix . '_' . bin2hex(random_bytes(8));
         if ($image && function_exists('imagewebp')) {
-            imagepalettetotruecolor($image);
+            $gw = imagesx($image);
+            $gh = imagesy($image);
+            if ($gw > 1080 || $gh > 1080) {
+                if ($gw >= $gh) { $nw = 1080; $nh = max(1, (int)round(($gh / $gw) * 1080)); }
+                else { $nh = 1080; $nw = max(1, (int)round(($gw / $gh) * 1080)); }
+                $resized = imagecreatetruecolor($nw, $nh);
+                imagealphablending($resized, false);
+                imagesavealpha($resized, true);
+                imagecopyresampled($resized, $image, 0, 0, 0, 0, $nw, $nh, $gw, $gh);
+                imagedestroy($image);
+                $image = $resized;
+            }
+            if (function_exists('imagepalettetotruecolor')) @imagepalettetotruecolor($image);
             imagealphablending($image, true);
             imagesavealpha($image, true);
             $filename = $basename . '.webp';
-            $saved = imagewebp($image, $absDir . '/' . $filename, 82);
+            $saved = imagewebp($image, $absDir . '/' . $filename, 75);
             imagedestroy($image);
             if (!$saved) throw new RuntimeException('Could not process one of the photos.');
         } else {

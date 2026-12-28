@@ -74,7 +74,7 @@ window.getUniquePlayerAvatar = function (playerName, role) {
 	return DEFAULT_AVATAR;
 };
 
-window.compressBase64ImageJS = function (base64Str, maxWidth, maxHeight, quality, callback, onError = () => callback(base64Str), outputType = 'image/jpeg') {
+window.compressBase64ImageJS = function (base64Str, maxWidth, maxHeight, quality, callback, onError = () => callback(base64Str), outputType = 'image/webp') {
 	if (!base64Str || typeof base64Str !== 'string' || !base64Str.startsWith('data:')) {
 		callback(base64Str);
 		return;
@@ -101,6 +101,9 @@ window.compressBase64ImageJS = function (base64Str, maxWidth, maxHeight, quality
 		ctx.drawImage(img, 0, 0, width, height);
 
 		let compressedBase64 = canvas.toDataURL(outputType, quality);
+		if (outputType === 'image/webp' && !/^data:image\/webp;/i.test(compressedBase64)) {
+			compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+		}
 		callback(compressedBase64);
 	};
 	img.onerror = onError;
@@ -716,9 +719,9 @@ let initProfileImageReader = () => {
 				let reader = new FileReader();
 				reader.onerror = photoFailed;
 				reader.onload = (event) => {
-					window.compressBase64ImageJS(event.target.result, 400, 400, 0.7, (compressedBase64) => {
+					window.compressBase64ImageJS(event.target.result, 256, 256, 0.74, (compressedBase64) => {
 						if (fileInput.files[0] !== file) return;
-						if (compressedBase64 === event.target.result || !compressedBase64.startsWith("data:image/jpeg;base64,")) {
+						if (compressedBase64 === event.target.result || !/^data:image\/(?:webp|jpeg|png);base64,/.test(compressedBase64)) {
 							photoFailed();
 							return;
 						}
@@ -3500,7 +3503,7 @@ let handleAvatarUpload = (input) => {
 
 	let reader = new FileReader();
 	reader.onload = (e) => {
-		window.compressBase64ImageJS(e.target.result, 512, 512, 0.86, (base64) => {
+		window.compressBase64ImageJS(e.target.result, 256, 256, 0.76, (base64) => {
 			if (user && user.id == profileId) {
 				let tempUser = Object.assign({}, user, { profile_image: base64 });
 				syncUserUI(tempUser);
@@ -3595,7 +3598,7 @@ let handleCoverUpload = (input) => {
 
 	let reader = new FileReader();
 	reader.onload = (e) => {
-		window.compressBase64ImageJS(e.target.result, 800, 400, 0.7, (base64) => {
+		window.compressBase64ImageJS(e.target.result, 720, 320, 0.74, (base64) => {
 			// Optimistically update cover wallpaper immediately
 			let dashCover = document.getElementById("dash-cover-image");
 			if (dashCover) {
@@ -4383,7 +4386,7 @@ function loadCricketRoleProfiles(player, selectedRole, directoryRole, registrati
 				reader.onerror = reject;
 				reader.readAsDataURL(file);
 			});
-			const prepared = await new Promise((resolve, reject) => window.compressBase64ImageJS(source, 400, 400, 0.8, resolve, reject));
+			const prepared = await new Promise((resolve, reject) => window.compressBase64ImageJS(source, 300, 300, 0.75, resolve, reject));
 			if (!section.isConnected) return;
 			listingPhoto = prepared;
 			renderListingPhoto();
@@ -4598,7 +4601,7 @@ function compressGroundPhotosWebP(files) {
 		const url = URL.createObjectURL(file);
 		const img = new Image();
 		img.onload = () => {
-			const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+			const scale = Math.min(1, 1080 / Math.max(img.naturalWidth, img.naturalHeight));
 			const c = document.createElement('canvas');
 			c.width = Math.max(1, Math.round(img.naturalWidth * scale));
 			c.height = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -4609,7 +4612,7 @@ function compressGroundPhotosWebP(files) {
 				const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
 				const stem = (file.name || 'ground').replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]/gi, '_') || 'ground';
 				resolve(new File([blob], `${stem}.${ext}`, { type: blob.type || 'image/jpeg', lastModified: Date.now() }));
-			}, 'image/webp', 0.82);
+			}, 'image/webp', 0.75);
 		};
 		img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
 		img.src = url;
@@ -7998,7 +8001,7 @@ let previewTeamLogo = (input) => {
 		if (warningEl) warningEl.classList.add("d-none");
 		let reader = new FileReader();
 		reader.onload = (e) => {
-			window.compressBase64ImageJS(e.target.result, 400, 400, 0.7, (base64) => {
+			window.compressBase64ImageJS(e.target.result, 256, 256, 0.74, (base64) => {
 				let preview = document.getElementById("new-team-logo-preview");
 				if (preview) {
 					preview.src = base64;
@@ -14883,7 +14886,7 @@ window.openTeamLogoChangeDialog = () => {
 			}
 			let reader = new FileReader();
 			reader.onload = function (ev) {
-				window.compressBase64ImageJS(ev.target.result, 400, 400, 0.7, function (logoDataUrl) {
+				window.compressBase64ImageJS(ev.target.result, 256, 256, 0.74, function (logoDataUrl) {
 					let logoImg = document.getElementById('team-view-logo');
 					let logoFallback = document.getElementById('team-view-logo-fallback');
 					if (logoImg) { logoImg.src = logoDataUrl; logoImg.style.display = 'block'; }
@@ -14952,7 +14955,7 @@ window.previewEditTeamLogo = (input) => {
 		if (warningEl) warningEl.classList.add("d-none");
 		let reader = new FileReader();
 		reader.onload = (e) => {
-			window.compressBase64ImageJS(e.target.result, 400, 400, 0.7, (base64) => {
+			window.compressBase64ImageJS(e.target.result, 256, 256, 0.74, (base64) => {
 				let logoPreview = document.getElementById("edit-team-logo-preview");
 				let logoFallbackPreview = document.getElementById("edit-team-logo-fallback-preview");
 

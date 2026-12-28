@@ -46,7 +46,9 @@ function adminCompressImageFile(file, maxDim, onDone) {
             canvas.width = w;
             canvas.height = h;
             canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            onDone(canvas.toDataURL("image/jpeg", 0.84));
+            let encoded = canvas.toDataURL("image/webp", 0.76);
+            if (!/^data:image\/webp;/i.test(encoded)) encoded = canvas.toDataURL("image/jpeg", 0.76);
+            onDone(encoded);
         };
         img.onerror = () => alert("Could not read this image file.");
         img.src = ev.target.result;
@@ -1676,13 +1678,13 @@ async function previewUpload(input) {
     try {
         if (file.size > 8*1024*1024 || !['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error();
         const src = await createImageBitmap(file);
-        const canvas = document.createElement('canvas'), scale = Math.min(1,1200/src.width,1200/src.height);
+        const canvas = document.createElement('canvas'), scale = Math.min(1,960/src.width,960/src.height);
         canvas.width = Math.round(src.width*scale);
         canvas.height = Math.round(src.height*scale);
         canvas.getContext('2d').drawImage(src,0,0,canvas.width,canvas.height);
         src.close();
-        let encoded = canvas.toDataURL('image/webp',0.86);
-        if (!/^data:image\/webp;/i.test(encoded)) encoded = canvas.toDataURL('image/jpeg',0.85);
+        let encoded = canvas.toDataURL('image/webp',0.76);
+        if (!/^data:image\/webp;/i.test(encoded)) encoded = canvas.toDataURL('image/jpeg',0.76);
         if (!/^data:image\/(?:webp|jpeg|png);/i.test(encoded) || encoded.length > 1950000) throw new Error();
         if (revision === promoRevision) setPromoPreview(encoded);
     } catch {
@@ -2928,7 +2930,7 @@ function editUserModalOpen(id, name, mobile, email, role, status) {
 function handleAdminEditUserAvatarFile(input) {
     const file = input?.files?.[0];
     if (!file) return;
-    adminCompressImageFile(file, 400, (dataUrl) => {
+    adminCompressImageFile(file, 256, (dataUrl) => {
         const hid = document.getElementById("edit-user-profile-image");
         const prev = document.getElementById("edit-user-avatar-preview");
         const chk = document.getElementById("edit-user-clear-avatar");
@@ -3478,7 +3480,7 @@ function editTeamModalOpen(id, name, captain, logo, played, wins, percentage) {
 function handleAdminEditTeamLogoFile(input) {
     const file = input?.files?.[0];
     if (!file) return;
-    adminCompressImageFile(file, 400, (dataUrl) => {
+    adminCompressImageFile(file, 256, (dataUrl) => {
         const inp = document.getElementById("edit-team-logo");
         const prev = document.getElementById("edit-team-logo-preview");
         const clr = document.getElementById("edit-team-clear-logo");
@@ -3996,7 +3998,7 @@ function editTournamentModalOpen(id, name, teamsCount, matchesCount, status) {
 function handleAdminEditTournMediaFile(input, kind) {
     const file = input?.files?.[0];
     if (!file) return;
-    adminCompressImageFile(file, kind === 'banner' ? 900 : 400, (dataUrl) => {
+    adminCompressImageFile(file, kind === 'banner' ? 720 : 256, (dataUrl) => {
         if (kind === 'banner') {
             const b = document.getElementById("edit-tourn-banner-url");
             const cb = document.getElementById("edit-tourn-clear-banner");
@@ -4297,7 +4299,7 @@ function editVenueModalOpen(id) {
 function handleAdminEditVenuePhotoFile(input) {
     const file = input?.files?.[0];
     if (!file) return;
-    adminCompressImageFile(file, 700, (dataUrl) => {
+    adminCompressImageFile(file, 720, (dataUrl) => {
         const inp = document.getElementById("edit-venue-photo-input");
         const prev = document.getElementById("edit-venue-photo-preview");
         const clr = document.getElementById("edit-venue-clear-photo");

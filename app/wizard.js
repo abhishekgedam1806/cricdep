@@ -770,7 +770,7 @@ let previewTeamLogoWiz = (input) => {
 		reader.onload = (e) => {
 			let rawBase64 = e.target.result;
 			if (typeof window.compressBase64ImageJS === 'function') {
-				window.compressBase64ImageJS(rawBase64, 400, 400, 0.7, (base64) => {
+				window.compressBase64ImageJS(rawBase64, 256, 256, 0.74, (base64) => {
 					let preview = document.getElementById("new-team-logo-preview-wiz");
 					if (preview) {
 						preview.src = base64;
@@ -1150,7 +1150,7 @@ window.previewQuickWizardTeamLogo = (input) => {
 			if (valEl) valEl.value = src;
 		};
 		if (typeof window.compressBase64ImageJS === 'function') {
-			window.compressBase64ImageJS(e.target.result, 400, 400, 0.7, applyPreview);
+			window.compressBase64ImageJS(e.target.result, 256, 256, 0.74, applyPreview);
 		} else {
 			applyPreview(e.target.result);
 		}

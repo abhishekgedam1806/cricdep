@@ -1344,7 +1344,7 @@ function formatTeamName($str) {
     return mb_convert_case(trim($str), MB_CASE_TITLE, "UTF-8");
 }
 
-function compressBase64Image($base64, $outputFormat = 'jpeg') {
+function compressBase64Image($base64, $outputFormat = 'webp', $maxDim = 480, $quality = 75) {
     if (empty($base64)) return $base64;
     if (strpos($base64, 'data:') !== 0) {
         return $base64; // Not a base64 data URL (e.g. it's an HTTP URL or local path)
@@ -1352,11 +1352,9 @@ function compressBase64Image($base64, $outputFormat = 'jpeg') {
 
     // Strip data URL prefix (data:image/png;base64, ...)
     if (preg_match('/^data:image\/(\w+);base64,/', $base64, $matches)) {
-        $imgType = $matches[1];
         $rawBase64 = substr($base64, strpos($base64, ',') + 1);
     } else {
         $rawBase64 = $base64;
-        $imgType = 'jpeg';
     }
 
     $imgData = base64_decode($rawBase64);
@@ -1367,19 +1365,19 @@ function compressBase64Image($base64, $outputFormat = 'jpeg') {
 
     $origW = imagesx($src);
     $origH = imagesy($src);
-    $maxDim = 800;
+    $maxDim = max(64, (int)$maxDim);
+    $quality = max(40, min(95, (int)$quality));
 
-    // Only resize if image is larger than maxDim
+    // Resize down to target max dimension for fast DB/API payloads
     if ($origW > $maxDim || $origH > $maxDim) {
         if ($origW > $origH) {
             $newW = $maxDim;
-            $newH = (int)round(($origH / $origW) * $maxDim);
+            $newH = max(1, (int)round(($origH / $origW) * $maxDim));
         } else {
             $newH = $maxDim;
-            $newW = (int)round(($origW / $origH) * $maxDim);
+            $newW = max(1, (int)round(($origW / $origH) * $maxDim));
         }
         $dst = imagecreatetruecolor($newW, $newH);
-        // Preserve transparency for PNG
         imagealphablending($dst, false);
         imagesavealpha($dst, true);
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
@@ -1388,16 +1386,20 @@ function compressBase64Image($base64, $outputFormat = 'jpeg') {
     }
 
     ob_start();
-    if ($outputFormat === 'webp' && function_exists('imagewebp')) {
-        imagewebp($src, null, 84);
+    if ($outputFormat !== 'jpeg' && function_exists('imagewebp')) {
+        if (function_exists('imagepalettetotruecolor')) @imagepalettetotruecolor($src);
+        imagealphablending($src, true);
+        imagesavealpha($src, true);
+        imagewebp($src, null, $quality);
         $mimeType = 'webp';
     } else {
-        imagejpeg($src, null, 84);
+        imagejpeg($src, null, $quality);
         $mimeType = 'jpeg';
     }
     $compressed = ob_get_clean();
     imagedestroy($src);
 
+    if (!$compressed) return $base64;
     return 'data:image/' . $mimeType . ';base64,' . base64_encode($compressed);
 }
 
@@ -2178,7 +2180,7 @@ switch ($action) {
             $mobile = isset($data['mobile']) ? trim($data['mobile']) : '';
             $name = isset($data['name']) ? trim($data['name']) : '';
             $email = isset($data['email']) ? trim($data['email']) : null;
-            $profile_image = isset($data['profile_image']) && !empty($data['profile_image']) ? compressBase64Image(trim($data['profile_image'])) : null;
+            $profile_image = isset($data['profile_image']) && !empty($data['profile_image']) ? compressBase64Image(trim($data['profile_image']), 'webp', 256, 75) : null;
             
             if (empty($mobile) || empty($name)) {
                 echo json_encode(["status" => "error", "message" => "Mobile and Name are required"]);
@@ -4255,12 +4257,12 @@ switch ($action) {
             $id = (int)$data['id'];
 
             if (isset($data['profile_image']) && !empty($data['profile_image'])) {
-                $compressed = compressBase64Image(trim($data['profile_image']), 'webp');
+                $compressed = compressBase64Image(trim($data['profile_image']), 'webp', 256, 75);
                 $stmt = $pdo->prepare("UPDATE users SET profile_image = ? WHERE id = ?");
                 $stmt->execute([$compressed, $id]);
             }
             if (isset($data['cover_image']) && !empty($data['cover_image'])) {
-                $compressed = compressBase64Image(trim($data['cover_image']));
+                $compressed = compressBase64Image(trim($data['cover_image']), 'webp', 720, 74);
                 $stmt = $pdo->prepare("UPDATE users SET cover_image = ? WHERE id = ?");
                 $stmt->execute([$compressed, $id]);
             }
@@ -4763,7 +4765,7 @@ switch ($action) {
             $captain = trim($data['captain'] ?? '');
             $rawLogo = trim((string)($data['logo'] ?? ''));
             $isPlaceholderLogo = ($rawLogo === '' || preg_match('#(default_team_logo\.jpg|unsplash\.com/photo-1540747737956|assets/images/logo\.png)#i', $rawLogo));
-            $logo = !$isPlaceholderLogo ? compressBase64Image($rawLogo) : '';
+            $logo = !$isPlaceholderLogo ? compressBase64Image($rawLogo, 'webp', 256, 75) : '';
             
             $abbreviation = isset($data['abbreviation']) ? trim($data['abbreviation']) : '';
             $home_ground = isset($data['home_ground']) ? trim($data['home_ground']) : '';
@@ -6484,8 +6486,8 @@ switch ($action) {
             }
 
             $name = formatTeamName(trim($data['name']));
-            $logo_url = trim($data['logo_url'] ?? '');
-            $banner_url = trim($data['banner_url'] ?? '');
+            $logo_url = compressBase64Image(trim($data['logo_url'] ?? ''), 'webp', 256, 75);
+            $banner_url = compressBase64Image(trim($data['banner_url'] ?? ''), 'webp', 720, 74);
             $description = trim($data['description'] ?? '');
             $organizer_name = trim($data['organizer_name'] ?? '');
             $organizer_contact = trim($data['organizer_contact'] ?? '');
@@ -8150,7 +8152,7 @@ switch ($action) {
             $abbreviation = trim($data['abbreviation']);
             $home_ground = trim($data['home_ground']);
             $color = trim($data['color']);
-            $logo = isset($data['logo']) && !empty($data['logo']) ? compressBase64Image($data['logo']) : null;
+            $logo = isset($data['logo']) && !empty($data['logo']) ? compressBase64Image($data['logo'], 'webp', 256, 75) : null;
             $description = isset($data['description']) ? trim($data['description']) : null;
             $address = isset($data['address']) ? trim($data['address']) : null;
             $city = isset($data['city']) ? trim($data['city']) : null;
