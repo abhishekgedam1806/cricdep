@@ -15181,6 +15181,268 @@ function createCricPdfBuilder(contHeaderTitle = 'CricketDep Match Scorecard (con
 	};
 }
 
+const getPdfJsConstructor = () => {
+	if (typeof window !== 'undefined' && window.jspdf && typeof window.jspdf.jsPDF === 'function') {
+		return window.jspdf.jsPDF;
+	}
+	if (typeof globalThis !== 'undefined' && globalThis.jspdf && typeof globalThis.jspdf.jsPDF === 'function') {
+		return globalThis.jspdf.jsPDF;
+	}
+	return null;
+};
+
+const ensureCricPdfPlugins = () => {
+	const loadOne = (src) => new Promise((resolve) => {
+		if (typeof document === 'undefined' || !document.head) return resolve(false);
+		const existing = document.querySelector(`script[src^="${src}"]`);
+		if (existing) return resolve(true);
+		const s = document.createElement('script');
+		s.src = src;
+		s.onload = () => resolve(true);
+		s.onerror = () => resolve(false);
+		document.head.appendChild(s);
+	});
+	const ctor = getPdfJsConstructor();
+	if (ctor && typeof ctor.API?.autoTable === 'function') return Promise.resolve(true);
+	return loadOne('assets/vendor/jspdf.umd.min.js').then(() => loadOne('assets/vendor/jspdf.plugin.autotable.min.js'));
+};
+
+const getPdfCircularTeamBadgePng = (match, trackIdx, teamName) => {
+	try {
+		if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+		const canvas = document.createElement('canvas');
+		if (!canvas || typeof canvas.getContext !== 'function') return null;
+		const size = 96;
+		canvas.width = size;
+		canvas.height = size;
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return null;
+
+		const imgs = Array.from(document.querySelectorAll(`#sc-hero-logo-${trackIdx} img`));
+		const domImg = imgs.find(im => im && im.complete && im.naturalWidth > 0);
+		if (domImg) {
+			ctx.save();
+			ctx.beginPath();
+			ctx.arc(size / 2, size / 2, size / 2 - 2, 0, Math.PI * 2);
+			ctx.clip();
+			ctx.fillStyle = '#FFFFFF';
+			ctx.fillRect(0, 0, size, size);
+			const ratio = Math.min(size / domImg.naturalWidth, size / domImg.naturalHeight);
+			const dw = domImg.naturalWidth * ratio;
+			const dh = domImg.naturalHeight * ratio;
+			ctx.drawImage(domImg, (size - dw) / 2, (size - dh) / 2, dw, dh);
+			ctx.restore();
+			return canvas.toDataURL('image/png');
+		}
+	} catch (_) {}
+	return null;
+};
+
+const drawPdfTeamCrest = (doc, match, trackIdx, teamName, cx, cy, r = 14) => {
+	const png = getPdfCircularTeamBadgePng(match, trackIdx, teamName);
+	if (png) {
+		doc.setFillColor(255, 255, 255);
+		doc.circle(cx, cy, r + 1.2, 'F');
+		try {
+			doc.addImage(png, 'PNG', cx - r, cy - r, r * 2, r * 2);
+			doc.setDrawColor(226, 232, 240);
+			doc.setLineWidth(0.7);
+			doc.circle(cx, cy, r + 0.5, 'S');
+			return;
+		} catch (_) {}
+	}
+	const hex = (typeof window.getTeamBadgeColor === 'function') ? window.getTeamBadgeColor(teamName) : (trackIdx === 0 ? '#006837' : '#334155');
+	const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+	const rgb = m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [0, 104, 55];
+	doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+	doc.circle(cx, cy, r, 'F');
+	doc.setDrawColor(255, 255, 255);
+	doc.setLineWidth(1.0);
+	doc.circle(cx, cy, r, 'S');
+	const init = String(teamName || 'T').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'T';
+	doc.setFont('helvetica', 'bold');
+	doc.setFontSize(10.5);
+	doc.setTextColor(255, 255, 255);
+	doc.text(init, cx, cy + 3.6, { align: 'center' });
+};
+
+const drawPdfPill = (doc, xRightOrLeft, yTop, label, bgRgb, fgRgb = [255, 255, 255], opts = {}) => {
+	const clean = pdfCleanText(label);
+	const size = opts.size || 7.2;
+	const padX = opts.padX || 7;
+	const h = opts.h || (size + 7);
+	doc.setFont('helvetica', 'bold');
+	doc.setFontSize(size);
+	const w = doc.getTextWidth(clean) + padX * 2;
+	const x = opts.alignRight ? (xRightOrLeft - w) : xRightOrLeft;
+	doc.setFillColor(bgRgb[0], bgRgb[1], bgRgb[2]);
+	doc.roundedRect(x, yTop, w, h, h / 2, h / 2, 'F');
+	doc.setTextColor(fgRgb[0], fgRgb[1], fgRgb[2]);
+	doc.text(clean, x + w / 2, yTop + (h / 2) + (size * 0.34), { align: 'center' });
+	return w;
+};
+
+const stampPdfRunningChrome = (doc, headerTitle, headerCode, footerSub) => {
+	const total = doc.getNumberOfPages();
+	const PW = doc.internal.pageSize.getWidth();
+	const PH = doc.internal.pageSize.getHeight();
+	for (let p = 1; p <= total; p++) {
+		doc.setPage(p);
+		if (p > 1) {
+			doc.setFillColor(11, 18, 32);
+			doc.rect(0, 0, PW, 31, 'F');
+			doc.setFillColor(0, 104, 55);
+			doc.rect(0, 0, PW, 3, 'F');
+			doc.setFont('helvetica', 'bold');
+			doc.setFontSize(8.8);
+			doc.setTextColor(255, 255, 255);
+			doc.text(pdfTruncate(headerTitle, PW - 160, 8.8, true), 28, 20.5);
+			if (headerCode) {
+				doc.setFontSize(8);
+				doc.setTextColor(183, 228, 206);
+				doc.text(pdfCleanText(headerCode), PW - 28, 20.5, { align: 'right' });
+			}
+		}
+		doc.setDrawColor(226, 232, 240);
+		doc.setLineWidth(0.6);
+		doc.line(28, PH - 28, PW - 28, PH - 28);
+		doc.setFillColor(0, 104, 55);
+		doc.roundedRect(28, PH - 22, 52, 12, 6, 6, 'F');
+		doc.setFont('helvetica', 'bold');
+		doc.setFontSize(6.4);
+		doc.setTextColor(255, 255, 255);
+		doc.text('CRICKETDEP', 54, PH - 13.8, { align: 'center' });
+		doc.setFont('helvetica', 'normal');
+		doc.setFontSize(7.6);
+		doc.setTextColor(100, 116, 139);
+		doc.text(pdfCleanText(footerSub || 'Official Broadcast Report'), 88, PH - 13.8);
+		doc.setFont('helvetica', 'bold');
+		doc.text(`Page ${p} of ${total}`, PW - 28, PH - 13.8, { align: 'right' });
+	}
+};
+
+const drawPdfManhattanGraph = (doc, match, firstTrack, secondTrack, t1Name, t2Name, L, W, curY) => {
+	const extractOvers = (trk) => {
+		const curSb = match?.teamScoreboard?.[trk];
+		if (!curSb) return { overs: [], wickets: [] };
+		const overs = Array.isArray(curSb.completedOversRuns) ? curSb.completedOversRuns.map(v => Number(v) || 0) : [];
+		if (Array.isArray(curSb.curOver) && curSb.curOver.length > 0) {
+			let curRuns = 0;
+			curSb.curOver.forEach(b => {
+				if (typeof window.getCurOverBallRuns === 'function') curRuns += window.getCurOverBallRuns(b, match);
+				else if (typeof b === 'number') curRuns += b;
+				else if (b && typeof b === 'object') curRuns += Number(b.runs ?? b.runScored ?? b.total ?? 0) || 0;
+			});
+			overs.push(curRuns);
+		}
+		const wickets = new Array(overs.length).fill(0);
+		(Array.isArray(curSb.fallOfWickets) ? curSb.fallOfWickets : []).forEach(fw => {
+			if (!fw || fw.over === undefined || fw.over === null) return;
+			const pts = String(fw.over).split('.');
+			const ov = parseInt(pts[0], 10) || 0;
+			const bl = parseInt(pts[1], 10) || 0;
+			const idx = (bl === 0 && ov > 0) ? ov - 1 : ov;
+			if (idx >= 0 && idx < wickets.length) wickets[idx] += 1;
+		});
+		return { overs, wickets };
+	};
+
+	const d1 = extractOvers(firstTrack);
+	const d2 = extractOvers(secondTrack);
+	const n = Math.min(20, Math.max(d1.overs.length, d2.overs.length));
+	if (n === 0) return curY;
+
+	const cardH = 112;
+	const boxY = curY;
+	doc.setFillColor(255, 255, 255);
+	doc.setDrawColor(226, 232, 240);
+	doc.setLineWidth(0.7);
+	doc.roundedRect(L, boxY, W, cardH, 6, 6, 'FD');
+
+	doc.setFont('helvetica', 'bold');
+	doc.setFontSize(7.6);
+	doc.setTextColor(71, 85, 105);
+	doc.text('MANHATTAN · RUNS PER OVER', L + 10, boxY + 14);
+
+	let lx = L + W - 10;
+	doc.setFontSize(7.2);
+	doc.setFillColor(226, 28, 40);
+	doc.circle(lx - 14, boxY + 11.5, 2.5, 'F');
+	doc.setTextColor(100, 116, 139);
+	doc.text('Wkt', lx, boxY + 14, { align: 'right' });
+	lx -= 26;
+	if (d2.overs.length > 0) {
+		doc.setTextColor(15, 23, 42);
+		const l2 = pdfTruncate(t2Name, 90, 7.2, true);
+		const w2 = doc.getTextWidth(l2);
+		doc.text(l2, lx, boxY + 14, { align: 'right' });
+		doc.setFillColor(79, 70, 229);
+		doc.roundedRect(lx - w2 - 11, boxY + 8.5, 7, 7, 1.5, 1.5, 'F');
+		lx -= (w2 + 20);
+	}
+	doc.setTextColor(15, 23, 42);
+	const l1 = pdfTruncate(t1Name, 90, 7.2, true);
+	const w1 = doc.getTextWidth(l1);
+	doc.text(l1, lx, boxY + 14, { align: 'right' });
+	doc.setFillColor(0, 104, 55);
+	doc.roundedRect(lx - w1 - 11, boxY + 8.5, 7, 7, 1.5, 1.5, 'F');
+
+	const plotX = L + 28;
+	const plotW = W - 40;
+	const plotTop = boxY + 26;
+	const plotBottom = boxY + 92;
+	const plotH = plotBottom - plotTop;
+	const maxR = Math.max(8, ...d1.overs.slice(0, n), ...d2.overs.slice(0, n));
+	const yTop = Math.ceil(maxR / 6) * 6;
+
+	for (let g = 0; g <= 3; g++) {
+		const val = Math.round((yTop / 3) * g);
+		const gy = plotBottom - (g / 3) * plotH;
+		doc.setDrawColor(g === 0 ? 203 : 241, g === 0 ? 213 : 245, g === 0 ? 225 : 249);
+		doc.setLineWidth(g === 0 ? 0.8 : 0.5);
+		doc.line(plotX, gy, plotX + plotW, gy);
+		doc.setFont('helvetica', 'normal');
+		doc.setFontSize(6.6);
+		doc.setTextColor(148, 163, 184);
+		doc.text(String(val), plotX - 5, gy + 2, { align: 'right' });
+	}
+
+	const dual = d1.overs.length > 0 && d2.overs.length > 0;
+	const groupW = plotW / n;
+	const barW = Math.min(dual ? 11 : 16, groupW * (dual ? 0.34 : 0.52));
+
+	for (let i = 0; i < n; i++) {
+		const gx = plotX + i * groupW + groupW / 2;
+		const rA = d1.overs[i];
+		const rB = d2.overs[i];
+		if (rA !== undefined) {
+			const bh = Math.max(1.5, (rA / yTop) * plotH);
+			const bx = dual ? (gx - barW - 1.5) : (gx - barW / 2);
+			doc.setFillColor(0, 104, 55);
+			doc.roundedRect(bx, plotBottom - bh, barW, bh, 1.5, 1.5, 'F');
+			if (d1.wickets[i] > 0) {
+				doc.setFillColor(226, 28, 40);
+				doc.circle(bx + barW / 2, plotBottom - bh - 4, 2.2, 'F');
+			}
+		}
+		if (rB !== undefined) {
+			const bh = Math.max(1.5, (rB / yTop) * plotH);
+			const bx = dual ? (gx + 1.5) : (gx - barW / 2);
+			doc.setFillColor(79, 70, 229);
+			doc.roundedRect(bx, plotBottom - bh, barW, bh, 1.5, 1.5, 'F');
+			if (d2.wickets[i] > 0) {
+				doc.setFillColor(226, 28, 40);
+				doc.circle(bx + barW / 2, plotBottom - bh - 4, 2.2, 'F');
+			}
+		}
+		doc.setFont('helvetica', 'bold');
+		doc.setFontSize(6.6);
+		doc.setTextColor(100, 116, 139);
+		doc.text(String(i + 1), gx, plotBottom + 10, { align: 'center' });
+	}
+	return boxY + cardH + 10;
+};
+
 const buildCricketDepScorecardPdfBytes = (match) => {
 	const teams = Array.isArray(match?.teams) && match.teams.length >= 2 ? match.teams : ['Team 1', 'Team 2'];
 	const sb = Array.isArray(match?.teamScoreboard) ? match.teamScoreboard : [{}, {}];
@@ -15218,10 +15480,7 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 	const isFinished = ['completed', 'finalized', 'abandoned', 'cancelled'].includes(rawSt)
 		|| Number(match?.verdictFlag) === 4
 		|| /won|tied|drawn|abandoned|cancelled|no result/i.test(String(match?.verdict || ''));
-	let verdictText = '';
-	if (typeof window.formatCricketMatchResult === 'function') {
-		verdictText = window.formatCricketMatchResult(match) || '';
-	}
+	let verdictText = (typeof window.formatCricketMatchResult === 'function') ? (window.formatCricketMatchResult(match) || '') : '';
 	if (!verdictText) {
 		verdictText = match?.verdict || (isFinished ? (match?.winner ? `${match.winner} won` : 'Match Completed') : (isUpcoming ? 'Match Scheduled' : 'Match In Progress'));
 	}
@@ -15243,20 +15502,17 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 	const tossLine = match?.tossWonBy
 		? `Toss: ${capitalizeTeamName(match.tossWonBy)} won the toss & elected to ${String(match.tossDecision || 'bat').toLowerCase()}`
 		: '';
-
 	const potm = (typeof window.findScorecardMvpWinner === 'function') ? window.findScorecardMvpWinner(match) : null;
 	const potmText = (isFinished && potm && potm.name)
 		? `${potm.name} (${potm.runs || 0} runs, ${potm.wickets || 0} wkts · ${Math.round(Number(potm.mvp) || 0)} MVP pts)`
 		: '';
 
-	// Compute real Top Performers & Match Totals across both teams
 	const topBatters = [];
 	const topBowlers = [];
 	let matchFours = 0;
 	let matchSixes = 0;
 	[firstBatTrack, secondBatTrack].forEach(trk => {
 		const tmName = capitalizeTeamName(teams[trk] || `Team ${trk + 1}`);
-		const oppName = capitalizeTeamName(teams[1 - trk] || '');
 		const lu = Array.isArray(lineups[trk]) ? lineups[trk] : [];
 		lu.forEach(p => {
 			if (!p || !p.name) return;
@@ -15269,28 +15525,13 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 			matchFours += f4;
 			matchSixes += s6;
 			if (hasBat && (r > 0 || bf > 0)) {
-				topBatters.push({
-					name: p.name,
-					team: tmName,
-					runs: r,
-					balls: bf,
-					notOut: stLow.startsWith('not out'),
-					fours: f4,
-					sixes: s6
-				});
+				topBatters.push({ name: p.name, team: tmName, runs: r, balls: bf, notOut: stLow.startsWith('not out'), fours: f4, sixes: s6 });
 			}
 			const bb = parseInt(p.ballBowled, 10) || 0;
 			const wk = parseInt(p.wicketTaken, 10) || 0;
 			const rg = parseInt(p.runGiven, 10) || 0;
 			if (bb > 0 || wk > 0) {
-				topBowlers.push({
-					name: p.name,
-					team: oppName ? tmName : tmName,
-					wickets: wk,
-					runs: rg,
-					balls: bb,
-					econ: bb > 0 ? ((rg * bpo) / bb).toFixed(2) : '0.00'
-				});
+				topBowlers.push({ name: p.name, team: tmName, wickets: wk, runs: rg, balls: bb, econ: bb > 0 ? ((rg * bpo) / bb).toFixed(2) : '0.00' });
 			}
 		});
 	});
@@ -15300,6 +15541,529 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 	const bestBowls = topBowlers.slice(0, 2);
 	const ext1 = parseInt(sb1.runsFromExtras, 10) || 0;
 	const ext2 = parseInt(sb2.runsFromExtras, 10) || 0;
+
+	const safeSlug = (s) => pdfCleanText(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Match';
+	const fileName = `CricketDep_${safeSlug(t1Name)}_vs_${safeSlug(t2Name)}.pdf`;
+	const summaryText = `${t1Name} (${r1}/${w1}, ${fmtOv(b1)} Ov) vs ${t2Name} (${r2}/${w2}, ${fmtOv(b2)} Ov) - ${verdictText}`;
+
+	const JsPdfCtor = getPdfJsConstructor();
+	if (JsPdfCtor) {
+		const doc = new JsPdfCtor({ orientation: 'p', unit: 'pt', format: 'a4', compress: true });
+		if (typeof doc.autoTable === 'function') {
+			const PW = doc.internal.pageSize.getWidth();
+			const PH = doc.internal.pageSize.getHeight();
+			const L = 28;
+			const W = PW - L * 2;
+			const R = L + W;
+			let curY = 88;
+			const ensureY = (need) => {
+				if (curY + need > PH - 42) {
+					doc.addPage();
+					curY = 44;
+				}
+			};
+
+			// 1. Dark Broadcast Hero Header
+			doc.setFillColor(11, 18, 32);
+			doc.rect(0, 0, PW, 78, 'F');
+			doc.setFillColor(19, 31, 51);
+			doc.triangle(PW - 170, 0, PW, 0, PW, 78, 'F');
+			doc.setFillColor(0, 104, 55);
+			doc.rect(0, 0, PW, 4, 'F');
+
+			const brandW = drawPdfPill(doc, L, 13, 'CRICKETDEP', [0, 104, 55], [255, 255, 255], { size: 7.2, padX: 8, h: 15 });
+			doc.setFont('helvetica', 'bold');
+			doc.setFontSize(7.6);
+			doc.setTextColor(183, 228, 206);
+			doc.text(pdfTruncate(compLabel ? compLabel.toUpperCase() : 'OFFICIAL MATCH SCORECARD', 280, 7.6, true), L + brandW + 9, 23);
+
+			const stLbl = isFinished ? 'RESULT' : (isUpcoming ? 'UPCOMING' : 'LIVE');
+			const stCol = isFinished ? [0, 104, 55] : (isUpcoming ? [71, 85, 105] : [226, 28, 40]);
+			const stW = drawPdfPill(doc, R, 13, stLbl, stCol, [255, 255, 255], { size: 7.0, padX: 8, h: 15, alignRight: true });
+			if (matchCode) {
+				doc.setFont('helvetica', 'bold');
+				doc.setFontSize(8.5);
+				doc.setTextColor(226, 232, 240);
+				doc.text(pdfCleanText(matchCode), R - stW - 8, 23, { align: 'right' });
+			}
+
+			doc.setFont('helvetica', 'bold');
+			doc.setFontSize(14.5);
+			doc.setTextColor(255, 255, 255);
+			doc.text(pdfTruncate(`${t1Name} vs ${t2Name}`, W, 14.5, true), L, 47);
+
+			const subMeta = [venueTxt, dtTxt, formatMeta].filter(Boolean).join(' · ');
+			if (subMeta) {
+				doc.setFont('helvetica', 'normal');
+				doc.setFontSize(8.2);
+				doc.setTextColor(190, 205, 225);
+				doc.text(pdfTruncate(subMeta, W, 8.2), L, 63);
+			}
+
+			// 2. Elevated Scoreboard Split Card
+			const cardExtraH = (tossLine ? 16 : 0) + (potmText ? 26 : 0);
+			const cardH = 92 + cardExtraH;
+			doc.setFillColor(255, 255, 255);
+			doc.setDrawColor(226, 232, 240);
+			doc.setLineWidth(0.8);
+			doc.roundedRect(L, curY, W, cardH, 8, 8, 'FD');
+
+			const halfW = (W - 26) / 2;
+			const boxY = curY + 10;
+			const boxH = 52;
+
+			doc.setFillColor(t1Won ? 232 : 248, t1Won ? 245 : 250, t1Won ? 238 : 252);
+			doc.setDrawColor(t1Won ? 167 : 226, t1Won ? 224 : 232, t1Won ? 193 : 240);
+			doc.setLineWidth(0.7);
+			doc.roundedRect(L + 8, boxY, halfW, boxH, 6, 6, 'FD');
+			drawPdfTeamCrest(doc, match, firstBatTrack, t1Name, L + 29, boxY + 26, 14);
+			doc.setFont('helvetica', 'bold');
+			doc.setFontSize(9.2);
+			doc.setTextColor(t1Won ? 0 : 15, t1Won ? 104 : 23, t1Won ? 55 : 42);
+			doc.text(pdfTruncate(t1Name, halfW - 92, 9.2, true), L + 50, boxY + 17);
+			doc.setFontSize(6.8);
+			doc.setTextColor(100, 116, 139);
+			doc.text('1ST INN', L + halfW - 2, boxY + 17, { align: 'right' });
+			doc.setFontSize(16);
+			doc.setTextColor(15, 23, 42);
+			doc.text((b1 > 0 || r1 > 0 || w1 > 0) ? `${r1}/${w1}` : 'Yet to bat', L + 50, boxY + 38);
+			if (b1 > 0 || r1 > 0 || w1 > 0) {
+				doc.setFont('helvetica', 'normal');
+				doc.setFontSize(7.6);
+				doc.setTextColor(71, 85, 105);
+				doc.text(`${fmtOv(b1)} Ov · CRR ${crr1}`, L + halfW - 2, boxY + 37, { align: 'right' });
+			}
+
+			const rBoxX = L + 8 + halfW + 10;
+			doc.setFillColor(t2Won ? 232 : 248, t2Won ? 245 : 250, t2Won ? 238 : 252);
+			doc.setDrawColor(t2Won ? 167 : 226, t2Won ? 224 : 232, t2Won ? 193 : 240);
+			doc.roundedRect(rBoxX, boxY, halfW, boxH, 6, 6, 'FD');
+			drawPdfTeamCrest(doc, match, secondBatTrack, t2Name, rBoxX + 21, boxY + 26, 14);
+			doc.setFont('helvetica', 'bold');
+			doc.setFontSize(9.2);
+			doc.setTextColor(t2Won ? 0 : 15, t2Won ? 104 : 23, t2Won ? 55 : 42);
+			doc.text(pdfTruncate(t2Name, halfW - 92, 9.2, true), rBoxX + 42, boxY + 17);
+			doc.setFontSize(6.8);
+			doc.setTextColor(100, 116, 139);
+			doc.text('2ND INN', rBoxX + halfW - 10, boxY + 17, { align: 'right' });
+			doc.setFontSize(16);
+			doc.setTextColor(15, 23, 42);
+			doc.text((b2 > 0 || r2 > 0 || w2 > 0) ? `${r2}/${w2}` : 'Yet to bat', rBoxX + 42, boxY + 38);
+			if (b2 > 0 || r2 > 0 || w2 > 0) {
+				doc.setFont('helvetica', 'normal');
+				doc.setFontSize(7.6);
+				doc.setTextColor(71, 85, 105);
+				doc.text(`${fmtOv(b2)} Ov · CRR ${crr2}`, rBoxX + halfW - 10, boxY + 37, { align: 'right' });
+			}
+
+			doc.setFillColor(15, 23, 42);
+			doc.circle(L + W / 2, boxY + 26, 10, 'F');
+			doc.setFont('helvetica', 'bold');
+			doc.setFontSize(6.8);
+			doc.setTextColor(255, 255, 255);
+			doc.text('VS', L + W / 2, boxY + 28.4, { align: 'center' });
+
+			let iy = boxY + boxH + 7;
+			if (tossLine) {
+				doc.setFont('helvetica', 'normal');
+				doc.setFontSize(7.8);
+				doc.setTextColor(100, 116, 139);
+				doc.text(pdfTruncate(tossLine, W - 24, 7.8), L + 12, iy + 8);
+				iy += 15;
+			}
+
+			doc.setFillColor(isFinished ? 232 : 254, isFinished ? 245 : 242, isFinished ? 238 : 242);
+			doc.setDrawColor(isFinished ? 167 : 252, isFinished ? 224 : 202, isFinished ? 193 : 202);
+			doc.setLineWidth(0.5);
+			doc.roundedRect(L + 8, iy, W - 16, 18, 5, 5, 'FD');
+			doc.setFont('helvetica', 'bold');
+			doc.setFontSize(8.8);
+			doc.setTextColor(isFinished ? 0 : 226, isFinished ? 104 : 28, isFinished ? 55 : 40);
+			doc.text(pdfTruncate(verdictText, W - 32, 8.8, true), L + W / 2, iy + 12, { align: 'center' });
+			iy += 23;
+
+			if (potmText) {
+				doc.setFillColor(255, 251, 235);
+				doc.setDrawColor(253, 230, 138);
+				doc.roundedRect(L + 8, iy, W - 16, 20, 5, 5, 'FD');
+				const pw = drawPdfPill(doc, L + 13, iy + 3.5, 'POTM · MVP', [180, 83, 9], [255, 255, 255], { size: 6.5, padX: 7, h: 13 });
+				doc.setFont('helvetica', 'bold');
+				doc.setFontSize(8.2);
+				doc.setTextColor(69, 41, 8);
+				doc.text(pdfTruncate(potmText, W - 36 - pw, 8.2, true), L + 18 + pw, iy + 13);
+			}
+
+			curY += cardH + 10;
+
+			// 3. Top Batters, Top Bowlers & 4 KPI Strip
+			if (bestBats.length > 0 || bestBowls.length > 0) {
+				const perfRows = Math.max(bestBats.length, bestBowls.length);
+				const perfH = 22 + perfRows * 16 + 6;
+				ensureY(perfH + 40);
+				const colW = (W - 8) / 2;
+
+				doc.setFillColor(255, 255, 255);
+				doc.setDrawColor(226, 232, 240);
+				doc.setLineWidth(0.7);
+				doc.roundedRect(L, curY, colW, perfH, 6, 6, 'FD');
+				doc.setFillColor(248, 250, 252);
+				doc.rect(L + 1, curY + 1, colW - 2, 17, 'F');
+				doc.setFont('helvetica', 'bold');
+				doc.setFontSize(7.4);
+				doc.setTextColor(0, 104, 55);
+				doc.text('TOP BATTERS', L + 10, curY + 12.2);
+				bestBats.forEach((b, idx) => {
+					const ry = curY + 29 + idx * 16;
+					doc.setFont('helvetica', 'bold');
+					doc.setFontSize(8.1);
+					doc.setTextColor(15, 23, 42);
+					doc.text(pdfTruncate(`${b.name} (${b.team})`, colW - 96, 8.1, true), L + 10, ry);
+					doc.setFontSize(7.9);
+					doc.setTextColor(0, 104, 55);
+					doc.text(`${b.runs}${b.notOut ? '*' : ''} (${b.balls}b · ${b.fours}x4 ${b.sixes}x6)`, L + colW - 10, ry, { align: 'right' });
+				});
+
+				const rx = L + colW + 8;
+				doc.setFillColor(255, 255, 255);
+				doc.setDrawColor(226, 232, 240);
+				doc.roundedRect(rx, curY, colW, perfH, 6, 6, 'FD');
+				doc.setFillColor(248, 250, 252);
+				doc.rect(rx + 1, curY + 1, colW - 2, 17, 'F');
+				doc.setFont('helvetica', 'bold');
+				doc.setFontSize(7.4);
+				doc.setTextColor(226, 28, 40);
+				doc.text('TOP BOWLERS', rx + 10, curY + 12.2);
+				bestBowls.forEach((bw, idx) => {
+					const ry = curY + 29 + idx * 16;
+					doc.setFont('helvetica', 'bold');
+					doc.setFontSize(8.1);
+					doc.setTextColor(15, 23, 42);
+					doc.text(pdfTruncate(`${bw.name} (${bw.team})`, colW - 96, 8.1, true), rx + 10, ry);
+					doc.setFontSize(7.9);
+					doc.setTextColor(226, 28, 40);
+					doc.text(`${bw.wickets}/${bw.runs} (${fmtOv(bw.balls)} Ov · ${bw.econ})`, rx + colW - 10, ry, { align: 'right' });
+				});
+				curY += perfH + 8;
+
+				const kpiItems = [
+					['TOTAL RUNS', String(r1 + r2)],
+					['BOUNDARIES', `${matchFours}x4 · ${matchSixes}x6`],
+					['WICKETS', `${w1 + w2} Wkts`],
+					['EXTRAS', `${ext1 + ext2} Runs`]
+				];
+				const kpiW = (W - 18) / 4;
+				ensureY(36);
+				kpiItems.forEach(([lbl, val], idx) => {
+					const kx = L + idx * (kpiW + 6);
+					doc.setFillColor(248, 250, 252);
+					doc.setDrawColor(226, 232, 240);
+					doc.setLineWidth(0.5);
+					doc.roundedRect(kx, curY, kpiW, 28, 5, 5, 'FD');
+					doc.setFont('helvetica', 'bold');
+					doc.setFontSize(6.5);
+					doc.setTextColor(100, 116, 139);
+					doc.text(lbl, kx + kpiW / 2, curY + 10.5, { align: 'center' });
+					doc.setFontSize(8.6);
+					doc.setTextColor(15, 23, 42);
+					doc.text(pdfTruncate(val, kpiW - 8, 8.6, true), kx + kpiW / 2, curY + 21.5, { align: 'center' });
+				});
+				curY += 36;
+			}
+
+			// 4. Manhattan Over-by-Over Chart (when over breakdown exists)
+			ensureY(122);
+			curY = drawPdfManhattanGraph(doc, match, firstBatTrack, secondBatTrack, t1Name, t2Name, L, W, curY);
+
+			// 5. Full 1st & 2nd Innings Scorecards via jsPDF-AutoTable
+			const renderProInnings = (trackIdx, innNum) => {
+				const teamLabel = capitalizeTeamName(teams[trackIdx] || `Team ${innNum}`);
+				const curSb = sb[trackIdx] || {};
+				const runs = parseInt(curSb.totalRunScored, 10) || 0;
+				const wkts = parseInt(curSb.wicketFall, 10) || 0;
+				const balls = parseInt(curSb.ballsPlayed, 10) || 0;
+				const crr = balls > 0 ? ((runs / balls) * bpo).toFixed(2) : '0.00';
+
+				const battersRaw = Array.isArray(lineups[trackIdx]) ? [...lineups[trackIdx]] : [];
+				battersRaw.sort((a, b) => (a?.batPosition ?? 999) - (b?.batPosition ?? 999));
+				const batted = [];
+				const didNotBat = [];
+				battersRaw.forEach(p => {
+					if (!p || !p.name) return;
+					const stLow = String(p.status || '').trim().toLowerCase();
+					const hasBat = p.hasBatted === true || Number(p.runScored) > 0 || Number(p.ballFaced) > 0 || (stLow !== '' && stLow !== 'yet to bat' && stLow !== 'did not bat');
+					if (hasBat) batted.push(p);
+					else didNotBat.push(p.name);
+				});
+
+				const bowlersRaw = Array.isArray(lineups[1 - trackIdx]) ? [...lineups[1 - trackIdx]] : [];
+				bowlersRaw.sort((a, b) => (a?.bowlPosition ?? 999) - (b?.bowlPosition ?? 999));
+				const bowled = bowlersRaw.filter(bw => bw && bw.name && (bw.hasBowled || Number(bw.ballBowled) > 0 || Number(bw.wicketTaken) > 0 || Number(bw.runGiven) > 0));
+
+				if (balls === 0 && batted.length === 0 && bowled.length === 0) {
+					ensureY(36);
+					doc.setFillColor(15, 23, 42);
+					doc.roundedRect(L, curY, W, 24, 6, 6, 'F');
+					const bw = drawPdfPill(doc, L + 8, curY + 4.5, `${innNum === 1 ? '1ST' : '2ND'} INN`, [0, 104, 55], [255, 255, 255], { size: 6.8, padX: 7, h: 15 });
+					doc.setFont('helvetica', 'bold');
+					doc.setFontSize(9);
+					doc.setTextColor(255, 255, 255);
+					doc.text(pdfTruncate(teamLabel.toUpperCase(), W - 150, 9, true), L + 14 + bw, curY + 15.2);
+					doc.setFontSize(8.2);
+					doc.setTextColor(194, 209, 229);
+					doc.text('Yet to bat', R - 10, curY + 15.2, { align: 'right' });
+					curY += 32;
+					return;
+				}
+
+				ensureY(80);
+				doc.setFillColor(15, 23, 42);
+				doc.roundedRect(L, curY, W, 24, 6, 6, 'F');
+				const innBw = drawPdfPill(doc, L + 8, curY + 4.5, `${innNum === 1 ? '1ST' : '2ND'} INN`, [0, 104, 55], [255, 255, 255], { size: 6.8, padX: 7, h: 15 });
+				doc.setFont('helvetica', 'bold');
+				doc.setFontSize(9.2);
+				doc.setTextColor(255, 255, 255);
+				doc.text(pdfTruncate(teamLabel.toUpperCase(), W - 210, 9.2, true), L + 14 + innBw, curY + 15.2);
+				doc.text(`${runs}/${wkts} (${fmtOv(balls)} Ov · CRR ${crr})`, R - 10, curY + 15.2, { align: 'right' });
+				curY += 27;
+
+				const batRows = batted.map(p => {
+					const r = parseInt(p.runScored, 10) || 0;
+					const bf = parseInt(p.ballFaced, 10) || 0;
+					const f4 = parseInt(p.fourHitted, 10) || 0;
+					const s6 = parseInt(p.sixHitted, 10) || 0;
+					const sr = bf > 0 ? ((r * 100) / bf).toFixed(1) : '0.0';
+					const stTxt = String(p.status || 'not out').trim();
+					const isNotOut = stTxt.toLowerCase().startsWith('not out');
+					return {
+						_name: `${p.name}${isNotOut ? ' *' : ''}`,
+						_sub: stTxt,
+						_isNotOut: isNotOut,
+						_runsNum: r,
+						batter: ' ',
+						r: String(r),
+						b: String(bf),
+						fours: String(f4),
+						sixes: String(s6),
+						sr
+					};
+				});
+
+				doc.autoTable({
+					startY: curY,
+					margin: { left: L, right: L, top: 42, bottom: 38 },
+					tableWidth: W,
+					columns: [
+						{ header: 'BATTER', dataKey: 'batter' },
+						{ header: 'R', dataKey: 'r' },
+						{ header: 'B', dataKey: 'b' },
+						{ header: '4s', dataKey: 'fours' },
+						{ header: '6s', dataKey: 'sixes' },
+						{ header: 'SR', dataKey: 'sr' }
+					],
+					body: batRows,
+					theme: 'plain',
+					showHead: 'everyPage',
+					rowPageBreak: 'avoid',
+					headStyles: {
+						fillColor: [241, 245, 249],
+						textColor: [71, 85, 105],
+						fontStyle: 'bold',
+						fontSize: 7.4,
+						cellPadding: { top: 4, bottom: 4, left: 6, right: 6 }
+					},
+					bodyStyles: {
+						textColor: [15, 23, 42],
+						fontSize: 8.2,
+						minCellHeight: 24,
+						cellPadding: { top: 4, bottom: 4, left: 6, right: 6 },
+						valign: 'middle'
+					},
+					alternateRowStyles: { fillColor: [249, 250, 252] },
+					columnStyles: {
+						batter: { cellWidth: W - 260, halign: 'left' },
+						r: { cellWidth: 48, halign: 'right', fontStyle: 'bold' },
+						b: { cellWidth: 48, halign: 'right' },
+						fours: { cellWidth: 48, halign: 'right' },
+						sixes: { cellWidth: 48, halign: 'right' },
+						sr: { cellWidth: 68, halign: 'right' }
+					},
+					willDrawCell: (data) => {
+						if (data.section === 'body' && data.column.dataKey === 'batter') {
+							data.cell.text = [];
+						} else if (data.section === 'body' && data.column.dataKey === 'r' && (data.row.raw?._runsNum || 0) >= 50) {
+							data.cell.styles.textColor = [0, 104, 55];
+						}
+					},
+					didDrawCell: (data) => {
+						if (data.section === 'body' && data.column.dataKey === 'batter' && data.row.raw) {
+							const { _name, _sub, _isNotOut } = data.row.raw;
+							const cx = data.cell.x + 6;
+							const cy = data.cell.y + 10.5;
+							doc.setFont('helvetica', 'bold');
+							doc.setFontSize(8.4);
+							doc.setTextColor(15, 23, 42);
+							doc.text(pdfTruncate(_name, data.cell.width - 12, 8.4, true), cx, cy);
+							doc.setFont('helvetica', _isNotOut ? 'bold' : 'normal');
+							doc.setFontSize(7.1);
+							doc.setTextColor(_isNotOut ? 0 : 100, _isNotOut ? 104 : 116, _isNotOut ? 55 : 139);
+							doc.text(pdfTruncate(_sub, data.cell.width - 12, 7.1, _isNotOut), cx, cy + 9.2);
+						}
+						if (data.section === 'body' || data.section === 'head') {
+							doc.setDrawColor(235, 240, 246);
+							doc.setLineWidth(0.4);
+							doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
+						}
+					}
+				});
+				curY = doc.lastAutoTable.finalY + 3;
+
+				const wdCnt = curSb.wideRuns !== undefined ? (parseInt(curSb.wideRuns, 10) || 0) : bowled.reduce((s, bw) => s + (parseInt(bw.wideGiven, 10) || 0), 0);
+				const nbCnt = curSb.noBallRuns !== undefined ? (parseInt(curSb.noBallRuns, 10) || 0) : bowled.reduce((s, bw) => s + (parseInt(bw.noBallGiven, 10) || 0), 0);
+				const bCnt = parseInt(curSb.byeRuns, 10) || 0;
+				const lbCnt = parseInt(curSb.legByeRuns, 10) || 0;
+				const pCnt = parseInt(curSb.penaltyRuns, 10) || 0;
+				const extTotal = parseInt(curSb.runsFromExtras, 10) || (wdCnt + nbCnt + bCnt + lbCnt + pCnt);
+
+				ensureY(24);
+				doc.setFillColor(232, 245, 238);
+				doc.roundedRect(L, curY, W, 19, 4, 4, 'F');
+				doc.setFont('helvetica', 'normal');
+				doc.setFontSize(7.9);
+				doc.setTextColor(45, 72, 56);
+				doc.text(pdfTruncate(`Extras: ${extTotal} (${bCnt} b, ${lbCnt} lb, ${wdCnt} wd, ${nbCnt} nb, ${pCnt} p)`, W - 180, 7.9), L + 8, curY + 12.5);
+				doc.setFont('helvetica', 'bold');
+				doc.setFontSize(8.5);
+				doc.setTextColor(0, 104, 55);
+				doc.text(`Total: ${runs}/${wkts} (${fmtOv(balls)} Ov)`, R - 8, curY + 12.5, { align: 'right' });
+				curY += 23;
+
+				if (didNotBat.length > 0) {
+					const dnbLines = pdfWrapLines(`Did not bat: ${didNotBat.join(', ')}`, W - 14, 7.7, false, 3);
+					ensureY(dnbLines.length * 11 + 6);
+					doc.setFont('helvetica', 'normal');
+					doc.setFontSize(7.7);
+					doc.setTextColor(100, 116, 139);
+					dnbLines.forEach(ln => {
+						doc.text(ln, L + 6, curY + 8);
+						curY += 11;
+					});
+					curY += 3;
+				}
+
+				const fowArr = Array.isArray(curSb.fallOfWickets) ? curSb.fallOfWickets : [];
+				if (fowArr.length > 0) {
+					const fowParts = fowArr.map((fw, idx) => {
+						const wn = fw.wicketNo || (idx + 1);
+						const scStr = String(fw.score ?? 0).includes('/') ? fw.score : `${fw.score ?? 0}/${wn}`;
+						return `${scStr} (${fw.batsman || 'Batter'}, ${fw.over ?? '0.0'} Ov)`;
+					});
+					const fowLines = pdfWrapLines(`Fall of Wickets: ${fowParts.join(' · ')}`, W - 14, 7.6, false, 4);
+					ensureY(fowLines.length * 11 + 10);
+					doc.setFillColor(248, 250, 252);
+					doc.setDrawColor(226, 232, 240);
+					doc.setLineWidth(0.5);
+					doc.roundedRect(L, curY, W, fowLines.length * 11 + 7, 4, 4, 'FD');
+					doc.setFont('helvetica', 'normal');
+					doc.setFontSize(7.6);
+					doc.setTextColor(71, 85, 105);
+					fowLines.forEach(ln => {
+						doc.text(ln, L + 8, curY + 10);
+						curY += 11;
+					});
+					curY += 9;
+				}
+
+				if (bowled.length > 0) {
+					const bowlRows = bowled.map(bw => {
+						const bb = parseInt(bw.ballBowled, 10) || 0;
+						const rg = parseInt(bw.runGiven, 10) || 0;
+						const mdn = parseInt(bw.maidenGiven, 10) || 0;
+						const wk = parseInt(bw.wicketTaken, 10) || 0;
+						const wd = parseInt(bw.wideGiven, 10) || 0;
+						const nb = parseInt(bw.noBallGiven, 10) || 0;
+						const econ = bb > 0 ? ((rg * bpo) / bb).toFixed(2) : '0.00';
+						return {
+							_wkNum: wk,
+							bowler: pdfTruncate(bw.name, 200, 8.2, true),
+							o: fmtOv(bb),
+							m: String(mdn),
+							r: String(rg),
+							w: String(wk),
+							econ,
+							wd: String(wd),
+							nb: String(nb)
+						};
+					});
+
+					ensureY(44);
+					doc.autoTable({
+						startY: curY,
+						margin: { left: L, right: L, top: 42, bottom: 38 },
+						tableWidth: W,
+						columns: [
+							{ header: 'BOWLER', dataKey: 'bowler' },
+							{ header: 'O', dataKey: 'o' },
+							{ header: 'M', dataKey: 'm' },
+							{ header: 'R', dataKey: 'r' },
+							{ header: 'W', dataKey: 'w' },
+							{ header: 'ECON', dataKey: 'econ' },
+							{ header: 'WD', dataKey: 'wd' },
+							{ header: 'NB', dataKey: 'nb' }
+						],
+						body: bowlRows,
+						theme: 'plain',
+						showHead: 'everyPage',
+						rowPageBreak: 'avoid',
+						headStyles: {
+							fillColor: [241, 245, 249],
+							textColor: [71, 85, 105],
+							fontStyle: 'bold',
+							fontSize: 7.4,
+							cellPadding: { top: 4, bottom: 4, left: 6, right: 6 }
+						},
+						bodyStyles: {
+							textColor: [15, 23, 42],
+							fontSize: 8.2,
+							cellPadding: { top: 4.5, bottom: 4.5, left: 6, right: 6 }
+						},
+						alternateRowStyles: { fillColor: [249, 250, 252] },
+						columnStyles: {
+							bowler: { cellWidth: W - 304, halign: 'left', fontStyle: 'bold' },
+							o: { cellWidth: 44, halign: 'right' },
+							m: { cellWidth: 38, halign: 'right' },
+							r: { cellWidth: 44, halign: 'right' },
+							w: { cellWidth: 44, halign: 'right', fontStyle: 'bold' },
+							econ: { cellWidth: 58, halign: 'right', fontStyle: 'bold' },
+							wd: { cellWidth: 38, halign: 'right' },
+							nb: { cellWidth: 38, halign: 'right' }
+						},
+						willDrawCell: (data) => {
+							if (data.section === 'body' && data.column.dataKey === 'w' && (data.row.raw?._wkNum || 0) > 0) {
+								data.cell.styles.textColor = [226, 28, 40];
+							}
+						},
+						didDrawCell: (data) => {
+							if (data.section === 'body' || data.section === 'head') {
+								doc.setDrawColor(235, 240, 246);
+								doc.setLineWidth(0.4);
+								doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
+							}
+						}
+					});
+					curY = doc.lastAutoTable.finalY + 14;
+				} else {
+					curY += 12;
+				}
+			};
+
+			renderProInnings(firstBatTrack, 1);
+			renderProInnings(secondBatTrack, 2);
+
+			stampPdfRunningChrome(doc, `${t1Name} vs ${t2Name} · Match Scorecard`, matchCode, `${matchCode ? matchCode + ' · ' : ''}Official Scorecard`);
+			const bytes = new Uint8Array(doc.output('arraybuffer'));
+			return { bytes, fileName, title: `${t1Name} vs ${t2Name} Scorecard`, summaryText };
+		}
+	}
 
 	const C_DARK = [0.043, 0.071, 0.125];
 	const C_SLATE_DARK = [0.059, 0.090, 0.165];
@@ -15322,7 +16086,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 	const R = doc.PAGE_W - doc.MARGIN_R;
 	const W = doc.CONTENT_W;
 
-	// 1. Broadcast Dark Hero Banner
 	doc.rectFill(0, 0, doc.PAGE_W, 74, C_DARK);
 	doc.rectFill(0, 0, doc.PAGE_W, 3.5, C_GREEN);
 
@@ -15340,7 +16103,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 
 	doc.y = 86;
 
-	// 2. Split Team Scoreboard Card + Toss + Verdict + POTM
 	const extraLinesH = (tossLine ? 16 : 0) + (potmText ? 26 : 0);
 	const summaryH = 82 + extraLinesH;
 	doc.roundRectFill(L, doc.y, W, summaryH, 8, [1, 1, 1]);
@@ -15350,7 +16112,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 	const boxY = doc.y + 10;
 	const boxH = 44;
 
-	// Team 1 Box
 	doc.roundRectFill(L + 8, boxY, halfW, boxH, 6, t1Won ? C_GREEN_SOFT : C_SURFACE);
 	if (t1Won) doc.roundRectStroke(L + 8, boxY, halfW, boxH, 6, C_GREEN_BORDER, 0.7);
 	doc.text(L + 16, boxY + 13, t1Name, { size: 8.8, bold: true, color: t1Won ? C_GREEN : C_TEXT, maxW: halfW - 55 });
@@ -15360,7 +16121,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 		doc.text(L + halfW, boxY + 32, `${fmtOv(b1)} Ov · RR ${crr1}`, { size: 7.8, color: C_MUTED, align: 'right' });
 	}
 
-	// Team 2 Box
 	const rBoxX = L + 8 + halfW + 8;
 	doc.roundRectFill(rBoxX, boxY, halfW, boxH, 6, t2Won ? C_GREEN_SOFT : C_SURFACE);
 	if (t2Won) doc.roundRectStroke(rBoxX, boxY, halfW, boxH, 6, C_GREEN_BORDER, 0.7);
@@ -15371,7 +16131,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 		doc.text(rBoxX + halfW - 8, boxY + 32, `${fmtOv(b2)} Ov · RR ${crr2}`, { size: 7.8, color: C_MUTED, align: 'right' });
 	}
 
-	// Center VS badge
 	doc.roundRectFill(L + (W / 2) - 10, boxY + 14, 20, 15, 7.5, C_SLATE_DARK);
 	doc.text(L + (W / 2), boxY + 24.5, 'VS', { size: 6.8, bold: true, color: [1, 1, 1], align: 'center' });
 
@@ -15380,7 +16139,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 		doc.text(L + 12, curY + 8, tossLine, { size: 7.8, color: C_MUTED, maxW: W - 24 });
 		curY += 15;
 	}
-
 	const vBg = isFinished ? C_GREEN_SOFT : C_RED_SOFT;
 	const vBd = isFinished ? C_GREEN_BORDER : C_RED_BORDER;
 	const vCol = isFinished ? C_GREEN : C_RED;
@@ -15395,17 +16153,13 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 		const pw = doc.pillBadge(L + 13, curY + 3.5, 'POTM · MVP', [0.706, 0.325, 0.035], [1, 1, 1], null, 6.6, false);
 		doc.text(L + 18 + pw, curY + 13, potmText, { size: 8.2, bold: true, color: [0.27, 0.16, 0.03], maxW: W - 36 - pw });
 	}
-
 	doc.y += summaryH + 10;
 
-	// 3. Top Performers & Match Key Totals (Only when innings data exists)
 	if (bestBats.length > 0 || bestBowls.length > 0) {
 		const perfRows = Math.max(bestBats.length, bestBowls.length);
 		const perfCardH = 22 + (perfRows * 16) + 6;
 		doc.ensureSpace(perfCardH + 34);
-
 		const colW = (W - 8) / 2;
-		// Left: Top Batters
 		doc.roundRectFill(L, doc.y, colW, perfCardH, 7, [1, 1, 1]);
 		doc.roundRectStroke(L, doc.y, colW, perfCardH, 7, C_BORDER, 0.7);
 		doc.rectFill(L + 1, doc.y + 1, colW - 2, 17, C_SURFACE);
@@ -15415,8 +16169,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 			doc.text(L + 10, ry, `${b.name} (${b.team})`, { size: 8.0, bold: true, color: C_TEXT, maxW: colW - 92 });
 			doc.text(L + colW - 10, ry, `${b.runs}${b.notOut ? '*' : ''} (${b.balls}b · ${b.fours}x4 ${b.sixes}x6)`, { size: 7.8, bold: true, color: C_GREEN, align: 'right' });
 		});
-
-		// Right: Top Bowlers
 		const rx = L + colW + 8;
 		doc.roundRectFill(rx, doc.y, colW, perfCardH, 7, [1, 1, 1]);
 		doc.roundRectStroke(rx, doc.y, colW, perfCardH, 7, C_BORDER, 0.7);
@@ -15428,8 +16180,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 			doc.text(rx + colW - 10, ry, `${bw.wickets}/${bw.runs} (${fmtOv(bw.balls)} Ov · ${bw.econ})`, { size: 7.8, bold: true, color: C_RED, align: 'right' });
 		});
 		doc.y += perfCardH + 8;
-
-		// 4-Stat Compact Strip
 		const kpiItems = [
 			['TOTAL RUNS', String(r1 + r2)],
 			['BOUNDARIES', `${matchFours} Fours · ${matchSixes} Sixes`],
@@ -15448,7 +16198,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 		doc.y += 38;
 	}
 
-	// 4. Full 1st & 2nd Innings Scorecards
 	const renderInnings = (trackIdx, innNum) => {
 		const teamLabel = capitalizeTeamName(teams[trackIdx] || `Team ${innNum}`);
 		const curSb = sb[trackIdx] || {};
@@ -15490,7 +16239,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 		doc.text(R - 10, doc.y + 15.5, `${runs}/${wkts} (${fmtOv(balls)} Ov · CRR ${crr})`, { size: 9.2, bold: true, color: [1, 1, 1], align: 'right' });
 		doc.y += 27;
 
-		// Batting Header
 		const drawBatHeader = () => {
 			doc.rectFill(L, doc.y, W, 18, [0.945, 0.961, 0.976]);
 			doc.text(L + 8, doc.y + 12, 'BATTER', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412] });
@@ -15530,7 +16278,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 			doc.y += 17;
 		});
 
-		// Extras & Total
 		const wdCnt = curSb.wideRuns !== undefined ? (parseInt(curSb.wideRuns, 10) || 0) : bowled.reduce((s, bw) => s + (parseInt(bw.wideGiven, 10) || 0), 0);
 		const nbCnt = curSb.noBallRuns !== undefined ? (parseInt(curSb.noBallRuns, 10) || 0) : bowled.reduce((s, bw) => s + (parseInt(bw.noBallGiven, 10) || 0), 0);
 		const bCnt = parseInt(curSb.byeRuns, 10) || 0;
@@ -15621,9 +16368,6 @@ const buildCricketDepScorecardPdfBytes = (match) => {
 	renderInnings(secondBatTrack, 2);
 
 	const bytes = doc.toBytes();
-	const safeSlug = (s) => pdfCleanText(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Match';
-	const fileName = `CricketDep_${safeSlug(t1Name)}_vs_${safeSlug(t2Name)}.pdf`;
-	const summaryText = `${t1Name} (${r1}/${w1}, ${fmtOv(b1)} Ov) vs ${t2Name} (${r2}/${w2}, ${fmtOv(b2)} Ov) - ${verdictText}`;
 	return { bytes, fileName, title: `${t1Name} vs ${t2Name} Scorecard`, summaryText };
 };
 
@@ -15705,6 +16449,7 @@ window.generateScorecardPdfPackage = (matchOverride) => {
 };
 
 window.exportScorecardMatchPdf = async (mode = 'download') => {
+	await ensureCricPdfPlugins();
 	const pkg = window.generateScorecardPdfPackage();
 	if (!pkg) {
 		alert('Scorecard data not loaded yet.');
@@ -15742,7 +16487,22 @@ window.exportScorecardMatchPdf = async (mode = 'download') => {
 	return true;
 };
 
-window.saveLastScorecardPdf = () => {
+window.openLastScorecardPdf = async () => {
+	await ensureCricPdfPlugins();
+	const pkg = window._lastGeneratedScorecardPdf || window.generateScorecardPdfPackage();
+	if (!pkg || !pkg.bytes) return false;
+	const blob = new Blob([pkg.bytes], { type: 'application/pdf' });
+	const url = URL.createObjectURL(blob);
+	const win = window.open(url, '_blank');
+	if (!win) {
+		triggerDirectPdfDownload(pkg);
+	}
+	setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 60000);
+	return true;
+};
+
+window.saveLastScorecardPdf = async () => {
+	await ensureCricPdfPlugins();
 	const pkg = window._lastGeneratedScorecardPdf || window.generateScorecardPdfPackage();
 	if (!pkg) return false;
 	triggerDirectPdfDownload(pkg);
@@ -15751,6 +16511,7 @@ window.saveLastScorecardPdf = () => {
 };
 
 window.shareLastScorecardPdf = async () => {
+	await ensureCricPdfPlugins();
 	const pkg = window._lastGeneratedScorecardPdf || window.generateScorecardPdfPackage();
 	if (!pkg) return false;
 	const pdfFile = buildPdfFileObject(pkg);
@@ -15774,7 +16535,8 @@ window.shareLastScorecardPdf = async () => {
 	return true;
 };
 
-let exportTournamentSummaryPDF = () => {
+let exportTournamentSummaryPDF = async () => {
+	await ensureCricPdfPlugins();
 	if (!currentTournDetailsCache) {
 		window.print();
 		return;
@@ -15789,6 +16551,216 @@ let exportTournamentSummaryPDF = () => {
 		: (Array.isArray(currentTournDetailsCache.fixtures) ? currentTournDetailsCache.fixtures.filter(f => ['completed', 'finalized', 'live', 'running'].includes(String(f.status || '').toLowerCase())).slice(0, 8) : []);
 
 	const tCode = `CD-T${String(activeTournamentId || 0).padStart(4, '0')}`;
+	const safeName = pdfCleanText(t.name || 'Tournament').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Tournament';
+	const fileName = `CricketDep_${safeName}_Summary.pdf`;
+
+	const JsPdfCtor = getPdfJsConstructor();
+	if (JsPdfCtor) {
+		const doc = new JsPdfCtor({ orientation: 'p', unit: 'pt', format: 'a4', compress: true });
+		if (typeof doc.autoTable === 'function') {
+			const PW = doc.internal.pageSize.getWidth();
+			const PH = doc.internal.pageSize.getHeight();
+			const L = 28;
+			const W = PW - L * 2;
+			const R = L + W;
+			let curY = 82;
+			const ensureY = (need) => {
+				if (curY + need > PH - 42) {
+					doc.addPage();
+					curY = 44;
+				}
+			};
+
+			doc.setFillColor(11, 18, 32);
+			doc.rect(0, 0, PW, 74, 'F');
+			doc.setFillColor(19, 31, 51);
+			doc.triangle(PW - 160, 0, PW, 0, PW, 74, 'F');
+			doc.setFillColor(0, 104, 55);
+			doc.rect(0, 0, PW, 4, 'F');
+
+			const bw = drawPdfPill(doc, L, 12, 'CRICKETDEP', [0, 104, 55], [255, 255, 255], { size: 7.2, padX: 8, h: 15 });
+			doc.setFont('helvetica', 'bold');
+			doc.setFontSize(7.5);
+			doc.setTextColor(183, 228, 206);
+			doc.text('OFFICIAL TOURNAMENT REPORT', L + bw + 9, 22);
+
+			const stRaw = String(t.status || 'upcoming').toUpperCase();
+			const stBg = stRaw === 'COMPLETED' ? [0, 104, 55] : (stRaw === 'LIVE' || stRaw === 'ONGOING' ? [226, 28, 40] : [71, 85, 105]);
+			const sw = drawPdfPill(doc, R, 12, stRaw, stBg, [255, 255, 255], { size: 7.0, padX: 8, h: 15, alignRight: true });
+			doc.setFontSize(8.5);
+			doc.setTextColor(226, 232, 240);
+			doc.text(tCode, R - sw - 8, 22, { align: 'right' });
+
+			doc.setFontSize(14);
+			doc.setTextColor(255, 255, 255);
+			doc.text(pdfTruncate(t.name || 'Cricket Tournament', W, 14, true), L, 44);
+			const tMeta = [t.venue || t.city || '', t.format || '', t.type || '', t.overs ? `${t.overs} Ov` : '', t.ball_type || ''].filter(Boolean).join(' · ');
+			if (tMeta) {
+				doc.setFont('helvetica', 'normal');
+				doc.setFontSize(8.1);
+				doc.setTextColor(190, 205, 225);
+				doc.text(pdfTruncate(tMeta, W, 8.1), L, 59);
+			}
+
+			if (t.champion_name || t.runner_up_name) {
+				doc.setFillColor(255, 251, 235);
+				doc.setDrawColor(253, 230, 138);
+				doc.setLineWidth(0.7);
+				doc.roundedRect(L, curY, W, 32, 6, 6, 'FD');
+				const cw = drawPdfPill(doc, L + 10, curY + 7.5, 'HONORS', [180, 83, 9], [255, 255, 255], { size: 6.8, padX: 7, h: 15 });
+				const honorTxt = [
+					t.champion_name ? `Champion: ${capitalizeTeamName(t.champion_name)}` : '',
+					t.runner_up_name ? `Runner-Up: ${capitalizeTeamName(t.runner_up_name)}` : ''
+				].filter(Boolean).join('   |   ');
+				doc.setFont('helvetica', 'bold');
+				doc.setFontSize(8.8);
+				doc.setTextColor(69, 41, 8);
+				doc.text(pdfTruncate(honorTxt, W - 32 - cw, 8.8, true), L + 16 + cw, curY + 19);
+				curY += 40;
+			}
+
+			const leaderCards = [];
+			if (topBat && topBat.name) leaderCards.push(['ORANGE CAP (RUNS)', topBat.name, `${topBat.runs || 0} Runs · SR ${topBat.sr || '0.0'}`, [0, 104, 55]]);
+			if (topBowl && topBowl.name) leaderCards.push(['PURPLE CAP (WKTS)', topBowl.name, `${topBowl.wickets || 0} Wkts · Eco ${topBowl.economy || '0.00'}`, [226, 28, 40]]);
+			if (topMvp && topMvp.name) leaderCards.push(['TOURNAMENT MVP', topMvp.name, `${Math.round(Number(topMvp.points) || 0)} MVP · ${topMvp.runs || 0}r/${topMvp.wickets || 0}w`, [180, 83, 9]]);
+			if (leaderCards.length > 0) {
+				const cw = (W - (leaderCards.length - 1) * 8) / leaderCards.length;
+				ensureY(54);
+				leaderCards.forEach(([title, name, stat, acc], idx) => {
+					const cx = L + idx * (cw + 8);
+					doc.setFillColor(248, 250, 252);
+					doc.setDrawColor(226, 232, 240);
+					doc.setLineWidth(0.6);
+					doc.roundedRect(cx, curY, cw, 44, 6, 6, 'FD');
+					doc.setFont('helvetica', 'bold');
+					doc.setFontSize(6.7);
+					doc.setTextColor(acc[0], acc[1], acc[2]);
+					doc.text(pdfTruncate(title, cw - 18, 6.7, true), cx + 9, curY + 12);
+					doc.setFontSize(8.9);
+					doc.setTextColor(15, 23, 42);
+					doc.text(pdfTruncate(name, cw - 18, 8.9, true), cx + 9, curY + 25.5);
+					doc.setFontSize(7.7);
+					doc.setTextColor(100, 116, 139);
+					doc.text(pdfTruncate(stat, cw - 18, 7.7, true), cx + 9, curY + 37.5);
+				});
+				curY += 54;
+			}
+
+			if (pts.length > 0) {
+				ensureY(60);
+				doc.setFillColor(15, 23, 42);
+				doc.roundedRect(L, curY, W, 22, 6, 6, 'F');
+				doc.setFont('helvetica', 'bold');
+				doc.setFontSize(9);
+				doc.setTextColor(255, 255, 255);
+				doc.text('POINTS TABLE', L + 10, curY + 14.2);
+				curY += 25;
+
+				doc.autoTable({
+					startY: curY,
+					margin: { left: L, right: L, top: 42, bottom: 38 },
+					tableWidth: W,
+					columns: [
+						{ header: '#', dataKey: 'pos' },
+						{ header: 'TEAM', dataKey: 'team' },
+						{ header: 'P', dataKey: 'p' },
+						{ header: 'W', dataKey: 'w' },
+						{ header: 'L', dataKey: 'l' },
+						{ header: 'T/NR', dataKey: 'tnr' },
+						{ header: 'PTS', dataKey: 'pts' },
+						{ header: 'NRR', dataKey: 'nrr' }
+					],
+					body: pts.map((p, idx) => ({
+						_isTop2: idx < 2,
+						pos: String(idx + 1),
+						team: pdfTruncate(capitalizeTeamName(p.team || 'Team'), 210, 8.4, true),
+						p: String(p.played || 0),
+						w: String(p.won || 0),
+						l: String(p.lost || 0),
+						tnr: String((parseInt(p.tied, 10) || 0) + (parseInt(p.nr, 10) || 0)),
+						pts: String(p.points || 0),
+						nrr: String(p.nrr ?? '0.00')
+					})),
+					theme: 'plain',
+					showHead: 'everyPage',
+					rowPageBreak: 'avoid',
+					headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: 'bold', fontSize: 7.4, cellPadding: 4.5 },
+					bodyStyles: { textColor: [15, 23, 42], fontSize: 8.3, cellPadding: 4.5 },
+					columnStyles: {
+						pos: { cellWidth: 26, halign: 'left', fontStyle: 'bold' },
+						team: { cellWidth: W - 266, halign: 'left', fontStyle: 'bold' },
+						p: { cellWidth: 36, halign: 'right' },
+						w: { cellWidth: 36, halign: 'right', fontStyle: 'bold', textColor: [0, 104, 55] },
+						l: { cellWidth: 36, halign: 'right' },
+						tnr: { cellWidth: 42, halign: 'right' },
+						pts: { cellWidth: 42, halign: 'right', fontStyle: 'bold' },
+						nrr: { cellWidth: 48, halign: 'right' }
+					},
+					willDrawCell: (data) => {
+						if (data.section === 'body' && data.row.raw?._isTop2) {
+							data.cell.styles.fillColor = [232, 245, 238];
+							if (data.column.dataKey === 'pos') data.cell.styles.textColor = [0, 104, 55];
+						}
+					},
+					didDrawCell: (data) => {
+						if (data.section === 'body' || data.section === 'head') {
+							doc.setDrawColor(data.row.raw?._isTop2 ? 167 : 235, data.row.raw?._isTop2 ? 224 : 240, data.row.raw?._isTop2 ? 193 : 246);
+							doc.setLineWidth(0.4);
+							doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
+						}
+					}
+				});
+				curY = doc.lastAutoTable.finalY + 14;
+			}
+
+			if (completedFx.length > 0) {
+				ensureY(46);
+				doc.setFillColor(15, 23, 42);
+				doc.roundedRect(L, curY, W, 22, 6, 6, 'F');
+				doc.setFont('helvetica', 'bold');
+				doc.setFontSize(9);
+				doc.setTextColor(255, 255, 255);
+				doc.text('MATCH RESULTS', L + 10, curY + 14.2);
+				curY += 25;
+
+				doc.autoTable({
+					startY: curY,
+					margin: { left: L, right: L, top: 42, bottom: 38 },
+					tableWidth: W,
+					columns: [
+						{ header: 'FIXTURE', dataKey: 'fixture' },
+						{ header: 'RESULT', dataKey: 'verdict' }
+					],
+					body: completedFx.map(fx => ({
+						fixture: pdfTruncate(`${capitalizeTeamName(fx.team1 || 'Team 1')} vs ${capitalizeTeamName(fx.team2 || 'Team 2')}`, 250, 8.3, true),
+						verdict: pdfTruncate((typeof window.formatCricketMatchResult === 'function' ? window.formatCricketMatchResult(fx) : '') || (fx.winner ? `${fx.winner} won` : String(fx.status || '')), 250, 8.1, true)
+					})),
+					theme: 'plain',
+					showHead: 'everyPage',
+					rowPageBreak: 'avoid',
+					headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: 'bold', fontSize: 7.4, cellPadding: 4.5 },
+					bodyStyles: { textColor: [15, 23, 42], fontSize: 8.2, cellPadding: 4.5 },
+					alternateRowStyles: { fillColor: [249, 250, 252] },
+					columnStyles: {
+						fixture: { cellWidth: W * 0.52, halign: 'left', fontStyle: 'bold' },
+						verdict: { cellWidth: W * 0.48, halign: 'right', fontStyle: 'bold', textColor: [0, 104, 55] }
+					},
+					didDrawCell: (data) => {
+						if (data.section === 'body' || data.section === 'head') {
+							doc.setDrawColor(235, 240, 246);
+							doc.setLineWidth(0.4);
+							doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
+						}
+					}
+				});
+			}
+
+			stampPdfRunningChrome(doc, `${t.name || 'Tournament'} · Summary`, tCode, `${tCode} · Official Tournament Report`);
+			triggerDirectPdfDownload({ bytes: new Uint8Array(doc.output('arraybuffer')), fileName });
+			return true;
+		}
+	}
+
 	const C_DARK = [0.043, 0.071, 0.125];
 	const C_SLATE_DARK = [0.059, 0.090, 0.165];
 	const C_GREEN = [0, 0.408, 0.216];
@@ -15820,7 +16792,6 @@ let exportTournamentSummaryPDF = () => {
 
 	doc.y = 82;
 
-	// Champion & Runner-Up Honor Card
 	if (t.champion_name || t.runner_up_name) {
 		doc.roundRectFill(L, doc.y, W, 32, 6, [1.0, 0.984, 0.922]);
 		doc.roundRectStroke(L, doc.y, W, 32, 6, [0.992, 0.902, 0.541], 0.7);
@@ -15833,17 +16804,10 @@ let exportTournamentSummaryPDF = () => {
 		doc.y += 40;
 	}
 
-	// Tournament Leaders 3-Card Strip (Only non-empty leaders)
 	const leaderCards = [];
-	if (topBat && topBat.name) {
-		leaderCards.push(['ORANGE CAP (RUNS)', topBat.name, `${topBat.runs || 0} Runs · SR ${topBat.sr || '0.0'}`, C_GREEN]);
-	}
-	if (topBowl && topBowl.name) {
-		leaderCards.push(['PURPLE CAP (WKTS)', topBowl.name, `${topBowl.wickets || 0} Wkts · Eco ${topBowl.economy || '0.00'}`, [0.863, 0.149, 0.149]]);
-	}
-	if (topMvp && topMvp.name) {
-		leaderCards.push(['TOURNAMENT MVP', topMvp.name, `${Math.round(Number(topMvp.points) || 0)} MVP · ${topMvp.runs || 0}r/${topMvp.wickets || 0}w`, [0.706, 0.325, 0.035]]);
-	}
+	if (topBat && topBat.name) leaderCards.push(['ORANGE CAP (RUNS)', topBat.name, `${topBat.runs || 0} Runs · SR ${topBat.sr || '0.0'}`, C_GREEN]);
+	if (topBowl && topBowl.name) leaderCards.push(['PURPLE CAP (WKTS)', topBowl.name, `${topBowl.wickets || 0} Wkts · Eco ${topBowl.economy || '0.00'}`, [0.863, 0.149, 0.149]]);
+	if (topMvp && topMvp.name) leaderCards.push(['TOURNAMENT MVP', topMvp.name, `${Math.round(Number(topMvp.points) || 0)} MVP · ${topMvp.runs || 0}r/${topMvp.wickets || 0}w`, [0.706, 0.325, 0.035]]);
 	if (leaderCards.length > 0) {
 		const cw = (W - ((leaderCards.length - 1) * 8)) / leaderCards.length;
 		doc.ensureSpace(54);
@@ -15858,7 +16822,6 @@ let exportTournamentSummaryPDF = () => {
 		doc.y += 54;
 	}
 
-	// Points Table
 	if (pts.length > 0) {
 		doc.ensureSpace(60);
 		doc.roundRectFill(L, doc.y, W, 22, 6, C_SLATE_DARK);
@@ -15903,7 +16866,6 @@ let exportTournamentSummaryPDF = () => {
 		doc.y += 14;
 	}
 
-	// Recent / Completed Results
 	if (completedFx.length > 0) {
 		doc.ensureSpace(46);
 		doc.roundRectFill(L, doc.y, W, 22, 6, C_SLATE_DARK);
@@ -15921,8 +16883,7 @@ let exportTournamentSummaryPDF = () => {
 		});
 	}
 
-	const safeName = pdfCleanText(t.name || 'Tournament').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Tournament';
-	triggerDirectPdfDownload({ bytes: doc.toBytes(), fileName: `CricketDep_${safeName}_Summary.pdf` });
+	triggerDirectPdfDownload({ bytes: doc.toBytes(), fileName });
 };
 window.exportTournamentSummaryPDF = exportTournamentSummaryPDF;
 
