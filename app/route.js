@@ -17913,12 +17913,43 @@ function initGlobalPullToRefresh() {
 	window.addEventListener("touchcancel", finishPull, { passive: true });
 }
 
-if (document.readyState === "loading") {
-	window.addEventListener("DOMContentLoaded", () => { routeInitialView(); initGlobalTabSwipe(); initGlobalPullToRefresh(); });
-} else {
-	routeInitialView();
+Object.assign(window, {
+	loadHome,
+	loadHistory,
+	loadProfile,
+	loadTeams,
+	loadTournaments,
+	loadLeaderboard,
+	loadMatchOfficials,
+	toggleGlobalSidebar,
+	openHomeQuickCreate,
+	logoutUser
+});
+window.__cricRouteReady = true;
+
+function __cricBootInitialRoute() {
 	initGlobalTabSwipe();
 	initGlobalPullToRefresh();
+	const pending = window.__cricPendingAction;
+	const fullNavSet = new Set([
+		'loadHome', 'loadHistory', 'loadProfile', 'loadTeams', 'loadTournaments',
+		'loadLeaderboard', 'loadSeriesHub', 'loadMatchOfficials', 'loadCommunityHub',
+		'loadHelpCenter', 'openNotificationInbox'
+	]);
+	if (pending && fullNavSet.has(pending.fn) && typeof window[pending.fn] === "function" && !window[pending.fn].__cricStub) {
+		window.__cricFlushBootQueue();
+		return;
+	}
+	routeInitialView();
+	if (typeof window.__cricFlushBootQueue === "function") {
+		window.__cricFlushBootQueue();
+	}
+}
+
+if (document.readyState === "loading") {
+	window.addEventListener("DOMContentLoaded", __cricBootInitialRoute);
+} else {
+	__cricBootInitialRoute();
 }
 
 window._globalLiveMatchesMap = {};

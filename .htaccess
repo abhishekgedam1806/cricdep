@@ -23,9 +23,7 @@
     </IfModule>
 </IfModule>
 
-# Always revalidate JS and CSS so updates take effect immediately
+# Cache versioned JS and CSS assets to prevent slow or failed re-downloads on mobile (updates use ?v= cache-busters)
 <FilesMatch "\.(css|js)$">
-    Header set Cache-Control "no-cache, must-revalidate"
-    Header set Pragma "no-cache"
-    Header set Expires "0"
+    Header set Cache-Control "public, max-age=86400"
 </FilesMatch>

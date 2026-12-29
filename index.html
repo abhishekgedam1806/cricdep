@@ -15,6 +15,8 @@
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@300;400;500;600;700;800&display=swap">
 	<link rel="stylesheet" href="assets/bootstrap.min.css">
 	<link rel="stylesheet" href="assets/style.css?v=1.9.48">
+	<link rel="preload" href="app/route.js?v=3.7.28" as="script">
+	<link rel="preload" href="app/badges-dna.js?v=1.7.41" as="script">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
 	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -434,62 +436,191 @@
 		}
 		window.scrollTo(0, 0);
 
-		window.onerror = function (message, source, lineno, colno, error) {
-			let errorDiv = document.querySelector("#js-errors");
-			if (errorDiv) {
-				errorDiv.innerHTML = `
-					<div class="alert alert-danger shadow m-3 p-4 rounded-4" style="z-index: 9999; position: relative;">
-						<h4 class="fw-bold mb-3"><i class="fas fa-exclamation-triangle"></i> JavaScript Error Detected</h4>
-						<p class="mb-2"><strong>Message:</strong> ${message}</p>
-						<p class="mb-2"><strong>File:</strong> ${source}</p>
-						<p class="mb-2"><strong>Line:</strong> ${lineno}:${colno}</p>
-						${error && error.stack ? `<pre class="bg-dark text-white p-3 rounded-3 mt-3 overflow-auto text-start" style="max-height: 250px; font-family: monospace; font-size: 12px;">${error.stack}</pre>` : ''}
-						<button class="btn btn-outline-danger btn-sm mt-3 rounded-pill" onclick="this.parentElement.remove()">Dismiss</button>
-					</div>`;
-			}
+		window.__cricRouteReady = false;
+		window.__cricBootRetries = 0;
+		window.__cricPendingAction = null;
 
-			try {
-				let userStr = localStorage.getItem("user");
-				let userId = userStr ? JSON.parse(userStr).id : null;
-				let payload = {
-					user_id: userId,
-					message: message,
-					source: source,
-					lineno: lineno,
-					colno: colno,
-					stack_trace: error && error.stack ? error.stack : ""
+		(function () {
+			const debugMode = /^(localhost|127\.0\.0\.1|::1)$/i.test(window.location.hostname || '') ||
+				new URLSearchParams(window.location.search || '').get('debug') === '1';
+			const reportedSet = new Set();
+
+			window.__cricReportClientError = function (message, source, lineno, colno, stackTrace) {
+				try {
+					const cleanMsg = String(message || 'Unknown JS Error').slice(0, 400);
+					const dedupeKey = cleanMsg + ':' + (lineno || 0);
+					if (reportedSet.has(dedupeKey) || reportedSet.size >= 6) return;
+					reportedSet.add(dedupeKey);
+					let userStr = localStorage.getItem("user");
+					let userId = userStr ? JSON.parse(userStr).id : null;
+					let xhr = new XMLHttpRequest();
+					xhr.open("POST", "app/api.php?action=log_client_error", true);
+					xhr.setRequestHeader("Content-Type", "application/json");
+					xhr.send(JSON.stringify({
+						user_id: userId,
+						message: cleanMsg,
+						source: String(source || window.location.pathname || 'app').slice(0, 250),
+						lineno: Number(lineno) || 0,
+						colno: Number(colno) || 0,
+						stack_trace: String(stackTrace || '').slice(0, 6000)
+					}));
+				} catch (e) { }
+			};
+
+			const stubNames = [
+				'loadHome', 'loadHistory', 'loadProfile', 'loadTeams', 'loadTournaments',
+				'loadLeaderboard', 'loadSeriesHub', 'loadMatchOfficials', 'loadCommunityHub',
+				'loadHelpCenter', 'openHomeQuickCreate', 'openCreateSeriesWizard',
+				'viewCreateTournamentWizard', 'openLiveStreamingHub', 'toggleGlobalSidebar',
+				'openNotificationInbox', 'handleHeaderSearch', 'logoutUser'
+			];
+			stubNames.forEach(fnName => {
+				const stub = function () {
+					if (window.__cricRouteReady && window[fnName] && !window[fnName].__cricStub) {
+						return window[fnName].apply(this, arguments);
+					}
+					if (fnName !== 'handleHeaderSearch' && fnName !== 'toggleGlobalSidebar') {
+						window.__cricPendingAction = { fn: fnName, args: Array.from(arguments) };
+					}
+					const loader = document.getElementById('cd-boot-loader-text');
+					if (loader) loader.textContent = 'Connecting & opening...';
+					if (typeof window.__cricRetryCoreScripts === 'function') {
+						window.__cricRetryCoreScripts();
+					}
 				};
-				let xhr = new XMLHttpRequest();
-				xhr.open("POST", "app/api.php?action=log_client_error", true);
-				xhr.setRequestHeader("Content-Type", "application/json");
-				xhr.send(JSON.stringify(payload));
-			} catch (e) {
-				console.error("Failed to submit error report", e);
-			}
+				stub.__cricStub = true;
+				window[fnName] = stub;
+			});
 
-			return false;
-		};
+			window.__cricFlushBootQueue = function () {
+				const act = window.__cricPendingAction;
+				window.__cricPendingAction = null;
+				if (!act || !act.fn) return;
+				const targetFn = window[act.fn];
+				if (typeof targetFn === 'function' && !targetFn.__cricStub) {
+					try { targetFn.apply(window, act.args || []); } catch (e) {
+						window.__cricReportClientError(e?.message || String(e), 'boot-queue', 0, 0, e?.stack || '');
+					}
+				}
+			};
 
-		window.addEventListener('unhandledrejection', function (event) {
-			try {
+			window.__cricShowBootErrorUI = function () {
+				const container = document.getElementById('main-container');
+				if (!container) return;
+				if (window.__cricRouteReady) return;
+				container.innerHTML = `
+					<div class="card border-0 shadow-sm rounded-4 p-4 text-center my-4 bg-white">
+						<div class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle"
+							style="width:52px;height:52px;background:#FEF2F2;color:#DC2626;">
+							<i class="fas fa-wifi fa-lg"></i>
+						</div>
+						<h6 class="fw-bold text-dark mb-1">Network Slow or Interrupted</h6>
+						<p class="small text-muted mb-3">App scripts poori tarah load nahi ho paayi. Internet check karke dubara try karein.</p>
+						<button type="button" class="btn btn-success rounded-pill px-4 py-2 fw-bold" style="background:#006837;border:none;" onclick="window.location.reload()">
+							<i class="fas fa-rotate-right me-1"></i> Retry Now
+						</button>
+					</div>`;
+			};
+
+			let badgesRetrying = false;
+			let retryTimer = null;
+			let retryingNow = false;
+			window.__cricRetryBadgesScript = function (attempt = 1) {
+				if (badgesRetrying) return;
+				if (window.openNotificationInbox && !window.openNotificationInbox.__cricStub) return;
+				badgesRetrying = true;
+				const bd = document.createElement('script');
+				bd.src = `app/badges-dna.js?v=1.7.41&retry=${attempt}_${Date.now()}`;
+				bd.onload = function () { badgesRetrying = false; window.__cricFlushBootQueue?.(); };
+				bd.onerror = function () {
+					badgesRetrying = false;
+					window.__cricReportClientError('Script failed to load: app/badges-dna.js', 'app/badges-dna.js', 0, 0, '');
+				};
+				document.body.appendChild(bd);
+			};
+
+			window.__cricRetryCoreScripts = function () {
+				if (window.__cricRouteReady) {
+					if (!window.openNotificationInbox || window.openNotificationInbox.__cricStub) {
+						window.__cricRetryBadgesScript(1);
+					}
+					return;
+				}
+				if (retryingNow) return;
+				if (window.__cricBootRetries >= 2) {
+					window.__cricShowBootErrorUI();
+					return;
+				}
+				retryingNow = true;
+				window.__cricBootRetries += 1;
+				const attempt = window.__cricBootRetries;
+				const s = document.createElement('script');
+				s.src = `app/route.js?v=3.7.28&retry=${attempt}_${Date.now()}`;
+				s.onload = function () {
+					retryingNow = false;
+					if (!window.__cricRouteReady) {
+						retryTimer = setTimeout(window.__cricRetryCoreScripts, 800);
+					} else {
+						window.__cricRetryBadgesScript(attempt);
+					}
+				};
+				s.onerror = function () {
+					retryingNow = false;
+					window.__cricReportClientError(`Script retry #${attempt} failed: app/route.js`, window.location.pathname, 0, 0, '');
+					if (window.__cricBootRetries < 2) {
+						retryTimer = setTimeout(window.__cricRetryCoreScripts, 900);
+					} else {
+						window.__cricShowBootErrorUI();
+					}
+				};
+				document.body.appendChild(s);
+			};
+
+			window.__cricVerifyBoot = function () {
+				if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+				if (!window.__cricRouteReady) {
+					window.__cricReportClientError('Core app/route.js did not initialize on load', window.location.pathname, 0, 0, '');
+					window.__cricRetryCoreScripts();
+				}
+			};
+
+			window.addEventListener('error', function (event) {
+				const target = event && event.target;
+				if (target && target.tagName === 'SCRIPT' && target.src) {
+					window.__cricReportClientError('Script failed to load: ' + target.src, target.src, 0, 0, '');
+					if (/app\/route\.js/i.test(target.src)) {
+						setTimeout(() => window.__cricRetryCoreScripts?.(), 250);
+					}
+				}
+			}, true);
+
+			window.onerror = function (message, source, lineno, colno, error) {
+				window.__cricReportClientError(message, source, lineno, colno, error && error.stack ? error.stack : '');
+				if (debugMode) {
+					let errorDiv = document.querySelector("#js-errors");
+					if (errorDiv) {
+						const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+						errorDiv.innerHTML = `
+							<div class="alert alert-danger shadow m-3 p-4 rounded-4" style="z-index: 9999; position: relative;">
+								<h4 class="fw-bold mb-3"><i class="fas fa-exclamation-triangle"></i> JavaScript Error Detected</h4>
+								<p class="mb-2"><strong>Message:</strong> ${esc(message)}</p>
+								<p class="mb-2"><strong>File:</strong> ${esc(source)}</p>
+								<p class="mb-2"><strong>Line:</strong> ${esc(lineno)}:${esc(colno)}</p>
+								${error && error.stack ? `<pre class="bg-dark text-white p-3 rounded-3 mt-3 overflow-auto text-start" style="max-height: 250px; font-family: monospace; font-size: 12px;">${esc(error.stack)}</pre>` : ''}
+								<button class="btn btn-outline-danger btn-sm mt-3 rounded-pill" onclick="this.parentElement.remove()">Dismiss</button>
+							</div>`;
+					}
+				}
+				return !debugMode;
+			};
+
+			window.addEventListener('unhandledrejection', function (event) {
 				let reason = event && event.reason ? event.reason : 'Unhandled Promise Rejection';
 				let msg = (reason && reason.message) ? reason.message : String(reason);
 				let stack = (reason && reason.stack) ? reason.stack : '';
-				let userStr = localStorage.getItem("user");
-				let userId = userStr ? JSON.parse(userStr).id : null;
-				let xhr = new XMLHttpRequest();
-				xhr.open("POST", "app/api.php?action=log_client_error", true);
-				xhr.setRequestHeader("Content-Type", "application/json");
-				xhr.send(JSON.stringify({
-					user_id: userId,
-					message: 'Async Error: ' + msg,
-					source: window.location.pathname || 'app',
-					lineno: 0,
-					colno: 0,
-					stack_trace: stack
-				}));
-			} catch (e) {}
-		});
+				window.__cricReportClientError('Async Error: ' + msg, window.location.pathname || 'app', 0, 0, stack);
+			});
+		})();
 	</script>
 </head>
 
@@ -731,7 +862,12 @@
 		</div>
 	</header>
 	<div class="container-fluid py-3" id="main-container"
-		style="max-width: 500px; margin: 0 auto; padding-bottom: 90px;"></div>
+		style="max-width: 500px; margin: 0 auto; padding-bottom: 90px;">
+		<div id="cd-boot-loader" class="text-center py-5 my-4 text-muted">
+			<div class="spinner-border spinner-border-sm text-success mb-2" role="status" aria-hidden="true"></div>
+			<div id="cd-boot-loader-text" style="font-size:13px;font-weight:600;color:#475569;">Loading CricketDep...</div>
+		</div>
+	</div>
 
 	<!-- Bottom Navigation -->
 <dialog id="cd-quick" aria-labelledby="cd-quick-title">
@@ -787,7 +923,7 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 	<script src="assets/cric-icons.js?v=1.0.3"></script>
 	<script src="app/ground-search.js?v=1.0.7"></script>
 	<script src="app/wagon-wheel.js?v=1.0.0"></script>
-	<script src="app/route.js?v=3.7.27"></script>
+	<script src="app/route.js?v=3.7.28"></script>
 	<script type="module" src="app/firebase-auth.js?v=1"></script>
 	<script src="app/badges-dna.js?v=1.7.41"></script>
 	<script src="app/setup.js?v=2.4.12"></script>
@@ -799,6 +935,7 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 	<script src="app/wide_ball.js?v=1.6.8"></script>
 	<script src="app/no_ball.js?v=1.6.8"></script>
 	<script src="app/wizard.js?v=1.7.21"></script>
+	<script>if (typeof window.__cricVerifyBoot === 'function') window.__cricVerifyBoot();</script>
 
 	<!-- Global Live Streaming Hub Modal -->
 	<div class="modal fade" id="global-live-stream-modal" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
