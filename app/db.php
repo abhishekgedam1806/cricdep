@@ -1186,6 +1186,82 @@ try {
         }
     }
 
+    if (!function_exists('cricBuildMatchVerdictWithMargin')) {
+        function cricBuildMatchVerdictWithMargin($winner, $existingVerdict, $matchData, $team1 = '', $team2 = '') {
+            $winnerTrim = trim((string)$winner);
+            $existingTrim = trim((string)$existingVerdict);
+            $md = is_array($matchData) ? $matchData : [];
+
+            if (strcasecmp($winnerTrim, 'abandoned') === 0 || preg_match('/abandoned|cancelled|no result/i', $winnerTrim)) {
+                return ($existingTrim !== '' && preg_match('/abandoned|cancelled|no result/i', $existingTrim))
+                    ? $existingTrim
+                    : 'Match Abandoned (No Result)';
+            }
+            if (strcasecmp($winnerTrim, 'tied') === 0 || preg_match('/\btied\b/i', $winnerTrim)) {
+                return ($existingTrim !== '' && stripos($existingTrim, 'super over') !== false) ? $existingTrim : 'Match Tied';
+            }
+            if ($winnerTrim === '') {
+                if ($existingTrim !== '' && stripos($existingTrim, 'super over') !== false) return $existingTrim;
+                return '';
+            }
+
+            if ($existingTrim !== '' && stripos($existingTrim, 'super over') !== false) {
+                return $existingTrim;
+            }
+            $cleanWinner = trim(preg_replace('/\s+won(?:\s+by\s+.*)?$/i', '', $winnerTrim));
+            if ($existingTrim !== '' && preg_match('/^(.+?)\s+won\s+by\s+\d+\s*(?:runs?|wickets?|wkts?|balls?)/i', $existingTrim, $mEx)) {
+                if (strcasecmp(trim($mEx[1]), $cleanWinner) === 0) {
+                    return $existingTrim;
+                }
+            }
+
+            $teams = (isset($md['teams']) && is_array($md['teams']) && count($md['teams']) >= 2)
+                ? [trim((string)$md['teams'][0]), trim((string)$md['teams'][1])]
+                : [trim((string)$team1), trim((string)$team2)];
+            $sb = (isset($md['teamScoreboard']) && is_array($md['teamScoreboard'])) ? $md['teamScoreboard'] : [];
+            if (count($sb) >= 2) {
+                $firstTrack = 0;
+                $secondTrack = 1;
+                $firstBat = trim((string)($md['firstBat'] ?? ''));
+                if ($firstBat !== '') {
+                    foreach ([0, 1] as $idx) {
+                        if ($teams[$idx] !== '' && strcasecmp($teams[$idx], $firstBat) === 0) {
+                            $firstTrack = $idx;
+                            $secondTrack = 1 - $idx;
+                            break;
+                        }
+                    }
+                } elseif (!empty($md['tossWonBy']) && !empty($md['tossDecision'])) {
+                    $tossTeam = trim((string)$md['tossWonBy']);
+                    $tossDec = strtolower(trim((string)$md['tossDecision']));
+                    foreach ([0, 1] as $idx) {
+                        if ($teams[$idx] !== '' && strcasecmp($teams[$idx], $tossTeam) === 0) {
+                            $firstTrack = ($tossDec === 'bat') ? $idx : (1 - $idx);
+                            $secondTrack = 1 - $firstTrack;
+                            break;
+                        }
+                    }
+                }
+
+                $firstRuns = (int)($sb[$firstTrack]['totalRunScored'] ?? 0);
+                $secondRuns = (int)($sb[$secondTrack]['totalRunScored'] ?? 0);
+                $secondWkts = (int)($sb[$secondTrack]['wicketFall'] ?? ($sb[$secondTrack]['totalWicket'] ?? 0));
+                $maxWkts = max(1, (int)($md['noOfPlayers'] ?? ($md['playersPerTeam'] ?? 11)) - 1);
+
+                if ($teams[$firstTrack] !== '' && strcasecmp($cleanWinner, $teams[$firstTrack]) === 0 && $firstRuns > $secondRuns) {
+                    $runDiff = $firstRuns - $secondRuns;
+                    return $cleanWinner . ' won by ' . $runDiff . ($runDiff === 1 ? ' run' : ' runs');
+                }
+                if ($teams[$secondTrack] !== '' && strcasecmp($cleanWinner, $teams[$secondTrack]) === 0 && $secondRuns > $firstRuns) {
+                    $wktsLeft = max(1, $maxWkts - $secondWkts);
+                    return $cleanWinner . ' won by ' . $wktsLeft . ($wktsLeft === 1 ? ' wicket' : ' wickets');
+                }
+            }
+
+            return preg_match('/\bwon\b/i', $winnerTrim) ? $winnerTrim : ($cleanWinner . ' won');
+        }
+    }
+
     
 } catch (PDOException $e) {
     header("Content-Type: application/json");

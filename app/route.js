@@ -1615,18 +1615,26 @@ let formatCricketMatchResult = (match) => {
 	if (typeof md === 'string') {
 		try { md = JSON.parse(md); } catch (e) { md = {}; }
 	}
+	let teams = Array.isArray(md.teams) && md.teams.length >= 2
+		? md.teams
+		: (Array.isArray(match.teams) && match.teams.length >= 2 ? match.teams : [match.team1 || 'Team 1', match.team2 || 'Team 2']);
+	let team1Name = String(match.team1 || teams[0] || '').trim();
+	let team2Name = String(match.team2 || teams[1] || '').trim();
 	let winner = String(match.winner || md.winner || '').trim();
 	let verdict = String(md.verdict || match.verdict || match.result || '').trim();
-	let status = String(match.status || '').toLowerCase();
+	let status = String(match.status || md.status || '').toLowerCase();
 	if (/won by/i.test(winner)) {
 		if (!verdict) verdict = winner;
 		winner = winner.replace(/\s+won by\s+.*$/i, '').trim();
 	}
 	if (status === 'abandoned' || status === 'cancelled' || /abandoned|cancelled|no result/i.test(winner || verdict)) {
-		return 'Match Abandoned (No Result)';
+		return verdict && /abandoned|cancelled|no result/i.test(verdict) ? verdict : 'Match Abandoned (No Result)';
 	}
-	if (!winner && /won by/i.test(verdict)) {
-		winner = verdict.replace(/\s+won by\s+.*$/i, '').trim();
+	if (/super over/i.test(verdict)) {
+		return verdict;
+	}
+	if (!winner && /\bwon\b/i.test(verdict)) {
+		winner = verdict.replace(/\s+won(?:\s+by\s+.*)?$/i, '').trim();
 	}
 	if (winner.toLowerCase() === 'tied' || /match tied|\btied\b/i.test(verdict)) return 'Match Tied';
 	if (!winner) return status === 'running' || status === 'live' ? 'Match in progress' : 'Match Completed';
@@ -1639,19 +1647,295 @@ let formatCricketMatchResult = (match) => {
 	}
 
 	let sb = md.teamScoreboard || match.teamScoreboard || [];
-	if (!margin && sb.length >= 2) {
-		let team1Runs = Number(sb[0].totalRunScored || 0);
-		let team2Runs = Number(sb[1].totalRunScored || 0);
+	if (!margin && Array.isArray(sb) && sb.length >= 2) {
+		let firstBatTrack = 0;
+		let secondBatTrack = 1;
+		let firstBatName = String(md.firstBat || match.firstBat || '').trim().toLowerCase();
+		if (firstBatName) {
+			let idx = [team1Name.toLowerCase(), team2Name.toLowerCase()].indexOf(firstBatName);
+			if (idx >= 0) {
+				firstBatTrack = idx;
+				secondBatTrack = 1 - idx;
+			}
+		} else if ((md.tossWonBy || match.tossWonBy) && (md.tossDecision || match.tossDecision)) {
+			let tossTeam = String(md.tossWonBy || match.tossWonBy || '').trim().toLowerCase();
+			let tossDec = String(md.tossDecision || match.tossDecision || '').trim().toLowerCase();
+			let tossIdx = [team1Name.toLowerCase(), team2Name.toLowerCase()].indexOf(tossTeam);
+			if (tossIdx >= 0) {
+				firstBatTrack = tossDec === 'bat' ? tossIdx : (1 - tossIdx);
+				secondBatTrack = 1 - firstBatTrack;
+			}
+		}
+		let sbFirst = sb[firstBatTrack] || {};
+		let sbSecond = sb[secondBatTrack] || {};
+		let firstRuns = Number(sbFirst.totalRunScored || 0);
+		let secondRuns = Number(sbSecond.totalRunScored || 0);
+		let firstName = [team1Name, team2Name][firstBatTrack] || '';
+		let secondName = [team1Name, team2Name][secondBatTrack] || '';
 		let winnerKey = winner.toLowerCase();
-		if (winnerKey === String(match.team1 || '').trim().toLowerCase() && team1Runs > team2Runs) {
-			margin = `${team1Runs - team2Runs} runs`;
-		} else if (winnerKey === String(match.team2 || '').trim().toLowerCase() && team2Runs > team1Runs) {
-			let maxWickets = Math.max(1, Number(md.noOfPlayers || md.playersPerTeam || 11) - 1);
-			let wicketsLeft = maxWickets - Number(sb[1].wicketFall || sb[1].totalWicket || 0);
-			if (wicketsLeft > 0) margin = `${wicketsLeft} ${wicketsLeft === 1 ? 'wicket' : 'wickets'}`;
+		if ((winnerKey === firstName.toLowerCase() || (!winnerKey && firstRuns > secondRuns)) && firstRuns > secondRuns) {
+			let runMargin = firstRuns - secondRuns;
+			margin = `${runMargin} ${runMargin === 1 ? 'run' : 'runs'}`;
+		} else if ((winnerKey === secondName.toLowerCase() || (!winnerKey && secondRuns > firstRuns)) && secondRuns > firstRuns) {
+			let maxWickets = Math.max(1, Number(md.noOfPlayers || md.playersPerTeam || match.noOfPlayers || match.playersPerTeam || 11) - 1);
+			let wicketsLeft = Math.max(1, maxWickets - Number(sbSecond.wicketFall || sbSecond.totalWicket || 0));
+			margin = `${wicketsLeft} ${wicketsLeft === 1 ? 'wicket' : 'wickets'}`;
 		}
 	}
-	return `${capitalizeTeamName(winner)} Won${margin ? ` by ${margin}` : ''}`;
+	return `${capitalizeTeamName(winner)} won${margin ? ` by ${margin}` : ''}`;
+};
+window.formatCricketMatchResult = formatCricketMatchResult;
+
+window.calcCricketPlayerMVP = (player) => {
+	if (!player || typeof player !== 'object') return 0;
+	const b = player.batting || {};
+	const bw = player.bowling || {};
+	const f = player.fielding || {};
+
+	const runs = parseInt(b.runs !== undefined ? b.runs : (player.runScored || 0), 10) || 0;
+	const balls = parseInt(b.balls !== undefined ? b.balls : (player.ballFaced || player.ballPlayed || 0), 10) || 0;
+	const fours = parseInt(b.fours !== undefined ? b.fours : (player.fourHitted || player.four || 0), 10) || 0;
+	const sixes = parseInt(b.sixes !== undefined ? b.sixes : (player.sixHitted || player.six || 0), 10) || 0;
+
+	let pts = runs + (fours * 1) + (sixes * 2);
+	if (runs >= 100) pts += 25;
+	else if (runs >= 50) pts += 10;
+
+	if (balls > 0 && runs >= 10) {
+		const sr = (runs / balls) * 100;
+		if (sr >= 200) pts += 8;
+		else if (sr >= 150) pts += 5;
+		else if (sr >= 120) pts += 2;
+	}
+
+	const wkts = parseInt(bw.wickets !== undefined ? bw.wickets : (player.wicketTaken || 0), 10) || 0;
+	const legalBalls = parseInt(bw.balls !== undefined ? bw.balls : (player.ballBowled || 0), 10) || 0;
+	const runsConceded = parseInt(bw.runs !== undefined ? bw.runs : (player.runGiven || 0), 10) || 0;
+	const maidens = parseInt(bw.maidens !== undefined ? bw.maidens : (player.maidenGiven || player.maidenOver || 0), 10) || 0;
+	pts += (wkts * 20) + (maidens * 12);
+
+	if (legalBalls >= 6) {
+		const eco = (runsConceded * 6) / legalBalls;
+		if (eco < 4) pts += 15;
+		else if (eco < 6) pts += 10;
+		else if (eco < 8) pts += 5;
+	}
+
+	const catches = parseInt(f.catches !== undefined ? f.catches : (player.catches || 0), 10) || 0;
+	const runouts = parseInt(f.runouts !== undefined ? f.runouts : (player.runouts || 0), 10) || 0;
+	const stumpings = parseInt(f.stumpings !== undefined ? f.stumpings : (player.stumpings || 0), 10) || 0;
+	pts += (catches * 8) + (runouts * 12) + (stumpings * 12);
+
+	return Math.round(pts * 10) / 10;
+};
+
+window.computeMatchPlayerRankings = (matchObj) => {
+	if (!matchObj || typeof matchObj !== 'object') return { players: [], potm: null, winner: null, winnerIdx: -1, isAbandoned: false, isCompleted: false };
+	let md = matchObj.parsed_data || matchObj.match_data || matchObj;
+	if (typeof md === 'string') {
+		try { md = JSON.parse(md); } catch (e) { md = {}; }
+	}
+	if (!md || typeof md !== 'object') md = {};
+
+	const teams = Array.isArray(md.teams) && md.teams.length >= 2
+		? md.teams
+		: (Array.isArray(matchObj.teams) && matchObj.teams.length >= 2 ? matchObj.teams : [matchObj.team1 || 'Team 1', matchObj.team2 || 'Team 2']);
+	const sb = md.teamScoreboard || matchObj.teamScoreboard || [];
+	const lineups = md.teamLineUp || matchObj.teamLineUp || [[], []];
+
+	let firstBatTrack = 0;
+	let secondBatTrack = 1;
+	const firstBatName = String(md.firstBat || matchObj.firstBat || '').trim().toLowerCase();
+	if (firstBatName) {
+		const idx = teams.findIndex(t => String(t || '').trim().toLowerCase() === firstBatName);
+		if (idx >= 0) { firstBatTrack = idx; secondBatTrack = 1 - idx; }
+	} else if ((md.tossWonBy || matchObj.tossWonBy) && (md.tossDecision || matchObj.tossDecision)) {
+		const tossIdx = teams.findIndex(t => String(t || '').trim().toLowerCase() === String(md.tossWonBy || matchObj.tossWonBy || '').trim().toLowerCase());
+		if (tossIdx >= 0) {
+			const dec = String(md.tossDecision || matchObj.tossDecision || '').trim().toLowerCase();
+			firstBatTrack = dec === 'bat' ? tossIdx : (1 - tossIdx);
+			secondBatTrack = 1 - firstBatTrack;
+		}
+	}
+
+	const t1sb = sb[firstBatTrack] || {};
+	const t2sb = sb[secondBatTrack] || {};
+	const t1runs = parseInt(t1sb.totalRunScored || 0, 10) || 0;
+	const t2runs = parseInt(t2sb.totalRunScored || 0, 10) || 0;
+	const t1balls = parseInt(t1sb.ballsPlayed || 0, 10) || 0;
+	const t2balls = parseInt(t2sb.ballsPlayed || 0, 10) || 0;
+
+	const rawStatus = String(matchObj.status || md.status || '').toLowerCase();
+	const rawVerdict = String(md.verdict || matchObj.verdict || matchObj.result || '').trim();
+	let rawWinner = String(matchObj.winner || md.winner || '').trim();
+	if (/won by/i.test(rawWinner)) rawWinner = rawWinner.replace(/\s+won by\s+.*$/i, '').trim();
+
+	const hasVerdictResult = Boolean(rawVerdict && (
+		rawVerdict.toLowerCase().includes('won') ||
+		rawVerdict.toLowerCase().includes('drawn') ||
+		(rawVerdict.toLowerCase().includes('tied') && t1balls > 0 && t2balls > 0)
+	));
+	const isExplicitlyAbandoned = rawStatus === 'abandoned' || rawStatus === 'cancelled' ||
+		/abandoned|cancelled|no result|ended in 1st innings/i.test(rawVerdict) ||
+		/abandoned|cancelled|no result/i.test(rawWinner);
+	const isCompletedState = isExplicitlyAbandoned || rawStatus === 'completed' || rawStatus === 'finalized' ||
+		Number(md.verdictFlag || matchObj.verdictFlag || 0) === 4 || hasVerdictResult;
+	const isEndedWithoutBatting = isCompletedState && (t2balls === 0 && !hasVerdictResult);
+	const isBothZeroNoPlay = isCompletedState && (t1runs === 0 && t2runs === 0 && t2balls === 0);
+	const isAbandoned = isExplicitlyAbandoned || isEndedWithoutBatting || isBothZeroNoPlay;
+	const isCompleted = isAbandoned || isCompletedState;
+
+	let winner = null;
+	if (!isAbandoned && isCompleted) {
+		if (rawWinner && !/abandoned|cancelled|no result/i.test(rawWinner)) {
+			winner = rawWinner;
+		} else if (hasVerdictResult) {
+			if (rawVerdict.toLowerCase().includes('tied')) winner = 'tied';
+			else {
+				const matchedTeam = teams.find(t => t && rawVerdict.toLowerCase().includes(String(t).trim().toLowerCase()));
+				winner = matchedTeam || rawVerdict.replace(/\s+won(?:\s+by\s+.*)?$/i, '').trim();
+			}
+		} else if (t1runs > t2runs && t2balls > 0) {
+			winner = teams[firstBatTrack];
+		} else if (t2runs > t1runs) {
+			winner = teams[secondBatTrack];
+		} else if (t1balls > 0 && t2balls > 0 && t1runs === t2runs) {
+			winner = 'tied';
+		}
+	}
+
+	const allPlayers = [];
+	if (Array.isArray(lineups)) {
+		lineups.forEach((lineup, tIdx) => {
+			if (!Array.isArray(lineup)) return;
+			const teamName = teams[tIdx] || `Team ${tIdx + 1}`;
+			lineup.forEach(p => {
+				if (!p || !p.name) return;
+				const playerId = Number(p.player_id || p.id) || null;
+				let existing = allPlayers.find(pl => pl.teamIdx === tIdx && (playerId && pl.id ? pl.id === playerId : pl.name === p.name));
+				if (!existing) {
+					existing = {
+						id: playerId,
+						name: p.name,
+						team: teamName,
+						teamIdx: tIdx,
+						role: p.cricket_role || p.role || '',
+						photo: p.profile_image || '',
+						batting: { runs: 0, balls: 0, fours: 0, sixes: 0, sr: '0.00' },
+						hasBatted: false,
+						hasBowled: false,
+						bowling: { wickets: 0, runs: 0, balls: 0, overs: 0, maidens: 0, economy: '0.00' },
+						fielding: { catches: 0, runouts: 0, stumpings: 0 },
+						_explicitCatches: 0,
+						_explicitRunouts: 0,
+						_explicitStumpings: 0,
+						mvp: 0
+					};
+					allPlayers.push(existing);
+				}
+				if (p.hasBatted || Number(p.ballFaced) > 0 || Number(p.runScored) > 0) {
+					const rVal = parseInt(p.runScored, 10) || 0;
+					const bVal = parseInt(p.ballFaced, 10) || 0;
+					existing.hasBatted = true;
+					existing.batting = {
+						runs: rVal,
+						balls: bVal,
+						fours: parseInt(p.fourHitted || p.four, 10) || 0,
+						sixes: parseInt(p.sixHitted || p.six, 10) || 0,
+						sr: bVal > 0 ? ((rVal * 100) / bVal).toFixed(2) : '0.00'
+					};
+				}
+				if (p.hasBowled || Number(p.ballBowled) > 0 || Number(p.wicketTaken) > 0 || Number(p.runGiven) > 0) {
+					const bbVal = parseInt(p.ballBowled, 10) || 0;
+					const rgVal = parseInt(p.runGiven, 10) || 0;
+					existing.hasBowled = true;
+					existing.bowling = {
+						wickets: parseInt(p.wicketTaken, 10) || 0,
+						runs: rgVal,
+						balls: bbVal,
+						overs: parseFloat(`${parseInt(bbVal / 6, 10)}.${bbVal % 6}`) || 0,
+						maidens: parseInt(p.maidenGiven || p.maidenOver, 10) || 0,
+						economy: bbVal > 0 ? ((rgVal * 6) / bbVal).toFixed(2) : '0.00'
+					};
+				}
+				existing._explicitCatches = Math.max(existing._explicitCatches, parseInt(p.catches, 10) || 0);
+				existing._explicitRunouts = Math.max(existing._explicitRunouts, parseInt(p.runouts, 10) || 0);
+				existing._explicitStumpings = Math.max(existing._explicitStumpings, parseInt(p.stumpings, 10) || 0);
+			});
+		});
+
+		lineups.forEach((lineup, tIdx) => {
+			if (!Array.isArray(lineup)) return;
+			lineup.forEach(p => {
+				if (!p || !p.status) return;
+				const s = String(p.status).trim();
+				if (s.startsWith('st ')) {
+					const parts = s.substring(3).split(' b ');
+					if (parts.length > 0) {
+						const keeper = allPlayers.find(pl => pl.teamIdx !== tIdx && pl.name === parts[0].trim());
+						if (keeper) keeper.fielding.stumpings++;
+					}
+				} else if (s.startsWith('c ')) {
+					if (s.startsWith('c & b ')) {
+						const bowler = allPlayers.find(pl => pl.teamIdx !== tIdx && pl.name === s.substring(6).trim());
+						if (bowler) bowler.fielding.catches++;
+					} else {
+						const parts = s.substring(2).split(' b ');
+						if (parts.length > 0) {
+							const fielder = allPlayers.find(pl => pl.teamIdx !== tIdx && pl.name === parts[0].trim());
+							if (fielder) fielder.fielding.catches++;
+						}
+					}
+				} else if (s.startsWith('run out (')) {
+					const parts = s.substring(9).split(')');
+					if (parts.length > 0) {
+						const fielder = allPlayers.find(pl => pl.teamIdx !== tIdx && pl.name === parts[0].trim());
+						if (fielder) fielder.fielding.runouts++;
+					}
+				}
+			});
+		});
+	}
+
+	allPlayers.forEach(p => {
+		p.fielding.catches = Math.max(p.fielding.catches, p._explicitCatches);
+		p.fielding.runouts = Math.max(p.fielding.runouts, p._explicitRunouts);
+		p.fielding.stumpings = Math.max(p.fielding.stumpings, p._explicitStumpings);
+		delete p._explicitCatches;
+		delete p._explicitRunouts;
+		delete p._explicitStumpings;
+		p.mvp = window.calcCricketPlayerMVP(p);
+	});
+	allPlayers.sort((a, b) => b.mvp - a.mvp);
+
+	const winnerIdx = winner && String(winner).toLowerCase() !== 'tied'
+		? teams.findIndex(t => String(t || '').trim().toLowerCase() === String(winner).trim().toLowerCase())
+		: -1;
+	const hasValidPerformers = allPlayers.some(p => parseFloat(p.mvp) > 0 || p.batting.runs > 0 || p.bowling.wickets > 0);
+
+	let potm = null;
+	if (isCompleted && !isAbandoned && hasValidPerformers) {
+		// CricHeroes rule: winning-team player in Top 3 MVP wins POTM; else overall #1 MVP
+		const top3Winner = winnerIdx >= 0
+			? allPlayers.slice(0, 3).find(p => p.teamIdx === winnerIdx && (parseFloat(p.mvp) > 0 || p.batting.runs > 0 || p.bowling.wickets > 0))
+			: null;
+		potm = top3Winner || allPlayers[0];
+	}
+
+	return { players: allPlayers, potm, winner, winnerIdx, isAbandoned, isCompleted, teams, firstBatTrack, secondBatTrack };
+};
+
+window.computeMatchPotm = (matchObj) => {
+	if (!matchObj || typeof matchObj !== 'object') return null;
+	let md = matchObj.parsed_data || matchObj.match_data || matchObj;
+	if (typeof md === 'string') {
+		try { md = JSON.parse(md); } catch (e) { md = {}; }
+	}
+	const ranking = window.computeMatchPlayerRankings(matchObj);
+	if (ranking && ranking.potm) return ranking.potm;
+	if (ranking && ranking.isAbandoned) return null;
+	const fallbackName = String((md && (md.mom || md.pom || md.manOfTheMatch || md.playerOfTheMatch || md.man_of_the_match)) || matchObj.man_of_the_match || '').trim();
+	return fallbackName ? { name: fallbackName } : null;
 };
 
 window.formatMatchVerdictHighlight = (rawText) => {
@@ -2027,33 +2311,9 @@ let renderRecentMatchCard = (m) => {
 
 	let verdictText = formatCricketMatchResult(m);
 
-	// Calculate Man of the Match (MoM)
-	let momName = md.mom || md.pom || md.manOfTheMatch || md.playerOfTheMatch || '';
-	if (!momName && Array.isArray(md.teamLineUp)) {
-		let bestPoints = -1;
-		let bestPlayerName = '';
-
-		md.teamLineUp.forEach(teamPlayers => {
-			if (Array.isArray(teamPlayers)) {
-				teamPlayers.forEach(p => {
-					let runs = parseInt(p.runScored || 0);
-					let wkts = parseInt(p.wicketTaken || 0);
-					let catches = parseInt(p.catches || 0);
-					let pts = (runs * 1) + (wkts * 25) + (catches * 10);
-					if (pts > bestPoints) {
-						bestPoints = pts;
-						bestPlayerName = p.name || '';
-					}
-				});
-			}
-		});
-
-		if (bestPoints > 0 && bestPlayerName) {
-			momName = bestPlayerName;
-		}
-	}
-
-	if (momName) momName = capitalizeTeamName(momName);
+	// Calculate Man of the Match (MoM) using canonical POTM + MVP engine
+	let potmObj = window.computeMatchPotm({ ...m, parsed_data: md });
+	let momName = potmObj && potmObj.name ? capitalizeTeamName(potmObj.name) : '';
 
 	let momHtml = momName
 		? `<span class="badge rounded-pill bg-white fw-bold px-2.5 py-1 flex-shrink-0 ms-2" style="color: #047857; font-size: 11px; border: 1px solid #A7F3D0; box-shadow: 0 1px 2px rgba(0,0,0,0.04); white-space: nowrap; text-transform: capitalize;">MoM: ${momName}</span>`
@@ -9337,7 +9597,8 @@ let renderTournamentDashboard = (res) => {
 
 				let winnerText = formatCricketMatchResult({ ...r, parsed_data: md });
 
-				let momName = r.man_of_the_match || md.man_of_the_match || '';
+				let potmObj = window.computeMatchPotm({ ...r, parsed_data: md });
+				let momName = (potmObj && potmObj.name) || r.man_of_the_match || md.man_of_the_match || '';
 				let momBadgeHtml = momName
 					? `<span class="badge rounded-pill bg-white fw-bold px-2.5 py-1 text-truncate shadow-2xs" style="color: #065F46; font-size: 11px; max-width: 140px; border: 1px solid rgba(16, 185, 129, 0.25);">MoM: ${capitalizeTeamName(momName)}</span>`
 					: `<button class="btn btn-sm btn-white bg-white text-success fw-bold rounded-pill px-2.5 py-0.5" style="font-size: 11px; border: 1px solid #A7F3D0;">Scorecard <i class="fas fa-chevron-right ms-1" style="font-size: 9px;"></i></button>`;

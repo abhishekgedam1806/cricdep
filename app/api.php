@@ -725,14 +725,49 @@ function evaluateAndStoreMatchAwards($pdo, $matchId, $matchData, $winner = null,
         }
     }
 
-    // Also award Match-Level Top Category Winners (Most Sixes, Highest SR, Best Eco, Fastest 50, Boundary King, Safe Hands, Dominator)
-    $allPlayersFlat = [];
-    foreach ($matchData['teamLineUp'] as $team) {
+    // Also award Match-Level Top Category Winners using canonical CricHeroes MVP + fielding parser + Winning Team Top-3 rule
+    $fieldingCounts = [];
+    foreach ($matchData['teamLineUp'] as $tIdx => $team) {
         if (!is_array($team)) continue;
+        foreach ($team as $p) {
+            if (!is_array($p) || empty($p['status'])) continue;
+            $st = trim((string)$p['status']);
+            $fielderName = '';
+            $ftype = '';
+            if (stripos($st, 'st ') === 0) {
+                $parts = explode(' b ', substr($st, 3), 2);
+                $fielderName = trim($parts[0] ?? '');
+                $ftype = 'stumpings';
+            } elseif (stripos($st, 'c & b ') === 0) {
+                $fielderName = trim(substr($st, 6));
+                $ftype = 'catches';
+            } elseif (stripos($st, 'c ') === 0) {
+                $parts = explode(' b ', substr($st, 2), 2);
+                $fielderName = trim($parts[0] ?? '');
+                $ftype = 'catches';
+            } elseif (stripos($st, 'run out (') === 0) {
+                $parts = explode(')', substr($st, 9), 2);
+                $fielderName = trim($parts[0] ?? '');
+                $ftype = 'runouts';
+            }
+            if ($fielderName !== '' && $ftype !== '') {
+                $fKey = (1 - (int)$tIdx) . '|' . strtolower($fielderName);
+                if (!isset($fieldingCounts[$fKey])) $fieldingCounts[$fKey] = ['catches' => 0, 'runouts' => 0, 'stumpings' => 0];
+                $fieldingCounts[$fKey][$ftype]++;
+            }
+        }
+    }
+
+    $allPlayersFlat = [];
+    foreach ($matchData['teamLineUp'] as $tIdx => $team) {
+        if (!is_array($team)) continue;
+        $playerTeamName = trim((string)($teams[$tIdx] ?? ''));
+        $isWinTeam = ($winner && $winner !== 'tied' && $playerTeamName !== '' && strcasecmp(trim((string)$winner), $playerTeamName) === 0);
         foreach ($team as $p) {
             if (!is_array($p)) continue;
             $pid = (int)($p['player_id'] ?? ($p['id'] ?? 0));
-            if ($pid <= 0) continue;
+            $pName = trim((string)($p['name'] ?? ($p['playerName'] ?? '')));
+            if ($pName === '' && $pid <= 0) continue;
             $r = (int)($p['runScored'] ?? 0);
             $b = (int)($p['ballFaced'] ?? ($p['ballPlayed'] ?? 0));
             $f4 = (int)($p['fourHitted'] ?? ($p['four'] ?? 0));
@@ -740,23 +775,66 @@ function evaluateAndStoreMatchAwards($pdo, $matchId, $matchData, $winner = null,
             $wk = (int)($p['wicketTaken'] ?? 0);
             $bb = (int)($p['ballBowled'] ?? 0);
             $rg = (int)($p['runGiven'] ?? 0);
-            $ct = (int)($p['catches'] ?? 0);
+            $mdn = (int)($p['maidenGiven'] ?? ($p['maidenOver'] ?? 0));
+            $fKey = (int)$tIdx . '|' . strtolower($pName);
+            $ct = max((int)($p['catches'] ?? 0), (int)($fieldingCounts[$fKey]['catches'] ?? 0));
+            $ro = max((int)($p['runouts'] ?? 0), (int)($fieldingCounts[$fKey]['runouts'] ?? 0));
+            $stump = max((int)($p['stumpings'] ?? 0), (int)($fieldingCounts[$fKey]['stumpings'] ?? 0));
             $srVal = $b > 0 ? ($r * 100) / $b : 0;
             $ecoVal = $bb > 0 ? ($rg * 6) / $bb : 999;
-            $mvpVal = $r + ($f4 * 1) + ($s6 * 2) + ($wk * 25) + ($ct * 10);
-            $allPlayersFlat[] = ['pid' => $pid, 'r' => $r, 'b' => $b, 's6' => $s6, 'bnd' => ($f4 + $s6), 'sr' => $srVal, 'bb' => $bb, 'eco' => $ecoVal, 'ct' => $ct, 'mvp' => $mvpVal];
+
+            $mvpVal = $r + ($f4 * 1) + ($s6 * 2);
+            if ($r >= 100) $mvpVal += 25;
+            elseif ($r >= 50) $mvpVal += 10;
+            if ($b > 0 && $r >= 10) {
+                if ($srVal >= 200) $mvpVal += 8;
+                elseif ($srVal >= 150) $mvpVal += 5;
+                elseif ($srVal >= 120) $mvpVal += 2;
+            }
+            $mvpVal += ($wk * 20) + ($mdn * 12);
+            if ($bb >= 6) {
+                if ($ecoVal < 4) $mvpVal += 15;
+                elseif ($ecoVal < 6) $mvpVal += 10;
+                elseif ($ecoVal < 8) $mvpVal += 5;
+            }
+            $mvpVal += ($ct * 8) + ($ro * 12) + ($stump * 12);
+            $mvpVal = round($mvpVal, 1);
+
+            $allPlayersFlat[] = [
+                'pid' => $pid, 'name' => $pName, 'team_idx' => (int)$tIdx, 'is_win' => $isWinTeam,
+                'r' => $r, 'b' => $b, 's6' => $s6, 'bnd' => ($f4 + $s6), 'sr' => $srVal,
+                'wk' => $wk, 'bb' => $bb, 'eco' => $ecoVal, 'ct' => $ct, 'mvp' => $mvpVal
+            ];
         }
     }
     if (!empty($allPlayersFlat)) {
         $topSix = null; $topSr = null; $bestEco = null; $fast50 = null; $topBnd = null; $topCt = null; $topMvp = null;
         foreach ($allPlayersFlat as $pl) {
+            if ((int)$pl['pid'] <= 0) continue;
             if ($pl['s6'] > 0 && (!$topSix || $pl['s6'] > $topSix['s6'])) $topSix = $pl;
             if ($pl['b'] >= 5 && $pl['sr'] > 0 && (!$topSr || $pl['sr'] > $topSr['sr'])) $topSr = $pl;
             if ($pl['bb'] >= 6 && (!$bestEco || $pl['eco'] < $bestEco['eco'])) $bestEco = $pl;
             if ($pl['r'] >= 50 && $pl['b'] > 0 && (!$fast50 || $pl['b'] < $fast50['b'])) $fast50 = $pl;
             if ($pl['bnd'] > 0 && (!$topBnd || $pl['bnd'] > $topBnd['bnd'])) $topBnd = $pl;
             if ($pl['ct'] > 0 && (!$topCt || $pl['ct'] > $topCt['ct'])) $topCt = $pl;
-            if ($pl['mvp'] > 0 && (!$topMvp || $pl['mvp'] > $topMvp['mvp'])) $topMvp = $pl;
+        }
+        $mvpSorted = $allPlayersFlat;
+        usort($mvpSorted, function ($a, $b) {
+            if ($a['mvp'] == $b['mvp']) return 0;
+            return ($a['mvp'] < $b['mvp']) ? 1 : -1;
+        });
+        $top3 = array_slice($mvpSorted, 0, 3);
+        foreach ($top3 as $cand) {
+            if ($cand['is_win'] && ($cand['mvp'] > 0 || $cand['r'] > 0 || $cand['wk'] > 0)) {
+                $topMvp = $cand;
+                break;
+            }
+        }
+        if (!$topMvp && !empty($mvpSorted[0]) && ($mvpSorted[0]['mvp'] > 0 || $mvpSorted[0]['r'] > 0 || $mvpSorted[0]['wk'] > 0)) {
+            $topMvp = $mvpSorted[0];
+        }
+        if ($topMvp && (int)$topMvp['pid'] <= 0) {
+            $topMvp = null;
         }
         if ($topSix) $insertStmt->execute([$topSix['pid'], 'most_sixes_winner', 'Most Sixes', $matchId, $matchTitle, "{$topSix['s6']} Sixes", $unlockedAt]);
         if ($topSr) $insertStmt->execute([$topSr['pid'], 'highest_sr_winner', 'Highest SR', $matchId, $matchTitle, "SR " . round($topSr['sr'], 1), $unlockedAt]);
@@ -2874,7 +2952,7 @@ switch ($action) {
         try {
             $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
             $stmt = $pdo->prepare("
-                SELECT m.id, m.match_data, m.created_by, m.primary_scorer_id, m.assistant_scorer_ids, m.status, m.tournament_id, m.series_id, sr.name AS series_name, sr.team1 AS series_team1, sr.team2 AS series_team2, sr.total_matches AS series_total_matches, m.match_order, m.venue, m.start_time, m.created_at, m.stream_url,
+                SELECT m.id, m.match_data, m.created_by, m.primary_scorer_id, m.assistant_scorer_ids, m.status, m.winner, m.team1, m.team2, m.tournament_id, m.series_id, sr.name AS series_name, sr.team1 AS series_team1, sr.team2 AS series_team2, sr.total_matches AS series_total_matches, m.match_order, m.venue, m.start_time, m.created_at, m.stream_url,
                        t.created_by AS tournament_created_by, t.name AS tournament_name, t.organizer_name AS tourn_organizer_name, t.organizer_email AS tourn_organizer_email, t.organizer_contact AS tourn_organizer_contact,
                        cu.name AS creator_name, cu.email AS creator_email, cu.role AS creator_role,
                        su.name AS scorer_name
@@ -2901,6 +2979,21 @@ switch ($action) {
                     $matchData['dbMatchId'] = $id;
                     $matchData['stream_url'] = $match['stream_url'] ?? ($matchData['stream_url'] ?? '');
                     $matchData['status'] = $match['status'] ?? ($matchData['status'] ?? 'running');
+                    if (empty($matchData['winner']) && !empty($match['winner'])) {
+                        $matchData['winner'] = $match['winner'];
+                    }
+                    if (in_array(strtolower((string)$matchData['status']), ['completed', 'finalized'], true) && function_exists('cricBuildMatchVerdictWithMargin')) {
+                        $resolvedVerdict = cricBuildMatchVerdictWithMargin(
+                            $match['winner'] ?? ($matchData['winner'] ?? ''),
+                            $matchData['verdict'] ?? '',
+                            $matchData,
+                            $match['team1'] ?? '',
+                            $match['team2'] ?? ''
+                        );
+                        if ($resolvedVerdict !== '') {
+                            $matchData['verdict'] = $resolvedVerdict;
+                        }
+                    }
                     $matchData['created_by'] = $match['created_by'];
                     $matchData['primary_scorer_id'] = $match['primary_scorer_id'];
                     $matchData['assistant_scorer_ids'] = $match['assistant_scorer_ids'];
@@ -9225,6 +9318,10 @@ switch ($action) {
                     ];
                 }
                 $verdict = trim((string)($data['verdict'] ?? ''));
+                if ($match['status'] !== 'running' && function_exists('cricBuildMatchVerdictWithMargin')) {
+                    $computedVerdict = cricBuildMatchVerdictWithMargin($match['winner'] ?? '', $verdict, $data, $match['team1'] ?? '', $match['team2'] ?? '');
+                    if ($computedVerdict !== '') $verdict = $computedVerdict;
+                }
                 if ($verdict === '' && !empty($match['winner'])) {
                     $verdict = $match['winner'] === 'abandoned'
                         ? 'Match abandoned'

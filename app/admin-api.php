@@ -1548,7 +1548,9 @@ switch ($action) {
                     $matchData['teams'] = [$team1, $team2];
                     $matchData['venue'] = $venue;
                     $matchData['startTime'] = $start_time;
-                    $matchData['verdict'] = $winner ? "$winner won" : "";
+                    $matchData['verdict'] = function_exists('cricBuildMatchVerdictWithMargin')
+                        ? cricBuildMatchVerdictWithMargin($winner, $matchData['verdict'] ?? '', $matchData, $team1, $team2)
+                        : ($winner ? "$winner won" : "");
                     if ($hasStreamField) $matchData['streamUrl'] = $finalStreamUrl ?: '';
                     $matchDataJson = json_encode($matchData);
                 }
@@ -3051,7 +3053,9 @@ switch ($action) {
             if (array_key_exists('currentInning', $data) && $data['currentInning'] !== '') {
                 $decoded['currentInning'] = in_array((int)$data['currentInning'], [1, 2], true) ? (int)$data['currentInning'] : 1;
             }
-            $decoded['verdict'] = $winner ? ($winner . (stripos($winner, 'won') === false && stripos($winner, 'tied') === false && stripos($winner, 'abandon') === false ? ' won' : '')) : '';
+            $decoded['verdict'] = function_exists('cricBuildMatchVerdictWithMargin')
+                ? cricBuildMatchVerdictWithMargin($winner, $decoded['verdict'] ?? '', $decoded, $decoded['teams'][0] ?? '', $decoded['teams'][1] ?? '')
+                : ($winner ? ($winner . (stripos($winner, 'won') === false && stripos($winner, 'tied') === false && stripos($winner, 'abandon') === false ? ' won' : '')) : '');
             $decoded['isFinished'] = in_array($status, ['completed', 'abandoned', 'cancelled'], true);
 
             $repairedJson = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

@@ -1931,7 +1931,9 @@ let updateAnalyticsTab = (match, track) => {
 			if (!p || !p.name) return;
 			let runs = p.runScored || 0;
 			let wickets = p.wicketTaken || 0;
-			let impact = runs + wickets * 25 + (p.fourHitted || 0) * 1 + (p.sixHitted || 0) * 2;
+			let impact = (typeof window.calcCricketPlayerMVP === 'function')
+				? window.calcCricketPlayerMVP(p)
+				: (runs + wickets * 20 + (p.fourHitted || 0) * 1 + (p.sixHitted || 0) * 2);
 			if (impact > maxImpact) {
 				maxImpact = impact;
 				topMvp = p;
@@ -2844,14 +2846,18 @@ let loadFullScorecard = (track) => {
 					elChase.style.borderColor = "#F87171";
 					elChase.innerHTML = `${safeStr(battingName)} need <strong class="cd-hl-need-runs">${need} ${need === 1 ? 'run' : 'runs'}</strong> in <strong class="cd-hl-need-balls">${remB} ${remB === 1 ? 'ball' : 'balls'}</strong>`;
 				}
-			} else if (!isLive && !isSummaryActive && match.verdict && String(match.verdict).trim() !== '') {
+			} else if (!isLive && !isSummaryActive && ((match.verdict && String(match.verdict).trim() !== '') || match.winner || isFinishedMatch)) {
 				let safeStr = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+				let displayVerdict = (typeof window.formatCricketMatchResult === 'function')
+					? window.formatCricketMatchResult(match)
+					: (match.verdict || 'Match Completed');
+				if (!displayVerdict) displayVerdict = match.verdict || 'Match Completed';
 				elChase.classList.remove("d-none");
 				elChase.style.borderColor = "#E2E8F0";
 				elChase.style.color = "#0F172A";
 				elChase.innerHTML = window.formatMatchVerdictHighlight
-					? `<strong>${window.formatMatchVerdictHighlight(match.verdict)}</strong>`
-					: `<strong style="color:#0F172A;font-weight:800;">${safeStr(match.verdict)}</strong>`;
+					? `<strong>${window.formatMatchVerdictHighlight(displayVerdict)}</strong>`
+					: `<strong style="color:#0F172A;font-weight:800;">${safeStr(displayVerdict)}</strong>`;
 			} else {
 				elChase.classList.add("d-none");
 				elChase.textContent = "";

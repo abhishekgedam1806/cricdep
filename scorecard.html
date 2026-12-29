@@ -2471,6 +2471,9 @@
 	   Fielding: +8 catch, +12 runout, +12 stumping
 	═══════════════════════════════════════════════════════ */
 	function calcMVP(player) {
+		if (typeof window.calcCricketPlayerMVP === 'function') {
+			return window.calcCricketPlayerMVP(player);
+		}
 		let pts = 0;
 		const b = player.batting || {};
 		const bw = player.bowling || {};
@@ -2892,6 +2895,10 @@
 						resultTitle = "Match Abandoned (No Result)";
 					}
 				}
+				if (!isAbandoned && resultTitle && /\bwon\b/i.test(resultTitle) && !/\bwon\s+by\s+\d+|super\s+over/i.test(resultTitle) && typeof window.formatCricketMatchResult === 'function') {
+					const fullResult = window.formatCricketMatchResult({ ...match, winner: winner || match.winner, verdict: resultTitle });
+					if (fullResult) resultTitle = fullResult;
+				}
 			} else {
 				if (match.runningInnings === 0) {
 					resultTitle = `${teams[firstBatTrack]} batting first`;
@@ -2906,113 +2913,127 @@
 
 			// ── COLLECT PLAYERS & CALCULATE MVP ──
 			let allPlayers = [];
-			const lineups = match.teamLineUp || [[], []];
-			lineups.forEach((lineup, tIdx) => {
-				if (!Array.isArray(lineup)) return;
-				const teamName = teams[tIdx] || `Team ${tIdx + 1}`;
-				lineup.forEach(p => {
-					if (!p || !p.name) return;
+			let potm = null;
+			let winnerIdx = winner && winner !== 'tied'
+				? teams.findIndex(t => String(t || '').trim().toLowerCase() === String(winner).trim().toLowerCase())
+				: -1;
+			let hasValidPerformers = false;
 
-					const playerId = Number(p.player_id || p.id) || null;
-					let existing = allPlayers.find(pl => pl.teamIdx === tIdx &&
-						(playerId && pl.id ? pl.id === playerId : pl.name === p.name));
-					if (!existing) {
-						existing = {
-							id: playerId,
-							name: p.name,
-							team: teamName,
-							teamIdx: tIdx,
-							role: p.cricket_role || p.role || '',
-							photo: p.profile_image || getPlayerPhoto(p.name, teamName, playerId),
-							batting: { runs: 0, balls: 0, fours: 0, sixes: 0, sr: '0.00' },
-							hasBatted: false, hasBowled: false,
-							bowling: { wickets: 0, runs: 0, balls: 0, overs: 0, maidens: 0, economy: '0.00' },
-							fielding: { catches: 0, runouts: 0, stumpings: 0 },
-							mvp: 0
-						};
-						allPlayers.push(existing);
-					}
-
-					if (p.hasBatted || Number(p.ballFaced) > 0 || Number(p.runScored) > 0) {
-						existing.hasBatted = true;
-						existing.batting = {
-							runs: parseInt(p.runScored) || 0,
-							balls: parseInt(p.ballFaced) || 0,
-							fours: parseInt(p.fourHitted) || 0,
-							sixes: parseInt(p.sixHitted) || 0,
-							sr: p.ballFaced > 0 ? ((p.runScored * 100) / p.ballFaced).toFixed(2) : '0.00'
-						};
-					}
-
-					if (p.hasBowled || Number(p.ballBowled) > 0 || Number(p.wicketTaken) > 0 || Number(p.runGiven) > 0) {
-						existing.hasBowled = true;
-						let oversVal = parseFloat(`${parseInt(p.ballBowled / 6)}.${p.ballBowled % 6}`) || 0;
-						existing.bowling = {
-							wickets: parseInt(p.wicketTaken) || 0,
-							runs: parseInt(p.runGiven) || 0,
-							balls: parseInt(p.ballBowled, 10) || 0,
-							overs: oversVal,
-							maidens: parseInt(p.maidenGiven) || 0,
-							economy: p.ballBowled > 0 ? ((p.runGiven * 6) / p.ballBowled).toFixed(2) : '0.00'
-						};
-					}
+			if (typeof window.computeMatchPlayerRankings === 'function') {
+				const ranked = window.computeMatchPlayerRankings({ ...match, winner: winner || match.winner });
+				allPlayers = Array.isArray(ranked.players) ? ranked.players : [];
+				allPlayers.forEach(pl => {
+					if (!pl.photo) pl.photo = getPlayerPhoto(pl.name, pl.team, pl.id);
 				});
-			});
+				if (ranked.winnerIdx >= 0) winnerIdx = ranked.winnerIdx;
+				hasValidPerformers = allPlayers.some(p => parseFloat(p.mvp) > 0 || p.batting.runs > 0 || p.bowling.wickets > 0);
+				if (isCompleted && !isAbandoned && hasValidPerformers) {
+					potm = ranked.potm || null;
+				}
+			} else {
+				const lineups = match.teamLineUp || [[], []];
+				lineups.forEach((lineup, tIdx) => {
+					if (!Array.isArray(lineup)) return;
+					const teamName = teams[tIdx] || `Team ${tIdx + 1}`;
+					lineup.forEach(p => {
+						if (!p || !p.name) return;
 
-			// Parse fielders from dismissal statuses
-			lineups.forEach((lineup, tIdx) => {
-				if (!Array.isArray(lineup)) return;
-				lineup.forEach(p => {
-					if (!p || !p.status) return;
-					let s = p.status.trim();
-
-					if (s.startsWith('st ')) {
-						let parts = s.substring(3).split(' b ');
-						if (parts.length > 0) {
-							let keeperName = parts[0].trim();
-							let keeper = allPlayers.find(pl => pl.teamIdx !== tIdx && pl.name === keeperName);
-							if (keeper) keeper.fielding.stumpings++;
+						const playerId = Number(p.player_id || p.id) || null;
+						let existing = allPlayers.find(pl => pl.teamIdx === tIdx &&
+							(playerId && pl.id ? pl.id === playerId : pl.name === p.name));
+						if (!existing) {
+							existing = {
+								id: playerId,
+								name: p.name,
+								team: teamName,
+								teamIdx: tIdx,
+								role: p.cricket_role || p.role || '',
+								photo: p.profile_image || getPlayerPhoto(p.name, teamName, playerId),
+								batting: { runs: 0, balls: 0, fours: 0, sixes: 0, sr: '0.00' },
+								hasBatted: false, hasBowled: false,
+								bowling: { wickets: 0, runs: 0, balls: 0, overs: 0, maidens: 0, economy: '0.00' },
+								fielding: { catches: 0, runouts: 0, stumpings: 0 },
+								mvp: 0
+							};
+							allPlayers.push(existing);
 						}
-					}
-					else if (s.startsWith('c ')) {
-						if (s.startsWith('c & b ')) {
-							let bowlerName = s.substring(6).trim();
-							let bowler = allPlayers.find(pl => pl.teamIdx !== tIdx && pl.name === bowlerName);
-							if (bowler) bowler.fielding.catches++;
-						} else {
-							let parts = s.substring(2).split(' b ');
+
+						if (p.hasBatted || Number(p.ballFaced) > 0 || Number(p.runScored) > 0) {
+							existing.hasBatted = true;
+							existing.batting = {
+								runs: parseInt(p.runScored) || 0,
+								balls: parseInt(p.ballFaced) || 0,
+								fours: parseInt(p.fourHitted) || 0,
+								sixes: parseInt(p.sixHitted) || 0,
+								sr: p.ballFaced > 0 ? ((p.runScored * 100) / p.ballFaced).toFixed(2) : '0.00'
+							};
+						}
+
+						if (p.hasBowled || Number(p.ballBowled) > 0 || Number(p.wicketTaken) > 0 || Number(p.runGiven) > 0) {
+							existing.hasBowled = true;
+							let oversVal = parseFloat(`${parseInt(p.ballBowled / 6)}.${p.ballBowled % 6}`) || 0;
+							existing.bowling = {
+								wickets: parseInt(p.wicketTaken) || 0,
+								runs: parseInt(p.runGiven) || 0,
+								balls: parseInt(p.ballBowled, 10) || 0,
+								overs: oversVal,
+								maidens: parseInt(p.maidenGiven) || 0,
+								economy: p.ballBowled > 0 ? ((p.runGiven * 6) / p.ballBowled).toFixed(2) : '0.00'
+							};
+						}
+					});
+				});
+
+				// Parse fielders from dismissal statuses
+				lineups.forEach((lineup, tIdx) => {
+					if (!Array.isArray(lineup)) return;
+					lineup.forEach(p => {
+						if (!p || !p.status) return;
+						let s = p.status.trim();
+
+						if (s.startsWith('st ')) {
+							let parts = s.substring(3).split(' b ');
+							if (parts.length > 0) {
+								let keeperName = parts[0].trim();
+								let keeper = allPlayers.find(pl => pl.teamIdx !== tIdx && pl.name === keeperName);
+								if (keeper) keeper.fielding.stumpings++;
+							}
+						}
+						else if (s.startsWith('c ')) {
+							if (s.startsWith('c & b ')) {
+								let bowlerName = s.substring(6).trim();
+								let bowler = allPlayers.find(pl => pl.teamIdx !== tIdx && pl.name === bowlerName);
+								if (bowler) bowler.fielding.catches++;
+							} else {
+								let parts = s.substring(2).split(' b ');
+								if (parts.length > 0) {
+									let fielderName = parts[0].trim();
+									let fielder = allPlayers.find(pl => pl.teamIdx !== tIdx && pl.name === fielderName);
+									if (fielder) fielder.fielding.catches++;
+								}
+							}
+						}
+						else if (s.startsWith('run out (')) {
+							let parts = s.substring(9).split(')');
 							if (parts.length > 0) {
 								let fielderName = parts[0].trim();
 								let fielder = allPlayers.find(pl => pl.teamIdx !== tIdx && pl.name === fielderName);
-								if (fielder) fielder.fielding.catches++;
+								if (fielder) fielder.fielding.runouts++;
 							}
 						}
-					}
-					else if (s.startsWith('run out (')) {
-						let parts = s.substring(9).split(')');
-						if (parts.length > 0) {
-							let fielderName = parts[0].trim();
-							let fielder = allPlayers.find(pl => pl.teamIdx !== tIdx && pl.name === fielderName);
-							if (fielder) fielder.fielding.runouts++;
-						}
-					}
+					});
 				});
-			});
 
-			// Calculate MVP & Sort
-			allPlayers.forEach(p => { p.mvp = calcMVP(p); });
-			allPlayers.sort((a, b) => b.mvp - a.mvp);
-			const winnerIdx = winner && winner !== 'tied'
-				? teams.findIndex(t => String(t || '').trim().toLowerCase() === String(winner).trim().toLowerCase())
-				: -1;
-			const hasValidPerformers = allPlayers.some(p => parseFloat(p.mvp) > 0 || p.batting.runs > 0 || p.bowling.wickets > 0);
-			let potm = null;
-			if (isCompleted && !isAbandoned && hasValidPerformers) {
-				// CricHeroes rule: if a winning-team player is in Top 3 MVP, pick highest-ranked among them; else overall #1
-				const top3Winner = winnerIdx >= 0
-					? allPlayers.slice(0, 3).find(p => p.teamIdx === winnerIdx && (parseFloat(p.mvp) > 0 || p.batting.runs > 0 || p.bowling.wickets > 0))
-					: null;
-				potm = top3Winner || allPlayers[0];
+				// Calculate MVP & Sort
+				allPlayers.forEach(p => { p.mvp = calcMVP(p); });
+				allPlayers.sort((a, b) => b.mvp - a.mvp);
+				hasValidPerformers = allPlayers.some(p => parseFloat(p.mvp) > 0 || p.batting.runs > 0 || p.bowling.wickets > 0);
+				if (isCompleted && !isAbandoned && hasValidPerformers) {
+					const top3Winner = winnerIdx >= 0
+						? allPlayers.slice(0, 3).find(p => p.teamIdx === winnerIdx && (parseFloat(p.mvp) > 0 || p.batting.runs > 0 || p.bowling.wickets > 0))
+						: null;
+					potm = top3Winner || allPlayers[0];
+				}
 			}
 			if (award && potm) {
 				const mvpAvatar = document.getElementById('sc-match-mvp-avatar');
