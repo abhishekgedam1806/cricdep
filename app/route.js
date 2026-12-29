@@ -7622,6 +7622,49 @@ let loadMatchesHistory = () => {
 };
 
 
+const renderProfileMatchesEmptyState = (container, filters = _profileMatchFilters, hasMatches = false) => {
+	if (!container) return;
+	const hasActiveFilters = countActiveProfileFilters(filters) > 0;
+	let iconCls = 'fa-solid fa-baseball-bat-ball';
+	let ringCls = '';
+	let title = 'No matches yet';
+	let subtitle = 'Matches this player plays or has scheduled will show up here.';
+
+	if (hasMatches && hasActiveFilters) {
+		if (filters.statuses.has('live')) {
+			iconCls = 'fa-solid fa-tower-broadcast';
+			ringCls = ' is-live';
+			title = 'No live matches right now';
+			subtitle = 'Live matches involving this player will show up here as soon as scoring begins.';
+		} else if (filters.statuses.has('upcoming')) {
+			iconCls = 'fa-regular fa-calendar';
+			title = 'No upcoming matches';
+			subtitle = 'Scheduled fixtures and upcoming matches for this player will appear here.';
+		} else if (filters.statuses.has('completed')) {
+			iconCls = 'fa-solid fa-trophy';
+			title = 'No completed matches found';
+			subtitle = 'Completed matches matching your selected filters will show up here.';
+		} else {
+			iconCls = 'fa-solid fa-filter-circle-xmark';
+			title = 'No matches found';
+			subtitle = 'Try adjusting or clearing your selected filters to see matches.';
+		}
+	}
+
+	const ctaHtml = hasActiveFilters
+		? `<button type="button" class="pmf-empty-btn" onclick="window.clearAllProfileMatchFilters()">Show all matches</button>`
+		: '';
+
+	container.innerHTML = `<div class="pmf-empty-state" data-cd-empty="1">
+		<div class="pmf-empty-ring${ringCls}" aria-hidden="true">
+			<div class="pmf-empty-inner"><i class="${iconCls}"></i></div>
+		</div>
+		<h6 class="pmf-empty-title">${title}</h6>
+		<p class="pmf-empty-sub">${subtitle}</p>
+		${ctaHtml}
+	</div>`;
+};
+
 let filterMatchesHistory = () => {
 	const f = _profileMatchFilters;
 	const filtered = (playerAllMatches || []).filter(m => {
@@ -7636,16 +7679,15 @@ let filterMatchesHistory = () => {
 		return true;
 	});
 
-	renderMatchesHistoryCards(filtered);
-	if (filtered.length === 0 && (playerAllMatches || []).length > 0 && countActiveProfileFilters(f) > 0) {
-		const container = document.getElementById("player-matches-history-list");
-		if (container) {
-			container.innerHTML = `<div class="cric-card p-4 text-center text-muted small">
-				<div class="mb-2">No matches match the selected filters.</div>
-				<button type="button" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#E8F5EE;color:#006837;border:1px solid #006837;" onclick="window.clearAllProfileMatchFilters()">Clear filters</button>
-			</div>`;
-		}
+	if (filtered.length === 0) {
+		renderProfileMatchesEmptyState(
+			document.getElementById("player-matches-history-list"),
+			f,
+			(playerAllMatches || []).length > 0
+		);
+		return;
 	}
+	renderMatchesHistoryCards(filtered);
 };
 
 let renderMatchesHistoryCards = (matches) => {
@@ -7653,7 +7695,7 @@ let renderMatchesHistoryCards = (matches) => {
 	if (!container) return;
 
 	if (!matches || matches.length === 0) {
-		container.innerHTML = '<div class="cric-card p-4 text-center text-muted small">No matches found for this player.</div>';
+		renderProfileMatchesEmptyState(container, _profileMatchFilters, (playerAllMatches || []).length > 0);
 		return;
 	}
 

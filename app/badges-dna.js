@@ -3017,8 +3017,9 @@
 		});
 
 		// Unify Player Profile -> Matches (#player-matches-history-list) into Compact No-Logo Card
-		const pCards = document.querySelectorAll('#player-matches-history-list > .cric-card:not([data-cd-compact])');
+		const pCards = document.querySelectorAll('#player-matches-history-list > .cric-card:not([data-cd-compact]):not([data-cd-empty])');
 		pCards.forEach((card) => {
+			if (!card.querySelector('h5') || !card.querySelector('.bg-light .fw-bold.text-dark')) return;
 			card.setAttribute('data-cd-compact', '1');
 			try {
 				const badgeEl = card.querySelector('.badge');
