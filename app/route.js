@@ -7586,8 +7586,68 @@ let renderTeamsList = (teams) => {
 	container.innerHTML = html;
 };
 
+const buildTeamInviteUrl = (teamId) => {
+	const resolvedId = Number(
+		teamId
+		|| document.getElementById("manage-squad-team-id")?.value
+		|| (typeof activeTeamId !== "undefined" ? activeTeamId : 0)
+		|| 0
+	);
+	if (!resolvedId) return "";
+	const cleanPath = (window.location.pathname || "/").replace(/\/index\.html$/i, "/");
+	const url = new URL(cleanPath, window.location.origin);
+	url.searchParams.set("v", "team_view");
+	url.searchParams.set("id", String(resolvedId));
+	return url.toString();
+};
+window.buildTeamInviteUrl = buildTeamInviteUrl;
+
+const setManageSquadLinkFeedback = (message, isError = false) => {
+	const statusEl = document.getElementById("manage-squad-link-status");
+	if (!statusEl) return;
+	statusEl.textContent = message;
+	statusEl.className = isError
+		? "small fw-bold text-danger text-center mb-2"
+		: "small fw-bold text-success text-center mb-2";
+	statusEl.hidden = false;
+	clearTimeout(window._manageSquadLinkTimer);
+	window._manageSquadLinkTimer = setTimeout(() => {
+		const el = document.getElementById("manage-squad-link-status");
+		if (el) el.hidden = true;
+	}, 2600);
+};
+
+const copyTeamInviteText = async (text) => {
+	if (!text) return false;
+	if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && window.isSecureContext) {
+		try {
+			await navigator.clipboard.writeText(text);
+			return true;
+		} catch (_) {
+			// Fall back to execCommand when clipboard API is unavailable or blocked
+		}
+	}
+	try {
+		const ta = document.createElement("textarea");
+		ta.value = text;
+		ta.setAttribute("readonly", "");
+		ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+		const host = document.getElementById("manageSquadModal") || document.body;
+		host.appendChild(ta);
+		ta.focus();
+		ta.select();
+		ta.setSelectionRange(0, text.length);
+		const copied = document.execCommand("copy");
+		ta.remove();
+		return Boolean(copied);
+	} catch (_) {
+		return false;
+	}
+};
+
 let openManageSquadModal = (teamId, teamName, qrId) => {
-	document.getElementById("manage-squad-team-id").value = teamId;
+	const resolvedTeamId = Number(teamId || (typeof activeTeamId !== "undefined" ? activeTeamId : 0) || 0) || "";
+	document.getElementById("manage-squad-team-id").value = resolvedTeamId;
 
 	if (!teamName || String(teamName) === 'undefined') {
 		let domName = document.getElementById("team-view-name")?.innerText?.trim()
@@ -7595,7 +7655,7 @@ let openManageSquadModal = (teamId, teamName, qrId) => {
 		teamName = domName || "Team";
 	}
 	if (!qrId || String(qrId) === 'undefined') {
-		qrId = "T" + teamId;
+		qrId = resolvedTeamId ? ("T" + resolvedTeamId) : "";
 	}
 
 	let titleEl = document.getElementById("add-player-team-name-title");
@@ -7607,8 +7667,18 @@ let openManageSquadModal = (teamId, teamName, qrId) => {
 	let qrIdEl = document.getElementById("qr-team-id");
 	if (qrIdEl) qrIdEl.innerText = qrId;
 
+	const inviteUrl = buildTeamInviteUrl(resolvedTeamId);
+	const linkPreviewEl = document.getElementById("manage-squad-team-link");
+	if (linkPreviewEl) {
+		linkPreviewEl.textContent = inviteUrl || "Team invite link unavailable";
+	}
+	const linkStatusEl = document.getElementById("manage-squad-link-status");
+	if (linkStatusEl) linkStatusEl.hidden = true;
+
 	let qrImg = document.getElementById("qr-code-img");
-	if (qrImg) qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&ecc=H&margin=6&data=${encodeURIComponent(window.location.origin + '/?v=team_view&id=' + teamId)}`;
+	if (qrImg && inviteUrl) {
+		qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&ecc=H&margin=6&data=${encodeURIComponent(inviteUrl)}`;
+	}
 
 	let modalEl = document.getElementById("manageSquadModal");
 	let modal = bootstrap.Modal.getInstance(modalEl);
@@ -7616,6 +7686,58 @@ let openManageSquadModal = (teamId, teamName, qrId) => {
 		modal = new bootstrap.Modal(modalEl);
 	}
 	modal.show();
+};
+
+window.copyManageSquadTeamLink = async () => {
+	const inviteUrl = buildTeamInviteUrl();
+	if (!inviteUrl) {
+		setManageSquadLinkFeedback("Unable to generate link for this team.", true);
+		return false;
+	}
+	const copied = await copyTeamInviteText(inviteUrl);
+	if (copied) {
+		setManageSquadLinkFeedback("Team link copied! Share it with players or captains.");
+		return true;
+	}
+	setManageSquadLinkFeedback("Unable to auto-copy. Please copy the link shown above.", true);
+	return false;
+};
+
+window.shareManageSquadTeamLink = async () => {
+	const inviteUrl = buildTeamInviteUrl();
+	if (!inviteUrl) {
+		setManageSquadLinkFeedback("Unable to generate link for this team.", true);
+		return;
+	}
+	const teamName = document.getElementById("add-player-team-name-title")?.innerText?.trim() || "Team";
+	if (navigator.share) {
+		try {
+			await navigator.share({
+				title: `${teamName} - CricketDep Team`,
+				text: `Open "${teamName}" on CricketDep to view squad or add players:`,
+				url: inviteUrl
+			});
+			return;
+		} catch (err) {
+			if (err && err.name === "AbortError") return;
+		}
+	}
+	await window.copyManageSquadTeamLink();
+};
+
+window.shareManageSquadWhatsApp = () => {
+	const inviteUrl = buildTeamInviteUrl();
+	if (!inviteUrl) {
+		setManageSquadLinkFeedback("Unable to generate link for this team.", true);
+		return;
+	}
+	const teamName = document.getElementById("add-player-team-name-title")?.innerText?.trim() || "Team";
+	const message = `Join "${teamName}" on CricketDep!\nOpen team link: ${inviteUrl}`;
+	const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+	const popup = window.open(waUrl, "_blank", "noopener");
+	if (!popup) {
+		window.location.href = waUrl;
+	}
 };
 
 let openAddViaPhoneModal = () => {
