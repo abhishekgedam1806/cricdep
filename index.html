@@ -16,7 +16,7 @@
 		href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@300;400;500;600;700;800&display=swap">
 	<link rel="stylesheet" href="assets/bootstrap.min.css">
 	<link rel="stylesheet" href="assets/style.css?v=1.9.48">
-	<link rel="preload" href="app/route.js?v=3.7.41" as="script">
+	<link rel="preload" href="app/route.js?v=3.7.42" as="script">
 	<link rel="preload" href="app/badges-dna.js?v=1.7.42" as="script">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
@@ -903,7 +903,7 @@
 				window.__cricBootRetries += 1;
 				const attempt = window.__cricBootRetries;
 				const s = document.createElement('script');
-				s.src = `app/route.js?v=3.7.41&retry=${attempt}_${Date.now()}`;
+				s.src = `app/route.js?v=3.7.42&retry=${attempt}_${Date.now()}`;
 				s.onload = function () {
 					retryingNow = false;
 					if (!window.__cricRouteReady) {
@@ -1425,7 +1425,7 @@
 	<script src="assets/cric-icons.js?v=1.0.3"></script>
 	<script src="app/ground-search.js?v=1.0.7"></script>
 	<script src="app/wagon-wheel.js?v=1.0.0"></script>
-	<script src="app/route.js?v=3.7.41"></script>
+	<script src="app/route.js?v=3.7.42"></script>
 	<script type="module" src="app/firebase-auth.js?v=1"></script>
 	<script src="app/badges-dna.js?v=1.7.42"></script>
 	<script src="app/setup.js?v=2.4.12"></script>
@@ -2223,6 +2223,63 @@
 						</div>
 					</div>
 
+					<!-- Option 5: Team Squad Poster -->
+					<div class="card border-0 shadow-sm mb-2 rounded-3 overflow-hidden"
+						onclick="window.openTeamSquadPoster && window.openTeamSquadPoster(document.getElementById('manage-squad-team-id')?.value)"
+						style="cursor: pointer;">
+						<div class="card-body p-3 d-flex align-items-center">
+							<div class="rounded-circle d-flex justify-content-center align-items-center"
+								style="width: 45px; height: 45px; background: #E8F5EE; color: #006837;">
+								<i class="fas fa-image fa-lg"></i>
+							</div>
+							<div class="ms-3 flex-grow-1">
+								<h6 class="mb-1 fw-bold text-dark" style="font-size: 15px;">Team Squad Poster</h6>
+								<p class="text-muted mb-0" style="font-size: 12px;">Generate HD squad poster with Captain, Roles &amp; Logo for WhatsApp.</p>
+							</div>
+						</div>
+					</div>
+
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Broadcast Poster Studio Modal (Team Squad / MVP / Match Poster) -->
+	<div class="modal fade" id="cdPosterModal" tabindex="-1" aria-labelledby="cd-poster-title" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered" style="max-width: 440px; margin: 0.75rem auto;">
+			<div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 20px; background: #0B1220; color: #FFFFFF;">
+				<div class="modal-header border-0 px-3 pt-3 pb-2 d-flex align-items-center justify-content-between" style="background: rgba(255,255,255,0.03);">
+					<div class="min-w-0">
+						<span class="badge rounded-pill mb-1" style="background:#006837;font-size:10px;letter-spacing:0.5px;">CRICKETDEP STUDIO</span>
+						<h6 class="modal-title fw-bold text-white mb-0 text-truncate" id="cd-poster-title" style="font-size: 15.5px;">Match Poster</h6>
+						<div class="small text-truncate" id="cd-poster-subtitle" style="color:#94A3B8;font-size:11px;">HD PNG · Ready for WhatsApp &amp; Instagram</div>
+					</div>
+					<button type="button" class="btn-close btn-close-white flex-shrink-0" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div id="cd-poster-switcher" class="px-3 pt-2 d-flex gap-2 d-none">
+					<button type="button" id="cd-sw-mvp" class="btn btn-sm flex-fill rounded-pill fw-bold" style="font-size:12px;" onclick="window.openScorecardPosterModal && window.openScorecardPosterModal('mvp')">
+						<i class="fas fa-award me-1"></i>MVP Poster
+					</button>
+					<button type="button" id="cd-sw-match" class="btn btn-sm flex-fill rounded-pill fw-bold" style="font-size:12px;" onclick="window.openScorecardPosterModal && window.openScorecardPosterModal('match')">
+						<i class="fas fa-trophy me-1"></i>Match Poster
+					</button>
+				</div>
+				<div class="modal-body px-3 py-2 text-center">
+					<div class="p-2 rounded-4" style="background: #111827; border: 1px solid rgba(255,255,255,0.09);">
+						<canvas id="cd-poster-canvas" width="1080" height="1350" style="width:100%;max-height:54dvh;object-fit:contain;border-radius:12px;display:block;margin:0 auto;"></canvas>
+					</div>
+					<p id="cd-poster-status" class="small mb-0 mt-2 fw-semibold" style="color:#86EFAC;font-size:11.5px;" role="status"></p>
+				</div>
+				<div class="modal-footer border-0 px-3 pb-3 pt-1 d-flex gap-2">
+					<button type="button" class="btn flex-grow-1 rounded-pill fw-bold text-white py-2 d-inline-flex align-items-center justify-content-center gap-2" style="background:#128C7E;border-color:#128C7E;font-size:12.5px;" onclick="window.shareCurrentCricPoster && window.shareCurrentCricPoster()">
+						<i class="fab fa-whatsapp"></i><span>WhatsApp / Share</span>
+					</button>
+					<button type="button" class="btn rounded-pill fw-bold px-3 py-2 d-inline-flex align-items-center justify-content-center gap-1" style="background:#E8F5EE;color:#006837;border:1px solid #86EFAC;font-size:12.5px;" onclick="window.downloadCurrentCricPoster && window.downloadCurrentCricPoster()">
+						<i class="fas fa-download"></i><span>Save PNG</span>
+					</button>
+					<button type="button" class="btn btn-outline-light rounded-pill fw-bold px-3 py-2 d-inline-flex align-items-center justify-content-center gap-1" style="font-size:12.5px;" onclick="window.downloadCurrentCricPosterPdf && window.downloadCurrentCricPosterPdf()">
+						<i class="fas fa-file-pdf"></i><span>PDF</span>
+					</button>
 				</div>
 			</div>
 		</div>

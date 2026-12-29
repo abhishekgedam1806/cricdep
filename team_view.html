@@ -412,7 +412,7 @@ body:has(#club-head) #cric-top-header{display:none!important}
  </div>
  <h1><span id="team-view-name">Loading team…</span> <i hidden id="club-check" class="fas fa-circle-check" title="Verified team"></i></h1>
  <div class="club-meta"><div><i class="fas fa-location-dot"></i> <span id="club-city"></span></div><div><i>#</i> Team ID · <span id="club-code"></span></div></div>
- <div class="club-line"><span id="team-view-subtitle"></span><button onclick="openTeamCompareModal(document.getElementById('team-view-id').value)"><i class="fas fa-scale-balanced"></i> Compare</button></div>
+ <div class="club-line"><span id="team-view-subtitle"></span><div class="d-flex align-items-center gap-2 flex-wrap justify-content-end"><button type="button" onclick="window.openTeamSquadPoster && window.openTeamSquadPoster()"><i class="fas fa-image"></i> Team Poster</button><button onclick="openTeamCompareModal(document.getElementById('team-view-id').value)"><i class="fas fa-scale-balanced"></i> Compare</button></div></div>
  <div id="team-view-membership-status" class="small text-muted" role="status"></div>
 </section>
 <dialog id="club-share" aria-labelledby="club-share-title">

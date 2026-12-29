@@ -2418,7 +2418,12 @@
 	</style>
 
 	<section id="sc-panel-mvp" class="sc-tab-panel d-none" aria-labelledby="sc-mvp-heading">
-		<h2 id="sc-mvp-heading" class="h6 fw-bold mb-1">MVP contributions</h2>
+		<div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+			<h2 id="sc-mvp-heading" class="h6 fw-bold mb-0">MVP contributions</h2>
+			<button type="button" class="btn btn-sm rounded-pill fw-bold d-inline-flex align-items-center gap-1" style="background:#FFFBEB;color:#92400E;border:1px solid #FDE68A;font-size:11.5px;padding:4px 12px;" onclick="window.openScorecardPosterModal ? window.openScorecardPosterModal('mvp') : handleShare('Poster')">
+				<i class="fas fa-award"></i><span>MVP Poster</span>
+			</button>
+		</div>
 		<p id="sc-mvp-status" class="small text-muted mb-2" role="status"></p>
 		<ol id="sc-mvp-list" class="sc-mvp-list"></ol>
 	</section>
@@ -6465,6 +6470,10 @@
 				window.print();
 			}
 		} else if (type === 'Poster') {
+			if (typeof window.openScorecardPosterModal === 'function') {
+				window.openScorecardPosterModal('mvp');
+				return;
+			}
 			const getText = id => (document.getElementById(id)?.textContent || '').trim();
 			const teamA = getText('sc-hero-name-0') || 'Team A';
 			const teamB = getText('sc-hero-name-1') || 'Team B';
