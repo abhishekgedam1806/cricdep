@@ -14933,8 +14933,668 @@ let exportPointsTableCSV = () => {
 };
 window.exportPointsTableCSV = exportPointsTableCSV;
 
+const pdfCleanText = (val) => {
+	let s = String(val ?? '');
+	s = s
+		.replace(/[\u2013\u2014]/g, '-')
+		.replace(/[\u2022\u00B7]/g, '-')
+		.replace(/\u00D7/g, 'x')
+		.replace(/[\u2018\u2019]/g, "'")
+		.replace(/[\u201C\u201D]/g, '"')
+		.replace(/\u20B9/g, 'Rs.')
+		.replace(/\u2026/g, '...')
+		.replace(/\u00A0/g, ' ')
+		.replace(/[^\x20-\x7E]/g, '');
+	return s.replace(/\s+/g, ' ').trim();
+};
+
+const pdfEscLiteral = (str) => pdfCleanText(str)
+	.replace(/\\/g, '\\\\')
+	.replace(/\(/g, '\\(')
+	.replace(/\)/g, '\\)');
+
+const pdfApproxWidth = (str, size, bold = false) => {
+	const clean = pdfCleanText(str);
+	let units = 0;
+	for (let i = 0; i < clean.length; i++) {
+		const c = clean[i];
+		if ("ijlI1.,:;|!' ".includes(c)) units += 0.30;
+		else if ("ftr()-/[]".includes(c)) units += 0.38;
+		else if ("mwMWGOQDHNU%".includes(c)) units += 0.80;
+		else if (c >= 'A' && c <= 'Z') units += 0.66;
+		else units += 0.54;
+	}
+	return units * size * (bold ? 1.06 : 1.0);
+};
+
+const pdfTruncate = (str, maxW, size, bold = false) => {
+	let clean = pdfCleanText(str);
+	if (!maxW || pdfApproxWidth(clean, size, bold) <= maxW) return clean;
+	while (clean.length > 1 && pdfApproxWidth(clean + '...', size, bold) > maxW) {
+		clean = clean.slice(0, -1);
+	}
+	return (clean + '...').trim();
+};
+
+const pdfWrapLines = (str, maxW, size, bold = false, maxLines = 4) => {
+	const words = pdfCleanText(str).split(' ').filter(Boolean);
+	if (!words.length) return [];
+	const lines = [];
+	let cur = '';
+	for (let i = 0; i < words.length; i++) {
+		const w = words[i];
+		const cand = cur ? `${cur} ${w}` : w;
+		if (pdfApproxWidth(cand, size, bold) <= maxW || !cur) {
+			cur = cand;
+		} else {
+			lines.push(pdfTruncate(cur, maxW, size, bold));
+			if (lines.length >= maxLines - 1) {
+				lines.push(pdfTruncate(words.slice(i).join(' '), maxW, size, bold));
+				return lines;
+			}
+			cur = w;
+		}
+	}
+	if (cur) lines.push(pdfTruncate(cur, maxW, size, bold));
+	return lines;
+};
+
+function createCricPdfBuilder(contHeaderTitle = 'CricketDep Match Scorecard (cont.)', footerRightUrl = 'CricketDep') {
+	const PAGE_W = 595;
+	const PAGE_H = 842;
+	const MARGIN_L = 32;
+	const MARGIN_R = 32;
+	const CONTENT_W = PAGE_W - MARGIN_L - MARGIN_R;
+	const BOTTOM_Y = 790;
+	const pages = [];
+	let cmds = [];
+	let y = 32;
+
+	const toPdfY = (yTop) => (PAGE_H - yTop).toFixed(2);
+	const rgbStr = (c) => `${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(3)}`;
+
+	const startPage = (isCont = false) => {
+		if (cmds.length > 0) pages.push(cmds.join('\n'));
+		cmds = [];
+		y = 32;
+		if (isCont) {
+			rectFill(0, 0, PAGE_W, 30, [0, 0.408, 0.216]);
+			text(MARGIN_L, 19, contHeaderTitle, { size: 9.5, bold: true, color: [1, 1, 1], maxW: CONTENT_W });
+			y = 44;
+		}
+	};
+
+	const ensureSpace = (neededH) => {
+		if (y + neededH > BOTTOM_Y) {
+			startPage(true);
+		}
+	};
+
+	const rectFill = (x, yTop, w, h, color) => {
+		const yBottom = PAGE_H - yTop - h;
+		cmds.push(`${rgbStr(color)} rg ${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+	};
+
+	const rectStroke = (x, yTop, w, h, color, lw = 0.6) => {
+		const yBottom = PAGE_H - yTop - h;
+		cmds.push(`${lw.toFixed(2)} w ${rgbStr(color)} RG ${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+	};
+
+	const hLine = (x1, x2, yTop, color, lw = 0.6) => {
+		const py = toPdfY(yTop);
+		cmds.push(`${lw.toFixed(2)} w ${rgbStr(color)} RG ${x1.toFixed(2)} ${py} m ${x2.toFixed(2)} ${py} l S`);
+	};
+
+	const text = (x, baselineYTop, str, opts = {}) => {
+		const size = opts.size || 9;
+		const bold = !!opts.bold;
+		const color = opts.color || [0.06, 0.09, 0.16];
+		const align = opts.align || 'left';
+		let val = opts.maxW ? pdfTruncate(str, opts.maxW, size, bold) : pdfCleanText(str);
+		if (!val) return;
+		const tw = pdfApproxWidth(val, size, bold);
+		let drawX = x;
+		if (align === 'right') drawX = x - tw;
+		else if (align === 'center') drawX = x - (tw / 2);
+		cmds.push(`BT /${bold ? 'F2' : 'F1'} ${size.toFixed(1)} Tf ${rgbStr(color)} rg 1 0 0 1 ${drawX.toFixed(2)} ${toPdfY(baselineYTop)} Tm (${pdfEscLiteral(val)}) Tj ET`);
+	};
+
+	startPage(false);
+
+	const toBytes = () => {
+		const allPages = [...pages, cmds.join('\n')];
+		const totalPages = allPages.length;
+		const finalizedStreams = allPages.map((streamBody, idx) => {
+			const footer = [
+				`0.60 w 0.886 0.910 0.941 RG ${MARGIN_L.toFixed(2)} 34.00 m ${(PAGE_W - MARGIN_R).toFixed(2)} 34.00 l S`,
+				`BT /F1 8.0 Tf 0.392 0.455 0.545 rg 1 0 0 1 ${MARGIN_L.toFixed(2)} 20.00 Tm (${pdfEscLiteral(footerRightUrl)}) Tj ET`,
+				`BT /F1 8.0 Tf 0.392 0.455 0.545 rg 1 0 0 1 ${(PAGE_W - MARGIN_R - pdfApproxWidth(`Page ${idx + 1} of ${totalPages}`, 8)).toFixed(2)} 20.00 Tm (${pdfEscLiteral(`Page ${idx + 1} of ${totalPages}`)}) Tj ET`
+			].join('\n');
+			return `${streamBody}\n${footer}`;
+		});
+
+		const objects = [];
+		const pageObjIds = [];
+		objects.push('<< /Type /Catalog /Pages 2 0 R >>'); // 1
+		objects.push(''); // 2: Pages placeholder
+		objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'); // 3: /F1
+		objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'); // 4: /F2
+
+		finalizedStreams.forEach((content) => {
+			const contentObjId = objects.length + 1;
+			objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+			const pageObjId = objects.length + 1;
+			pageObjIds.push(pageObjId);
+			objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentObjId} 0 R >>`);
+		});
+
+		objects[1] = `<< /Type /Pages /Kids [${pageObjIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageObjIds.length} >>`;
+
+		let pdf = '%PDF-1.4\n';
+		const offsets = [0];
+		objects.forEach((body, idx) => {
+			offsets.push(pdf.length);
+			pdf += `${idx + 1} 0 obj\n${body}\nendobj\n`;
+		});
+
+		const xrefOffset = pdf.length;
+		pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+		for (let i = 1; i <= objects.length; i++) {
+			pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+		}
+		pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+
+		const bytes = new Uint8Array(pdf.length);
+		for (let i = 0; i < pdf.length; i++) {
+			bytes[i] = pdf.charCodeAt(i) & 0xff;
+		}
+		return bytes;
+	};
+
+	return {
+		PAGE_W,
+		MARGIN_L,
+		MARGIN_R,
+		CONTENT_W,
+		get y() { return y; },
+		set y(val) { y = val; },
+		ensureSpace,
+		rectFill,
+		rectStroke,
+		hLine,
+		text,
+		toBytes
+	};
+}
+
+const buildCricketDepScorecardPdfBytes = (match) => {
+	const teams = Array.isArray(match?.teams) && match.teams.length >= 2 ? match.teams : ['Team 1', 'Team 2'];
+	const sb = Array.isArray(match?.teamScoreboard) ? match.teamScoreboard : [{}, {}];
+	const lineups = Array.isArray(match?.teamLineUp) ? match.teamLineUp : [[], []];
+	const bpo = Math.max(1, parseInt(match?.ballsPerOver || match?.rules?.ballsPerOver || 6, 10) || 6);
+	const fmtOv = (balls) => `${Math.floor((Number(balls) || 0) / bpo)}.${(Number(balls) || 0) % bpo}`;
+
+	let firstBatTrack = 0;
+	let secondBatTrack = 1;
+	if (match?.firstBat && teams.includes(match.firstBat)) {
+		firstBatTrack = teams.indexOf(match.firstBat);
+		secondBatTrack = firstBatTrack === 0 ? 1 : 0;
+	} else if (match?.tossWonBy && match?.tossDecision && teams.includes(match.tossWonBy)) {
+		const ti = teams.indexOf(match.tossWonBy);
+		firstBatTrack = String(match.tossDecision).toLowerCase() === 'bat' ? ti : (ti === 0 ? 1 : 0);
+		secondBatTrack = firstBatTrack === 0 ? 1 : 0;
+	}
+
+	const t1Name = capitalizeTeamName(teams[firstBatTrack] || 'Team 1');
+	const t2Name = capitalizeTeamName(teams[secondBatTrack] || 'Team 2');
+	const sb1 = sb[firstBatTrack] || {};
+	const sb2 = sb[secondBatTrack] || {};
+	const r1 = parseInt(sb1.totalRunScored, 10) || 0;
+	const w1 = parseInt(sb1.wicketFall, 10) || 0;
+	const b1 = parseInt(sb1.ballsPlayed, 10) || 0;
+	const r2 = parseInt(sb2.totalRunScored, 10) || 0;
+	const w2 = parseInt(sb2.wicketFall, 10) || 0;
+	const b2 = parseInt(sb2.ballsPlayed, 10) || 0;
+
+	const isFinished = ['completed', 'finalized', 'abandoned', 'cancelled'].includes(String(match?.status || '').toLowerCase())
+		|| Number(match?.verdictFlag) === 4
+		|| /won|tied|drawn|abandoned|cancelled|no result/i.test(String(match?.verdict || ''));
+	let verdictText = '';
+	if (typeof window.formatCricketMatchResult === 'function') {
+		verdictText = window.formatCricketMatchResult(match) || '';
+	}
+	if (!verdictText) {
+		verdictText = match?.verdict || (isFinished ? (match?.winner ? `${match.winner} won` : 'Match Completed') : 'Match In Progress');
+	}
+
+	const matchCode = match?.match_code || (match?.dbMatchId ? `CD-M${String(match.dbMatchId).padStart(5, '0')}` : '');
+	const tourTitle = String(match?.tournament_name || match?.seriesName || match?.series_name || match?.title || `${t1Name} vs ${t2Name}`).trim();
+	const rawDt = match?.startTime || match?.start_time || match?.created_at || '';
+	const dtTxt = (typeof window.formatCricDateTime === 'function' && rawDt) ? window.formatCricDateTime(rawDt, true) : String(rawDt || '');
+	const venueTxt = (match?.venue && String(match.venue).trim().toLowerCase() !== 'venue') ? String(match.venue).trim() : '';
+	const formatMeta = [
+		match?.noOfOvers ? `${match.noOfOvers} Ov` : '',
+		match?.matchType || match?.type || '',
+		match?.ballType ? `${match.ballType} Ball` : ''
+	].filter(Boolean).join(' · ');
+
+	const potm = (typeof window.findScorecardMvpWinner === 'function') ? window.findScorecardMvpWinner(match) : null;
+	const potmText = potm && potm.name
+		? `Player of the Match: ${potm.name} (${potm.runs || 0} runs, ${potm.wickets || 0} wkts, ${Math.round(Number(potm.mvp) || 0)} MVP)`
+		: '';
+
+	const doc = createCricPdfBuilder(`CricketDep · ${t1Name} vs ${t2Name}`, `Generated by CricketDep${matchCode ? ' · ' + matchCode : ''}`);
+	const L = doc.MARGIN_L;
+	const R = doc.PAGE_W - doc.MARGIN_R;
+	const W = doc.CONTENT_W;
+
+	// Brand Header
+	doc.rectFill(0, 0, doc.PAGE_W, 56, [0, 0.408, 0.216]);
+	doc.text(L, 24, 'CRICKETDEP', { size: 15, bold: true, color: [1, 1, 1] });
+	doc.text(L, 38, 'OFFICIAL MATCH SCORECARD', { size: 8.5, bold: true, color: [0.75, 0.93, 0.82] });
+	if (matchCode) doc.text(R, 24, matchCode, { size: 11, bold: true, color: [1, 1, 1], align: 'right' });
+	if (dtTxt) doc.text(R, 38, dtTxt, { size: 8.5, color: [0.85, 0.96, 0.89], align: 'right' });
+
+	doc.y = 68;
+
+	// Match Summary Card
+	const summaryH = potmText ? 112 : 96;
+	doc.rectFill(L, doc.y, W, summaryH, [0.973, 0.980, 0.988]);
+	doc.rectStroke(L, doc.y, W, summaryH, [0.886, 0.910, 0.941], 0.7);
+
+	const metaSub = [venueTxt, formatMeta].filter(Boolean).join(' · ');
+	doc.text(L + 12, doc.y + 15, tourTitle, { size: 10.5, bold: true, color: [0.059, 0.090, 0.165], maxW: W - 24 });
+	if (metaSub) doc.text(L + 12, doc.y + 27, metaSub, { size: 8.0, color: [0.392, 0.455, 0.545], maxW: W - 24 });
+
+	doc.hLine(L + 12, R - 12, doc.y + 34, [0.886, 0.910, 0.941], 0.5);
+
+	doc.text(L + 12, doc.y + 49, t1Name, { size: 10.5, bold: true, color: [0.059, 0.090, 0.165], maxW: W - 150 });
+	doc.text(R - 12, doc.y + 49, b1 > 0 || r1 > 0 || w1 > 0 ? `${r1}/${w1} (${fmtOv(b1)} Ov)` : 'Yet to bat', { size: 10.5, bold: true, color: [0.059, 0.090, 0.165], align: 'right' });
+
+	doc.text(L + 12, doc.y + 65, t2Name, { size: 10.5, bold: true, color: [0.059, 0.090, 0.165], maxW: W - 150 });
+	doc.text(R - 12, doc.y + 65, b2 > 0 || r2 > 0 || w2 > 0 ? `${r2}/${w2} (${fmtOv(b2)} Ov)` : 'Yet to bat', { size: 10.5, bold: true, color: [0.059, 0.090, 0.165], align: 'right' });
+
+	const verdictBg = isFinished ? [0.910, 0.961, 0.933] : [0.996, 0.949, 0.949];
+	const verdictCol = isFinished ? [0, 0.408, 0.216] : [0.863, 0.149, 0.149];
+	doc.rectFill(L + 10, doc.y + 73, W - 20, 17, verdictBg);
+	doc.text(L + 16, doc.y + 84.5, verdictText, { size: 8.8, bold: true, color: verdictCol, maxW: W - 32 });
+
+	if (potmText) {
+		doc.text(L + 12, doc.y + 103, potmText, { size: 8.3, bold: true, color: [0.20, 0.26, 0.34], maxW: W - 24 });
+	}
+	doc.y += summaryH + 14;
+
+	// Render Both Innings
+	const renderInnings = (trackIdx, innNum) => {
+		const teamLabel = capitalizeTeamName(teams[trackIdx] || `Team ${innNum}`);
+		const curSb = sb[trackIdx] || {};
+		const runs = parseInt(curSb.totalRunScored, 10) || 0;
+		const wkts = parseInt(curSb.wicketFall, 10) || 0;
+		const balls = parseInt(curSb.ballsPlayed, 10) || 0;
+		const crr = balls > 0 ? ((runs / balls) * bpo).toFixed(2) : '0.00';
+
+		const battersRaw = Array.isArray(lineups[trackIdx]) ? [...lineups[trackIdx]] : [];
+		battersRaw.sort((a, b) => (a?.batPosition ?? 999) - (b?.batPosition ?? 999));
+		const batted = [];
+		const didNotBat = [];
+		battersRaw.forEach(p => {
+			if (!p || !p.name) return;
+			const stLow = String(p.status || '').trim().toLowerCase();
+			const hasBat = p.hasBatted === true || Number(p.runScored) > 0 || Number(p.ballFaced) > 0 || (stLow !== '' && stLow !== 'yet to bat' && stLow !== 'did not bat');
+			if (hasBat) batted.push(p);
+			else didNotBat.push(p.name);
+		});
+
+		const bowlersRaw = Array.isArray(lineups[1 - trackIdx]) ? [...lineups[1 - trackIdx]] : [];
+		bowlersRaw.sort((a, b) => (a?.bowlPosition ?? 999) - (b?.bowlPosition ?? 999));
+		const bowled = bowlersRaw.filter(bw => bw && bw.name && (bw.hasBowled || Number(bw.ballBowled) > 0 || Number(bw.wicketTaken) > 0 || Number(bw.runGiven) > 0));
+
+		if (balls === 0 && batted.length === 0 && bowled.length === 0) {
+			doc.ensureSpace(44);
+			doc.rectFill(L, doc.y, W, 22, [0.059, 0.090, 0.165]);
+			doc.text(L + 10, doc.y + 14.5, `${innNum === 1 ? '1ST' : '2ND'} INNINGS: ${teamLabel.toUpperCase()}`, { size: 9, bold: true, color: [1, 1, 1], maxW: W - 120 });
+			doc.text(R - 10, doc.y + 14.5, 'Yet to bat', { size: 9, bold: true, color: [0.8, 0.85, 0.9], align: 'right' });
+			doc.y += 32;
+			return;
+		}
+
+		doc.ensureSpace(64);
+		doc.rectFill(L, doc.y, W, 22, [0.059, 0.090, 0.165]);
+		doc.text(L + 10, doc.y + 14.5, `${innNum === 1 ? '1ST' : '2ND'} INNINGS: ${teamLabel.toUpperCase()}`, { size: 9, bold: true, color: [1, 1, 1], maxW: W - 200 });
+		doc.text(R - 10, doc.y + 14.5, `${runs}/${wkts} (${fmtOv(balls)} Ov · CRR ${crr})`, { size: 9, bold: true, color: [1, 1, 1], align: 'right' });
+		doc.y += 24;
+
+		// Batting Header
+		const drawBatHeader = () => {
+			doc.rectFill(L, doc.y, W, 18, [0.945, 0.961, 0.976]);
+			doc.text(L + 8, doc.y + 12, 'BATTER', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412] });
+			doc.text(L + 152, doc.y + 12, 'DISMISSAL', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412] });
+			doc.text(R - 150, doc.y + 12, 'R', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+			doc.text(R - 118, doc.y + 12, 'B', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+			doc.text(R - 86, doc.y + 12, '4s', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+			doc.text(R - 54, doc.y + 12, '6s', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+			doc.text(R - 8, doc.y + 12, 'SR', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+			doc.hLine(L, R, doc.y + 18, [0.886, 0.910, 0.941], 0.6);
+			doc.y += 18;
+		};
+		drawBatHeader();
+
+		batted.forEach((p, idx) => {
+			if (doc.y + 18 > 786) {
+				doc.ensureSpace(40);
+				drawBatHeader();
+			}
+			if (idx % 2 === 1) doc.rectFill(L, doc.y, W, 17, [0.984, 0.988, 0.992]);
+			const r = parseInt(p.runScored, 10) || 0;
+			const bf = parseInt(p.ballFaced, 10) || 0;
+			const f4 = parseInt(p.fourHitted, 10) || 0;
+			const s6 = parseInt(p.sixHitted, 10) || 0;
+			const sr = bf > 0 ? ((r * 100) / bf).toFixed(1) : '0.0';
+			const stTxt = String(p.status || 'not out').trim();
+			const isNotOut = stTxt.toLowerCase().startsWith('not out');
+
+			doc.text(L + 8, doc.y + 11.5, `${p.name}${isNotOut ? ' *' : ''}`, { size: 8.5, bold: true, color: [0.059, 0.090, 0.165], maxW: 138 });
+			doc.text(L + 152, doc.y + 11.5, stTxt, { size: 7.8, color: isNotOut ? [0, 0.408, 0.216] : [0.392, 0.455, 0.545], maxW: 196 });
+			doc.text(R - 150, doc.y + 11.5, String(r), { size: 8.5, bold: true, color: [0.059, 0.090, 0.165], align: 'right' });
+			doc.text(R - 118, doc.y + 11.5, String(bf), { size: 8.3, color: [0.278, 0.333, 0.412], align: 'right' });
+			doc.text(R - 86, doc.y + 11.5, String(f4), { size: 8.3, color: [0.278, 0.333, 0.412], align: 'right' });
+			doc.text(R - 54, doc.y + 11.5, String(s6), { size: 8.3, color: [0.278, 0.333, 0.412], align: 'right' });
+			doc.text(R - 8, doc.y + 11.5, sr, { size: 8.3, bold: true, color: [0.20, 0.26, 0.34], align: 'right' });
+			doc.hLine(L, R, doc.y + 17, [0.945, 0.961, 0.976], 0.4);
+			doc.y += 17;
+		});
+
+		// Extras & Total
+		const wdCnt = curSb.wideRuns !== undefined ? (parseInt(curSb.wideRuns, 10) || 0) : bowled.reduce((s, bw) => s + (parseInt(bw.wideGiven, 10) || 0), 0);
+		const nbCnt = curSb.noBallRuns !== undefined ? (parseInt(curSb.noBallRuns, 10) || 0) : bowled.reduce((s, bw) => s + (parseInt(bw.noBallGiven, 10) || 0), 0);
+		const bCnt = parseInt(curSb.byeRuns, 10) || 0;
+		const lbCnt = parseInt(curSb.legByeRuns, 10) || 0;
+		const pCnt = parseInt(curSb.penaltyRuns, 10) || 0;
+		const extTotal = parseInt(curSb.runsFromExtras, 10) || (wdCnt + nbCnt + bCnt + lbCnt + pCnt);
+
+		doc.ensureSpace(24);
+		doc.rectFill(L, doc.y, W, 19, [0.945, 0.961, 0.976]);
+		doc.text(L + 8, doc.y + 12.5, `Extras: ${extTotal} (${bCnt} b, ${lbCnt} lb, ${wdCnt} wd, ${nbCnt} nb, ${pCnt} p)`, { size: 8.0, color: [0.278, 0.333, 0.412], maxW: W - 180 });
+		doc.text(R - 8, doc.y + 12.5, `Total: ${runs}/${wkts} (${fmtOv(balls)} Ov)`, { size: 8.5, bold: true, color: [0.059, 0.090, 0.165], align: 'right' });
+		doc.y += 23;
+
+		if (didNotBat.length > 0) {
+			const dnbLines = pdfWrapLines(`Did not bat: ${didNotBat.join(', ')}`, W - 12, 7.8, false, 3);
+			doc.ensureSpace(dnbLines.length * 11 + 4);
+			dnbLines.forEach(ln => {
+				doc.text(L + 6, doc.y + 9, ln, { size: 7.8, color: [0.392, 0.455, 0.545] });
+				doc.y += 11;
+			});
+			doc.y += 3;
+		}
+
+		const fowArr = Array.isArray(curSb.fallOfWickets) ? curSb.fallOfWickets : [];
+		if (fowArr.length > 0) {
+			const fowParts = fowArr.map((fw, idx) => {
+				const wn = fw.wicketNo || (idx + 1);
+				const scStr = String(fw.score ?? 0).includes('/') ? fw.score : `${fw.score ?? 0}/${wn}`;
+				return `${scStr} (${fw.batsman || 'Batter'}, ${fw.over ?? '0.0'} Ov)`;
+			});
+			const fowLines = pdfWrapLines(`Fall of Wickets: ${fowParts.join(' · ')}`, W - 12, 7.8, false, 4);
+			doc.ensureSpace(fowLines.length * 11 + 6);
+			fowLines.forEach(ln => {
+				doc.text(L + 6, doc.y + 9, ln, { size: 7.8, color: [0.278, 0.333, 0.412] });
+				doc.y += 11;
+			});
+			doc.y += 4;
+		}
+
+		if (bowled.length > 0) {
+			const drawBowlHeader = () => {
+				doc.rectFill(L, doc.y, W, 18, [0.945, 0.961, 0.976]);
+				doc.text(L + 8, doc.y + 12, 'BOWLER', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412] });
+				doc.text(R - 235, doc.y + 12, 'O', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.text(R - 200, doc.y + 12, 'M', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.text(R - 165, doc.y + 12, 'R', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.text(R - 130, doc.y + 12, 'W', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.text(R - 78, doc.y + 12, 'ECON', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.text(R - 42, doc.y + 12, 'WD', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.text(R - 8, doc.y + 12, 'NB', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.hLine(L, R, doc.y + 18, [0.886, 0.910, 0.941], 0.6);
+				doc.y += 18;
+			};
+
+			doc.ensureSpace(40);
+			drawBowlHeader();
+			bowled.forEach((bw, idx) => {
+				if (doc.y + 18 > 786) {
+					doc.ensureSpace(36);
+					drawBowlHeader();
+				}
+				if (idx % 2 === 1) doc.rectFill(L, doc.y, W, 17, [0.984, 0.988, 0.992]);
+				const bb = parseInt(bw.ballBowled, 10) || 0;
+				const rg = parseInt(bw.runGiven, 10) || 0;
+				const mdn = parseInt(bw.maidenGiven, 10) || 0;
+				const wk = parseInt(bw.wicketTaken, 10) || 0;
+				const wd = parseInt(bw.wideGiven, 10) || 0;
+				const nb = parseInt(bw.noBallGiven, 10) || 0;
+				const econ = bb > 0 ? ((rg * bpo) / bb).toFixed(2) : '0.00';
+
+				doc.text(L + 8, doc.y + 11.5, bw.name, { size: 8.5, bold: true, color: [0.059, 0.090, 0.165], maxW: 250 });
+				doc.text(R - 235, doc.y + 11.5, fmtOv(bb), { size: 8.3, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.text(R - 200, doc.y + 11.5, String(mdn), { size: 8.3, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.text(R - 165, doc.y + 11.5, String(rg), { size: 8.3, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.text(R - 130, doc.y + 11.5, String(wk), { size: 8.5, bold: true, color: wk > 0 ? [0.863, 0.149, 0.149] : [0.059, 0.090, 0.165], align: 'right' });
+				doc.text(R - 78, doc.y + 11.5, econ, { size: 8.3, bold: true, color: [0.20, 0.26, 0.34], align: 'right' });
+				doc.text(R - 42, doc.y + 11.5, String(wd), { size: 8.3, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.text(R - 8, doc.y + 11.5, String(nb), { size: 8.3, color: [0.278, 0.333, 0.412], align: 'right' });
+				doc.hLine(L, R, doc.y + 17, [0.945, 0.961, 0.976], 0.4);
+				doc.y += 17;
+			});
+		}
+		doc.y += 14;
+	};
+
+	renderInnings(firstBatTrack, 1);
+	renderInnings(secondBatTrack, 2);
+
+	const bytes = doc.toBytes();
+	const safeSlug = (s) => pdfCleanText(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Match';
+	const fileName = `CricketDep_${safeSlug(t1Name)}_vs_${safeSlug(t2Name)}.pdf`;
+	const summaryText = `${t1Name} (${r1}/${w1}, ${fmtOv(b1)} Ov) vs ${t2Name} (${r2}/${w2}, ${fmtOv(b2)} Ov) - ${verdictText}`;
+	return { bytes, fileName, title: `${t1Name} vs ${t2Name} Scorecard`, summaryText };
+};
+
+const pdfBytesToDataUrl = (bytes) => {
+	let bin = '';
+	const chunk = 0x8000;
+	for (let i = 0; i < bytes.length; i += chunk) {
+		bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+	}
+	return 'data:application/pdf;base64,' + btoa(bin);
+};
+
+const triggerDirectPdfDownload = (pkg) => {
+	if (!pkg || !pkg.bytes) return false;
+	const blob = new Blob([pkg.bytes], { type: 'application/pdf' });
+	const isEmbeddedWebView = /\bwv\b|CricketDepApp/i.test(navigator.userAgent || '');
+	if (pkg._blobUrl) {
+		try { URL.revokeObjectURL(pkg._blobUrl); } catch (_) {}
+	}
+	const blobUrl = URL.createObjectURL(blob);
+	pkg._blobUrl = blobUrl;
+	pkg.blob = blob;
+
+	const a = document.createElement('a');
+	a.href = isEmbeddedWebView ? pdfBytesToDataUrl(pkg.bytes) : blobUrl;
+	a.download = pkg.fileName;
+	a.rel = 'noopener';
+	a.style.display = 'none';
+	document.body.appendChild(a);
+	a.click();
+	setTimeout(() => {
+		try { a.remove(); } catch (_) {}
+		if (pkg._blobUrl === blobUrl) {
+			setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (_) {} }, 60000);
+		}
+	}, 250);
+	return true;
+};
+
+const buildPdfFileObject = (pkg) => {
+	const blob = pkg.blob || new Blob([pkg.bytes], { type: 'application/pdf' });
+	if (typeof File === 'function') {
+		try {
+			return new File([blob], pkg.fileName, { type: 'application/pdf' });
+		} catch (_) {}
+	}
+	return blob;
+};
+
+const getActiveScorecardMatchObject = () => {
+	if (window._scActiveViewerMatch && Array.isArray(window._scActiveViewerMatch.teams)) return window._scActiveViewerMatch;
+	if (window._scLastRenderedMatch && Array.isArray(window._scLastRenderedMatch.teams)) return window._scLastRenderedMatch;
+	try {
+		const raw = localStorage.getItem('match');
+		if (raw) {
+			const parsed = JSON.parse(raw);
+			if (parsed && Array.isArray(parsed.teams)) return parsed;
+		}
+	} catch (_) {}
+	return null;
+};
+
+const setScorecardPdfActionStatus = (msg, isErr = false) => {
+	const bar = document.getElementById('sc-pdf-ready-bar');
+	const lbl = document.getElementById('sc-pdf-ready-text');
+	if (!bar || !lbl) return;
+	lbl.textContent = msg;
+	lbl.className = isErr ? 'small fw-bold text-danger mb-0' : 'small fw-bold text-dark mb-0';
+	bar.hidden = false;
+};
+
+window.generateScorecardPdfPackage = (matchOverride) => {
+	const match = matchOverride || getActiveScorecardMatchObject();
+	if (!match) return null;
+	const pkg = buildCricketDepScorecardPdfBytes(match);
+	pkg.blob = new Blob([pkg.bytes], { type: 'application/pdf' });
+	window._lastGeneratedScorecardPdf = pkg;
+	return pkg;
+};
+
+window.exportScorecardMatchPdf = async (mode = 'download') => {
+	const pkg = window.generateScorecardPdfPackage();
+	if (!pkg) {
+		alert('Scorecard data not loaded yet.');
+		return false;
+	}
+	const isMobile = /Android|iPhone|iPad|iPod|CricketDepApp|Mobile/i.test(navigator.userAgent || '');
+	const isEmbeddedWebView = /\bwv\b|CricketDepApp/i.test(navigator.userAgent || '');
+	const pdfFile = buildPdfFileObject(pkg);
+	const canShareFile = typeof navigator.canShare === 'function' && navigator.share && navigator.canShare({ files: [pdfFile] });
+
+	if (mode === 'share') {
+		return window.shareLastScorecardPdf();
+	}
+
+	if (isEmbeddedWebView && canShareFile) {
+		setScorecardPdfActionStatus(`PDF ready: ${pkg.fileName}`);
+		try {
+			await navigator.share({
+				files: [pdfFile],
+				title: pkg.title,
+				text: `${pkg.summaryText}\n${window.location.href}`
+			});
+			return true;
+		} catch (err) {
+			if (err && err.name === 'AbortError') return false;
+		}
+	}
+
+	triggerDirectPdfDownload(pkg);
+	setScorecardPdfActionStatus(
+		isMobile
+			? `PDF saved (${pkg.fileName}). Tap WhatsApp / Share PDF to send:`
+			: `Downloaded: ${pkg.fileName}`
+	);
+	return true;
+};
+
+window.saveLastScorecardPdf = () => {
+	const pkg = window._lastGeneratedScorecardPdf || window.generateScorecardPdfPackage();
+	if (!pkg) return false;
+	triggerDirectPdfDownload(pkg);
+	setScorecardPdfActionStatus(`Downloaded: ${pkg.fileName}`);
+	return true;
+};
+
+window.shareLastScorecardPdf = async () => {
+	const pkg = window._lastGeneratedScorecardPdf || window.generateScorecardPdfPackage();
+	if (!pkg) return false;
+	const pdfFile = buildPdfFileObject(pkg);
+	if (typeof navigator.canShare === 'function' && navigator.share && navigator.canShare({ files: [pdfFile] })) {
+		try {
+			await navigator.share({
+				files: [pdfFile],
+				title: pkg.title,
+				text: `${pkg.summaryText}\n${window.location.href}`
+			});
+			return true;
+		} catch (err) {
+			if (err && err.name === 'AbortError') return false;
+		}
+	}
+	triggerDirectPdfDownload(pkg);
+	const waMsg = `${pkg.title}\n${pkg.summaryText}\nScorecard: ${window.location.href}`;
+	const waUrl = `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
+	const pop = window.open(waUrl, '_blank', 'noopener');
+	if (!pop) window.location.href = waUrl;
+	return true;
+};
+
 let exportTournamentSummaryPDF = () => {
-	window.print();
+	if (!currentTournDetailsCache) {
+		window.print();
+		return;
+	}
+	const t = currentTournDetailsCache.tournament || {};
+	const pts = Array.isArray(currentTournDetailsCache.points_table) ? currentTournDetailsCache.points_table : [];
+	const doc = createCricPdfBuilder(`CricketDep · ${t.name || 'Tournament'}`, `Generated by CricketDep · CD-T${String(activeTournamentId || 0).padStart(4, '0')}`);
+	const L = doc.MARGIN_L;
+	const R = doc.PAGE_W - doc.MARGIN_R;
+	const W = doc.CONTENT_W;
+
+	doc.rectFill(0, 0, doc.PAGE_W, 54, [0, 0.408, 0.216]);
+	doc.text(L, 23, t.name || 'Cricket Tournament', { size: 14, bold: true, color: [1, 1, 1], maxW: W - 110 });
+	doc.text(L, 38, [t.venue || '', t.type || '', t.ball_type || ''].filter(Boolean).join(' · ') || 'Official Summary & Points Table', { size: 8.5, color: [0.85, 0.96, 0.89], maxW: W - 110 });
+	doc.text(R, 24, `CD-T${String(activeTournamentId || 0).padStart(4, '0')}`, { size: 10, bold: true, color: [1, 1, 1], align: 'right' });
+	doc.y = 68;
+
+	doc.rectFill(L, doc.y, W, 20, [0.059, 0.090, 0.165]);
+	doc.text(L + 10, doc.y + 13.5, 'POINTS TABLE', { size: 9, bold: true, color: [1, 1, 1] });
+	doc.y += 22;
+
+	doc.rectFill(L, doc.y, W, 18, [0.945, 0.961, 0.976]);
+	doc.text(L + 8, doc.y + 12, '#', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412] });
+	doc.text(L + 28, doc.y + 12, 'TEAM', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412] });
+	doc.text(R - 175, doc.y + 12, 'P', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+	doc.text(R - 140, doc.y + 12, 'W', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+	doc.text(R - 105, doc.y + 12, 'L', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+	doc.text(R - 70, doc.y + 12, 'PTS', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+	doc.text(R - 8, doc.y + 12, 'NRR', { size: 7.5, bold: true, color: [0.278, 0.333, 0.412], align: 'right' });
+	doc.y += 18;
+
+	pts.forEach((p, idx) => {
+		doc.ensureSpace(19);
+		if (idx % 2 === 1) doc.rectFill(L, doc.y, W, 17, [0.984, 0.988, 0.992]);
+		doc.text(L + 8, doc.y + 11.5, String(idx + 1), { size: 8.3, color: [0.278, 0.333, 0.412] });
+		doc.text(L + 28, doc.y + 11.5, capitalizeTeamName(p.team || 'Team'), { size: 8.5, bold: true, color: [0.059, 0.090, 0.165], maxW: 250 });
+		doc.text(R - 175, doc.y + 11.5, String(p.played || 0), { size: 8.3, color: [0.278, 0.333, 0.412], align: 'right' });
+		doc.text(R - 140, doc.y + 11.5, String(p.won || 0), { size: 8.3, bold: true, color: [0, 0.408, 0.216], align: 'right' });
+		doc.text(R - 105, doc.y + 11.5, String(p.lost || 0), { size: 8.3, color: [0.278, 0.333, 0.412], align: 'right' });
+		doc.text(R - 70, doc.y + 11.5, String(p.points || 0), { size: 8.5, bold: true, color: [0.059, 0.090, 0.165], align: 'right' });
+		doc.text(R - 8, doc.y + 11.5, String(p.nrr ?? '0.00'), { size: 8.3, color: [0.20, 0.26, 0.34], align: 'right' });
+		doc.hLine(L, R, doc.y + 17, [0.945, 0.961, 0.976], 0.4);
+		doc.y += 17;
+	});
+
+	const safeName = pdfCleanText(t.name || 'Tournament').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Tournament';
+	triggerDirectPdfDownload({ bytes: doc.toBytes(), fileName: `CricketDep_${safeName}_Summary.pdf` });
 };
 window.exportTournamentSummaryPDF = exportTournamentSummaryPDF;
 
