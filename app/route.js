@@ -2159,14 +2159,15 @@ let renderCricHeroLiveCard = (m) => {
 
 	let logo1Html = renderTeamLogo(team1Logo, team1Name, '#006837', mpInit(team1Name));
 	let logo2Html = renderTeamLogo(team2Logo, team2Name, '#334155', mpInit(team2Name));
+	const battingBatIconHtml = '<span class="d-inline-flex align-items-center flex-shrink-0" title="Batting" aria-label="Batting" style="margin-left: 5px; color: #006837;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 7.5 20.5 3.5" stroke-width="2.3"/><path d="M14.5 6.5 17.5 9.5 7.2 19.8a1.5 1.5 0 0 1-2.1 0l-.9-.9a1.5 1.5 0 0 1 0-2.1L14.5 6.5Z"/><path d="M14 10 8.5 15.5" opacity="0.65"/></svg></span>';
 
 	return `
 	<div class="cric-live-card" style="background: #FFFFFF; border: 1px solid #E2E8F0; border-top: 3px solid #006837; border-radius: 14px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); flex: 0 0 100%; min-width: 100%; max-width: 100%; scroll-snap-align: start; scroll-snap-stop: always; box-sizing: border-box;">
-		<!-- Top Bar: Solid Live Badge + Match Meta + Clean Time -->
+		<!-- Top Bar: Compact Live Pill + Match Meta + Clean Time -->
 		<div class="d-flex align-items-center justify-content-between mb-2 gap-2">
 			<div class="d-flex align-items-center gap-2" style="min-width: 0;">
-				<span class="d-inline-flex align-items-center text-white fw-bold" style="background: #DC2626; font-size: 10px; letter-spacing: 0.6px; padding: 3px 8px; border-radius: 6px; gap: 5px; flex-shrink: 0;">
-					<span style="width: 5px; height: 5px; border-radius: 50%; background: #FFFFFF;"></span>LIVE
+				<span class="d-inline-flex align-items-center fw-bold" style="background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; font-size: 9.5px; line-height: 1.15; letter-spacing: 0.3px; padding: 2px 7px; border-radius: 999px; gap: 4px; flex-shrink: 0;">
+					<span style="width: 4.5px; height: 4.5px; border-radius: 50%; background: #DC2626;"></span>Live
 				</span>
 				<span class="fw-semibold text-truncate" style="max-width: 200px; font-size: 11.5px; color: #475569;">${tournamentTitle}</span>
 			</div>
@@ -2186,7 +2187,7 @@ let renderCricHeroLiveCard = (m) => {
 				<div class="d-flex align-items-center" style="min-width: 0; flex: 1;">
 					${logo1Html}
 					<span class="text-truncate" style="font-size: 13.5px; max-width: 155px; margin-left: 10px; font-weight: ${team1IsBatting ? '700' : '600'}; color: ${team1IsBatting ? '#0F172A' : '#475569'};">${team1Name}</span>
-					${team1IsBatting ? '<span style="background: #EAF3EE; color: #006837; border: 1px solid #C6E2D3; font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 4px; margin-left: 6px; letter-spacing: 0.4px; flex-shrink: 0;">BAT</span>' : ''}
+					${team1IsBatting ? battingBatIconHtml : ''}
 				</div>
 				<div class="text-end ps-2 flex-shrink-0">
 					${team1ScoreStr}
@@ -2198,7 +2199,7 @@ let renderCricHeroLiveCard = (m) => {
 				<div class="d-flex align-items-center" style="min-width: 0; flex: 1;">
 					${logo2Html}
 					<span class="text-truncate" style="font-size: 13.5px; max-width: 155px; margin-left: 10px; font-weight: ${!team1IsBatting ? '700' : '600'}; color: ${!team1IsBatting ? '#0F172A' : '#475569'};">${team2Name}</span>
-					${!team1IsBatting ? '<span style="background: #EAF3EE; color: #006837; border: 1px solid #C6E2D3; font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 4px; margin-left: 6px; letter-spacing: 0.4px; flex-shrink: 0;">BAT</span>' : ''}
+					${!team1IsBatting ? battingBatIconHtml : ''}
 				</div>
 				<div class="text-end ps-2 flex-shrink-0">
 					${team2ScoreStr}
