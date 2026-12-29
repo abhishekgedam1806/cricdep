@@ -2297,29 +2297,11 @@
 
         <!-- Sub Pane 9: Played & Upcoming Matches -->
         <div class="profile-sub-pane" id="p-pane-matches">
-            <div class="cric-card p-3 mb-3 text-start">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h5 class="fw-bold mb-0 text-dark" style="font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;">Played &amp; Live Matches</h5>
-                    <span class="badge rounded-pill" id="profile-matches-count" style="background: #e6f4f3; color: #006837; font-size: 12px;">0</span>
-                </div>
-                <div class="d-flex flex-wrap gap-1.5 mb-2" id="profile-match-status-pills" style="gap:6px;">
-                    <button type="button" class="btn btn-sm rounded-pill fw-bold profile-match-status-pill active" data-match-status="all" onclick="setProfileMatchStatusFilter('all', this)" style="background:#006837;color:#fff;font-size:11.5px;padding:4px 12px;">All</button>
-                    <button type="button" class="btn btn-sm rounded-pill fw-bold profile-match-status-pill" data-match-status="completed" onclick="setProfileMatchStatusFilter('completed', this)" style="background:#F1F5F9;color:#475569;font-size:11.5px;padding:4px 12px;">Completed</button>
-                    <button type="button" class="btn btn-sm rounded-pill fw-bold profile-match-status-pill" data-match-status="live" onclick="setProfileMatchStatusFilter('live', this)" style="background:#F1F5F9;color:#475569;font-size:11.5px;padding:4px 12px;">Live</button>
-                    <button type="button" class="btn btn-sm rounded-pill fw-bold profile-match-status-pill" data-match-status="upcoming" onclick="setProfileMatchStatusFilter('upcoming', this)" style="background:#F1F5F9;color:#475569;font-size:11.5px;padding:4px 12px;">Upcoming</button>
-                </div>
-                <div class="row g-2">
-                    <div class="col-6">
-                        <select class="form-select form-select-sm" id="filter-match-team" aria-label="Filter by team" onchange="filterMatchesHistory()">
-                            <option value="">All Teams</option>
-                        </select>
-                    </div>
-                    <div class="col-6">
-                        <select class="form-select form-select-sm" id="filter-match-venue" aria-label="Filter by venue" onchange="filterMatchesHistory()">
-                            <option value="">All Venues</option>
-                        </select>
-                    </div>
-                </div>
+            <div class="org-segmented mt-2" id="profile-match-status-pills" role="tablist" aria-label="Filter matches by status">
+                <button type="button" class="org-seg-btn profile-match-status-pill active" data-match-status="all" onclick="setProfileMatchStatusFilter('all', this)">All (<span id="profile-matches-count">0</span>)</button>
+                <button type="button" class="org-seg-btn profile-match-status-pill" data-match-status="completed" onclick="setProfileMatchStatusFilter('completed', this)">Completed</button>
+                <button type="button" class="org-seg-btn profile-match-status-pill" data-match-status="live" onclick="setProfileMatchStatusFilter('live', this)">Live</button>
+                <button type="button" class="org-seg-btn profile-match-status-pill" data-match-status="upcoming" onclick="setProfileMatchStatusFilter('upcoming', this)">Upcoming</button>
             </div>
             <div id="player-matches-history-list" class="text-start">
                 <div class="text-center py-4 text-muted small">Loading matches...</div>
@@ -2822,43 +2804,6 @@
                     </div>
                 </div>
 
-            </div>
-        </div>
-
-    </div>
-</div>
-
-<!-- Match Summary overlay scorecard -->
-<div class="modal fade" id="matchSummaryModal" tabindex="-1" aria-labelledby="matchSummaryModalLabel"
-    aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content" style="border-radius: var(--admin-radius-lg); height: 75vh;">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="matchSummaryModalLabel"><i
-                        class="fa-solid fa-circle-info text-danger me-2"></i>Match scorecard Overview</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body text-start">
-                <div class="text-center mb-4">
-                    <h5 class="fw-bold mb-1" id="sum-match-title">World Cup Final</h5>
-                    <span class="badge bg-success" id="sum-match-status">completed</span>
-                    <p class="text-muted small mt-2" id="sum-match-venue-time">Melbourne Cricket Ground • 2026-05-24</p>
-                </div>
-
-                <div class="card p-3 mb-3 border-0 bg-light rounded-3">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="fw-bold" id="sum-team1-name">Bangladesh</span>
-                        <span class="fw-extrabold fs-5" id="sum-team1-score">156/4</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center mb-0">
-                        <span class="fw-bold" id="sum-team2-name">Australia</span>
-                        <span class="fw-extrabold fs-5" id="sum-team2-score">157/2</span>
-                    </div>
-                </div>
-
-                <div class="alert alert-warning text-center fw-bold py-2 rounded-3" id="sum-match-verdict">
-                    Australia won by 8 wickets
-                </div>
             </div>
         </div>
 

@@ -7052,7 +7052,7 @@ let renderPlayerRecentPerformance = (matches) => {
 			: (String(rawDt).split(' ')[0] || "Recent Match");
 
 		html += `
-		<div onclick="viewMatchSummary(${m.id})" style="cursor:pointer;display:flex;align-items:stretch;justify-content:space-between;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;overflow:hidden;margin-bottom:10px;">
+		<div onclick="viewSavedScorecard(${Number(m.id)})" style="cursor:pointer;display:flex;align-items:stretch;justify-content:space-between;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;overflow:hidden;margin-bottom:10px;">
 			<div style="flex:1;min-width:0;padding:12px 12px 12px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
 				<div>
 					<div class="d-flex align-items-center" style="gap:6px;min-width:0;">
@@ -7259,8 +7259,6 @@ window.setProfileMatchStatusFilter = (statusVal, btnEl) => {
 	document.querySelectorAll('#profile-match-status-pills .profile-match-status-pill').forEach(btn => {
 		const isActive = (btn.dataset.matchStatus || 'all') === _profileMatchStatusFilter;
 		btn.classList.toggle('active', isActive);
-		btn.style.background = isActive ? '#006837' : '#F1F5F9';
-		btn.style.color = isActive ? '#FFFFFF' : '#475569';
 	});
 	filterMatchesHistory();
 };
@@ -7278,8 +7276,6 @@ let loadMatchesHistory = () => {
 	document.querySelectorAll('#profile-match-status-pills .profile-match-status-pill').forEach(btn => {
 		const isActive = (btn.dataset.matchStatus || 'all') === 'all';
 		btn.classList.toggle('active', isActive);
-		btn.style.background = isActive ? '#006837' : '#F1F5F9';
-		btn.style.color = isActive ? '#FFFFFF' : '#475569';
 	});
 
 	let xhr = new XMLHttpRequest();
@@ -7468,10 +7464,10 @@ let renderMatchesHistoryCards = (matches) => {
 		}
 
 		let resultText = isUp ? 'Match scheduled' : formatCricketMatchResult(m);
-		let cardAction = isUp ? `viewMatchSummary(${Number(m.id)})` : `viewSavedScorecard(${Number(m.id)})`;
+		let cardAction = `viewSavedScorecard(${Number(m.id)})`;
 
 		html += `
-		<article class="cd-compact-card mb-2.5" onclick="${cardAction}" style="cursor:pointer;">
+		<article class="cd-compact-card" style="margin-bottom:10px;cursor:pointer;" onclick="${cardAction}">
 			<header class="cd-cmp-head">
 				<div style="min-width:0;flex:1;">
 					<div class="cd-cmp-title text-truncate">${esc(capitalizeTeamName(heading))}</div>
@@ -7495,7 +7491,7 @@ let renderMatchesHistoryCards = (matches) => {
 			<footer class="cd-cmp-foot">
 				<span class="cd-cmp-verdict">${window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(resultText) : esc(resultText)}</span>
 				<div class="cd-cmp-links">
-					<button type="button" class="cd-cmp-link" onclick="event.stopPropagation();${cardAction}">${isLive ? 'Live Scorecard' : (isUp ? 'Details' : 'Scorecard')} &rsaquo;</button>
+					<button type="button" class="cd-cmp-link" onclick="event.stopPropagation();${cardAction}">${isLive ? 'Live Scorecard' : (isUp ? 'Match Info' : 'Scorecard')} &rsaquo;</button>
 				</div>
 			</footer>
 		</article>`;
@@ -7505,57 +7501,13 @@ let renderMatchesHistoryCards = (matches) => {
 };
 
 let viewMatchSummary = (matchId) => {
-	let xhr = new XMLHttpRequest();
-	xhr.open("GET", `app/api.php?action=load&id=${matchId}`);
-	xhr.send();
-	xhr.onreadystatechange = () => {
-		if (xhr.readyState == 4 && xhr.status == 200) {
-			try {
-				let res = JSON.parse(xhr.responseText);
-				if (res.status === "success") {
-					let m = res.data;
-
-					document.getElementById("sum-match-title").innerText = m.title || "Match Scorecard";
-					document.getElementById("sum-match-status").innerText = m.status || "completed";
-
-					let statusBadge = document.getElementById("sum-match-status");
-					if (m.status === 'completed') {
-						statusBadge.className = "badge bg-secondary";
-					} else {
-						statusBadge.className = "badge bg-success";
-					}
-
-					document.getElementById("sum-match-venue-time").innerText = `${m.venue || ''} • ${m.startTime || ''}`;
-
-					document.getElementById("sum-team1-name").innerText = m.teams[0];
-					document.getElementById("sum-team2-name").innerText = m.teams[1];
-
-					let score1 = "Yet to bat";
-					let score2 = "Yet to bat";
-
-					if (m.teamScoreboard && m.teamScoreboard[0]) {
-						let sc1 = m.teamScoreboard[0];
-						let overs1 = `${parseInt(sc1.ballsPlayed / 6)}.${sc1.ballsPlayed % 6}`;
-						score1 = `${sc1.totalRunScored}/${sc1.wicketFall} (${overs1} Ov)`;
-					}
-					if (m.teamScoreboard && m.teamScoreboard[1]) {
-						let sc2 = m.teamScoreboard[1];
-						let overs2 = `${parseInt(sc2.ballsPlayed / 6)}.${sc2.ballsPlayed % 6}`;
-						score2 = `${sc2.totalRunScored}/${sc2.wicketFall} (${overs2} Ov)`;
-					}
-
-					document.getElementById("sum-team1-score").innerText = score1;
-					document.getElementById("sum-team2-score").innerText = score2;
-					document.getElementById("sum-match-verdict").innerHTML = window.formatMatchVerdictHighlight(m.verdict || "Match in progress");
-
-					let modal = new bootstrap.Modal(document.getElementById("matchSummaryModal"));
-					modal.show();
-				}
-			} catch (e) {
-				console.error("Error viewing match summary:", e);
-			}
-		}
-	};
+	const id = Number(matchId) || 0;
+	if (!id) return;
+	if (typeof window.viewSavedScorecard === 'function') {
+		viewSavedScorecard(id, 'summary');
+	} else {
+		viewSavedScorecard(id);
+	}
 };
 
 
