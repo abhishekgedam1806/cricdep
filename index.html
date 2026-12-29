@@ -16,7 +16,7 @@
 		href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@300;400;500;600;700;800&display=swap">
 	<link rel="stylesheet" href="assets/bootstrap.min.css">
 	<link rel="stylesheet" href="assets/style.css?v=1.9.48">
-	<link rel="preload" href="app/route.js?v=3.7.42" as="script">
+	<link rel="preload" href="app/route.js?v=3.7.43" as="script">
 	<link rel="preload" href="app/badges-dna.js?v=1.7.42" as="script">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
@@ -903,7 +903,7 @@
 				window.__cricBootRetries += 1;
 				const attempt = window.__cricBootRetries;
 				const s = document.createElement('script');
-				s.src = `app/route.js?v=3.7.42&retry=${attempt}_${Date.now()}`;
+				s.src = `app/route.js?v=3.7.43&retry=${attempt}_${Date.now()}`;
 				s.onload = function () {
 					retryingNow = false;
 					if (!window.__cricRouteReady) {
@@ -1425,7 +1425,7 @@
 	<script src="assets/cric-icons.js?v=1.0.3"></script>
 	<script src="app/ground-search.js?v=1.0.7"></script>
 	<script src="app/wagon-wheel.js?v=1.0.0"></script>
-	<script src="app/route.js?v=3.7.42"></script>
+	<script src="app/route.js?v=3.7.43"></script>
 	<script type="module" src="app/firebase-auth.js?v=1"></script>
 	<script src="app/badges-dna.js?v=1.7.42"></script>
 	<script src="app/setup.js?v=2.4.12"></script>
@@ -2263,6 +2263,14 @@
 					<button type="button" id="cd-sw-match" class="btn btn-sm flex-fill rounded-pill fw-bold" style="font-size:12px;" onclick="window.openScorecardPosterModal && window.openScorecardPosterModal('match')">
 						<i class="fas fa-trophy me-1"></i>Match Poster
 					</button>
+				</div>
+				<div id="cd-poster-themes" class="px-3 pt-2 d-flex align-items-center justify-content-between gap-2">
+					<span class="small fw-bold text-uppercase" style="color:#94A3B8;font-size:10px;letter-spacing:0.6px;">Theme</span>
+					<div class="d-flex gap-1">
+						<button type="button" data-cd-theme="gold" class="btn btn-sm rounded-pill fw-bold px-2.5 py-1" style="font-size:11px;background:#F59E0B;color:#0B1220;border:1px solid #F59E0B;" onclick="window.setCricPosterTheme && window.setCricPosterTheme('gold')">Gold</button>
+						<button type="button" data-cd-theme="emerald" class="btn btn-sm rounded-pill fw-bold px-2.5 py-1" style="font-size:11px;background:rgba(255,255,255,0.08);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);" onclick="window.setCricPosterTheme && window.setCricPosterTheme('emerald')">Emerald</button>
+						<button type="button" data-cd-theme="scarlet" class="btn btn-sm rounded-pill fw-bold px-2.5 py-1" style="font-size:11px;background:rgba(255,255,255,0.08);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);" onclick="window.setCricPosterTheme && window.setCricPosterTheme('scarlet')">Scarlet</button>
+					</div>
 				</div>
 				<div class="modal-body px-3 py-2 text-center">
 					<div class="p-2 rounded-4" style="background: #111827; border: 1px solid rgba(255,255,255,0.09);">
