@@ -7296,6 +7296,10 @@ let loadMatchesHistory = () => {
 					];
 					for (const match of combinedList) {
 						const performance = findProfileMatchPerformance(match, targetPid, profile.name);
+						const st = String(match.status || '').toLowerCase();
+						const isUpcoming = (st === 'upcoming' || st === 'scheduled');
+						// CricHeroes rule: Live & Completed profile matches require actual Playing XI participation
+						if (!performance && !isUpcoming) continue;
 						if (!matchesById.has(match.id)) {
 							matchesById.set(match.id, {
 								...match,

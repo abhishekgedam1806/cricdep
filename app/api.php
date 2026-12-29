@@ -2438,16 +2438,8 @@ switch ($action) {
                 }
             }
             
-            // 2. Get all tournaments where player's teams are registered
-            $playerTournamentIds = [];
-            if (!empty($playerTeamIds)) {
-                $inClause = implode(',', array_fill(0, count($playerTeamIds), '?'));
-                $stmt = $pdo->prepare("SELECT DISTINCT tournament_id FROM tournament_teams WHERE team_id IN ($inClause)");
-                $stmt->execute($playerTeamIds);
-                $playerTournamentIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-            }
-            
-            // 3. Fetch all matches
+            // 2. Fetch all matches and apply CricHeroes Playing-XI rule
+            // (Live & Completed only when player is in Playing XI; Upcoming also allows player's own team)
             $stmt = $pdo->query("SELECT m.id, m.title, m.team1, m.team2, m.venue, m.start_time, m.status, m.winner, m.updated_at, m.match_data, m.tournament_id, m.series_id, sr.name AS series_name, m.stage, m.round_name, m.match_order, m.created_by, m.primary_scorer_id, m.assistant_scorer_ids, t.name AS tournament_name, t.created_by AS tournament_created_by, COALESCE(t1.logo, '') AS team1_logo, COALESCE(t2.logo, '') AS team2_logo FROM matches m LEFT JOIN tournaments t ON m.tournament_id = t.id LEFT JOIN series sr ON sr.id = m.series_id LEFT JOIN teams t1 ON TRIM(LOWER(m.team1)) = TRIM(LOWER(t1.name)) LEFT JOIN teams t2 ON TRIM(LOWER(m.team2)) = TRIM(LOWER(t2.name)) ORDER BY m.updated_at DESC");
             $allMatches = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
@@ -2456,55 +2448,44 @@ switch ($action) {
             $upcomingMatches = [];
             
             foreach ($allMatches as $m) {
-                $isParticipating = false;
-                
-                // Condition A: In Team Squad (match team1 or team2 name matches player's team names)
-                $t1Low = strtolower(trim((string)($m['team1'] ?? '')));
-                $t2Low = strtolower(trim((string)($m['team2'] ?? '')));
-                if (($t1Low !== '' && in_array($t1Low, $playerTeamNamesLow, true)) || ($t2Low !== '' && in_array($t2Low, $playerTeamNamesLow, true))) {
-                    $isParticipating = true;
-                }
-                
-                // Condition B: In Tournament Team
-                if (!$isParticipating && $m['tournament_id'] !== null && in_array((int)$m['tournament_id'], $playerTournamentIds, true)) {
-                    $isParticipating = true;
-                }
-                
-                // Condition C: In Playing XI
-                if (!$isParticipating && !empty($m['match_data'])) {
+                $status = strtolower(trim((string)($m['status'] ?? '')));
+                $isLive = ($status === 'running' || $status === 'live');
+                $isCompleted = ($status === 'completed' || $status === 'finalized' || $status === 'abandoned' || $status === 'cancelled');
+                $isUpcoming = ($status === 'upcoming' || $status === 'scheduled');
+                if (!$isLive && !$isCompleted && !$isUpcoming) continue;
+
+                $inPlayingXi = false;
+                if (!empty($m['match_data'])) {
                     try {
                         $md = json_decode($m['match_data'], true);
-                        if (isset($md['teamLineUp']) && is_array($md['teamLineUp'])) {
-                            foreach ($md['teamLineUp'] as $lineup) {
-                                if (is_array($lineup)) {
-                                    foreach ($lineup as $player) {
-                                        if (!is_array($player)) continue;
-                                        $pId = isset($player['player_id']) ? (int)$player['player_id'] : (isset($player['id']) ? (int)$player['id'] : 0);
-                                        $pName = strtolower(trim((string)($player['name'] ?? ($player['playerName'] ?? ''))));
-                                        if ($pId === $playerId || ($pId <= 0 && $targetNameLow !== '' && $pName === $targetNameLow)) {
-                                            $isParticipating = true;
-                                            break 2;
-                                        }
-                                    }
-                                }
+                        if (is_array($md)) {
+                            $lineupMap = getMatchLineupPlayers($pdo, $m, $md);
+                            if (isset($lineupMap[$playerId])) {
+                                $inPlayingXi = true;
                             }
                         }
                     } catch (Exception $e) {
                         // ignore JSON parse error
                     }
                 }
-                
+
+                $t1Low = strtolower(trim((string)($m['team1'] ?? '')));
+                $t2Low = strtolower(trim((string)($m['team2'] ?? '')));
+                $inOwnTeam = ($t1Low !== '' && in_array($t1Low, $playerTeamNamesLow, true))
+                    || ($t2Low !== '' && in_array($t2Low, $playerTeamNamesLow, true));
+
+                // CricHeroes rule: Live & Completed ONLY when player is in Playing XI; Upcoming also includes own team's scheduled fixtures
+                $isParticipating = $inPlayingXi || ($isUpcoming && $inOwnTeam);
                 if ($isParticipating) {
                     enrichMatchIdentity($m);
                     if (!empty($m['match_data'])) {
                         $m['match_data'] = preg_replace('/"profile_image":\s*"data:image\/[^"]+"/', '"profile_image":""', $m['match_data']);
                     }
-                    $status = strtolower(trim((string)($m['status'] ?? '')));
-                    if ($status === 'running' || $status === 'live') {
+                    if ($isLive) {
                         $liveMatches[] = $m;
-                    } elseif ($status === 'completed' || $status === 'finalized' || $status === 'abandoned' || $status === 'cancelled') {
+                    } elseif ($isCompleted) {
                         $recentMatches[] = $m;
-                    } elseif ($status === 'upcoming' || $status === 'scheduled') {
+                    } elseif ($isUpcoming) {
                         $upcomingMatches[] = $m;
                     }
                 }
