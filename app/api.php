@@ -2400,23 +2400,42 @@ switch ($action) {
     case 'get_player_matches':
         try {
             $playerId = isset($_GET['player_id']) ? (int)$_GET['player_id'] : 0;
+            $playerNameParam = isset($_GET['player_name']) ? trim((string)$_GET['player_name']) : '';
             if ($playerId === 0) {
                 echo json_encode(["status" => "error", "message" => "Player ID is required"]);
                 exit();
             }
-            
-            // 1. Get all teams where player is in squad
+            if ($playerNameParam === '') {
+                $pNameStmt = $pdo->prepare("SELECT name FROM users WHERE id = ? LIMIT 1");
+                $pNameStmt->execute([$playerId]);
+                $playerNameParam = trim((string)($pNameStmt->fetchColumn() ?: ''));
+            }
+            $targetNameLow = strtolower($playerNameParam);
+            // 1. Get all teams where player is in squad or owns the team
             $stmt = $pdo->prepare("SELECT team_id FROM team_players WHERE player_id = ? AND status = 'approved'");
             $stmt->execute([$playerId]);
-            $playerTeamIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            $playerTeamIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+            $ownTeamStmt = $pdo->prepare("SELECT id FROM teams WHERE owner_id = ?");
+            $ownTeamStmt->execute([$playerId]);
+            foreach ($ownTeamStmt->fetchAll(PDO::FETCH_COLUMN) as $otId) {
+                $otIdInt = (int)$otId;
+                if ($otIdInt > 0 && !in_array($otIdInt, $playerTeamIds, true)) {
+                    $playerTeamIds[] = $otIdInt;
+                }
+            }
             
             // Get team names for these team IDs
-            $playerTeamNames = [];
+            $playerTeamNamesLow = [];
             if (!empty($playerTeamIds)) {
                 $inClause = implode(',', array_fill(0, count($playerTeamIds), '?'));
                 $stmt = $pdo->prepare("SELECT name FROM teams WHERE id IN ($inClause)");
                 $stmt->execute($playerTeamIds);
-                $playerTeamNames = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $tn) {
+                    $low = strtolower(trim((string)$tn));
+                    if ($low !== '' && !in_array($low, $playerTeamNamesLow, true)) {
+                        $playerTeamNamesLow[] = $low;
+                    }
+                }
             }
             
             // 2. Get all tournaments where player's teams are registered
@@ -2425,11 +2444,11 @@ switch ($action) {
                 $inClause = implode(',', array_fill(0, count($playerTeamIds), '?'));
                 $stmt = $pdo->prepare("SELECT DISTINCT tournament_id FROM tournament_teams WHERE team_id IN ($inClause)");
                 $stmt->execute($playerTeamIds);
-                $playerTournamentIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                $playerTournamentIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
             }
             
             // 3. Fetch all matches
-            $stmt = $pdo->query("SELECT m.id, m.title, m.team1, m.team2, m.venue, m.start_time, m.status, m.winner, m.updated_at, m.match_data, m.tournament_id, m.series_id, sr.name AS series_name, m.match_order, m.created_by, m.primary_scorer_id, m.assistant_scorer_ids, t.name AS tournament_name, t.created_by AS tournament_created_by, COALESCE(t1.logo, '') AS team1_logo, COALESCE(t2.logo, '') AS team2_logo FROM matches m LEFT JOIN tournaments t ON m.tournament_id = t.id LEFT JOIN series sr ON sr.id = m.series_id LEFT JOIN teams t1 ON TRIM(LOWER(m.team1)) = TRIM(LOWER(t1.name)) LEFT JOIN teams t2 ON TRIM(LOWER(m.team2)) = TRIM(LOWER(t2.name)) ORDER BY m.updated_at DESC");
+            $stmt = $pdo->query("SELECT m.id, m.title, m.team1, m.team2, m.venue, m.start_time, m.status, m.winner, m.updated_at, m.match_data, m.tournament_id, m.series_id, sr.name AS series_name, m.stage, m.round_name, m.match_order, m.created_by, m.primary_scorer_id, m.assistant_scorer_ids, t.name AS tournament_name, t.created_by AS tournament_created_by, COALESCE(t1.logo, '') AS team1_logo, COALESCE(t2.logo, '') AS team2_logo FROM matches m LEFT JOIN tournaments t ON m.tournament_id = t.id LEFT JOIN series sr ON sr.id = m.series_id LEFT JOIN teams t1 ON TRIM(LOWER(m.team1)) = TRIM(LOWER(t1.name)) LEFT JOIN teams t2 ON TRIM(LOWER(m.team2)) = TRIM(LOWER(t2.name)) ORDER BY m.updated_at DESC");
             $allMatches = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
             $liveMatches = [];
@@ -2440,12 +2459,14 @@ switch ($action) {
                 $isParticipating = false;
                 
                 // Condition A: In Team Squad (match team1 or team2 name matches player's team names)
-                if (in_array($m['team1'], $playerTeamNames) || in_array($m['team2'], $playerTeamNames)) {
+                $t1Low = strtolower(trim((string)($m['team1'] ?? '')));
+                $t2Low = strtolower(trim((string)($m['team2'] ?? '')));
+                if (($t1Low !== '' && in_array($t1Low, $playerTeamNamesLow, true)) || ($t2Low !== '' && in_array($t2Low, $playerTeamNamesLow, true))) {
                     $isParticipating = true;
                 }
                 
                 // Condition B: In Tournament Team
-                if (!$isParticipating && $m['tournament_id'] !== null && in_array((int)$m['tournament_id'], $playerTournamentIds)) {
+                if (!$isParticipating && $m['tournament_id'] !== null && in_array((int)$m['tournament_id'], $playerTournamentIds, true)) {
                     $isParticipating = true;
                 }
                 
@@ -2457,8 +2478,10 @@ switch ($action) {
                             foreach ($md['teamLineUp'] as $lineup) {
                                 if (is_array($lineup)) {
                                     foreach ($lineup as $player) {
+                                        if (!is_array($player)) continue;
                                         $pId = isset($player['player_id']) ? (int)$player['player_id'] : (isset($player['id']) ? (int)$player['id'] : 0);
-                                        if ($pId === $playerId) {
+                                        $pName = strtolower(trim((string)($player['name'] ?? ($player['playerName'] ?? ''))));
+                                        if ($pId === $playerId || ($pId <= 0 && $targetNameLow !== '' && $pName === $targetNameLow)) {
                                             $isParticipating = true;
                                             break 2;
                                         }
@@ -2472,12 +2495,16 @@ switch ($action) {
                 }
                 
                 if ($isParticipating) {
-                    $status = $m['status'];
-                    if ($status === 'running') {
+                    enrichMatchIdentity($m);
+                    if (!empty($m['match_data'])) {
+                        $m['match_data'] = preg_replace('/"profile_image":\s*"data:image\/[^"]+"/', '"profile_image":""', $m['match_data']);
+                    }
+                    $status = strtolower(trim((string)($m['status'] ?? '')));
+                    if ($status === 'running' || $status === 'live') {
                         $liveMatches[] = $m;
-                    } elseif ($status === 'completed' || $status === 'finalized') {
+                    } elseif ($status === 'completed' || $status === 'finalized' || $status === 'abandoned' || $status === 'cancelled') {
                         $recentMatches[] = $m;
-                    } elseif ($status === 'upcoming') {
+                    } elseif ($status === 'upcoming' || $status === 'scheduled') {
                         $upcomingMatches[] = $m;
                     }
                 }
@@ -3546,6 +3573,12 @@ switch ($action) {
             if (!$player) {
                 echo json_encode(["status" => "error", "message" => "Player not found"]);
                 exit();
+            }
+            $currentUserId = (int)($_SESSION['user_id'] ?? 0);
+            $isAdminSession = !empty($_SESSION['admin_logged_in']) && !empty($_SESSION['admin_verified']);
+            unset($player['password'], $player['password_hash'], $player['reset_token'], $player['otp'], $player['otp_expires_at'], $player['session_token']);
+            if ($currentUserId !== (int)$player['id'] && !$isAdminSession) {
+                unset($player['mobile'], $player['email']);
             }
             $player['cricket_id'] = formatPlayerCode($player['id']);
             $player['is_available'] = (int)($player['is_available'] ?? 0);

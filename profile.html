@@ -1934,6 +1934,8 @@
         <div class="profile-tabs-bar" id="profile-tabs-bar" onwheel="if (this.scrollWidth > this.clientWidth) { this.scrollLeft += event.deltaY; event.preventDefault(); }">
             <button class="profile-tab-btn active" id="p-tab-overview"
                 onclick="switchProfileSection('overview')">Overview</button>
+            <button class="profile-tab-btn" id="p-tab-matches"
+                onclick="switchProfileSection('matches')">Matches</button>
             <button class="profile-tab-btn" id="p-tab-stats" onclick="switchProfileSection('batting')">Stats</button>
             <button class="profile-tab-btn" id="p-tab-teams" onclick="switchProfileSection('teams')">Teams</button>
             <button class="profile-tab-btn" id="p-tab-badges" onclick="switchProfileSection('badges')">Achievements</button>
@@ -2015,7 +2017,7 @@
                     <h5 class="fw-bold mb-0 text-dark"
                         style="font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;">Recent Performance
                     </h5>
-                    <a id="profile-recent-perf-view-all" href="javascript:void(0)" onclick="switchPlayerTab('matches')" hidden
+                    <a id="profile-recent-perf-view-all" href="javascript:void(0)" onclick="switchProfileSection('matches')" hidden
                         class="text-decoration-none text-danger fw-bold small" style="font-size: 11px;">View All</a>
                 </div>
                 <div class="recent-perf-list" id="profile-recent-perf-list">
@@ -2293,31 +2295,42 @@
             <p class="small text-muted mb-2" id="compare-inline-status" role="status"></p>
         </div>
 
-    </div>
-</div>
-
-<!-- ==================== PANE 2: MY MATCHES (COMPATIBILITY) ==================== -->
-<div class="profile-pane animate-fade-in" id="pane-matches">
-    <div class="cric-card p-3 mb-4">
-        <h6 class="fw-bold mb-3 small text-secondary text-uppercase">Filters</h6>
-        <div class="row g-2">
-            <div class="col-6">
-                <select class="form-select form-select-sm" id="filter-match-team" onchange="filterMatchesHistory()">
-                    <option value="">All Teams</option>
-                </select>
+        <!-- Sub Pane 9: Played & Upcoming Matches -->
+        <div class="profile-sub-pane" id="p-pane-matches">
+            <div class="cric-card p-3 mb-3 text-start">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="fw-bold mb-0 text-dark" style="font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;">Played &amp; Live Matches</h5>
+                    <span class="badge rounded-pill" id="profile-matches-count" style="background: #e6f4f3; color: #006837; font-size: 12px;">0</span>
+                </div>
+                <div class="d-flex flex-wrap gap-1.5 mb-2" id="profile-match-status-pills" style="gap:6px;">
+                    <button type="button" class="btn btn-sm rounded-pill fw-bold profile-match-status-pill active" data-match-status="all" onclick="setProfileMatchStatusFilter('all', this)" style="background:#006837;color:#fff;font-size:11.5px;padding:4px 12px;">All</button>
+                    <button type="button" class="btn btn-sm rounded-pill fw-bold profile-match-status-pill" data-match-status="completed" onclick="setProfileMatchStatusFilter('completed', this)" style="background:#F1F5F9;color:#475569;font-size:11.5px;padding:4px 12px;">Completed</button>
+                    <button type="button" class="btn btn-sm rounded-pill fw-bold profile-match-status-pill" data-match-status="live" onclick="setProfileMatchStatusFilter('live', this)" style="background:#F1F5F9;color:#475569;font-size:11.5px;padding:4px 12px;">Live</button>
+                    <button type="button" class="btn btn-sm rounded-pill fw-bold profile-match-status-pill" data-match-status="upcoming" onclick="setProfileMatchStatusFilter('upcoming', this)" style="background:#F1F5F9;color:#475569;font-size:11.5px;padding:4px 12px;">Upcoming</button>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <select class="form-select form-select-sm" id="filter-match-team" aria-label="Filter by team" onchange="filterMatchesHistory()">
+                            <option value="">All Teams</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <select class="form-select form-select-sm" id="filter-match-venue" aria-label="Filter by venue" onchange="filterMatchesHistory()">
+                            <option value="">All Venues</option>
+                        </select>
+                    </div>
+                </div>
             </div>
-            <div class="col-6">
-                <select class="form-select form-select-sm" id="filter-match-venue" onchange="filterMatchesHistory()">
-                    <option value="">All Venues</option>
-                </select>
+            <div id="player-matches-history-list" class="text-start">
+                <div class="text-center py-4 text-muted small">Loading matches...</div>
             </div>
         </div>
 
     </div>
-
-    <h6 class="fw-bold mb-3 px-1">Played Matches History</h6>
-    <div id="player-matches-history-list"></div>
 </div>
+
+<!-- ==================== PANE 2: MY MATCHES (COMPATIBILITY) ==================== -->
+<div class="profile-pane animate-fade-in" id="pane-matches"></div>
 
 <!-- ==================== PANE 3: MY TEAMS (COMPATIBILITY) ==================== -->
 <div class="profile-pane animate-fade-in" id="pane-teams">

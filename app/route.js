@@ -3082,6 +3082,9 @@ let switchPlayerTab = (tabId, leaderboardType = 'runs') => {
 	if (tabId === 'leaderboard') {
 		switchLeaderboardView(leaderboardType === 'teams' ? 'teams' : 'players', leaderboardType);
 	} else if (tabId === 'matches') {
+		document.getElementById('pane-dashboard')?.classList.add('active');
+		document.getElementById('pane-matches')?.classList.remove('active');
+		if (typeof switchProfileSection === 'function') switchProfileSection('matches');
 		loadMatchesHistory();
 	} else if (tabId === 'teams') {
 		loadMyTeams();
@@ -3332,6 +3335,9 @@ var switchProfileSection = window.switchProfileSection = (sectionId) => {
 	if (sectionId === 'compare') window.initInlinePlayerComparison();
 	if (sectionId === 'organized') window.loadProfileOrganizedMatches?.();
 	if (sectionId === 'connections') window.loadProfileConnections?.();
+	if (sectionId === 'matches' && window._profileMatchesLoadedFor !== window._currentComparePlayerA?.id) {
+		loadMatchesHistory();
+	}
 
 	if (window.location.pathname) {
 		try {
@@ -6995,7 +7001,7 @@ let renderPlayerRecentPerformance = (matches) => {
 		if (latestMatches.length === 3) break;
 	}
 	const viewAll = document.getElementById('profile-recent-perf-view-all');
-	if (viewAll) viewAll.hidden = !latestMatches.length;
+	if (viewAll) viewAll.hidden = !(matches && matches.length);
 	if (!latestMatches.length) {
 		container.innerHTML = '<div class="text-center py-3 text-muted small"><strong>0 matches played</strong><div>No completed matches for this player yet.</div></div>';
 		return;
@@ -7246,26 +7252,80 @@ let saveProfileSettings = () => {
 	};
 };
 
+let _profileMatchStatusFilter = 'all';
+
+window.setProfileMatchStatusFilter = (statusVal, btnEl) => {
+	_profileMatchStatusFilter = ['completed', 'live', 'upcoming'].includes(statusVal) ? statusVal : 'all';
+	document.querySelectorAll('#profile-match-status-pills .profile-match-status-pill').forEach(btn => {
+		const isActive = (btn.dataset.matchStatus || 'all') === _profileMatchStatusFilter;
+		btn.classList.toggle('active', isActive);
+		btn.style.background = isActive ? '#006837' : '#F1F5F9';
+		btn.style.color = isActive ? '#FFFFFF' : '#475569';
+	});
+	filterMatchesHistory();
+};
+
 let loadMatchesHistory = () => {
-	const profile = window._currentComparePlayerA;
+	const profile = window._currentComparePlayerA || (window.currentViewedProfileId ? {
+		id: window.currentViewedProfileId,
+		name: document.getElementById("dash-player-name")?.innerText || ''
+	} : null);
 	const history = document.getElementById("player-matches-history-list");
 	if (!profile?.id || !history) return;
+	const targetPid = Number(profile.id);
+	window._profileMatchesLoadedFor = targetPid;
+	_profileMatchStatusFilter = 'all';
+	document.querySelectorAll('#profile-match-status-pills .profile-match-status-pill').forEach(btn => {
+		const isActive = (btn.dataset.matchStatus || 'all') === 'all';
+		btn.classList.toggle('active', isActive);
+		btn.style.background = isActive ? '#006837' : '#F1F5F9';
+		btn.style.color = isActive ? '#FFFFFF' : '#475569';
+	});
+
 	let xhr = new XMLHttpRequest();
-	xhr.open("GET", `app/api.php?action=get_player_matches&player_id=${encodeURIComponent(profile.id)}`);
+	xhr.open("GET", `app/api.php?action=get_player_matches&player_id=${encodeURIComponent(targetPid)}&player_name=${encodeURIComponent(profile.name || '')}&_t=${Date.now()}`);
 	xhr.send();
 	xhr.onreadystatechange = () => {
-		if (xhr.readyState == 4 && history.isConnected && window._currentComparePlayerA?.id === profile.id) {
+		if (xhr.readyState == 4 && history.isConnected && Number((window._currentComparePlayerA?.id || window.currentViewedProfileId)) === targetPid) {
 			try {
 				if (xhr.status !== 200) throw new Error('Match history unavailable');
 				let res = JSON.parse(xhr.responseText);
 				if (res.status !== "success") throw new Error('Match history unavailable');
 				if (res.status === "success") {
 					const matchesById = new Map();
-					for (const match of res.recent || []) {
-						const performance = findProfileMatchPerformance(match, profile.id, profile.name);
-						if (performance) matchesById.set(match.id, { ...match, profilePerformance: performance.player });
+					const combinedList = [
+						...(Array.isArray(res.live) ? res.live : []),
+						...(Array.isArray(res.recent) ? res.recent : []),
+						...(Array.isArray(res.upcoming) ? res.upcoming : [])
+					];
+					for (const match of combinedList) {
+						const performance = findProfileMatchPerformance(match, targetPid, profile.name);
+						if (!matchesById.has(match.id)) {
+							matchesById.set(match.id, {
+								...match,
+								profilePerformance: performance ? performance.player : null,
+								profileTeamIndex: performance ? performance.teamIndex : -1
+							});
+						}
 					}
 					playerAllMatches = [...matchesById.values()];
+					const cntBadge = document.getElementById("profile-matches-count");
+					if (cntBadge) cntBadge.textContent = String(playerAllMatches.length);
+
+					// Show live matches strip for non-logged-in visitors too (since live_feed requires auth)
+					const loggedUser = JSON.parse(localStorage.getItem("user") || "null");
+					if ((!loggedUser || !loggedUser.id) && Array.isArray(res.live)) {
+						const liveSection = document.getElementById('profile-live-matches-section');
+						const liveList = document.getElementById('profile-live-matches-container');
+						const liveCnt = document.getElementById('profile-live-matches-count');
+						if (liveSection && liveList && liveCnt) {
+							liveCnt.textContent = String(res.live.length);
+							liveSection.classList.toggle('d-none', res.live.length === 0);
+							if (res.live.length > 0 && typeof renderCricHeroLiveCard === 'function') {
+								liveList.innerHTML = res.live.map(m => renderCricHeroLiveCard(m)).join('');
+							}
+						}
+					}
 
 					let filterTeam = document.getElementById("filter-match-team");
 					let filterVenue = document.getElementById("filter-match-venue");
@@ -7275,20 +7335,20 @@ let loadMatchesHistory = () => {
 						let venuesSet = new Set();
 
 						playerAllMatches.forEach(m => {
-							teamsSet.add(m.team1);
-							teamsSet.add(m.team2);
-							venuesSet.add(m.venue);
+							if (m.team1) teamsSet.add(m.team1);
+							if (m.team2) teamsSet.add(m.team2);
+							if (m.venue && String(m.venue).trim() && String(m.venue).trim().toLowerCase() !== 'venue') venuesSet.add(m.venue);
 						});
 
 						let teamHtml = '<option value="">All Teams</option>';
 						teamsSet.forEach(t => {
-							teamHtml += `<option value="${t}">${t}</option>`;
+							teamHtml += `<option value="${esc(t)}">${esc(capitalizeTeamName(t))}</option>`;
 						});
 						filterTeam.innerHTML = teamHtml;
 
 						let venueHtml = '<option value="">All Venues</option>';
 						venuesSet.forEach(v => {
-							venueHtml += `<option value="${v}">${v}</option>`;
+							venueHtml += `<option value="${esc(v)}">${esc(v)}</option>`;
 						});
 						filterVenue.innerHTML = venueHtml;
 					}
@@ -7325,21 +7385,25 @@ let loadMatchesHistory = () => {
 
 
 let filterMatchesHistory = () => {
-	let filterTeamVal = document.getElementById("filter-match-team").value;
-	let filterVenueVal = document.getElementById("filter-match-venue").value;
+	let filterTeamVal = document.getElementById("filter-match-team")?.value || '';
+	let filterVenueVal = document.getElementById("filter-match-venue")?.value || '';
 
 	let filtered = playerAllMatches.filter(m => {
+		let st = String(m.status || '').toLowerCase();
+		let matchStatus = true;
+		if (_profileMatchStatusFilter === 'completed') matchStatus = (st === 'completed' || st === 'finalized' || st === 'abandoned' || st === 'cancelled');
+		else if (_profileMatchStatusFilter === 'live') matchStatus = (st === 'running' || st === 'live');
+		else if (_profileMatchStatusFilter === 'upcoming') matchStatus = (st === 'upcoming' || st === 'scheduled');
+
 		let matchTeam = true;
 		let matchVenue = true;
-
 		if (filterTeamVal) {
 			matchTeam = (m.team1 === filterTeamVal || m.team2 === filterTeamVal);
 		}
 		if (filterVenueVal) {
 			matchVenue = (m.venue === filterVenueVal);
 		}
-
-		return matchTeam && matchVenue;
+		return matchStatus && matchTeam && matchVenue;
 	});
 
 	renderMatchesHistoryCards(filtered);
@@ -7349,50 +7413,92 @@ let renderMatchesHistoryCards = (matches) => {
 	let container = document.getElementById("player-matches-history-list");
 	if (!container) return;
 
-	if (matches.length === 0) {
-		container.innerHTML = '<div class="text-center py-4 text-muted small">No completed matches to show.</div>';
+	if (!matches || matches.length === 0) {
+		container.innerHTML = '<div class="cric-card p-4 text-center text-muted small">No matches found for this player.</div>';
 		return;
 	}
 
 	let html = "";
 	matches.forEach(m => {
-		let playerStatsHtml = "";
-		const stats = m.profilePerformance || {};
-		let runScored = Number(stats.runScored) || 0;
-		let ballFaced = Number(stats.ballFaced ?? stats.ballPlayed) || 0;
-		let wickets = Number(stats.wicketTaken ?? stats.wicketsTaken) || 0;
-		let runsConceded = Number(stats.runGiven) || 0;
+		let md = {};
+		try { md = typeof m.match_data === 'string' ? JSON.parse(m.match_data) : (m.match_data || {}); } catch (e) { md = {}; }
+		let info = parseMatchScore(m);
+		let team1 = capitalizeTeamName(m.team1 || (Array.isArray(md.teams) && md.teams[0]) || 'Team 1');
+		let team2 = capitalizeTeamName(m.team2 || (Array.isArray(md.teams) && md.teams[1]) || 'Team 2');
+		let st = String(m.status || '').toLowerCase();
+		let isLive = (st === 'running' || st === 'live');
+		let isUp = (st === 'upcoming' || st === 'scheduled');
+		let pillCls = isLive ? 'is-live' : (isUp ? 'is-up' : 'is-done');
+		let pillLbl = isLive ? '<span class="cd-vs-dot" aria-hidden="true"></span>Live' : (isUp ? 'Upcoming' : 'Result');
 
-		playerStatsHtml = `
-			<div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center bg-light px-3 py-1.5 rounded-3">
-				<span class="text-secondary small fw-semibold">Player stats</span>
-				<span class="fw-extrabold text-dark small">${runScored}(${ballFaced}) &amp; ${wickets}/${runsConceded}</span>
-			</div>
-		`;
+		let isTourn = Number(m.tournament_id) > 0;
+		let isSeries = !isTourn && (Number(m.series_id || md.series_id || md.seriesId) > 0 || Boolean(m.series_name || md.seriesName));
+		let heading = isTourn
+			? (m.round_name || md.round_name || m.tournament_name || `${team1} vs ${team2}`)
+			: (isSeries ? (m.series_name || md.seriesName || `${team1} vs ${team2}`) : (m.title || `${team1} vs ${team2}`));
+		let rawDt = m.start_time || m.created_at || m.updated_at || '';
+		let dtLabel = (typeof window.formatCricDateTime === 'function' && rawDt) ? window.formatCricDateTime(rawDt, true) : rawDt;
+		let venueTxt = (m.venue && String(m.venue).trim().toLowerCase() !== 'venue') ? m.venue : '';
+		let metaLine = [m.match_code, dtLabel, venueTxt].filter(Boolean).map(esc).join(' &nbsp;|&nbsp; ');
 
-		let statusBadge = (m.status === 'completed' || m.status === 'finalized')
-			? '<span class="badge bg-secondary rounded-pill">Completed</span>'
-			: '<span class="badge bg-success rounded-pill">LIVE</span>';
+		let sc1Parts = String(info.score1 || '').match(/^(\S+)\s*(.*)$/);
+		let sc2Parts = String(info.score2 || '').match(/^(\S+)\s*(.*)$/);
+		let s1Main = isUp ? '—' : (sc1Parts ? sc1Parts[1] : info.score1);
+		let s1Ov = isUp ? '' : (info.overs1 && info.overs1 !== '0.0' ? `(${info.overs1} Ov)` : '');
+		let s2Main = isUp ? '—' : (sc2Parts ? sc2Parts[1] : info.score2);
+		let s2Ov = isUp ? '' : (info.overs2 && info.overs2 !== '0.0' ? `(${info.overs2} Ov)` : '');
 
-		let resultText = formatCricketMatchResult(m);
+		let playerStatsHtml = '';
+		const stats = m.profilePerformance || null;
+		if (stats) {
+			let runScored = Number(stats.runScored) || 0;
+			let ballFaced = Number(stats.ballFaced ?? stats.ballPlayed) || 0;
+			let wickets = Number(stats.wicketTaken ?? stats.wicketsTaken) || 0;
+			let runsConceded = Number(stats.runGiven) || 0;
+			let bowledBalls = Number(stats.ballBowled) || 0;
+			let parts = [];
+			if (stats.hasBatted || ballFaced > 0 || runScored > 0) parts.push(`Bat: ${runScored}${stats.gotOut ? '' : '*'} (${ballFaced})`);
+			if (stats.hasBowled || bowledBalls > 0 || wickets > 0) parts.push(`Bowl: ${wickets}/${runsConceded}`);
+			let perfTxt = parts.length ? parts.join(' &nbsp;•&nbsp; ') : 'In Playing XI';
+			playerStatsHtml = `
+				<div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top" style="font-size:11.5px;">
+					<span class="text-muted fw-semibold">Player Performance</span>
+					<span class="fw-bold text-dark">${perfTxt}</span>
+				</div>`;
+		}
+
+		let resultText = isUp ? 'Match scheduled' : formatCricketMatchResult(m);
+		let cardAction = isUp ? `viewMatchSummary(${Number(m.id)})` : `viewSavedScorecard(${Number(m.id)})`;
 
 		html += `
-			<div class="cric-card p-3 mb-3" onclick="viewMatchSummary(${m.id})" style="cursor: pointer;">
-				<div class="d-flex justify-content-between align-items-start mb-2">
-					${statusBadge}
-					<small class="text-muted">${m.start_time || ''}</small>
+		<article class="cd-compact-card mb-2.5" onclick="${cardAction}" style="cursor:pointer;">
+			<header class="cd-cmp-head">
+				<div style="min-width:0;flex:1;">
+					<div class="cd-cmp-title text-truncate">${esc(capitalizeTeamName(heading))}</div>
+					${metaLine ? `<div class="cd-cmp-meta">${metaLine}</div>` : ''}
 				</div>
-				<h5 class="fw-bold mb-1 text-dark">${m.title}</h5>
-				<p class="text-muted small mb-2"><i class="fas fa-location-dot me-1"></i> ${m.venue}</p>
-				<div class="d-flex justify-content-between align-items-center bg-light p-2.5 rounded-3 mb-1">
-					<span class="fw-bold text-dark">${m.team1}</span>
-					<span class="text-secondary small fw-bold">vs</span>
-					<span class="fw-bold text-dark">${m.team2}</span>
+				<span class="cd-vs-pill ${pillCls}">${pillLbl}</span>
+			</header>
+			<div class="cd-cmp-div" aria-hidden="true"></div>
+			<div class="cd-cmp-teams">
+				<div class="cd-cmp-row">
+					<span class="cd-cmp-name">${esc(team1)}</span>
+					<span class="cd-cmp-score"><strong>${esc(s1Main)}</strong>${s1Ov ? `<em>${esc(s1Ov)}</em>` : ''}</span>
 				</div>
-				<div class="small fw-semibold text-danger mb-1">${resultText}</div>
-				${playerStatsHtml}
+				<div class="cd-cmp-row">
+					<span class="cd-cmp-name">${esc(team2)}</span>
+					<span class="cd-cmp-score"><strong>${esc(s2Main)}</strong>${s2Ov ? `<em>${esc(s2Ov)}</em>` : ''}</span>
+				</div>
 			</div>
-		`;
+			${playerStatsHtml}
+			<div class="cd-cmp-div" aria-hidden="true"></div>
+			<footer class="cd-cmp-foot">
+				<span class="cd-cmp-verdict">${window.formatMatchVerdictHighlight ? window.formatMatchVerdictHighlight(resultText) : esc(resultText)}</span>
+				<div class="cd-cmp-links">
+					<button type="button" class="cd-cmp-link" onclick="event.stopPropagation();${cardAction}">${isLive ? 'Live Scorecard' : (isUp ? 'Details' : 'Scorecard')} &rsaquo;</button>
+				</div>
+			</footer>
+		</article>`;
 	});
 
 	container.innerHTML = html;
@@ -16777,9 +16883,10 @@ window.addPlayerToTeamView = (playerId) => {
 
 
 window.viewCareerProfile = (playerId, playerName = '') => {
-	if (!checkUserSession()) return;
+	if (!playerId && !playerName && !checkUserSession()) return;
 	// Track which profile is being viewed (needed by handleAvatarUpload)
 	window.currentViewedProfileId = Number(playerId) || null;
+	window._profileMatchesLoadedFor = null;
 	view("profile.html", () => {
 		let query = playerId ? `id=${encodeURIComponent(playerId)}` : `name=${encodeURIComponent(playerName)}`;
 		let xhr = new XMLHttpRequest();
@@ -18443,7 +18550,8 @@ function watchHomeLiveMatches(playerId = 0) {
 	const status = document.getElementById(prefix + '-live-matches-status');
 	const section = document.getElementById(prefix + '-live-matches-section');
 	if (!list || !count || !status) return;
-	const userId = Number(JSON.parse(localStorage.getItem('user') || '{}')?.id);
+	const userId = Number(JSON.parse(localStorage.getItem('user') || '{}')?.id || 0);
+	if (!userId) return;
 	const feedKey = String(playerId || userId);
 	if (list.dataset.feedKey === feedKey) return;
 	list.dataset.feedKey = feedKey;
