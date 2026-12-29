@@ -429,6 +429,240 @@
 				margin-bottom: 15px;
 			}
 		}
+
+		.cd-boot-shell {
+			padding: 20px 6px 28px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			min-height: 58vh;
+			font-family: 'Ubuntu Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+		}
+
+		.cd-boot-card {
+			width: 100%;
+			max-width: 420px;
+			background: #FFFFFF;
+			border: 1px solid #DCE3EC;
+			border-radius: 22px;
+			padding: 26px 22px 22px;
+			text-align: center;
+			box-shadow: 0 14px 34px rgba(17, 30, 53, 0.07);
+			position: relative;
+			overflow: hidden;
+		}
+
+		.cd-boot-card::before {
+			content: '';
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			height: 4px;
+			background: linear-gradient(90deg, #006745 0%, #10B981 55%, #004B35 100%);
+		}
+
+		.cd-boot-card--error::before {
+			background: linear-gradient(90deg, #DC2626 0%, #F59E0B 55%, #006745 100%);
+		}
+
+		.cd-boot-badge {
+			display: inline-flex;
+			align-items: center;
+			gap: 7px;
+			padding: 5px 12px;
+			border-radius: 999px;
+			background: #ECFDF5;
+			color: #006745;
+			font-size: 11px;
+			font-weight: 700;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			margin-bottom: 14px;
+		}
+
+		.cd-boot-card--error .cd-boot-badge {
+			background: #FEF2F2;
+			color: #B91C1C;
+		}
+
+		.cd-boot-badge-dot {
+			width: 7px;
+			height: 7px;
+			border-radius: 50%;
+			background: currentColor;
+			box-shadow: 0 0 0 3px rgba(0, 103, 69, 0.14);
+			animation: cdBootPulse 1.6s ease-in-out infinite;
+		}
+
+		.cd-boot-card--error .cd-boot-badge-dot {
+			box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.14);
+		}
+
+		.cd-boot-icon-wrap {
+			width: 66px;
+			height: 66px;
+			border-radius: 20px;
+			margin: 0 auto 14px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			background: linear-gradient(145deg, #F0FDF4 0%, #ECFDF5 100%);
+			border: 1px solid #BBF7D0;
+			color: #006745;
+		}
+
+		.cd-boot-card--error .cd-boot-icon-wrap {
+			background: linear-gradient(145deg, #FEF2F2 0%, #FFF7ED 100%);
+			border-color: #FECACA;
+			color: #DC2626;
+		}
+
+		.cd-boot-title {
+			margin: 0 0 6px;
+			font-size: 18px;
+			font-weight: 700;
+			line-height: 1.28;
+			color: #111E35;
+			letter-spacing: -0.01em;
+		}
+
+		.cd-boot-desc {
+			margin: 0 auto 16px;
+			max-width: 330px;
+			font-size: 13px;
+			line-height: 1.5;
+			color: #64748B;
+		}
+
+		.cd-boot-tips {
+			background: #F8FAFC;
+			border: 1px solid #E2E8F0;
+			border-radius: 14px;
+			padding: 10px 13px;
+			margin: 0 0 18px;
+			text-align: left;
+			display: flex;
+			flex-direction: column;
+			gap: 7px;
+		}
+
+		.cd-boot-tip {
+			display: flex;
+			align-items: center;
+			gap: 9px;
+			font-size: 12px;
+			font-weight: 500;
+			line-height: 1.35;
+			color: #334155;
+		}
+
+		.cd-boot-tip svg {
+			flex-shrink: 0;
+			color: #006745;
+		}
+
+		.cd-boot-actions {
+			display: flex;
+			flex-direction: column;
+			gap: 9px;
+		}
+
+		.cd-boot-btn-primary {
+			width: 100%;
+			border: none;
+			border-radius: 999px;
+			padding: 12px 18px;
+			background: linear-gradient(135deg, #006745 0%, #004B35 100%);
+			color: #FFFFFF;
+			font-family: inherit;
+			font-size: 14px;
+			font-weight: 700;
+			line-height: 1.2;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 8px;
+			cursor: pointer;
+			box-shadow: 0 8px 18px rgba(0, 103, 69, 0.24);
+			transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+		}
+
+		.cd-boot-btn-primary:hover:not(:disabled) {
+			transform: translateY(-1px);
+			box-shadow: 0 10px 22px rgba(0, 103, 69, 0.28);
+		}
+
+		.cd-boot-btn-primary:active:not(:disabled) {
+			transform: scale(0.985);
+		}
+
+		.cd-boot-btn-primary:disabled {
+			opacity: 0.78;
+			cursor: wait;
+		}
+
+		.cd-boot-btn-secondary {
+			width: 100%;
+			border: 1px solid #DCE3EC;
+			border-radius: 999px;
+			padding: 10px 16px;
+			background: #FFFFFF;
+			color: #334155;
+			font-family: inherit;
+			font-size: 12.5px;
+			font-weight: 600;
+			line-height: 1.2;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 7px;
+			cursor: pointer;
+			transition: background 0.14s ease, border-color 0.14s ease;
+		}
+
+		.cd-boot-btn-secondary:hover {
+			background: #F8FAFC;
+			border-color: #CBD5E1;
+		}
+
+		.cd-boot-status-note {
+			margin-top: 12px;
+			font-size: 11.5px;
+			font-weight: 500;
+			color: #64748B;
+			min-height: 16px;
+		}
+
+		.cd-boot-spin {
+			width: 17px;
+			height: 17px;
+			border-radius: 50%;
+			border: 2.2px solid rgba(255, 255, 255, 0.35);
+			border-top-color: #FFFFFF;
+			display: inline-block;
+			animation: cdBootSpin 0.75s linear infinite;
+			flex-shrink: 0;
+		}
+
+		.cd-boot-spin-dark {
+			width: 24px;
+			height: 24px;
+			border-radius: 50%;
+			border: 2.6px solid rgba(0, 103, 69, 0.16);
+			border-top-color: #006745;
+			display: inline-block;
+			animation: cdBootSpin 0.75s linear infinite;
+		}
+
+		@keyframes cdBootSpin {
+			to { transform: rotate(360deg); }
+		}
+
+		@keyframes cdBootPulse {
+			0%, 100% { opacity: 1; transform: scale(1); }
+			50% { opacity: 0.45; transform: scale(0.85); }
+		}
 	</style>
 	<script>
 		if ('scrollRestoration' in history) {
@@ -504,23 +738,125 @@
 				}
 			};
 
+			let manualRetryActive = false;
+			let manualRetryTimer = null;
+
 			window.__cricShowBootErrorUI = function () {
 				const container = document.getElementById('main-container');
 				if (!container) return;
 				if (window.__cricRouteReady) return;
+				const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+				if (manualRetryActive && !isOffline) {
+					manualRetryActive = false;
+					if (manualRetryTimer) { clearTimeout(manualRetryTimer); manualRetryTimer = null; }
+					const note = document.getElementById('cd-boot-retry-note');
+					if (note) note.textContent = 'Full page refresh kar rahe hain...';
+					window.location.reload();
+					return;
+				}
+				manualRetryActive = false;
+				if (manualRetryTimer) { clearTimeout(manualRetryTimer); manualRetryTimer = null; }
+
+				const iconSvg = isOffline
+					? `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>`
+					: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>`;
+
+				const badgeLabel = isOffline ? 'Offline Mode' : 'Connection Slow';
+				const titleText = isOffline ? 'Internet Connection Disconnected' : 'Network Slow or Interrupted';
+				const descText = isOffline
+					? 'Aapka phone abhi offline hai. Wi-Fi ya Mobile Data on karte hi CricketDep dubara connect ho jayega.'
+					: 'CricketDep ki app scripts poori tarah load nahi ho paayi. Ek tap mein dubara connect karein.';
+				const noteText = isOffline
+					? 'Internet wapas aate hi app auto-reconnect karega.'
+					: 'Retry Now dabane par scripts bina data loss ke reload hongi.';
+
 				container.innerHTML = `
-					<div class="card border-0 shadow-sm rounded-4 p-4 text-center my-4 bg-white">
-						<div class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle"
-							style="width:52px;height:52px;background:#FEF2F2;color:#DC2626;">
-							<i class="fas fa-wifi fa-lg"></i>
+					<div id="cd-boot-error-card" class="cd-boot-shell" role="alert" aria-live="polite">
+						<div class="cd-boot-card cd-boot-card--error">
+							<div class="cd-boot-badge">
+								<span class="cd-boot-badge-dot" aria-hidden="true"></span>
+								${badgeLabel}
+							</div>
+							<div class="cd-boot-icon-wrap">${iconSvg}</div>
+							<h6 class="cd-boot-title">${titleText}</h6>
+							<p class="cd-boot-desc">${descText}</p>
+							<div class="cd-boot-tips">
+								<div class="cd-boot-tip">
+									<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+									<span>Wi-Fi ya Mobile Data signal active check karein</span>
+								</div>
+								<div class="cd-boot-tip">
+									<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+									<span>Aapka login aur match score safe hai</span>
+								</div>
+							</div>
+							<div class="cd-boot-actions">
+								<button type="button" id="cd-boot-retry-btn" class="cd-boot-btn-primary" onclick="window.__cricManualBootRetry && window.__cricManualBootRetry()">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+									<span>Retry Now</span>
+								</button>
+								<button type="button" class="cd-boot-btn-secondary" onclick="window.location.reload()">
+									<span>Reload Full Page</span>
+								</button>
+							</div>
+							<div id="cd-boot-retry-note" class="cd-boot-status-note">${noteText}</div>
 						</div>
-						<h6 class="fw-bold text-dark mb-1">Network Slow or Interrupted</h6>
-						<p class="small text-muted mb-3">App scripts poori tarah load nahi ho paayi. Internet check karke dubara try karein.</p>
-						<button type="button" class="btn btn-success rounded-pill px-4 py-2 fw-bold" style="background:#006837;border:none;" onclick="window.location.reload()">
-							<i class="fas fa-rotate-right me-1"></i> Retry Now
-						</button>
 					</div>`;
 			};
+
+			window.__cricManualBootRetry = function (opts) {
+				if (window.__cricRouteReady) return;
+				const isAuto = Boolean(opts && opts.auto);
+				const btn = document.getElementById('cd-boot-retry-btn');
+				const note = document.getElementById('cd-boot-retry-note');
+				if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+					manualRetryActive = false;
+					if (note) note.textContent = 'Device abhi offline hai — pehle Wi-Fi ya Mobile Data on karein.';
+					if (btn) btn.disabled = false;
+					return;
+				}
+				manualRetryActive = !isAuto;
+				if (btn) {
+					btn.disabled = true;
+					btn.innerHTML = '<span class="cd-boot-spin" aria-hidden="true"></span><span>Reconnecting...</span>';
+				}
+				if (note) {
+					note.textContent = isAuto
+						? 'Internet wapas aa gaya — app reconnect ho raha hai...'
+						: 'CricketDep live scripts dubara connect ho rahi hain...';
+				}
+				if (manualRetryTimer) { clearTimeout(manualRetryTimer); manualRetryTimer = null; }
+				if (typeof retryTimer !== 'undefined' && retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+				retryingNow = false;
+				window.__cricBootRetries = 0;
+				if (typeof window.__cricRetryCoreScripts === 'function') {
+					window.__cricRetryCoreScripts();
+				}
+				if (!isAuto) {
+					manualRetryTimer = setTimeout(function () {
+						manualRetryTimer = null;
+						if (window.__cricRouteReady) return;
+						if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+							manualRetryActive = false;
+							window.__cricShowBootErrorUI();
+							return;
+						}
+						window.location.reload();
+					}, 2400);
+				}
+			};
+
+			window.addEventListener('online', function () {
+				if (window.__cricRouteReady) return;
+				const errorCard = document.getElementById('cd-boot-error-card');
+				if (errorCard || window.__cricBootRetries >= 2) {
+					setTimeout(function () {
+						if (!window.__cricRouteReady && typeof window.__cricManualBootRetry === 'function') {
+							window.__cricManualBootRetry({ auto: true });
+						}
+					}, 350);
+				}
+			});
 
 			let badgesRetrying = false;
 			let retryTimer = null;
@@ -863,9 +1199,18 @@
 	</header>
 	<div class="container-fluid py-3" id="main-container"
 		style="max-width: 500px; margin: 0 auto; padding-bottom: 90px;">
-		<div id="cd-boot-loader" class="text-center py-5 my-4 text-muted">
-			<div class="spinner-border spinner-border-sm text-success mb-2" role="status" aria-hidden="true"></div>
-			<div id="cd-boot-loader-text" style="font-size:13px;font-weight:600;color:#475569;">Loading CricketDep...</div>
+		<div id="cd-boot-loader" class="cd-boot-shell" style="min-height: 44vh;">
+			<div class="cd-boot-card" style="padding: 28px 20px;">
+				<div class="cd-boot-badge">
+					<span class="cd-boot-badge-dot" aria-hidden="true"></span>
+					CricketDep Live
+				</div>
+				<div class="mb-3">
+					<span class="cd-boot-spin-dark" role="status" aria-hidden="true"></span>
+				</div>
+				<div id="cd-boot-loader-text" style="font-size:13.5px;font-weight:700;color:#111E35;">Loading CricketDep...</div>
+				<div style="font-size:12px;color:#64748B;margin-top:4px;">Preparing matches, scorecards &amp; updates</div>
+			</div>
 		</div>
 	</div>
 
