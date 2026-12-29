@@ -12,10 +12,11 @@
 	<link rel="icon" href="assets/images/logo.png">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@300;400;500;600;700;800&display=swap">
+	<link rel="stylesheet"
+		href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@300;400;500;600;700;800&display=swap">
 	<link rel="stylesheet" href="assets/bootstrap.min.css">
 	<link rel="stylesheet" href="assets/style.css?v=1.9.48">
-	<link rel="preload" href="app/route.js?v=3.7.34" as="script">
+	<link rel="preload" href="app/route.js?v=3.7.35" as="script">
 	<link rel="preload" href="app/badges-dna.js?v=1.7.41" as="script">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
@@ -656,12 +657,23 @@
 		}
 
 		@keyframes cdBootSpin {
-			to { transform: rotate(360deg); }
+			to {
+				transform: rotate(360deg);
+			}
 		}
 
 		@keyframes cdBootPulse {
-			0%, 100% { opacity: 1; transform: scale(1); }
-			50% { opacity: 0.45; transform: scale(0.85); }
+
+			0%,
+			100% {
+				opacity: 1;
+				transform: scale(1);
+			}
+
+			50% {
+				opacity: 0.45;
+				transform: scale(0.85);
+			}
 		}
 	</style>
 	<script>
@@ -891,7 +903,7 @@
 				window.__cricBootRetries += 1;
 				const attempt = window.__cricBootRetries;
 				const s = document.createElement('script');
-				s.src = `app/route.js?v=3.7.34&retry=${attempt}_${Date.now()}`;
+				s.src = `app/route.js?v=3.7.35&retry=${attempt}_${Date.now()}`;
 				s.onload = function () {
 					retryingNow = false;
 					if (!window.__cricRouteReady) {
@@ -1070,17 +1082,22 @@
 	<div class="drawer-overlay" id="global-sidebar-overlay" onclick="toggleGlobalSidebar(false)"></div>
 	<div class="slide-drawer" id="global-sidebar">
 		<div class="drawer-header-card">
-			<img id="sidebar-user-avatar" src="assets/images/avatars/avatar_batsman.png?v=4"
-				class="rounded-circle"
+			<img id="sidebar-user-avatar" src="assets/images/avatars/avatar_batsman.png?v=4" class="rounded-circle"
 				style="width: 54px; height: 54px; object-fit: cover; border: 2px solid rgba(255, 255, 255, 0.25); flex-shrink: 0; cursor: pointer;"
 				onclick="toggleGlobalSidebar(false); loadProfile();">
-			<div style="min-width:0; flex: 1; padding-right: 26px; cursor: pointer;" onclick="toggleGlobalSidebar(false); loadProfile();">
-				<h6 class="fw-bold mb-0 text-white text-truncate" id="sidebar-user-name" style="font-size: 16px; max-width: 185px;">Guest</h6>
-				<p class="mb-0 text-truncate" id="sidebar-user-role" style="font-size: 11.5px; color: #94A3B8; line-height: 1.35;"></p>
-				<p class="mb-0 text-truncate" id="sidebar-user-city" style="font-size: 11px; color: #94A3B8; line-height: 1.35;"></p>
+			<div style="min-width:0; flex: 1; padding-right: 26px; cursor: pointer;"
+				onclick="toggleGlobalSidebar(false); loadProfile();">
+				<h6 class="fw-bold mb-0 text-white text-truncate" id="sidebar-user-name"
+					style="font-size: 16px; max-width: 185px;">Guest</h6>
+				<p class="mb-0 text-truncate" id="sidebar-user-role"
+					style="font-size: 11.5px; color: #94A3B8; line-height: 1.35;"></p>
+				<p class="mb-0 text-truncate" id="sidebar-user-city"
+					style="font-size: 11px; color: #94A3B8; line-height: 1.35;"></p>
 				<div class="d-flex align-items-center gap-2 mt-1 flex-wrap">
-					<span id="sidebar-user-id" style="display:none;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,0.12);color:#E2E8F0;font-size:10px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"></span>
-					<span style="font-size: 11px; font-weight: 600; color: #CBD5E1;">View Profile <i class="fas fa-chevron-right ms-1" style="font-size: 8px;"></i></span>
+					<span id="sidebar-user-id"
+						style="display:none;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,0.12);color:#E2E8F0;font-size:10px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"></span>
+					<span style="font-size: 11px; font-weight: 600; color: #CBD5E1;">View Profile <i
+							class="fas fa-chevron-right ms-1" style="font-size: 8px;"></i></span>
 				</div>
 			</div>
 			<button type="button" class="drawer-close-btn" onclick="toggleGlobalSidebar(false)" aria-label="Close menu">
@@ -1092,71 +1109,110 @@
 		<div class="px-2 py-2 overflow-y-auto" style="flex: 1;">
 			<div class="drawer-section-label">Management</div>
 			<a href="javascript:void(0)" class="drawer-item" onclick="toggleGlobalSidebar(false); loadProfile();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="far fa-user"></i></span><span class="drawer-item-label">My Profile</span></span>
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="far fa-user"></i></span><span
+						class="drawer-item-label">My Profile</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
-			<a href="javascript:void(0)" class="drawer-item" onclick="toggleGlobalSidebar(false); openCreateTeamModal();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="far fa-square-plus"></i></span><span class="drawer-item-label">Add New Team</span></span>
+			<a href="javascript:void(0)" class="drawer-item"
+				onclick="toggleGlobalSidebar(false); openCreateTeamModal();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i
+							class="far fa-square-plus"></i></span><span class="drawer-item-label">Add New
+						Team</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
 			<a href="javascript:void(0)" class="drawer-item" onclick="toggleGlobalSidebar(false); loadTeams();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-users-rectangle"></i></span><span class="drawer-item-label">My Teams</span></span>
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i
+							class="fas fa-users-rectangle"></i></span><span class="drawer-item-label">My
+						Teams</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
-			<a href="javascript:void(0)" id="drawer-create-tournament-btn" class="drawer-item" style="display:none;" onclick="toggleGlobalSidebar(false); viewCreateTournamentWizard();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-trophy"></i></span><span class="drawer-item-label">Add Tournament</span></span>
+			<a href="javascript:void(0)" id="drawer-create-tournament-btn" class="drawer-item" style="display:none;"
+				onclick="toggleGlobalSidebar(false); viewCreateTournamentWizard();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-trophy"></i></span><span
+						class="drawer-item-label">Add Tournament</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
 			<a href="javascript:void(0)" class="drawer-item" onclick="toggleGlobalSidebar(false); loadTournaments();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-award"></i></span><span class="drawer-item-label">My Tournaments</span></span>
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-award"></i></span><span
+						class="drawer-item-label">My Tournaments</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
-			<a href="javascript:void(0)" id="drawer-create-match-btn" class="drawer-item" style="display:none;" onclick="toggleGlobalSidebar(false); newMatch();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="far fa-pen-to-square"></i></span><span class="drawer-item-label">Start Live Scoring</span></span>
+			<a href="javascript:void(0)" id="drawer-create-match-btn" class="drawer-item" style="display:none;"
+				onclick="toggleGlobalSidebar(false); newMatch();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i
+							class="far fa-pen-to-square"></i></span><span class="drawer-item-label">Start Live
+						Scoring</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
 			<a href="javascript:void(0)" class="drawer-item" onclick="toggleGlobalSidebar(false); loadHistory();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-chart-column"></i></span><span class="drawer-item-label">My Matches &amp; Stats</span></span>
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i
+							class="fas fa-chart-column"></i></span><span class="drawer-item-label">My Matches &amp;
+						Stats</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
 
 			<div class="drawer-section-label">Match &amp; Tools</div>
-			<a href="javascript:void(0)" class="drawer-item" onclick="toggleGlobalSidebar(false); openLiveStreamingHub();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-video"></i></span><span class="drawer-item-label">Live Streaming</span></span>
+			<a href="javascript:void(0)" class="drawer-item"
+				onclick="toggleGlobalSidebar(false); openLiveStreamingHub();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-video"></i></span><span
+						class="drawer-item-label">Live Streaming</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
-			<a href="?v=leaderboard" class="drawer-item" id="drawer-leaderboard" onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); loadLeaderboard();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-ranking-star"></i></span><span class="drawer-item-label">Leaderboard</span></span>
+			<a href="?v=leaderboard" class="drawer-item" id="drawer-leaderboard"
+				onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); loadLeaderboard();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i
+							class="fas fa-ranking-star"></i></span><span
+						class="drawer-item-label">Leaderboard</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
-			<a href="?v=community" class="drawer-item" onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); window._initialCommunityTab='grounds'; window.loadCommunityHub();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-location-dot"></i></span><span class="drawer-item-label">Cricket Grounds</span></span>
+			<a href="?v=community" class="drawer-item"
+				onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); window._initialCommunityTab='grounds'; window.loadCommunityHub();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i
+							class="fas fa-location-dot"></i></span><span class="drawer-item-label">Cricket
+						Grounds</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
-			<a href="?v=community" class="drawer-item" onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); window._initialCommunityTab='opponents'; window.loadCommunityHub();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-shield-halved"></i></span><span class="drawer-item-label">Find Opponents</span></span>
+			<a href="?v=community" class="drawer-item"
+				onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); window._initialCommunityTab='opponents'; window.loadCommunityHub();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i
+							class="fas fa-shield-halved"></i></span><span class="drawer-item-label">Find
+						Opponents</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
-			<a href="?v=community" class="drawer-item" onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); window._initialCommunityTab='scouting'; window.loadCommunityHub();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-user-check"></i></span><span class="drawer-item-label">Scouts &amp; Availability</span></span>
+			<a href="?v=community" class="drawer-item"
+				onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); window._initialCommunityTab='scouting'; window.loadCommunityHub();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i
+							class="fas fa-user-check"></i></span><span class="drawer-item-label">Scouts &amp;
+						Availability</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
-			<a href="?v=series_view" class="drawer-item" id="drawer-series" onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); if (typeof window.loadSeriesHub === 'function') window.loadSeriesHub();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-layer-group"></i></span><span class="drawer-item-label">Bilateral Series</span></span>
+			<a href="?v=series_view" class="drawer-item" id="drawer-series"
+				onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); if (typeof window.loadSeriesHub === 'function') window.loadSeriesHub();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i
+							class="fas fa-layer-group"></i></span><span class="drawer-item-label">Bilateral
+						Series</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
-			<a href="?v=match_officials" class="drawer-item" id="drawer-match-officials" onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); loadMatchOfficials();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-gavel"></i></span><span class="drawer-item-label">Match Officials</span></span>
+			<a href="?v=match_officials" class="drawer-item" id="drawer-match-officials"
+				onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); loadMatchOfficials();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="fas fa-gavel"></i></span><span
+						class="drawer-item-label">Match Officials</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
-			<a href="?v=community" class="drawer-item" onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); window._initialCommunityTab='feed'; window.loadCommunityHub();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="far fa-newspaper"></i></span><span class="drawer-item-label">Community &amp; Chat</span></span>
+			<a href="?v=community" class="drawer-item"
+				onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); window._initialCommunityTab='feed'; window.loadCommunityHub();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i
+							class="far fa-newspaper"></i></span><span class="drawer-item-label">Community &amp;
+						Chat</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
 
 			<div class="drawer-section-label">Support &amp; Legal</div>
-			<a href="?v=help_center" class="drawer-item" onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); window.loadHelpCenter();">
-				<span class="drawer-item-left"><span class="drawer-icon-box"><i class="far fa-circle-question"></i></span><span class="drawer-item-label">Help &amp; Support</span></span>
+			<a href="?v=help_center" class="drawer-item"
+				onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); toggleGlobalSidebar(false); window.loadHelpCenter();">
+				<span class="drawer-item-left"><span class="drawer-icon-box"><i
+							class="far fa-circle-question"></i></span><span class="drawer-item-label">Help &amp;
+						Support</span></span>
 				<i class="fas fa-chevron-right drawer-chevron"></i>
 			</a>
 		</div>
@@ -1175,22 +1231,22 @@
 		<div class="mockup-header-container d-flex justify-content-between align-items-center"
 			style="padding: 10px 16px; width: 100%;">
 			<div class="mockup-header-left d-flex align-items-center gap-2" style="flex: 1;">
-				<button class="mockup-header-icon-box" onclick="toggleGlobalSidebar(true)" title="Menu" aria-label="Menu"
-					style="flex-shrink: 0;"><i class="fas fa-bars" aria-hidden="true"></i></button>
+				<button class="mockup-header-icon-box" onclick="toggleGlobalSidebar(true)" title="Menu"
+					aria-label="Menu" style="flex-shrink: 0;"><i class="fas fa-bars" aria-hidden="true"></i></button>
 				<div class="header-search-container" style="flex: 1; max-width: 250px;">
 					<div class="header-search-bar" style="position: relative; width: 100%;">
 						<i class="fas fa-search" aria-hidden="true"
 							style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #64748B; font-size: 13px;"></i>
-						<input type="text" id="header-search-input" aria-label="Search cricket" placeholder="Search players, teams, matches..."
-							oninput="handleHeaderSearch(this.value)"
+						<input type="text" id="header-search-input" aria-label="Search cricket"
+							placeholder="Search players, teams, matches..." oninput="handleHeaderSearch(this.value)"
 							style="width: 100%; padding: 6px 12px 6px 32px; border: 1px solid #E2E8F0; border-radius: 50px; font-size: 12px; color: #0F172A; outline: none; font-weight: 500; background-color: #F8FAFC; transition: all 0.2s;">
 						<div id="header-search-dropdown" class="search-dropdown-panel"></div>
 					</div>
 				</div>
 			</div>
 			<div class="mockup-header-right d-flex align-items-center gap-2" style="flex-shrink: 0;">
-				<button id="notification-bell" type="button" class="mockup-header-icon-box notification" onclick="openNotificationInbox()"
-					title="Notifications" aria-label="Notifications">
+				<button id="notification-bell" type="button" class="mockup-header-icon-box notification"
+					onclick="openNotificationInbox()" title="Notifications" aria-label="Notifications">
 					<i class="far fa-bell" aria-hidden="true"></i>
 					<span class="badge" hidden></span>
 				</button>
@@ -1208,42 +1264,139 @@
 				<div class="mb-3">
 					<span class="cd-boot-spin-dark" role="status" aria-hidden="true"></span>
 				</div>
-				<div id="cd-boot-loader-text" style="font-size:13.5px;font-weight:700;color:#111E35;">Loading CricketDep...</div>
-				<div style="font-size:12px;color:#64748B;margin-top:4px;">Preparing matches, scorecards &amp; updates</div>
+				<div id="cd-boot-loader-text" style="font-size:13.5px;font-weight:700;color:#111E35;">Loading
+					CricketDep...</div>
+				<div style="font-size:12px;color:#64748B;margin-top:4px;">Preparing matches, scorecards &amp; updates
+				</div>
 			</div>
 		</div>
 	</div>
 
 	<!-- Bottom Navigation -->
-<dialog id="cd-quick" aria-labelledby="cd-quick-title">
- <div class="d-flex justify-content-between align-items-center mb-3"><h5 id="cd-quick-title" class="m-0">Quick Create</h5><button aria-label="Close" type="button" class="btn-close" onclick="this.closest('dialog').close()"></button></div>
- <div class="cd-options">
- <button data-organizer onclick="this.closest('dialog').close();newMatch()"><i class="fas fa-plus"></i>Create Match</button>
- <button data-organizer onclick="this.closest('dialog').close();window.viewCreateTournamentWizard()"><i class="fas fa-trophy"></i>Create Tournament</button>
- <button onclick="this.closest('dialog').close();openCreateTeamModal()"><i class="fas fa-users"></i>Create Team</button>
- <button data-organizer onclick="this.closest('dialog').close();openCreateSeriesWizard()"><i class="fas fa-calendar-days"></i>Create Series</button>
- <button onclick="this.closest('dialog').close();window._initialCommunityTab='feed';window._openCommunityComposer=true;loadCommunityHub()"><i class="fas fa-comments"></i>Community Post</button>
- <button onclick="this.closest('dialog').close();loadMatchOfficials(null,null,null,'ground')"><i class="fas fa-location-dot"></i>Register Ground</button>
- </div>
-</dialog>
-<style>
-#cd-quick{margin:auto auto 0;width:min(500px,100%);border:0;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));color:#101728}
-#cd-quick::backdrop{background:#10172880}
-#cd-quick .cd-options{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-#cd-quick .cd-options button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 4px;background:white;border:1px solid #e3e6ee;border-radius:14px;font-size:13px;color:#101728;font-weight:600}
-#cd-quick .cd-options button[hidden]{display:none!important}
-#cd-quick .cd-options button:hover{background:var(--cric-accent-soft)}
-#cd-quick i{font-size:18px;color:var(--cric-accent)}
-#cric-bottom-nav{--cric-brand-primary:var(--cric-accent);background:white;border-radius:18px 18px 0 0;box-shadow:0 -4px 14px #10172810}
-#cric-bottom-nav .nav-tab-item:not(.active),#cric-bottom-nav .nav-tab-item:not(.active) i{color:#64748b!important}
-#cric-bottom-nav .nav-tab-item.active::before{background:var(--cric-accent)!important}
-#cric-bottom-nav #cd-create{display:grid;place-items:center;width:50px;height:50px;padding:0;flex:0 0 50px;border-radius:50%;background:var(--cric-accent);color:white;border:3px solid white;box-shadow:0 6px 14px #10172830;transform:translateY(-14px);font-size:21px}
-#cric-bottom-nav #cd-create:hover{background:#a10c2b}
-#cric-bottom-nav #cd-create:focus-visible{outline:3px solid var(--cric-accent);outline-offset:2px}
-body:has(#cricket-roles :is(.officials-form,[data-opp-form]):not([hidden])) #cric-bottom-nav{display:none!important}
-body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))) .officials-dock{bottom:calc(var(--cric-nav-h) + 24px + env(safe-area-inset-bottom,0px))!important}
-@media(max-width:360px){#cric-bottom-nav .nav-tab-item{font-size:11px}}
-</style>
+	<dialog id="cd-quick" aria-labelledby="cd-quick-title">
+		<div class="d-flex justify-content-between align-items-center mb-3">
+			<h5 id="cd-quick-title" class="m-0">Quick Create</h5><button aria-label="Close" type="button"
+				class="btn-close" onclick="this.closest('dialog').close()"></button>
+		</div>
+		<div class="cd-options">
+			<button data-organizer onclick="this.closest('dialog').close();newMatch()"><i class="fas fa-plus"></i>Create
+				Match</button>
+			<button data-organizer onclick="this.closest('dialog').close();window.viewCreateTournamentWizard()"><i
+					class="fas fa-trophy"></i>Create Tournament</button>
+			<button onclick="this.closest('dialog').close();openCreateTeamModal()"><i class="fas fa-users"></i>Create
+				Team</button>
+			<button data-organizer onclick="this.closest('dialog').close();openCreateSeriesWizard()"><i
+					class="fas fa-calendar-days"></i>Create Series</button>
+			<button
+				onclick="this.closest('dialog').close();window._initialCommunityTab='feed';window._openCommunityComposer=true;loadCommunityHub()"><i
+					class="fas fa-comments"></i>Community Post</button>
+			<button onclick="this.closest('dialog').close();loadMatchOfficials(null,null,null,'ground')"><i
+					class="fas fa-location-dot"></i>Register Ground</button>
+		</div>
+	</dialog>
+	<style>
+		#cd-quick {
+			margin: auto auto 0;
+			width: min(500px, 100%);
+			border: 0;
+			border-radius: 22px 22px 0 0;
+			padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+			color: #101728
+		}
+
+		#cd-quick::backdrop {
+			background: #10172880
+		}
+
+		#cd-quick .cd-options {
+			display: grid;
+			grid-template-columns: repeat(2, 1fr);
+			gap: 10px
+		}
+
+		#cd-quick .cd-options button {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 8px;
+			padding: 14px 4px;
+			background: white;
+			border: 1px solid #e3e6ee;
+			border-radius: 14px;
+			font-size: 13px;
+			color: #101728;
+			font-weight: 600
+		}
+
+		#cd-quick .cd-options button[hidden] {
+			display: none !important
+		}
+
+		#cd-quick .cd-options button:hover {
+			background: var(--cric-accent-soft)
+		}
+
+		#cd-quick i {
+			font-size: 18px;
+			color: var(--cric-accent)
+		}
+
+		#cric-bottom-nav {
+			--cric-brand-primary: var(--cric-accent);
+			background: white;
+			border-radius: 18px 18px 0 0;
+			box-shadow: 0 -4px 14px #10172810
+		}
+
+		#cric-bottom-nav .nav-tab-item:not(.active),
+		#cric-bottom-nav .nav-tab-item:not(.active) i {
+			color: #64748b !important
+		}
+
+		#cric-bottom-nav .nav-tab-item.active::before {
+			background: var(--cric-accent) !important
+		}
+
+		#cric-bottom-nav #cd-create {
+			display: grid;
+			place-items: center;
+			width: 50px;
+			height: 50px;
+			padding: 0;
+			flex: 0 0 50px;
+			border-radius: 50%;
+			background: var(--cric-accent);
+			color: white;
+			border: 3px solid white;
+			box-shadow: 0 6px 14px #10172830;
+			transform: translateY(-14px);
+			font-size: 21px
+		}
+
+		#cric-bottom-nav #cd-create:hover {
+			background: #a10c2b
+		}
+
+		#cric-bottom-nav #cd-create:focus-visible {
+			outline: 3px solid var(--cric-accent);
+			outline-offset: 2px
+		}
+
+		body:has(#cricket-roles :is(.officials-form, [data-opp-form]):not([hidden])) #cric-bottom-nav {
+			display: none !important
+		}
+
+		body #cricket-roles:not(:has(:is(.officials-form, [data-opp-form]):not([hidden]))) .officials-dock {
+			bottom: calc(var(--cric-nav-h) + 24px + env(safe-area-inset-bottom, 0px)) !important
+		}
+
+		@media(max-width:360px) {
+			#cric-bottom-nav .nav-tab-item {
+				font-size: 11px
+			}
+		}
+	</style>
 	<nav class="sticky-bottom-nav" id="cric-bottom-nav" aria-label="Main navigation">
 		<a href="javascript:void(0)" id="nav-home" class="nav-tab-item active" onclick="loadHome()">
 			<i class="fas fa-house"></i>
@@ -1253,8 +1406,10 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 			<i class="fa-solid fa-baseball-bat-ball"></i>
 			<span>Matches</span>
 		</a>
-		<button type="button" id="cd-create" aria-controls="cd-quick" aria-label="Quick Create" aria-haspopup="dialog" onclick="openHomeQuickCreate()"><i class="fas fa-plus"></i></button>
-		<a href="javascript:void(0)" id="nav-stats" class="nav-tab-item" onclick="window._initialProfileTab = 'batting'; loadProfile();">
+		<button type="button" id="cd-create" aria-controls="cd-quick" aria-label="Quick Create" aria-haspopup="dialog"
+			onclick="openHomeQuickCreate()"><i class="fas fa-plus"></i></button>
+		<a href="javascript:void(0)" id="nav-stats" class="nav-tab-item"
+			onclick="window._initialProfileTab = 'batting'; loadProfile();">
 			<i class="fas fa-chart-line"></i>
 			<span>My Stats</span>
 		</a>
@@ -1268,7 +1423,7 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 	<script src="assets/cric-icons.js?v=1.0.3"></script>
 	<script src="app/ground-search.js?v=1.0.7"></script>
 	<script src="app/wagon-wheel.js?v=1.0.0"></script>
-	<script src="app/route.js?v=3.7.34"></script>
+	<script src="app/route.js?v=3.7.35"></script>
 	<script type="module" src="app/firebase-auth.js?v=1"></script>
 	<script src="app/badges-dna.js?v=1.7.41"></script>
 	<script src="app/setup.js?v=2.4.12"></script>
@@ -1286,48 +1441,71 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 	<div class="modal fade" id="global-live-stream-modal" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
 		<div class="modal-dialog modal-dialog-centered">
 			<div class="modal-content" style="border-radius: 18px; overflow: hidden; border: 1px solid #DDE7E1;">
-				<div class="modal-header" style="background: #006837; color: #fff; border-bottom: 0; padding: 14px 16px;">
+				<div class="modal-header"
+					style="background: #006837; color: #fff; border-bottom: 0; padding: 14px 16px;">
 					<h6 class="modal-title fw-bold mb-0 d-flex align-items-center gap-2">
 						<i class="fas fa-video"></i><span>Live Streaming &amp; Overlay</span>
 					</h6>
-					<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+					<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+						aria-label="Close"></button>
 				</div>
 				<div class="modal-body p-3">
 					<div id="gl-live-watch-wrap" class="mb-3" style="display: none;">
-						<label class="form-label fw-bold small text-dark mb-1"><i class="fas fa-circle text-danger me-1" style="font-size: 9px;"></i>Watch Live Streams</label>
+						<label class="form-label fw-bold small text-dark mb-1"><i class="fas fa-circle text-danger me-1"
+								style="font-size: 9px;"></i>Watch Live Streams</label>
 						<div id="gl-live-watch-list" class="d-grid gap-2"></div>
 						<hr class="my-3">
 					</div>
-					<div id="gl-live-auth-note" class="p-2 rounded-3 mb-2 small text-muted bg-light border" style="display: none;">
+					<div id="gl-live-auth-note" class="p-2 rounded-3 mb-2 small text-muted bg-light border"
+						style="display: none;">
 						Sign in as match creator, scorer or tournament organizer to broadcast your match.
 					</div>
 					<div id="gl-live-stream-controls">
 						<div class="mb-3">
-							<label class="form-label fw-bold small text-dark mb-1">1. Select Your Match (Normal / Tournament)</label>
-							<select id="gl-live-match-select" class="form-select" style="border-radius: 10px; font-size: 13px;" onchange="onGlobalLiveMatchChange()"></select>
+							<label class="form-label fw-bold small text-dark mb-1">1. Select Your Match (Normal /
+								Tournament)</label>
+							<select id="gl-live-match-select" class="form-select"
+								style="border-radius: 10px; font-size: 13px;"
+								onchange="onGlobalLiveMatchChange()"></select>
 						</div>
 						<div class="mb-3">
 							<label class="form-label fw-bold small text-dark mb-1">2. YouTube Live / Stream URL</label>
-							<input type="url" id="gl-live-stream-input" class="form-control" placeholder="https://youtube.com/live/..." maxlength="500" style="border-radius: 10px; font-size: 13px;">
+							<input type="url" id="gl-live-stream-input" class="form-control"
+								placeholder="https://youtube.com/live/..." maxlength="500"
+								style="border-radius: 10px; font-size: 13px;">
 							<div id="gl-live-status" class="small mt-1 fw-semibold" style="display: none;"></div>
 							<div class="d-flex gap-2 mt-2">
-								<button type="button" id="gl-live-save-btn" class="btn btn-sm fw-bold text-white flex-grow-1" onclick="saveGlobalLiveStream()" style="background: #006837; border-radius: 10px; min-height: 38px;">Save Stream URL</button>
-								<button type="button" class="btn btn-sm btn-outline-secondary fw-bold" onclick="saveGlobalLiveStream('')" style="border-radius: 10px; min-height: 38px;">Clear</button>
+								<button type="button" id="gl-live-save-btn"
+									class="btn btn-sm fw-bold text-white flex-grow-1" onclick="saveGlobalLiveStream()"
+									style="background: #006837; border-radius: 10px; min-height: 38px;">Save Stream
+									URL</button>
+								<button type="button" class="btn btn-sm btn-outline-secondary fw-bold"
+									onclick="saveGlobalLiveStream('')"
+									style="border-radius: 10px; min-height: 38px;">Clear</button>
 							</div>
 						</div>
 						<hr class="my-3">
 						<div>
-							<label class="form-label fw-bold small text-dark mb-1">3. Score Overlay URL (OBS / PRISM Live)</label>
+							<label class="form-label fw-bold small text-dark mb-1">3. Score Overlay URL (OBS / PRISM
+								Live)</label>
 							<div class="input-group input-group-sm">
-								<input type="text" id="gl-live-overlay-input" class="form-control bg-light" readonly style="border-radius: 10px 0 0 10px; font-size: 12px;">
-								<button type="button" class="btn btn-dark fw-bold" onclick="copyGlobalOverlayUrl()" style="border-radius: 0 10px 10px 0;">Copy</button>
+								<input type="text" id="gl-live-overlay-input" class="form-control bg-light" readonly
+									style="border-radius: 10px 0 0 10px; font-size: 12px;">
+								<button type="button" class="btn btn-dark fw-bold" onclick="copyGlobalOverlayUrl()"
+									style="border-radius: 0 10px 10px 0;">Copy</button>
 							</div>
-							<div class="mt-2 p-2 rounded-3" style="background: #F4F7F5; border: 1px solid #DDE7E1; font-size: 11.5px; color: #334155; line-height: 1.4;">
-								Open <b>PRISM Live Studio</b> (Mobile) or <b>OBS</b> (PC) → Add <b>Web / Browser Source</b> → Paste Overlay URL → Stream to YouTube Live.
+							<div class="mt-2 p-2 rounded-3"
+								style="background: #F4F7F5; border: 1px solid #DDE7E1; font-size: 11.5px; color: #334155; line-height: 1.4;">
+								Open <b>PRISM Live Studio</b> (Mobile) or <b>OBS</b> (PC) → Add <b>Web / Browser
+									Source</b> → Paste Overlay URL → Stream to YouTube Live.
 							</div>
 							<div class="d-flex gap-2 mt-2">
-								<a id="gl-live-preview-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success fw-bold flex-grow-1" style="border-radius: 10px;">Preview Overlay ↗</a>
-								<button type="button" class="btn btn-sm btn-outline-dark fw-bold flex-grow-1" onclick="openGlobalLiveMatchScorecard()" style="border-radius: 10px;">Open Live Match</button>
+								<a id="gl-live-preview-link" href="#" target="_blank" rel="noopener noreferrer"
+									class="btn btn-sm btn-outline-success fw-bold flex-grow-1"
+									style="border-radius: 10px;">Preview Overlay ↗</a>
+								<button type="button" class="btn btn-sm btn-outline-dark fw-bold flex-grow-1"
+									onclick="openGlobalLiveMatchScorecard()" style="border-radius: 10px;">Open Live
+									Match</button>
 							</div>
 						</div>
 					</div>
@@ -1393,225 +1571,250 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 
 	<!-- Create Team Modal (Modern Grouped Card UI) -->
 	<style>
-	#createTeamModal .ct-modal-content {
-		background: #F8FAFC !important;
-		color: #0F172A !important;
-		border-radius: 22px !important;
-		overflow: hidden;
-	}
-	#createTeamModal .ct-modal-header {
-		background: #FFFFFF !important;
-		border-bottom: 1px solid #E8EDF3 !important;
-		padding: 12px 16px;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 10px;
-	}
-	#createTeamModal .ct-back-btn {
-		width: 34px;
-		height: 34px;
-		border-radius: 50%;
-		border: 1px solid #E2E8F0;
-		background: #FFF1F2;
-		color: #DC2626;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-	}
-	#createTeamModal .ct-header-submit {
-		border: none;
-		border-radius: 999px;
-		padding: 7px 16px;
-		font-size: 13px;
-		font-weight: 700;
-		color: #FFFFFF;
-		background: linear-gradient(135deg, #D91B3A 0%, #B91C1C 100%);
-		box-shadow: 0 4px 12px rgba(185, 28, 28, 0.2);
-		flex-shrink: 0;
-	}
-	#createTeamModal .ct-group-card {
-		background: #FFFFFF;
-		border: 1px solid #E8EDF3;
-		border-radius: 18px;
-		padding: 16px;
-		margin-bottom: 14px;
-		box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
-	}
-	#createTeamModal .ct-card-head {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		margin-bottom: 14px;
-	}
-	#createTeamModal .ct-icon-badge {
-		width: 36px;
-		height: 36px;
-		border-radius: 11px;
-		background: #FFF1F2;
-		color: #DC2626;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		font-size: 14px;
-		flex-shrink: 0;
-	}
-	#createTeamModal .ct-section-title {
-		color: #0F172A;
-		font-size: 14px;
-		font-weight: 700;
-		margin: 0;
-		line-height: 1.2;
-	}
-	#createTeamModal .ct-section-sub {
-		color: #64748B;
-		font-size: 11.5px;
-		margin: 2px 0 0;
-	}
-	#createTeamModal .ct-label {
-		font-size: 10.5px;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.45px;
-		color: #64748B;
-		margin-bottom: 5px;
-		display: block;
-	}
-	#createTeamModal .ct-input {
-		background: #F8FAFC !important;
-		border: 1px solid #E8EDF3 !important;
-		color: #0F172A !important;
-		border-radius: 12px !important;
-		font-size: 13.5px !important;
-		font-weight: 600;
-		padding: 10px 12px !important;
-		min-height: 42px;
-		transition: border-color 0.15s, background-color 0.15s;
-	}
-	#createTeamModal .ct-input::placeholder {
-		color: #94A3B8 !important;
-		font-weight: 500;
-	}
-	#createTeamModal .ct-input:focus {
-		background: #FFFFFF !important;
-		border-color: #CBD5E1 !important;
-		box-shadow: none !important;
-		outline: none;
-	}
-	#createTeamModal .ct-hero-upload {
-		background: linear-gradient(180deg, #FFF5F6 0%, #FFFFFF 100%);
-		border: 1.5px dashed #FECDD3;
-		border-radius: 16px;
-		padding: 16px 12px;
-		margin-bottom: 14px;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		cursor: pointer;
-	}
-	#createTeamModal .ct-uploader {
-		width: 82px;
-		height: 82px;
-		border-radius: 20px;
-		border: 2px dashed #FDA4AF;
-		background: #FFFFFF;
-		color: #DC2626;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		position: relative;
-		overflow: visible;
-		box-shadow: 0 4px 12px rgba(220, 38, 38, 0.08);
-		transition: transform 0.15s;
-	}
-	#createTeamModal .ct-hero-upload:hover .ct-uploader {
-		transform: scale(1.03);
-	}
-	#createTeamModal .ct-uploader-cam {
-		position: absolute;
-		right: -5px;
-		bottom: -5px;
-		width: 26px;
-		height: 26px;
-		border-radius: 50%;
-		background: #DC2626;
-		color: #FFFFFF;
-		border: 2px solid #FFFFFF;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		font-size: 11px;
-		z-index: 2;
-	}
-	#createTeamModal .ct-color-box {
-		background: #F8FAFC;
-		border: 1px solid #E8EDF3;
-		border-radius: 12px;
-		padding: 9px 12px;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px;
-	}
-	#createTeamModal .ct-search-group {
-		display: flex;
-		align-items: center;
-		background: #F8FAFC;
-		border: 1px solid #E8EDF3;
-		border-radius: 12px;
-		overflow: hidden;
-		min-height: 42px;
-	}
-	#createTeamModal .ct-search-group:focus-within {
-		border-color: #CBD5E1;
-		background: #FFFFFF;
-	}
-	#createTeamModal .ct-search-group .ct-search-icon {
-		padding: 0 10px 0 12px;
-		color: #64748B;
-		font-size: 13px;
-	}
-	#main-container #createTeamModal .ct-search-group input,
-	#main-container #createTeamModal .ct-search-group input:focus,
-	#main-container #createTeamModal .ct-search-group input:focus-visible,
-	#createTeamModal .ct-search-group input,
-	#createTeamModal .ct-search-group input:focus,
-	#createTeamModal .ct-search-group input:focus-visible {
-		border: none !important;
-		background: transparent !important;
-		box-shadow: none !important;
-		outline: none !important;
-		outline-offset: 0 !important;
-		color: #0F172A !important;
-		font-size: 13.5px !important;
-		font-weight: 600;
-		padding: 8px 6px !important;
-		flex: 1;
-	}
-	#createTeamModal .ct-search-group input::placeholder {
-		color: #94A3B8 !important;
-		font-weight: 500;
-	}
-	#createTeamModal .ct-search-group .ct-clear-btn {
-		border: none;
-		background: transparent;
-		color: #64748B;
-		padding: 0 12px;
-		height: 36px;
-	}
-	#createTeamModal .ct-search-group .ct-clear-btn:hover {
-		color: #DC2626;
-	}
-	#createTeamModal .ct-map-wrap {
-		border-radius: 14px;
-		overflow: hidden;
-		border: 1px solid #E8EDF3;
-		box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
-	}
+		#createTeamModal .ct-modal-content {
+			background: #F8FAFC !important;
+			color: #0F172A !important;
+			border-radius: 22px !important;
+			overflow: hidden;
+		}
+
+		#createTeamModal .ct-modal-header {
+			background: #FFFFFF !important;
+			border-bottom: 1px solid #E8EDF3 !important;
+			padding: 12px 16px;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+		}
+
+		#createTeamModal .ct-back-btn {
+			width: 34px;
+			height: 34px;
+			border-radius: 50%;
+			border: 1px solid #E2E8F0;
+			background: #FFF1F2;
+			color: #DC2626;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			flex-shrink: 0;
+		}
+
+		#createTeamModal .ct-header-submit {
+			border: none;
+			border-radius: 999px;
+			padding: 7px 16px;
+			font-size: 13px;
+			font-weight: 700;
+			color: #FFFFFF;
+			background: linear-gradient(135deg, #D91B3A 0%, #B91C1C 100%);
+			box-shadow: 0 4px 12px rgba(185, 28, 28, 0.2);
+			flex-shrink: 0;
+		}
+
+		#createTeamModal .ct-group-card {
+			background: #FFFFFF;
+			border: 1px solid #E8EDF3;
+			border-radius: 18px;
+			padding: 16px;
+			margin-bottom: 14px;
+			box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+		}
+
+		#createTeamModal .ct-card-head {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			margin-bottom: 14px;
+		}
+
+		#createTeamModal .ct-icon-badge {
+			width: 36px;
+			height: 36px;
+			border-radius: 11px;
+			background: #FFF1F2;
+			color: #DC2626;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 14px;
+			flex-shrink: 0;
+		}
+
+		#createTeamModal .ct-section-title {
+			color: #0F172A;
+			font-size: 14px;
+			font-weight: 700;
+			margin: 0;
+			line-height: 1.2;
+		}
+
+		#createTeamModal .ct-section-sub {
+			color: #64748B;
+			font-size: 11.5px;
+			margin: 2px 0 0;
+		}
+
+		#createTeamModal .ct-label {
+			font-size: 10.5px;
+			font-weight: 700;
+			text-transform: uppercase;
+			letter-spacing: 0.45px;
+			color: #64748B;
+			margin-bottom: 5px;
+			display: block;
+		}
+
+		#createTeamModal .ct-input {
+			background: #F8FAFC !important;
+			border: 1px solid #E8EDF3 !important;
+			color: #0F172A !important;
+			border-radius: 12px !important;
+			font-size: 13.5px !important;
+			font-weight: 600;
+			padding: 10px 12px !important;
+			min-height: 42px;
+			transition: border-color 0.15s, background-color 0.15s;
+		}
+
+		#createTeamModal .ct-input::placeholder {
+			color: #94A3B8 !important;
+			font-weight: 500;
+		}
+
+		#createTeamModal .ct-input:focus {
+			background: #FFFFFF !important;
+			border-color: #CBD5E1 !important;
+			box-shadow: none !important;
+			outline: none;
+		}
+
+		#createTeamModal .ct-hero-upload {
+			background: linear-gradient(180deg, #FFF5F6 0%, #FFFFFF 100%);
+			border: 1.5px dashed #FECDD3;
+			border-radius: 16px;
+			padding: 16px 12px;
+			margin-bottom: 14px;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 8px;
+			cursor: pointer;
+		}
+
+		#createTeamModal .ct-uploader {
+			width: 82px;
+			height: 82px;
+			border-radius: 20px;
+			border: 2px dashed #FDA4AF;
+			background: #FFFFFF;
+			color: #DC2626;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			position: relative;
+			overflow: visible;
+			box-shadow: 0 4px 12px rgba(220, 38, 38, 0.08);
+			transition: transform 0.15s;
+		}
+
+		#createTeamModal .ct-hero-upload:hover .ct-uploader {
+			transform: scale(1.03);
+		}
+
+		#createTeamModal .ct-uploader-cam {
+			position: absolute;
+			right: -5px;
+			bottom: -5px;
+			width: 26px;
+			height: 26px;
+			border-radius: 50%;
+			background: #DC2626;
+			color: #FFFFFF;
+			border: 2px solid #FFFFFF;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 11px;
+			z-index: 2;
+		}
+
+		#createTeamModal .ct-color-box {
+			background: #F8FAFC;
+			border: 1px solid #E8EDF3;
+			border-radius: 12px;
+			padding: 9px 12px;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+		}
+
+		#createTeamModal .ct-search-group {
+			display: flex;
+			align-items: center;
+			background: #F8FAFC;
+			border: 1px solid #E8EDF3;
+			border-radius: 12px;
+			overflow: hidden;
+			min-height: 42px;
+		}
+
+		#createTeamModal .ct-search-group:focus-within {
+			border-color: #CBD5E1;
+			background: #FFFFFF;
+		}
+
+		#createTeamModal .ct-search-group .ct-search-icon {
+			padding: 0 10px 0 12px;
+			color: #64748B;
+			font-size: 13px;
+		}
+
+		#main-container #createTeamModal .ct-search-group input,
+		#main-container #createTeamModal .ct-search-group input:focus,
+		#main-container #createTeamModal .ct-search-group input:focus-visible,
+		#createTeamModal .ct-search-group input,
+		#createTeamModal .ct-search-group input:focus,
+		#createTeamModal .ct-search-group input:focus-visible {
+			border: none !important;
+			background: transparent !important;
+			box-shadow: none !important;
+			outline: none !important;
+			outline-offset: 0 !important;
+			color: #0F172A !important;
+			font-size: 13.5px !important;
+			font-weight: 600;
+			padding: 8px 6px !important;
+			flex: 1;
+		}
+
+		#createTeamModal .ct-search-group input::placeholder {
+			color: #94A3B8 !important;
+			font-weight: 500;
+		}
+
+		#createTeamModal .ct-search-group .ct-clear-btn {
+			border: none;
+			background: transparent;
+			color: #64748B;
+			padding: 0 12px;
+			height: 36px;
+		}
+
+		#createTeamModal .ct-search-group .ct-clear-btn:hover {
+			color: #DC2626;
+		}
+
+		#createTeamModal .ct-map-wrap {
+			border-radius: 14px;
+			overflow: hidden;
+			border: 1px solid #E8EDF3;
+			box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+		}
 	</style>
 	<div class="modal fade" id="createTeamModal" tabindex="-1" aria-labelledby="createTeamModalLabel" aria-hidden="true"
 		style="z-index: 1070;">
@@ -1621,7 +1824,8 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 					<button type="button" class="ct-back-btn" data-bs-dismiss="modal" aria-label="Close">
 						<i class="fa-solid fa-chevron-left"></i>
 					</button>
-					<h5 class="modal-title fw-bold text-dark mb-0 text-center flex-grow-1" id="createTeamModalLabel" style="font-size: 16px;">
+					<h5 class="modal-title fw-bold text-dark mb-0 text-center flex-grow-1" id="createTeamModalLabel"
+						style="font-size: 16px;">
 						Create New Team
 					</h5>
 					<button type="submit" form="create-team-form-client" class="ct-header-submit">Create</button>
@@ -1633,7 +1837,8 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 							<div class="col-md-6">
 								<div class="ct-group-card mb-0">
 									<div class="ct-card-head">
-										<span class="ct-icon-badge" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+										<span class="ct-icon-badge" aria-hidden="true"><i
+												class="fa-solid fa-shield-halved"></i></span>
 										<div>
 											<div class="ct-section-title">Identity</div>
 											<div class="ct-section-sub">Team logo, name and colors</div>
@@ -1641,16 +1846,22 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 									</div>
 
 									<!-- Clean Logo Uploader (No overlapping text) -->
-									<div class="ct-hero-upload" onclick="document.getElementById('new-team-logo-file').click();">
+									<div class="ct-hero-upload"
+										onclick="document.getElementById('new-team-logo-file').click();">
 										<div class="ct-uploader">
 											<i class="fa-solid fa-camera mb-1" style="font-size: 18px;"></i>
-											<span class="fw-bold text-danger" style="font-size: 9.5px; letter-spacing: 0.4px;">LOGO</span>
-											<img id="new-team-logo-preview" src="" alt="" style="display:none; width:100%; height:100%; object-fit:cover; border-radius:18px; position:absolute; inset:0; z-index:1;">
-											<span class="ct-uploader-cam" aria-hidden="true"><i class="fa-solid fa-camera"></i></span>
+											<span class="fw-bold text-danger"
+												style="font-size: 9.5px; letter-spacing: 0.4px;">LOGO</span>
+											<img id="new-team-logo-preview" src="" alt=""
+												style="display:none; width:100%; height:100%; object-fit:cover; border-radius:18px; position:absolute; inset:0; z-index:1;">
+											<span class="ct-uploader-cam" aria-hidden="true"><i
+													class="fa-solid fa-camera"></i></span>
 										</div>
 										<div class="text-center">
-											<div class="fw-bold text-dark" style="font-size: 12px;">Upload Team Logo</div>
-											<div class="text-muted" style="font-size: 10.5px;">Tap to choose image (Max 2MB)</div>
+											<div class="fw-bold text-dark" style="font-size: 12px;">Upload Team Logo
+											</div>
+											<div class="text-muted" style="font-size: 10.5px;">Tap to choose image (Max
+												2MB)</div>
 										</div>
 									</div>
 									<div id="new-team-logo-warning"
@@ -1658,21 +1869,20 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 										style="font-size: 11px;"></div>
 									<input type="file" id="new-team-logo-file" accept="image/*" class="d-none"
 										onchange="previewTeamLogo(this);">
-									<input type="hidden" id="new-team-logo-client"
-										value="">
+									<input type="hidden" id="new-team-logo-client" value="">
 
 									<div class="mb-3">
 										<label class="ct-label" for="new-team-name-client">Team Name *</label>
-										<input type="text" id="new-team-name-client"
-											class="form-control ct-input w-100" placeholder="Enter team name"
-											style="text-transform: capitalize;"
+										<input type="text" id="new-team-name-client" class="form-control ct-input w-100"
+											placeholder="Enter team name" style="text-transform: capitalize;"
 											onblur="if(window.toTitleCase) this.value = window.toTitleCase(this.value);"
 											required>
 									</div>
 
 									<div class="row g-2 mb-3">
 										<div class="col-5">
-											<label class="ct-label" for="new-team-abbreviation-client">Short Name *</label>
+											<label class="ct-label" for="new-team-abbreviation-client">Short Name
+												*</label>
 											<input type="text" id="new-team-abbreviation-client"
 												class="form-control ct-input w-100" placeholder="e.g. NGP"
 												style="text-transform: uppercase;"
@@ -1744,7 +1954,8 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 							<div class="col-md-6">
 								<div class="ct-group-card mb-0 h-100">
 									<div class="ct-card-head">
-										<span class="ct-icon-badge" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span>
+										<span class="ct-icon-badge" aria-hidden="true"><i
+												class="fa-solid fa-location-dot"></i></span>
 										<div>
 											<div class="ct-section-title">Location</div>
 											<div class="ct-section-sub">Select home ground or pin on map</div>
@@ -1752,16 +1963,19 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 									</div>
 
 									<div class="mb-3 position-relative" id="team-ground-search-group">
-										<label class="ct-label d-flex align-items-center justify-content-between" for="new-team-ground-search-client">
+										<label class="ct-label d-flex align-items-center justify-content-between"
+											for="new-team-ground-search-client">
 											<span>Search Home Ground</span>
-											<span class="badge rounded-pill" style="background:#FFF1F2; color:#DC2626; font-size:9.5px; text-transform:none;">Central DB</span>
+											<span class="badge rounded-pill"
+												style="background:#FFF1F2; color:#DC2626; font-size:9.5px; text-transform:none;">Central
+												DB</span>
 										</label>
 										<div class="ct-search-group">
 											<span class="ct-search-icon"><i class="fas fa-magnifying-glass"></i></span>
 											<input type="text" id="new-team-ground-search-client"
 												placeholder="Search ground name or city..." autocomplete="off">
-											<button class="ct-clear-btn" type="button"
-												onclick="clearTeamGroundSearch()" title="Clear / Custom Ground">
+											<button class="ct-clear-btn" type="button" onclick="clearTeamGroundSearch()"
+												title="Clear / Custom Ground">
 												<i class="fas fa-xmark"></i>
 											</button>
 										</div>
@@ -1774,13 +1988,14 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 									<div class="mb-3">
 										<label class="ct-label" for="new-team-ground-name-client">Ground Name *</label>
 										<input type="text" id="new-team-ground-name-client"
-											class="form-control ct-input w-100"
-											placeholder="e.g. Nagpur Cricket Ground" required>
+											class="form-control ct-input w-100" placeholder="e.g. Nagpur Cricket Ground"
+											required>
 									</div>
 
 									<div class="row g-2 mb-3">
 										<div class="col-7">
-											<label class="ct-label" for="new-team-ground-address-client">Address / Nearby *</label>
+											<label class="ct-label" for="new-team-ground-address-client">Address /
+												Nearby *</label>
 											<input type="text" id="new-team-ground-address-client"
 												class="form-control ct-input w-100" placeholder="e.g. Civil Lines"
 												required>
@@ -1788,8 +2003,7 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 										<div class="col-5">
 											<label class="ct-label" for="new-team-ground-city-client">City *</label>
 											<input type="text" id="new-team-ground-city-client"
-												class="form-control ct-input w-100" placeholder="e.g. Nagpur"
-												required>
+												class="form-control ct-input w-100" placeholder="e.g. Nagpur" required>
 										</div>
 									</div>
 
@@ -1841,24 +2055,40 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 						<input type="hidden" id="quick-player-role" value="All Rounder">
 
 						<div class="mb-3">
-							<label class="form-label text-dark fw-bold small mb-1" for="quick-player-name">Player Name <span
-									class="text-danger">*</span></label>
+							<label class="form-label text-dark fw-bold small mb-1" for="quick-player-name">Player Name
+								<span class="text-danger">*</span></label>
 							<input type="text" id="quick-player-name" class="form-control rounded-3 py-2 fw-semibold"
 								placeholder="e.g. Ramesh Kumar" required autocomplete="off">
 						</div>
 
 						<div class="mb-3">
 							<label class="form-label text-dark fw-bold small mb-2">Playing Role</label>
-							<div class="d-grid gap-2" id="quick-player-role-pills" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
-								<button type="button" class="btn btn-sm rounded-3 fw-bold py-2 quick-role-pill" data-role="All Rounder" onclick="window.selectQuickPlayerRole && window.selectQuickPlayerRole('All Rounder')" style="border:1.5px solid #146B4A;background:#EAF3EE;color:#146B4A;font-size:12px;">All Rounder</button>
-								<button type="button" class="btn btn-sm rounded-3 fw-bold py-2 quick-role-pill" data-role="Batsman" onclick="window.selectQuickPlayerRole && window.selectQuickPlayerRole('Batsman')" style="border:1.5px solid #E2E8F0;background:#FFFFFF;color:#475569;font-size:12px;">Batsman</button>
-								<button type="button" class="btn btn-sm rounded-3 fw-bold py-2 quick-role-pill" data-role="Bowler" onclick="window.selectQuickPlayerRole && window.selectQuickPlayerRole('Bowler')" style="border:1.5px solid #E2E8F0;background:#FFFFFF;color:#475569;font-size:12px;">Bowler</button>
-								<button type="button" class="btn btn-sm rounded-3 fw-bold py-2 quick-role-pill" data-role="Wicket Keeper" onclick="window.selectQuickPlayerRole && window.selectQuickPlayerRole('Wicket Keeper')" style="border:1.5px solid #E2E8F0;background:#FFFFFF;color:#475569;font-size:12px;">Wicket Keeper</button>
+							<div class="d-grid gap-2" id="quick-player-role-pills"
+								style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+								<button type="button" class="btn btn-sm rounded-3 fw-bold py-2 quick-role-pill"
+									data-role="All Rounder"
+									onclick="window.selectQuickPlayerRole && window.selectQuickPlayerRole('All Rounder')"
+									style="border:1.5px solid #146B4A;background:#EAF3EE;color:#146B4A;font-size:12px;">All
+									Rounder</button>
+								<button type="button" class="btn btn-sm rounded-3 fw-bold py-2 quick-role-pill"
+									data-role="Batsman"
+									onclick="window.selectQuickPlayerRole && window.selectQuickPlayerRole('Batsman')"
+									style="border:1.5px solid #E2E8F0;background:#FFFFFF;color:#475569;font-size:12px;">Batsman</button>
+								<button type="button" class="btn btn-sm rounded-3 fw-bold py-2 quick-role-pill"
+									data-role="Bowler"
+									onclick="window.selectQuickPlayerRole && window.selectQuickPlayerRole('Bowler')"
+									style="border:1.5px solid #E2E8F0;background:#FFFFFF;color:#475569;font-size:12px;">Bowler</button>
+								<button type="button" class="btn btn-sm rounded-3 fw-bold py-2 quick-role-pill"
+									data-role="Wicket Keeper"
+									onclick="window.selectQuickPlayerRole && window.selectQuickPlayerRole('Wicket Keeper')"
+									style="border:1.5px solid #E2E8F0;background:#FFFFFF;color:#475569;font-size:12px;">Wicket
+									Keeper</button>
 							</div>
 						</div>
 
 						<div class="mb-3">
-							<label class="form-label text-muted small fw-semibold mb-1" for="quick-player-mobile">Mobile Number (Optional)</label>
+							<label class="form-label text-muted small fw-semibold mb-1" for="quick-player-mobile">Mobile
+								Number (Optional)</label>
 							<div class="input-group">
 								<span class="input-group-text bg-light text-muted border-end-0 py-1"
 									style="font-size: 12px;">+91</span>
@@ -1892,9 +2122,11 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 				<!-- Red Header -->
 				<div class="modal-header border-0 d-flex align-items-center gap-3"
 					style="background-color: #e51d38; color: white; padding: 14px 16px;">
-					<a href="javascript:void(0)" class="text-white d-inline-flex align-items-center" data-bs-dismiss="modal" style="font-size: 18px;"><i
-							class="fas fa-arrow-left" style="margin:0 !important;"></i></a>
-					<h6 class="modal-title fw-bold mb-0 text-truncate" id="manageSquadModalLabel" style="font-size: 16px;">Add
+					<a href="javascript:void(0)" class="text-white d-inline-flex align-items-center"
+						data-bs-dismiss="modal" style="font-size: 18px;"><i class="fas fa-arrow-left"
+							style="margin:0 !important;"></i></a>
+					<h6 class="modal-title fw-bold mb-0 text-truncate" id="manageSquadModalLabel"
+						style="font-size: 16px;">Add
 						players to <span id="add-player-team-name-title">Team</span></h6>
 					<a href="javascript:void(0)" class="text-white ms-auto" style="font-size: 16px;"><i
 							class="fas fa-search" style="margin:0 !important;"></i></a>
@@ -1915,23 +2147,28 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 									<h6 class="mb-1 fw-bold text-dark" style="font-size: 15px;">Team link</h6>
 									<p class="text-muted mb-0" style="font-size: 12px;">Easiest way to add players.</p>
 								</div>
-								<span class="badge rounded-pill bg-light text-dark border px-2 py-1 ms-2" style="font-size: 11px;">Copy</span>
+								<span class="badge rounded-pill bg-light text-dark border px-2 py-1 ms-2"
+									style="font-size: 11px;">Copy</span>
 							</div>
 							<p class="text-center text-muted mb-2" style="font-size: 11px;">Share this link with captain
 								and let them add their respective players directly to the team.</p>
 							<div class="rounded-2 bg-light border px-2 py-1 mb-2 text-truncate text-muted text-center"
-								id="manage-squad-team-link" style="font-size: 11px;" title="Tap to copy team link"></div>
-							<p id="manage-squad-link-status" class="small fw-bold text-success text-center mb-2" hidden role="status"></p>
+								id="manage-squad-team-link" style="font-size: 11px;" title="Tap to copy team link">
+							</div>
+							<p id="manage-squad-link-status" class="small fw-bold text-success text-center mb-2" hidden
+								role="status"></p>
 							<div class="d-flex gap-2">
 								<button type="button"
 									onclick="event.stopPropagation(); window.shareManageSquadTeamLink();"
 									class="btn btn-outline-success flex-grow-1 fw-bold py-2 rounded-pill d-flex align-items-center justify-content-center gap-2"
-									style="font-size: 13px;"><i class="fas fa-share" style="margin:0 !important;"></i><span>Share</span></button>
+									style="font-size: 13px;"><i class="fas fa-share"
+										style="margin:0 !important;"></i><span>Share</span></button>
 								<button type="button"
 									onclick="event.stopPropagation(); window.shareManageSquadWhatsApp();"
 									class="btn btn-success flex-grow-1 fw-bold py-2 rounded-pill d-flex align-items-center justify-content-center gap-2"
 									style="font-size: 13px; background-color: #128c7e; border-color: #128c7e;"><i
-										class="fab fa-whatsapp" style="margin:0 !important;"></i><span>WhatsApp</span></button>
+										class="fab fa-whatsapp"
+										style="margin:0 !important;"></i><span>WhatsApp</span></button>
 							</div>
 						</div>
 					</div>
@@ -2069,17 +2306,21 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 						<h5 class="cqr-title">Share Team QR</h5>
 						<p class="cqr-subtitle">Scan this code to view or join this team.</p>
 					</div>
-					<button type="button" class="cqr-close-btn" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#manageSquadModal" aria-label="Close">
+					<button type="button" class="cqr-close-btn" data-bs-dismiss="modal" data-bs-toggle="modal"
+						data-bs-target="#manageSquadModal" aria-label="Close">
 						<i class="fas fa-times"></i>
 					</button>
 				</div>
 				<div class="px-3 pb-3">
 					<div class="cqr-card">
 						<div class="cqr-card-top">
-							<img id="qr-team-logo" src="assets/images/logo.png" alt="" class="cqr-avatar" onerror="this.onerror=null;this.src='assets/images/logo.png'">
+							<img id="qr-team-logo" src="assets/images/logo.png" alt="" class="cqr-avatar"
+								onerror="this.onerror=null;this.src='assets/images/logo.png'">
 							<div class="min-w-0">
-								<div class="fw-bold text-truncate" id="qr-team-name" style="font-size: 17px; line-height: 1.2;">Team Name</div>
-								<div style="font-size: 12px; color: rgba(255,255,255,0.88); margin-top: 2px;">Official Team Profile</div>
+								<div class="fw-bold text-truncate" id="qr-team-name"
+									style="font-size: 17px; line-height: 1.2;">Team Name</div>
+								<div style="font-size: 12px; color: rgba(255,255,255,0.88); margin-top: 2px;">Official
+									Team Profile</div>
 							</div>
 						</div>
 						<div class="cqr-card-body">
@@ -2091,23 +2332,31 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 								</div>
 							</div>
 							<div class="cqr-id-pill">
-								<span style="font-size: 10px; font-weight: 800; letter-spacing: 0.6px; color: #64748B;">TEAM ID</span>
-								<span id="qr-team-id" style="font-size: 13px; font-weight: 900; letter-spacing: 0.5px; color: #9F1239;">T1024</span>
+								<span
+									style="font-size: 10px; font-weight: 800; letter-spacing: 0.6px; color: #64748B;">TEAM
+									ID</span>
+								<span id="qr-team-id"
+									style="font-size: 13px; font-weight: 900; letter-spacing: 0.5px; color: #9F1239;">T1024</span>
 							</div>
 						</div>
 						<div class="cqr-card-footer">
-							<span style="font-size: 9px; font-weight: 800; letter-spacing: 0.7px; color: rgba(255,255,255,0.8);">YOUR GAME. YOUR PRECISION.</span>
+							<span
+								style="font-size: 9px; font-weight: 800; letter-spacing: 0.7px; color: rgba(255,255,255,0.8);">YOUR
+								GAME. YOUR PRECISION.</span>
 							<span class="d-inline-flex align-items-center gap-1 fw-bold" style="font-size: 13.5px;">
-								<img src="assets/images/logo.png" alt="" style="width: 18px; height: 18px; object-fit: contain; border-radius: 4px;">
+								<img src="assets/images/logo.png" alt=""
+									style="width: 18px; height: 18px; object-fit: contain; border-radius: 4px;">
 								<span>CricketDep</span>
 							</span>
 						</div>
 					</div>
 					<div class="cqr-actions">
-						<button type="button" class="cqr-btn-save" onclick="window.downloadImgUrl(document.getElementById('qr-code-img')?.src, 'team-qr-' + (document.getElementById('qr-team-id')?.textContent || 'team') + '.png')">
+						<button type="button" class="cqr-btn-save"
+							onclick="window.downloadImgUrl(document.getElementById('qr-code-img')?.src, 'team-qr-' + (document.getElementById('qr-team-id')?.textContent || 'team') + '.png')">
 							<i class="fas fa-download" aria-hidden="true"></i><span>Save</span>
 						</button>
-						<button type="button" class="cqr-btn-share" onclick="window.sharePlainText('CricketDep Team QR', 'Scan to join ' + (document.getElementById('qr-team-name')?.textContent || 'our team') + ' (ID: ' + (document.getElementById('qr-team-id')?.textContent || '') + ')', window.buildTeamInviteUrl?.())">
+						<button type="button" class="cqr-btn-share"
+							onclick="window.sharePlainText('CricketDep Team QR', 'Scan to join ' + (document.getElementById('qr-team-name')?.textContent || 'our team') + ' (ID: ' + (document.getElementById('qr-team-id')?.textContent || '') + ')', window.buildTeamInviteUrl?.())">
 							<i class="fas fa-arrow-up-from-bracket" aria-hidden="true"></i><span>Share QR Code</span>
 						</button>
 					</div>
@@ -2369,29 +2618,211 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 
 	<!-- Unified Branded CricketDep QR Share Modal (Profile / Tournament / Match / Team) -->
 	<style>
-		.cqr-sheet { border-radius: 26px; overflow: hidden; background: #FFFFFF; border: none; box-shadow: 0 28px 64px -14px rgba(15, 23, 42, 0.42); }
-		.cqr-handle { width: 40px; height: 4px; border-radius: 999px; background: #E2E8F0; margin: 10px auto 4px; }
-		.cqr-header { padding: 8px 20px 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-		.cqr-eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; color: #B91C1C; margin-bottom: 2px; }
-		.cqr-title { font-size: 22px; font-weight: 800; color: #0F172A; margin: 0; line-height: 1.15; }
-		.cqr-subtitle { font-size: 12.5px; color: #64748B; margin: 3px 0 0; }
-		.cqr-close-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: #F1F5F9; color: #334155; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; }
-		.cqr-card { border-radius: 22px; overflow: hidden; border: 1px solid #E2E8F0; background: #F8FAFC; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08); }
-		.cqr-card-top { background: linear-gradient(135deg, #BE123C 0%, #9F1239 100%); padding: 16px 18px; display: flex; align-items: center; gap: 12px; color: #FFFFFF; }
-		.cqr-avatar { width: 48px; height: 48px; border-radius: 13px; object-fit: cover; border: 2px solid #FFFFFF; background: #FFFFFF; flex-shrink: 0; }
-		.cqr-card-body { padding: 20px 16px 16px; display: flex; flex-direction: column; align-items: center; background: #F8FAFC; }
-		.cqr-qr-box { position: relative; width: 210px; height: 210px; padding: 12px; border-radius: 20px; background: #FFFFFF; border: 1px solid #E2E8F0; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07); display: flex; align-items: center; justify-content: center; }
-		.cqr-qr-img { width: 100%; height: 100%; object-fit: contain; display: block; }
-		.cqr-qr-logo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 10px; background: #FFFFFF; padding: 4px; border: 2px solid #FFFFFF; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22); display: flex; align-items: center; justify-content: center; }
-		.cqr-qr-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 6px; }
-		.cqr-id-pill { margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; background: #FFF1F2; border: 1px solid #FECDD3; border-radius: 999px; padding: 6px 16px; }
-		.cqr-card-footer { background: #0F172A; color: #FFFFFF; padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-		.cqr-actions { display: grid; grid-template-columns: 118px 1fr; gap: 10px; margin-top: 14px; }
-		.cqr-btn-save { border: 1px solid #FECDD3; background: #FFF1F2; color: #9F1239; border-radius: 14px; padding: 11px 12px; font-size: 13.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-		.cqr-btn-share { border: none; background: linear-gradient(135deg, #BE123C 0%, #9F1239 100%); color: #FFFFFF; border-radius: 14px; padding: 11px 16px; font-size: 13.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 8px 20px rgba(159, 18, 57, 0.28); }
-		.cqr-btn-save i, .cqr-btn-share i { margin: 0 !important; }
+		.cqr-sheet {
+			border-radius: 26px;
+			overflow: hidden;
+			background: #FFFFFF;
+			border: none;
+			box-shadow: 0 28px 64px -14px rgba(15, 23, 42, 0.42);
+		}
+
+		.cqr-handle {
+			width: 40px;
+			height: 4px;
+			border-radius: 999px;
+			background: #E2E8F0;
+			margin: 10px auto 4px;
+		}
+
+		.cqr-header {
+			padding: 8px 20px 14px;
+			display: flex;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 12px;
+		}
+
+		.cqr-eyebrow {
+			font-size: 10.5px;
+			font-weight: 800;
+			letter-spacing: 0.9px;
+			text-transform: uppercase;
+			color: #B91C1C;
+			margin-bottom: 2px;
+		}
+
+		.cqr-title {
+			font-size: 22px;
+			font-weight: 800;
+			color: #0F172A;
+			margin: 0;
+			line-height: 1.15;
+		}
+
+		.cqr-subtitle {
+			font-size: 12.5px;
+			color: #64748B;
+			margin: 3px 0 0;
+		}
+
+		.cqr-close-btn {
+			width: 34px;
+			height: 34px;
+			border-radius: 50%;
+			border: none;
+			background: #F1F5F9;
+			color: #334155;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			flex-shrink: 0;
+			font-size: 14px;
+		}
+
+		.cqr-card {
+			border-radius: 22px;
+			overflow: hidden;
+			border: 1px solid #E2E8F0;
+			background: #F8FAFC;
+			box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+		}
+
+		.cqr-card-top {
+			background: linear-gradient(135deg, #BE123C 0%, #9F1239 100%);
+			padding: 16px 18px;
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			color: #FFFFFF;
+		}
+
+		.cqr-avatar {
+			width: 48px;
+			height: 48px;
+			border-radius: 13px;
+			object-fit: cover;
+			border: 2px solid #FFFFFF;
+			background: #FFFFFF;
+			flex-shrink: 0;
+		}
+
+		.cqr-card-body {
+			padding: 20px 16px 16px;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			background: #F8FAFC;
+		}
+
+		.cqr-qr-box {
+			position: relative;
+			width: 210px;
+			height: 210px;
+			padding: 12px;
+			border-radius: 20px;
+			background: #FFFFFF;
+			border: 1px solid #E2E8F0;
+			box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.cqr-qr-img {
+			width: 100%;
+			height: 100%;
+			object-fit: contain;
+			display: block;
+		}
+
+		.cqr-qr-logo {
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			transform: translate(-50%, -50%);
+			width: 40px;
+			height: 40px;
+			border-radius: 10px;
+			background: #FFFFFF;
+			padding: 4px;
+			border: 2px solid #FFFFFF;
+			box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.cqr-qr-logo img {
+			width: 100%;
+			height: 100%;
+			object-fit: contain;
+			border-radius: 6px;
+		}
+
+		.cqr-id-pill {
+			margin-top: 14px;
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			background: #FFF1F2;
+			border: 1px solid #FECDD3;
+			border-radius: 999px;
+			padding: 6px 16px;
+		}
+
+		.cqr-card-footer {
+			background: #0F172A;
+			color: #FFFFFF;
+			padding: 13px 18px;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+		}
+
+		.cqr-actions {
+			display: grid;
+			grid-template-columns: 118px 1fr;
+			gap: 10px;
+			margin-top: 14px;
+		}
+
+		.cqr-btn-save {
+			border: 1px solid #FECDD3;
+			background: #FFF1F2;
+			color: #9F1239;
+			border-radius: 14px;
+			padding: 11px 12px;
+			font-size: 13.5px;
+			font-weight: 800;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 7px;
+		}
+
+		.cqr-btn-share {
+			border: none;
+			background: linear-gradient(135deg, #BE123C 0%, #9F1239 100%);
+			color: #FFFFFF;
+			border-radius: 14px;
+			padding: 11px 16px;
+			font-size: 13.5px;
+			font-weight: 800;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 8px;
+			box-shadow: 0 8px 20px rgba(159, 18, 57, 0.28);
+		}
+
+		.cqr-btn-save i,
+		.cqr-btn-share i {
+			margin: 0 !important;
+		}
 	</style>
-	<div class="modal fade" id="cricGlobalQrModal" tabindex="-1" aria-labelledby="cqr-modal-title" aria-hidden="true" style="z-index: 1090;">
+	<div class="modal fade" id="cricGlobalQrModal" tabindex="-1" aria-labelledby="cqr-modal-title" aria-hidden="true"
+		style="z-index: 1090;">
 		<div class="modal-dialog modal-dialog-centered" style="max-width: 390px; margin: 1rem auto;">
 			<div class="modal-content cqr-sheet">
 				<div class="cqr-handle" aria-hidden="true"></div>
@@ -2408,10 +2839,14 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 				<div class="px-3 pb-3">
 					<div class="cqr-card">
 						<div class="cqr-card-top">
-							<img id="cqr-avatar" src="assets/images/logo.png" alt="" class="cqr-avatar" onerror="this.onerror=null;this.src='assets/images/logo.png'">
+							<img id="cqr-avatar" src="assets/images/logo.png" alt="" class="cqr-avatar"
+								onerror="this.onerror=null;this.src='assets/images/logo.png'">
 							<div class="min-w-0">
-								<div id="cqr-name" class="fw-bold text-truncate" style="font-size: 17px; line-height: 1.2;">CricketDep</div>
-								<div id="cqr-meta" class="text-truncate" style="font-size: 12px; color: rgba(255,255,255,0.88); margin-top: 2px;">Official Card</div>
+								<div id="cqr-name" class="fw-bold text-truncate"
+									style="font-size: 17px; line-height: 1.2;">CricketDep</div>
+								<div id="cqr-meta" class="text-truncate"
+									style="font-size: 12px; color: rgba(255,255,255,0.88); margin-top: 2px;">Official
+									Card</div>
 							</div>
 						</div>
 						<div class="cqr-card-body">
@@ -2422,14 +2857,19 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 								</div>
 							</div>
 							<div class="cqr-id-pill">
-								<span id="cqr-id-label" style="font-size: 10px; font-weight: 800; letter-spacing: 0.6px; color: #64748B;">ID</span>
-								<span id="cqr-id-value" style="font-size: 13px; font-weight: 900; letter-spacing: 0.5px; color: #9F1239;">—</span>
+								<span id="cqr-id-label"
+									style="font-size: 10px; font-weight: 800; letter-spacing: 0.6px; color: #64748B;">ID</span>
+								<span id="cqr-id-value"
+									style="font-size: 13px; font-weight: 900; letter-spacing: 0.5px; color: #9F1239;">—</span>
 							</div>
 						</div>
 						<div class="cqr-card-footer">
-							<span style="font-size: 9px; font-weight: 800; letter-spacing: 0.7px; color: rgba(255,255,255,0.8);">YOUR GAME. YOUR PRECISION.</span>
+							<span
+								style="font-size: 9px; font-weight: 800; letter-spacing: 0.7px; color: rgba(255,255,255,0.8);">YOUR
+								GAME. YOUR PRECISION.</span>
 							<span class="d-inline-flex align-items-center gap-1 fw-bold" style="font-size: 13.5px;">
-								<img src="assets/images/logo.png" alt="" style="width: 18px; height: 18px; object-fit: contain; border-radius: 4px;">
+								<img src="assets/images/logo.png" alt=""
+									style="width: 18px; height: 18px; object-fit: contain; border-radius: 4px;">
 								<span>CricketDep</span>
 							</span>
 						</div>
@@ -2468,9 +2908,9 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 
 			window.sharePlainText = function (title, text, url) {
 				if (navigator.share) {
-					navigator.share({ title, text, url }).catch(() => {});
+					navigator.share({ title, text, url }).catch(() => { });
 				} else if (navigator.clipboard?.writeText) {
-					navigator.clipboard.writeText(url || text).then(() => alert('Link copied to clipboard!')).catch(() => {});
+					navigator.clipboard.writeText(url || text).then(() => alert('Link copied to clipboard!')).catch(() => { });
 				}
 			};
 
@@ -2558,7 +2998,7 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 			window.openMatchQrCard = function () {
 				const params = new URLSearchParams(window.location.search);
 				let match = {};
-				try { match = JSON.parse(localStorage.getItem('match') || '{}'); } catch (e) {}
+				try { match = JSON.parse(localStorage.getItem('match') || '{}'); } catch (e) { }
 				const mid = Number(match.dbMatchId || match.id || params.get('id') || 0);
 				if (!mid) { alert('Match is not saved yet.'); return; }
 				const t1 = match.team1 || match.teams?.[0] || 'Team A';
@@ -2582,62 +3022,279 @@ body #cricket-roles:not(:has(:is(.officials-form,[data-opp-form]):not([hidden]))
 	</script>
 
 	<!-- Standalone Team vs Team Comparison Modal -->
-	<div class="modal fade" id="teamCompareModal" tabindex="-1" aria-labelledby="teamCompareModalLabel" aria-hidden="true" style="z-index: 1068;">
+	<div class="modal fade" id="teamCompareModal" tabindex="-1" aria-labelledby="teamCompareModalLabel"
+		aria-hidden="true" style="z-index: 1068;">
 		<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 520px;">
 			<div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
 				<style>
-#teamCompareModal{--green:var(--cric-brand-primary);--red:#bf1238;--ink:#111e32;--edge:#dfe5ed;color:var(--ink);line-height:1.4}
-#teamCompareModal .modal-content{border-radius:18px!important;max-height:92dvh;background:#f5f7fa;color:var(--ink)}
-#teamCompareModal .modal-header{padding:10px 16px;background:white;border-bottom:1px solid var(--edge)}
-#teamCompareModal .modal-body{padding:12px;font-size:14px;overscroll-behavior:contain;font-variant-numeric:tabular-nums}
-#teamCompareModal button{color:inherit;background:white;border:0;min-height:44px;font-weight:600}
-#teamCompareModal button:focus-visible,#teamCompareModal input:focus{outline:2px solid var(--green);outline-offset:-2px}
-#teamCompareModal button:hover{background:#edf7f2}
-#teamCompareModal h2{font-size:18px;font-weight:750;margin:0}
-.tc-pair,.tc-grid,.tc-score,.tc-table>div{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);text-align:center;align-items:center}
-#teamCompareModal .tc-card{border:1px solid var(--edge);border-radius:13px;padding:0;overflow:hidden;align-self:stretch;display:flex;flex-direction:column;align-items:stretch;font-size:13px;overflow-wrap:anywhere}
-.tc-card>span{display:grid;place-items:center;height:84px;background:#eef2f6;color:var(--green);font-size:24px}
-.tc-card img{height:66px;width:66px;object-fit:contain;border-radius:12px}
-.tc-card b{padding:9px 4px;margin:auto}
-#teamCompareModal #tc-swap{background:none;color:var(--green);font-size:16px}
-#teamCompareModal #tc-swap:disabled{font-size:12px;color:#48546b}
-.tc-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:55dvh;overflow:auto;padding:2px}
-.tc-grid .tc-card>span{height:70px}
-.tc-grid .tc-card img{width:54px;height:54px}
-.tc-grid .tc-card b{font-size:12px}
-#tc-find{width:100%;border:1px solid #9eaabb;border-radius:10px;padding:10px 12px;margin:4px 0 12px;font-size:16px}
-.tc-panel{border:1px solid var(--edge);background:white;border-radius:13px;overflow:hidden;margin-top:12px}
-.tc-panel h3{font-size:15px;font-weight:700;margin:0;padding:14px}
-.tc-panel h3 small{float:right;font-size:12px;color:#48546b}
-.tc-score{grid-template-columns:repeat(3,1fr);font-size:12px;padding-bottom:14px}
-.tc-score b{display:block;font-size:25px;line-height:1.2}
-.tc-score div+div{border-left:1px solid var(--edge)}
-.tc-left{color:var(--green)}.tc-right{color:var(--red)}
-.tc-table>div{grid-template-columns:1fr 1.45fr 1fr;padding:10px 6px;border-top:1px solid #e9edf2;overflow-wrap:anywhere}
-.tc-table span,.tc-line small,.tc-note{font-size:12px;color:#435268}
-.tc-table>div:first-of-type{background:#f5f7fa;font-size:12px}
-.tc-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;border-top:1px solid #e9edf2;width:100%;text-align:left;font-size:13px;overflow-wrap:anywhere}
-.tc-line small{display:block}
-.tc-line strong{flex:none;color:var(--green);font-size:12px}
-.tc-note{text-align:center;padding:14px 4px;margin:0}
-@media(max-width:540px){#teamCompareModal .modal-dialog{margin:0;align-items:end;height:100%;max-width:none}#teamCompareModal .modal-content{border-radius:18px 18px 0 0!important;padding-bottom:env(safe-area-inset-bottom)}}
-</style>
-<div class="modal-header"><h2 id="teamCompareModalLabel">Team comparison</h2><button style="width:44px" aria-label="Close" data-bs-dismiss="modal"><i class="fas fa-xmark"></i></button></div>
-<div class="modal-body">
-<div id="tc-main">
-<div class="tc-pair">
-<button class="tc-card" id="tc-team-a" onclick="tcPick(this)" disabled>Team A</button>
-<button id="tc-swap" onclick="swapCompareTeams()" aria-label="Swap teams" disabled>VS</button>
-<button class="tc-card" id="tc-team-b" onclick="tcPick(this)" disabled>Select Team B</button>
-</div>
-<div id="team-compare-result-body" aria-live="polite"></div>
-</div>
-<div id="tc-picker" hidden>
-<button onclick="tcBack()" style="background:transparent"><i class="fas fa-arrow-left me-2"></i>Back to comparison</button>
-<input type="search" id="tc-find" placeholder="Search team or city" aria-label="Search team or city" autocomplete="off">
-<div class="tc-grid" id="tc-list"></div>
-</div>
-</div>
+					#teamCompareModal {
+						--green: var(--cric-brand-primary);
+						--red: #bf1238;
+						--ink: #111e32;
+						--edge: #dfe5ed;
+						color: var(--ink);
+						line-height: 1.4
+					}
+
+					#teamCompareModal .modal-content {
+						border-radius: 18px !important;
+						max-height: 92dvh;
+						background: #f5f7fa;
+						color: var(--ink)
+					}
+
+					#teamCompareModal .modal-header {
+						padding: 10px 16px;
+						background: white;
+						border-bottom: 1px solid var(--edge)
+					}
+
+					#teamCompareModal .modal-body {
+						padding: 12px;
+						font-size: 14px;
+						overscroll-behavior: contain;
+						font-variant-numeric: tabular-nums
+					}
+
+					#teamCompareModal button {
+						color: inherit;
+						background: white;
+						border: 0;
+						min-height: 44px;
+						font-weight: 600
+					}
+
+					#teamCompareModal button:focus-visible,
+					#teamCompareModal input:focus {
+						outline: 2px solid var(--green);
+						outline-offset: -2px
+					}
+
+					#teamCompareModal button:hover {
+						background: #edf7f2
+					}
+
+					#teamCompareModal h2 {
+						font-size: 18px;
+						font-weight: 750;
+						margin: 0
+					}
+
+					.tc-pair,
+					.tc-grid,
+					.tc-score,
+					.tc-table>div {
+						display: grid;
+						grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+						text-align: center;
+						align-items: center
+					}
+
+					#teamCompareModal .tc-card {
+						border: 1px solid var(--edge);
+						border-radius: 13px;
+						padding: 0;
+						overflow: hidden;
+						align-self: stretch;
+						display: flex;
+						flex-direction: column;
+						align-items: stretch;
+						font-size: 13px;
+						overflow-wrap: anywhere
+					}
+
+					.tc-card>span {
+						display: grid;
+						place-items: center;
+						height: 84px;
+						background: #eef2f6;
+						color: var(--green);
+						font-size: 24px
+					}
+
+					.tc-card img {
+						height: 66px;
+						width: 66px;
+						object-fit: contain;
+						border-radius: 12px
+					}
+
+					.tc-card b {
+						padding: 9px 4px;
+						margin: auto
+					}
+
+					#teamCompareModal #tc-swap {
+						background: none;
+						color: var(--green);
+						font-size: 16px
+					}
+
+					#teamCompareModal #tc-swap:disabled {
+						font-size: 12px;
+						color: #48546b
+					}
+
+					.tc-grid {
+						grid-template-columns: repeat(3, minmax(0, 1fr));
+						gap: 8px;
+						max-height: 55dvh;
+						overflow: auto;
+						padding: 2px
+					}
+
+					.tc-grid .tc-card>span {
+						height: 70px
+					}
+
+					.tc-grid .tc-card img {
+						width: 54px;
+						height: 54px
+					}
+
+					.tc-grid .tc-card b {
+						font-size: 12px
+					}
+
+					#tc-find {
+						width: 100%;
+						border: 1px solid #9eaabb;
+						border-radius: 10px;
+						padding: 10px 12px;
+						margin: 4px 0 12px;
+						font-size: 16px
+					}
+
+					.tc-panel {
+						border: 1px solid var(--edge);
+						background: white;
+						border-radius: 13px;
+						overflow: hidden;
+						margin-top: 12px
+					}
+
+					.tc-panel h3 {
+						font-size: 15px;
+						font-weight: 700;
+						margin: 0;
+						padding: 14px
+					}
+
+					.tc-panel h3 small {
+						float: right;
+						font-size: 12px;
+						color: #48546b
+					}
+
+					.tc-score {
+						grid-template-columns: repeat(3, 1fr);
+						font-size: 12px;
+						padding-bottom: 14px
+					}
+
+					.tc-score b {
+						display: block;
+						font-size: 25px;
+						line-height: 1.2
+					}
+
+					.tc-score div+div {
+						border-left: 1px solid var(--edge)
+					}
+
+					.tc-left {
+						color: var(--green)
+					}
+
+					.tc-right {
+						color: var(--red)
+					}
+
+					.tc-table>div {
+						grid-template-columns: 1fr 1.45fr 1fr;
+						padding: 10px 6px;
+						border-top: 1px solid #e9edf2;
+						overflow-wrap: anywhere
+					}
+
+					.tc-table span,
+					.tc-line small,
+					.tc-note {
+						font-size: 12px;
+						color: #435268
+					}
+
+					.tc-table>div:first-of-type {
+						background: #f5f7fa;
+						font-size: 12px
+					}
+
+					.tc-line {
+						display: flex;
+						align-items: center;
+						justify-content: space-between;
+						gap: 8px;
+						padding: 11px 13px;
+						border-top: 1px solid #e9edf2;
+						width: 100%;
+						text-align: left;
+						font-size: 13px;
+						overflow-wrap: anywhere
+					}
+
+					.tc-line small {
+						display: block
+					}
+
+					.tc-line strong {
+						flex: none;
+						color: var(--green);
+						font-size: 12px
+					}
+
+					.tc-note {
+						text-align: center;
+						padding: 14px 4px;
+						margin: 0
+					}
+
+					@media(max-width:540px) {
+						#teamCompareModal .modal-dialog {
+							margin: 0;
+							align-items: end;
+							height: 100%;
+							max-width: none
+						}
+
+						#teamCompareModal .modal-content {
+							border-radius: 18px 18px 0 0 !important;
+							padding-bottom: env(safe-area-inset-bottom)
+						}
+					}
+				</style>
+				<div class="modal-header">
+					<h2 id="teamCompareModalLabel">Team comparison</h2><button style="width:44px" aria-label="Close"
+						data-bs-dismiss="modal"><i class="fas fa-xmark"></i></button>
+				</div>
+				<div class="modal-body">
+					<div id="tc-main">
+						<div class="tc-pair">
+							<button class="tc-card" id="tc-team-a" onclick="tcPick(this)" disabled>Team A</button>
+							<button id="tc-swap" onclick="swapCompareTeams()" aria-label="Swap teams"
+								disabled>VS</button>
+							<button class="tc-card" id="tc-team-b" onclick="tcPick(this)" disabled>Select Team
+								B</button>
+						</div>
+						<div id="team-compare-result-body" aria-live="polite"></div>
+					</div>
+					<div id="tc-picker" hidden>
+						<button onclick="tcBack()" style="background:transparent"><i
+								class="fas fa-arrow-left me-2"></i>Back to comparison</button>
+						<input type="search" id="tc-find" placeholder="Search team or city"
+							aria-label="Search team or city" autocomplete="off">
+						<div class="tc-grid" id="tc-list"></div>
+					</div>
+				</div>
 			</div>
 		</div>
 	</div>
