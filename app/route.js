@@ -7378,42 +7378,43 @@ const countActiveProfileFilters = (f = _profileMatchFilters) => (
 	f.statuses.size + f.overs.size + f.ballTypes.size + f.matchTypes.size + f.years.size + f.tournaments.size
 );
 
-const updateProfileMatchFilterBarUI = () => {
-	const moreCount = _profileMatchFilters.statuses.size
-		+ _profileMatchFilters.overs.size
-		+ _profileMatchFilters.years.size
-		+ _profileMatchFilters.tournaments.size;
-	const filtersBtn = document.getElementById('pmf-btn-filters');
-	const countEl = document.getElementById('pmf-active-count');
-	if (filtersBtn) filtersBtn.classList.toggle('active', moreCount > 0);
-	if (countEl) {
-		countEl.textContent = String(moreCount);
-		countEl.hidden = moreCount === 0;
-	}
+const getProfileChipSpecs = (catalog) => ({
+	status: { btnId: 'pmf-btn-status', lblId: 'pmf-lbl-status', menuId: 'pmf-menu-status', defaultLbl: 'STATUS', set: _profileMatchFilters.statuses, items: catalog.statuses, uppercaseItem: false, alwaysShow: true },
+	ball: { btnId: 'pmf-btn-ball', lblId: 'pmf-lbl-ball', menuId: 'pmf-menu-ball', defaultLbl: 'BALL TYPE', set: _profileMatchFilters.ballTypes, items: catalog.ballTypes, uppercaseItem: true, alwaysShow: true },
+	type: { btnId: 'pmf-btn-type', lblId: 'pmf-lbl-type', menuId: 'pmf-menu-type', defaultLbl: 'MATCH TYPE', set: _profileMatchFilters.matchTypes, items: catalog.matchTypes, uppercaseItem: false, alwaysShow: true },
+	overs: { btnId: 'pmf-btn-overs', lblId: 'pmf-lbl-overs', menuId: 'pmf-menu-overs', defaultLbl: 'OVERS', set: _profileMatchFilters.overs, items: catalog.overs, uppercaseItem: false, alwaysShow: false },
+	year: { btnId: 'pmf-btn-year', lblId: 'pmf-lbl-year', menuId: 'pmf-menu-year', defaultLbl: 'YEAR', set: _profileMatchFilters.years, items: catalog.years, uppercaseItem: false, alwaysShow: false },
+	tourn: { btnId: 'pmf-btn-tourn', lblId: 'pmf-lbl-tourn', menuId: 'pmf-menu-tourn', defaultLbl: 'TOURNAMENT', set: _profileMatchFilters.tournaments, items: catalog.tournaments, uppercaseItem: false, alwaysShow: false }
+});
 
+const updateProfileMatchFilterBarUI = () => {
 	const catalog = buildProfileMatchFilterCatalog();
-	const syncChip = (btnId, lblId, defaultLbl, setVals, items) => {
-		const btn = document.getElementById(btnId);
-		const lbl = document.getElementById(lblId);
+	const specs = getProfileChipSpecs(catalog);
+
+	Object.values(specs).forEach(spec => {
+		const btn = document.getElementById(spec.btnId);
+		const lbl = document.getElementById(spec.lblId);
 		if (!btn || !lbl) return;
-		const arr = [...setVals];
+		const arr = [...spec.set];
+		btn.hidden = !spec.alwaysShow && spec.items.length === 0 && arr.length === 0;
 		btn.classList.toggle('active', arr.length > 0);
 		if (arr.length === 0) {
-			lbl.textContent = defaultLbl;
-		} else if (arr.length === 1) {
-			const hit = items.find(i => i.value === arr[0]);
-			lbl.textContent = (hit ? hit.label : arr[0]).toUpperCase();
+			lbl.textContent = spec.defaultLbl;
 		} else {
-			lbl.textContent = `${defaultLbl} (${arr.length})`;
+			const hit = spec.items.find(i => i.value === arr[0]);
+			const text = hit ? hit.label : arr[0];
+			lbl.textContent = spec.uppercaseItem ? text.toUpperCase() : text;
 		}
-	};
+	});
 
-	syncChip('pmf-btn-ball', 'pmf-lbl-ball', 'BALL TYPE', _profileMatchFilters.ballTypes, catalog.ballTypes);
-	syncChip('pmf-btn-type', 'pmf-lbl-type', 'MATCH TYPE', _profileMatchFilters.matchTypes, catalog.matchTypes);
+	const clearChip = document.getElementById('pmf-btn-clear');
+	if (clearChip) {
+		clearChip.hidden = countActiveProfileFilters(_profileMatchFilters) === 0;
+	}
 };
 
 window.closeProfileMatchDropdowns = () => {
-	['filters', 'ball', 'type'].forEach(k => {
+	['status', 'ball', 'type', 'overs', 'year', 'tourn'].forEach(k => {
 		const menu = document.getElementById(`pmf-menu-${k}`);
 		const btn = document.getElementById(`pmf-btn-${k}`);
 		if (menu) menu.hidden = true;
@@ -7437,69 +7438,14 @@ if (!window._pmfGlobalListenerBound) {
 	});
 }
 
-const getProfileMoreFilterSections = (catalog) => {
-	const sections = [
-		{ key: 'overs', label: 'Overs', items: catalog.overs },
-		{ key: 'years', label: 'Year', items: catalog.years },
-		{ key: 'tournaments', label: 'Tournaments', items: catalog.tournaments },
-		{ key: 'statuses', label: 'Status', items: catalog.statuses }
-	];
-	return sections.filter(sec => Array.isArray(sec.items) && sec.items.length > 0);
-};
-
-const renderMoreFiltersDropdownBody = (menu, catalog) => {
-	menu.replaceChildren();
-	const sections = getProfileMoreFilterSections(catalog);
-	sections.forEach(sec => {
-		const secDiv = document.createElement('div');
-		secDiv.className = 'pmf-dd-sec';
-		const heading = document.createElement('div');
-		heading.className = 'pmf-dd-sec-lbl';
-		heading.textContent = sec.label;
-		secDiv.append(heading);
-
-		const targetSet = _profileMatchFilters[sec.key];
-		sec.items.forEach(item => {
-			const row = document.createElement('label');
-			row.className = 'pmf-dd-check';
-			const cb = document.createElement('input');
-			cb.type = 'checkbox';
-			cb.checked = targetSet.has(item.value);
-			cb.addEventListener('change', (ev) => {
-				ev.stopPropagation();
-				if (cb.checked) targetSet.add(item.value);
-				else targetSet.delete(item.value);
-				updateProfileMatchFilterBarUI();
-				filterMatchesHistory();
-				renderMoreFiltersDropdownBody(menu, buildProfileMatchFilterCatalog());
-			});
-			const txt = document.createElement('span');
-			txt.textContent = item.label;
-			row.append(cb, txt);
-			secDiv.append(row);
-		});
-		menu.append(secDiv);
-	});
-
-	if (countActiveProfileFilters(_profileMatchFilters) > 0) {
-		const clearBtn = document.createElement('button');
-		clearBtn.type = 'button';
-		clearBtn.className = 'pmf-dd-item pmf-dd-clear';
-		const clrSpan = document.createElement('span');
-		clrSpan.textContent = 'Clear all filters';
-		clearBtn.append(clrSpan);
-		clearBtn.addEventListener('click', (clickEv) => {
-			clickEv.stopPropagation();
-			window.clearAllProfileMatchFilters();
-		});
-		menu.append(clearBtn);
-	}
-};
-
 window.toggleProfileMatchDropdown = (kind, ev) => {
 	if (ev) ev.stopPropagation();
-	const menu = document.getElementById(`pmf-menu-${kind}`);
-	const btn = document.getElementById(`pmf-btn-${kind}`);
+	const catalog = buildProfileMatchFilterCatalog();
+	const spec = getProfileChipSpecs(catalog)[kind];
+	if (!spec) return;
+
+	const menu = document.getElementById(spec.menuId);
+	const btn = document.getElementById(spec.btnId);
 	const outer = document.getElementById('profile-matches-filter-bar');
 	if (!menu || !btn) return;
 
@@ -7507,62 +7453,55 @@ window.toggleProfileMatchDropdown = (kind, ev) => {
 	window.closeProfileMatchDropdowns();
 	if (!willOpen) return;
 
-	const catalog = buildProfileMatchFilterCatalog();
-	if (kind === 'filters') {
-		renderMoreFiltersDropdownBody(menu, catalog);
-	} else {
-		const isBall = kind === 'ball';
-		const items = isBall ? catalog.ballTypes : catalog.matchTypes;
-		const activeSet = isBall ? _profileMatchFilters.ballTypes : _profileMatchFilters.matchTypes;
+	const activeSet = spec.set;
+	menu.replaceChildren();
 
-		menu.replaceChildren();
-		items.forEach(item => {
-			const rowBtn = document.createElement('button');
-			rowBtn.type = 'button';
-			const isSelected = activeSet.has(item.value);
-			rowBtn.className = `pmf-dd-item${isSelected ? ' selected' : ''}`;
-			rowBtn.setAttribute('role', 'menuitemcheckbox');
-			rowBtn.setAttribute('aria-checked', String(isSelected));
-			const textSpan = document.createElement('span');
-			textSpan.textContent = isBall ? item.label.toUpperCase() : item.label;
-			rowBtn.append(textSpan);
-			if (isSelected) {
-				const chk = document.createElement('i');
-				chk.className = 'fa-solid fa-check';
-				chk.setAttribute('aria-hidden', 'true');
-				rowBtn.append(chk);
-			}
-			rowBtn.addEventListener('click', (clickEv) => {
-				clickEv.stopPropagation();
-				if (isSelected) {
-					activeSet.delete(item.value);
-				} else {
-					activeSet.clear();
-					activeSet.add(item.value);
-				}
-				window.closeProfileMatchDropdowns();
-				updateProfileMatchFilterBarUI();
-				filterMatchesHistory();
-			});
-			menu.append(rowBtn);
-		});
-
-		if (activeSet.size > 0) {
-			const clearBtn = document.createElement('button');
-			clearBtn.type = 'button';
-			clearBtn.className = 'pmf-dd-item pmf-dd-clear';
-			const clrSpan = document.createElement('span');
-			clrSpan.textContent = 'Show All';
-			clearBtn.append(clrSpan);
-			clearBtn.addEventListener('click', (clickEv) => {
-				clickEv.stopPropagation();
-				activeSet.clear();
-				window.closeProfileMatchDropdowns();
-				updateProfileMatchFilterBarUI();
-				filterMatchesHistory();
-			});
-			menu.append(clearBtn);
+	spec.items.forEach(item => {
+		const rowBtn = document.createElement('button');
+		rowBtn.type = 'button';
+		const isSelected = activeSet.has(item.value);
+		rowBtn.className = `pmf-dd-item${isSelected ? ' selected' : ''}`;
+		rowBtn.setAttribute('role', 'menuitemcheckbox');
+		rowBtn.setAttribute('aria-checked', String(isSelected));
+		const textSpan = document.createElement('span');
+		textSpan.textContent = spec.uppercaseItem ? item.label.toUpperCase() : item.label;
+		rowBtn.append(textSpan);
+		if (isSelected) {
+			const chk = document.createElement('i');
+			chk.className = 'fa-solid fa-check';
+			chk.setAttribute('aria-hidden', 'true');
+			rowBtn.append(chk);
 		}
+		rowBtn.addEventListener('click', (clickEv) => {
+			clickEv.stopPropagation();
+			if (isSelected) {
+				activeSet.delete(item.value);
+			} else {
+				activeSet.clear();
+				activeSet.add(item.value);
+			}
+			window.closeProfileMatchDropdowns();
+			updateProfileMatchFilterBarUI();
+			filterMatchesHistory();
+		});
+		menu.append(rowBtn);
+	});
+
+	if (activeSet.size > 0) {
+		const clearBtn = document.createElement('button');
+		clearBtn.type = 'button';
+		clearBtn.className = 'pmf-dd-item pmf-dd-clear';
+		const clrSpan = document.createElement('span');
+		clrSpan.textContent = 'Show All';
+		clearBtn.append(clrSpan);
+		clearBtn.addEventListener('click', (clickEv) => {
+			clickEv.stopPropagation();
+			activeSet.clear();
+			window.closeProfileMatchDropdowns();
+			updateProfileMatchFilterBarUI();
+			filterMatchesHistory();
+		});
+		menu.append(clearBtn);
 	}
 
 	menu.hidden = false;
@@ -7571,8 +7510,14 @@ window.toggleProfileMatchDropdown = (kind, ev) => {
 	_openProfileMatchDropdown = kind;
 
 	if (outer) {
-		const maxLeft = Math.max(0, outer.clientWidth - (menu.offsetWidth || 190));
-		const targetLeft = Math.min(Math.max(0, btn.offsetLeft), maxLeft);
+		let rawLeft = btn.offsetLeft;
+		if (typeof btn.getBoundingClientRect === 'function' && typeof outer.getBoundingClientRect === 'function') {
+			const bRect = btn.getBoundingClientRect();
+			const oRect = outer.getBoundingClientRect();
+			if (oRect.width > 0 || bRect.width > 0) rawLeft = bRect.left - oRect.left;
+		}
+		const maxLeft = Math.max(0, outer.clientWidth - (menu.offsetWidth || 180));
+		const targetLeft = Math.min(Math.max(0, rawLeft), maxLeft);
 		menu.style.left = `${targetLeft}px`;
 	}
 };

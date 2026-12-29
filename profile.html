@@ -1756,7 +1756,7 @@
         text-align: left;
     }
 
-    /* Profile Matches — Single Clean Filter Bar (Dropdown Only, App Green Palette) */
+    /* Profile Matches — Direct Single-List Pill Dropdowns (App Green Palette, Left-Aligned) */
     .pmf-strip-outer {
         position: relative;
         margin: 8px 0 12px;
@@ -1817,11 +1817,6 @@
         outline-offset: 1px;
     }
 
-    .pmf-ico {
-        font-size: 11px;
-        opacity: 0.85;
-    }
-
     .pmf-chev {
         font-size: 10px;
         opacity: 0.72;
@@ -1832,41 +1827,21 @@
         transform: rotate(180deg);
     }
 
-    .pmf-count-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 18px;
-        height: 18px;
-        padding: 0 5px;
-        border-radius: 999px;
-        background: #006837;
-        color: #FFFFFF;
-        font-size: 10.5px;
-        font-weight: 800;
-        line-height: 1;
-    }
-
     .pmf-dropdown {
         position: absolute;
         top: calc(100% + 4px);
         left: 0;
-        min-width: 180px;
-        max-width: min(260px, calc(100vw - 32px));
-        max-height: 290px;
+        min-width: 170px;
+        max-width: min(240px, calc(100vw - 32px));
+        max-height: 230px;
         overflow-y: auto;
         background: #FFFFFF;
         border: 1px solid #E2E8F0;
-        border-radius: 14px;
-        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
-        padding: 6px;
+        border-radius: 12px;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.13);
+        padding: 5px;
         z-index: 65;
         text-align: left;
-    }
-
-    .pmf-dropdown.pmf-dropdown-wide {
-        width: min(255px, calc(100vw - 32px));
-        padding: 8px;
     }
 
     #profile-matches-filter-bar .pmf-dd-item {
@@ -1877,8 +1852,8 @@
         font-size: 12.5px;
         font-weight: 600;
         text-align: left !important;
-        padding: 9px 10px;
-        border-radius: 9px;
+        padding: 8px 10px;
+        border-radius: 8px;
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
@@ -1894,6 +1869,7 @@
     #profile-matches-filter-bar .pmf-dd-item i {
         margin: 0 !important;
         flex-shrink: 0;
+        color: #006837;
     }
 
     #profile-matches-filter-bar .pmf-dd-item:hover {
@@ -1909,60 +1885,16 @@
     #profile-matches-filter-bar .pmf-dd-clear {
         border-top: 1px solid #F1F5F9;
         margin-top: 4px;
-        padding-top: 8px;
+        padding-top: 7px;
         color: #006837;
         font-size: 12px;
         font-weight: 700;
     }
 
-    .pmf-dd-sec + .pmf-dd-sec {
-        border-top: 1px solid #F1F5F9;
-        margin-top: 6px;
-        padding-top: 6px;
-    }
-
-    .pmf-dd-sec-lbl {
-        display: block;
-        text-align: left !important;
-        padding: 4px 10px 3px;
-        font-size: 10.5px;
-        font-weight: 700;
-        letter-spacing: 0.45px;
-        text-transform: uppercase;
-        color: #64748B;
-    }
-
-    .pmf-dd-check {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: flex-start !important;
-        text-align: left !important;
-        gap: 9px;
-        padding: 7px 10px;
-        border-radius: 8px;
-        font-size: 12.5px;
-        font-weight: 500;
-        color: #1E293B;
-        cursor: pointer;
-        margin: 0;
-    }
-
-    .pmf-dd-check:hover {
-        background: #F8FAFC;
-    }
-
-    .pmf-dd-check > span {
-        flex: 1 1 auto;
-        text-align: left !important;
-    }
-
-    .pmf-dd-check input[type="checkbox"] {
-        width: 16px;
-        height: 16px;
-        accent-color: #006837;
-        margin: 0;
-        cursor: pointer;
-        flex-shrink: 0;
+    #profile-matches-filter-bar .pmf-chip-clear {
+        border-color: #006837;
+        color: #006837;
+        background: #FFFFFF;
     }
 </style>
 
@@ -2507,11 +2439,9 @@
         <!-- Sub Pane 9: Played & Upcoming Matches -->
         <div class="profile-sub-pane" id="p-pane-matches">
             <div class="pmf-strip-outer" id="profile-matches-filter-bar">
-                <div class="pmf-strip" role="toolbar" aria-label="Filter matches">
-                    <button type="button" class="pmf-chip" id="pmf-btn-filters" aria-expanded="false" onclick="toggleProfileMatchDropdown('filters', event)">
-                        <i class="fa-solid fa-filter pmf-ico" aria-hidden="true"></i>
-                        <span>Filters</span>
-                        <span class="pmf-count-badge" id="pmf-active-count" hidden>0</span>
+                <div class="pmf-strip" id="pmf-strip-row" role="toolbar" aria-label="Filter matches" onscroll="window.closeProfileMatchDropdowns?.()">
+                    <button type="button" class="pmf-chip" id="pmf-btn-status" aria-expanded="false" onclick="toggleProfileMatchDropdown('status', event)">
+                        <span id="pmf-lbl-status">STATUS</span>
                         <i class="fa-solid fa-chevron-down pmf-chev" aria-hidden="true"></i>
                     </button>
                     <button type="button" class="pmf-chip" id="pmf-btn-ball" aria-expanded="false" onclick="toggleProfileMatchDropdown('ball', event)">
@@ -2522,10 +2452,29 @@
                         <span id="pmf-lbl-type">MATCH TYPE</span>
                         <i class="fa-solid fa-chevron-down pmf-chev" aria-hidden="true"></i>
                     </button>
+                    <button type="button" class="pmf-chip" id="pmf-btn-overs" aria-expanded="false" onclick="toggleProfileMatchDropdown('overs', event)" hidden>
+                        <span id="pmf-lbl-overs">OVERS</span>
+                        <i class="fa-solid fa-chevron-down pmf-chev" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="pmf-chip" id="pmf-btn-year" aria-expanded="false" onclick="toggleProfileMatchDropdown('year', event)" hidden>
+                        <span id="pmf-lbl-year">YEAR</span>
+                        <i class="fa-solid fa-chevron-down pmf-chev" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="pmf-chip" id="pmf-btn-tourn" aria-expanded="false" onclick="toggleProfileMatchDropdown('tourn', event)" hidden>
+                        <span id="pmf-lbl-tourn">TOURNAMENT</span>
+                        <i class="fa-solid fa-chevron-down pmf-chev" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="pmf-chip pmf-chip-clear" id="pmf-btn-clear" onclick="window.clearAllProfileMatchFilters()" hidden>
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        <span>Clear</span>
+                    </button>
                 </div>
-                <div class="pmf-dropdown pmf-dropdown-wide" id="pmf-menu-filters" role="menu" hidden></div>
+                <div class="pmf-dropdown" id="pmf-menu-status" role="menu" hidden></div>
                 <div class="pmf-dropdown" id="pmf-menu-ball" role="menu" hidden></div>
                 <div class="pmf-dropdown" id="pmf-menu-type" role="menu" hidden></div>
+                <div class="pmf-dropdown" id="pmf-menu-overs" role="menu" hidden></div>
+                <div class="pmf-dropdown" id="pmf-menu-year" role="menu" hidden></div>
+                <div class="pmf-dropdown" id="pmf-menu-tourn" role="menu" hidden></div>
             </div>
             <div id="player-matches-history-list" class="text-start">
                 <div class="text-center py-4 text-muted small">Loading matches...</div>
