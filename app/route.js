@@ -7252,14 +7252,404 @@ let saveProfileSettings = () => {
 	};
 };
 
-let _profileMatchStatusFilter = 'all';
+const createEmptyProfileMatchFilters = () => ({
+	statuses: new Set(),
+	overs: new Set(),
+	ballTypes: new Set(),
+	matchTypes: new Set(),
+	years: new Set(),
+	teams: new Set(),
+	tournaments: new Set()
+});
 
-window.setProfileMatchStatusFilter = (statusVal, btnEl) => {
-	_profileMatchStatusFilter = ['completed', 'live', 'upcoming'].includes(statusVal) ? statusVal : 'all';
-	document.querySelectorAll('#profile-match-status-pills .profile-match-status-pill').forEach(btn => {
-		const isActive = (btn.dataset.matchStatus || 'all') === _profileMatchStatusFilter;
-		btn.classList.toggle('active', isActive);
+let _profileMatchFilters = createEmptyProfileMatchFilters();
+let _profileMatchFilterDraft = null;
+let _profileActiveFilterTab = 'overs';
+let _openProfileMatchDropdown = null;
+
+const normalizeProfileBallType = (raw) => {
+	const s = String(raw || '').trim();
+	if (!s) return '';
+	const low = s.toLowerCase();
+	if (low.includes('leather')) return 'Leather';
+	if (low.includes('soft') && low.includes('tennis')) return 'Soft Tennis';
+	if (low.includes('tennis')) return 'Tennis';
+	if (low.includes('rubber')) return 'Rubber';
+	if (low.includes('tape')) return 'Tape Ball';
+	if (low.includes('synthetic') || low === 'other') return 'Other';
+	return s;
+};
+
+const normalizeProfileMatchType = (raw) => {
+	const s = String(raw || '').trim();
+	if (!s) return '';
+	const low = s.toLowerCase();
+	if (low.includes('limited')) return 'Limited Overs';
+	if (low.includes('box')) return 'Box Cricket';
+	if (low.includes('test')) return 'Test Match';
+	if (low.includes('pair')) return 'Pair Cricket';
+	if (low.includes('hundred')) return 'The Hundred';
+	if (low.includes('one day') || low === 'odi') return 'One Day';
+	if (low === 't20') return 'T20';
+	if (low === 't10') return 'T10';
+	if (low === '5-overs' || low === '5 overs') return '5-Overs';
+	if (low === 'tournament') return 'Tournament';
+	return s;
+};
+
+const extractProfileMatchYear = (match, md) => {
+	const candidates = [match?.start_time, md?.startTime, md?.date, match?.created_at, match?.updated_at];
+	for (const val of candidates) {
+		const m = String(val || '').match(/\b(19|20)\d{2}\b/);
+		if (m) return m[0];
+	}
+	return '';
+};
+
+const extractProfileMatchMeta = (match) => {
+	let md = {};
+	try {
+		md = typeof match?.match_data === 'string' ? JSON.parse(match.match_data) : (match?.match_data || {});
+	} catch (_) {
+		md = {};
+	}
+	const st = String(match?.status || '').toLowerCase();
+	let statusKey = 'completed';
+	if (st === 'running' || st === 'live') statusKey = 'live';
+	else if (st === 'upcoming' || st === 'scheduled') statusKey = 'upcoming';
+
+	const oversNum = Number(md?.noOfOvers || md?.overs || match?.series_overs || match?.tournament_overs || 0) || 0;
+	const ballType = normalizeProfileBallType(md?.ballType || md?.ball_type || match?.series_ball_type || match?.tournament_ball_type || '');
+	const rawMt = md?.matchType || md?.match_type || md?.type || match?.series_match_type || match?.tournament_type || '';
+	const matchType = normalizeProfileMatchType(rawMt) || (oversNum > 0 ? 'Limited Overs' : '');
+	const year = extractProfileMatchYear(match, md);
+
+	const t1 = capitalizeTeamName(match?.team1 || (Array.isArray(md?.teams) && md.teams[0]) || '');
+	const t2 = capitalizeTeamName(match?.team2 || (Array.isArray(md?.teams) && md.teams[1]) || '');
+	const teams = [t1, t2].filter(Boolean);
+	const tournamentName = String(match?.tournament_name || match?.series_name || '').trim();
+
+	return {
+		statusKey,
+		oversNum,
+		ballType,
+		matchType,
+		year,
+		teams,
+		tournamentName
+	};
+};
+
+const buildProfileMatchFilterCatalog = () => {
+	const oversNums = new Set();
+	const ballMap = new Map([['leather', 'Leather'], ['tennis', 'Tennis']]);
+	const typeMap = new Map([
+		['limited overs', 'Limited Overs'],
+		['box cricket', 'Box Cricket'],
+		['test match', 'Test Match']
+	]);
+	const yearsSet = new Set();
+	const teamsMap = new Map();
+	const tournsMap = new Map();
+
+	(playerAllMatches || []).forEach(m => {
+		const meta = m._profileMeta || extractProfileMatchMeta(m);
+		m._profileMeta = meta;
+		if (meta.oversNum > 0) oversNums.add(meta.oversNum);
+		if (meta.ballType && !ballMap.has(meta.ballType.toLowerCase())) {
+			ballMap.set(meta.ballType.toLowerCase(), meta.ballType);
+		}
+		if (meta.matchType && !typeMap.has(meta.matchType.toLowerCase())) {
+			typeMap.set(meta.matchType.toLowerCase(), meta.matchType);
+		}
+		if (meta.year) yearsSet.add(meta.year);
+		meta.teams.forEach(t => {
+			const k = t.toLowerCase();
+			if (k && !teamsMap.has(k)) teamsMap.set(k, t);
+		});
+		if (meta.tournamentName) {
+			const k = meta.tournamentName.toLowerCase();
+			if (!tournsMap.has(k)) tournsMap.set(k, meta.tournamentName);
+		}
 	});
+
+	return {
+		statuses: [
+			{ value: 'completed', label: 'Completed' },
+			{ value: 'live', label: 'Live' },
+			{ value: 'upcoming', label: 'Upcoming' }
+		],
+		overs: [...oversNums].sort((a, b) => a - b).map(n => ({ value: String(n), label: `${n} Ov.` })),
+		ballTypes: [...ballMap.values()].map(v => ({ value: v.toLowerCase(), label: v })),
+		matchTypes: [...typeMap.values()].map(v => ({ value: v.toLowerCase(), label: v })),
+		years: [...yearsSet].sort((a, b) => Number(b) - Number(a)).map(y => ({ value: y, label: y })),
+		teams: [...teamsMap.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label })),
+		tournaments: [...tournsMap.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label }))
+	};
+};
+
+const countActiveProfileFilters = (f = _profileMatchFilters) => (
+	f.statuses.size + f.overs.size + f.ballTypes.size + f.matchTypes.size + f.years.size + f.teams.size + f.tournaments.size
+);
+
+const updateProfileMatchFilterBarUI = () => {
+	const count = countActiveProfileFilters(_profileMatchFilters);
+	const allBtn = document.getElementById('pmf-btn-all');
+	const countEl = document.getElementById('pmf-active-count');
+	if (allBtn) allBtn.classList.toggle('active', count > 0);
+	if (countEl) {
+		countEl.textContent = String(count);
+		countEl.hidden = count === 0;
+	}
+
+	const catalog = buildProfileMatchFilterCatalog();
+	const syncChip = (btnId, lblId, defaultLbl, setVals, items) => {
+		const btn = document.getElementById(btnId);
+		const lbl = document.getElementById(lblId);
+		if (!btn || !lbl) return;
+		const arr = [...setVals];
+		btn.classList.toggle('active', arr.length > 0);
+		if (arr.length === 0) {
+			lbl.textContent = defaultLbl;
+		} else if (arr.length === 1) {
+			const hit = items.find(i => i.value === arr[0]);
+			lbl.textContent = (hit ? hit.label : arr[0]).toUpperCase();
+		} else {
+			lbl.textContent = `${defaultLbl} (${arr.length})`;
+		}
+	};
+
+	syncChip('pmf-btn-ball', 'pmf-lbl-ball', 'BALL TYPE', _profileMatchFilters.ballTypes, catalog.ballTypes);
+	syncChip('pmf-btn-type', 'pmf-lbl-type', 'MATCH TYPE', _profileMatchFilters.matchTypes, catalog.matchTypes);
+};
+
+window.closeProfileMatchDropdowns = () => {
+	['ball', 'type'].forEach(k => {
+		const menu = document.getElementById(`pmf-menu-${k}`);
+		const btn = document.getElementById(`pmf-btn-${k}`);
+		if (menu) menu.hidden = true;
+		if (btn) {
+			btn.classList.remove('is-open');
+			btn.setAttribute('aria-expanded', 'false');
+		}
+	});
+	_openProfileMatchDropdown = null;
+};
+
+if (!window._pmfGlobalListenerBound) {
+	window._pmfGlobalListenerBound = true;
+	document.addEventListener('click', (e) => {
+		if (!_openProfileMatchDropdown) return;
+		const bar = document.getElementById('profile-matches-filter-bar');
+		if (!bar || !bar.contains(e.target)) window.closeProfileMatchDropdowns();
+	});
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && _openProfileMatchDropdown) window.closeProfileMatchDropdowns();
+	});
+}
+
+window.toggleProfileMatchDropdown = (kind, ev) => {
+	if (ev) ev.stopPropagation();
+	const menu = document.getElementById(`pmf-menu-${kind}`);
+	const btn = document.getElementById(`pmf-btn-${kind}`);
+	const outer = document.getElementById('profile-matches-filter-bar');
+	if (!menu || !btn) return;
+
+	const willOpen = menu.hidden;
+	window.closeProfileMatchDropdowns();
+	if (!willOpen) return;
+
+	const catalog = buildProfileMatchFilterCatalog();
+	const isBall = kind === 'ball';
+	const items = isBall ? catalog.ballTypes : catalog.matchTypes;
+	const activeSet = isBall ? _profileMatchFilters.ballTypes : _profileMatchFilters.matchTypes;
+
+	menu.replaceChildren();
+	items.forEach(item => {
+		const rowBtn = document.createElement('button');
+		rowBtn.type = 'button';
+		const isSelected = activeSet.has(item.value);
+		rowBtn.className = `pmf-dd-item${isSelected ? ' selected' : ''}`;
+		rowBtn.setAttribute('role', 'menuitemcheckbox');
+		rowBtn.setAttribute('aria-checked', String(isSelected));
+		const textSpan = document.createElement('span');
+		textSpan.textContent = isBall ? item.label.toUpperCase() : item.label;
+		rowBtn.append(textSpan);
+		if (isSelected) {
+			const chk = document.createElement('i');
+			chk.className = 'fa-solid fa-check';
+			chk.setAttribute('aria-hidden', 'true');
+			rowBtn.append(chk);
+		}
+		rowBtn.addEventListener('click', (clickEv) => {
+			clickEv.stopPropagation();
+			if (isSelected) {
+				activeSet.delete(item.value);
+			} else {
+				activeSet.clear();
+				activeSet.add(item.value);
+			}
+			window.closeProfileMatchDropdowns();
+			updateProfileMatchFilterBarUI();
+			filterMatchesHistory();
+		});
+		menu.append(rowBtn);
+	});
+
+	if (activeSet.size > 0) {
+		const clearBtn = document.createElement('button');
+		clearBtn.type = 'button';
+		clearBtn.className = 'pmf-dd-item pmf-dd-clear';
+		clearBtn.textContent = 'Show All';
+		clearBtn.addEventListener('click', (clickEv) => {
+			clickEv.stopPropagation();
+			activeSet.clear();
+			window.closeProfileMatchDropdowns();
+			updateProfileMatchFilterBarUI();
+			filterMatchesHistory();
+		});
+		menu.append(clearBtn);
+	}
+
+	menu.hidden = false;
+	btn.classList.add('is-open');
+	btn.setAttribute('aria-expanded', 'true');
+	_openProfileMatchDropdown = kind;
+
+	if (outer) {
+		const maxLeft = Math.max(0, outer.clientWidth - (menu.offsetWidth || 180));
+		const targetLeft = Math.min(Math.max(0, btn.offsetLeft), maxLeft);
+		menu.style.left = `${targetLeft}px`;
+	}
+};
+
+const getProfileFilterSections = (catalog) => {
+	const sections = [
+		{ key: 'overs', label: 'OVERS', items: catalog.overs },
+		{ key: 'ballTypes', label: 'BALL TYPE', items: catalog.ballTypes },
+		{ key: 'matchTypes', label: 'MATCH TYPE', items: catalog.matchTypes },
+		{ key: 'years', label: 'YEAR', items: catalog.years },
+		{ key: 'teams', label: 'TEAMS', items: catalog.teams },
+		{ key: 'tournaments', label: 'TOURNAMENTS', items: catalog.tournaments },
+		{ key: 'statuses', label: 'STATUS', items: catalog.statuses }
+	];
+	return sections.filter(sec => Array.isArray(sec.items) && sec.items.length > 0);
+};
+
+const renderProfileFilterSheetBody = () => {
+	const sidebar = document.getElementById('pmf-sheet-sidebar');
+	const pane = document.getElementById('pmf-sheet-options');
+	if (!sidebar || !pane || !_profileMatchFilterDraft) return;
+
+	const catalog = buildProfileMatchFilterCatalog();
+	const sections = getProfileFilterSections(catalog);
+	if (!sections.some(s => s.key === _profileActiveFilterTab)) {
+		_profileActiveFilterTab = sections[0]?.key || 'ballTypes';
+	}
+
+	sidebar.replaceChildren();
+	sections.forEach(sec => {
+		const tabBtn = document.createElement('button');
+		tabBtn.type = 'button';
+		tabBtn.className = `pmf-sheet-tab${sec.key === _profileActiveFilterTab ? ' active' : ''}`;
+		tabBtn.setAttribute('role', 'tab');
+		tabBtn.setAttribute('aria-selected', String(sec.key === _profileActiveFilterTab));
+		const lbl = document.createElement('span');
+		lbl.textContent = sec.label;
+		tabBtn.append(lbl);
+		const selectedCount = _profileMatchFilterDraft[sec.key]?.size || 0;
+		if (selectedCount > 0) {
+			const dot = document.createElement('span');
+			dot.className = 'pmf-tab-dot';
+			dot.textContent = String(selectedCount);
+			tabBtn.append(dot);
+		}
+		tabBtn.addEventListener('click', () => {
+			_profileActiveFilterTab = sec.key;
+			renderProfileFilterSheetBody();
+		});
+		sidebar.append(tabBtn);
+	});
+
+	pane.replaceChildren();
+	const activeSec = sections.find(s => s.key === _profileActiveFilterTab);
+	const draftSet = _profileMatchFilterDraft[_profileActiveFilterTab];
+	if (!activeSec || !draftSet) return;
+
+	activeSec.items.forEach(item => {
+		const row = document.createElement('label');
+		row.className = 'pmf-opt-row';
+		const cb = document.createElement('input');
+		cb.type = 'checkbox';
+		cb.checked = draftSet.has(item.value);
+		cb.addEventListener('change', () => {
+			if (cb.checked) draftSet.add(item.value);
+			else draftSet.delete(item.value);
+			renderProfileFilterSheetBody();
+		});
+		const txt = document.createElement('span');
+		txt.textContent = item.label;
+		row.append(cb, txt);
+		pane.append(row);
+	});
+};
+
+window.toggleProfileMatchFiltersModal = (show) => {
+	window.closeProfileMatchDropdowns();
+	const dlg = document.getElementById('profile-matches-filter-dialog');
+	if (!dlg) return;
+	if (show) {
+		_profileMatchFilterDraft = {
+			statuses: new Set(_profileMatchFilters.statuses),
+			overs: new Set(_profileMatchFilters.overs),
+			ballTypes: new Set(_profileMatchFilters.ballTypes),
+			matchTypes: new Set(_profileMatchFilters.matchTypes),
+			years: new Set(_profileMatchFilters.years),
+			teams: new Set(_profileMatchFilters.teams),
+			tournaments: new Set(_profileMatchFilters.tournaments)
+		};
+		renderProfileFilterSheetBody();
+		if (typeof dlg.showModal === 'function') {
+			if (!dlg.open) dlg.showModal();
+		} else {
+			dlg.setAttribute('open', '');
+		}
+	} else {
+		if (typeof dlg.close === 'function' && dlg.open) {
+			dlg.close();
+		} else {
+			dlg.removeAttribute('open');
+		}
+	}
+};
+
+window.clearProfileMatchFilterDraft = () => {
+	if (!_profileMatchFilterDraft) _profileMatchFilterDraft = createEmptyProfileMatchFilters();
+	Object.values(_profileMatchFilterDraft).forEach(s => s.clear());
+	renderProfileFilterSheetBody();
+};
+
+window.clearAllProfileMatchFilters = () => {
+	_profileMatchFilters = createEmptyProfileMatchFilters();
+	window.closeProfileMatchDropdowns();
+	updateProfileMatchFilterBarUI();
+	filterMatchesHistory();
+};
+
+window.applyProfileMatchFiltersModal = () => {
+	if (_profileMatchFilterDraft) {
+		_profileMatchFilters = {
+			statuses: new Set(_profileMatchFilterDraft.statuses),
+			overs: new Set(_profileMatchFilterDraft.overs),
+			ballTypes: new Set(_profileMatchFilterDraft.ballTypes),
+			matchTypes: new Set(_profileMatchFilterDraft.matchTypes),
+			years: new Set(_profileMatchFilterDraft.years),
+			teams: new Set(_profileMatchFilterDraft.teams),
+			tournaments: new Set(_profileMatchFilterDraft.tournaments)
+		};
+	}
+	window.toggleProfileMatchFiltersModal(false);
+	updateProfileMatchFilterBarUI();
 	filterMatchesHistory();
 };
 
@@ -7272,11 +7662,9 @@ let loadMatchesHistory = () => {
 	if (!profile?.id || !history) return;
 	const targetPid = Number(profile.id);
 	window._profileMatchesLoadedFor = targetPid;
-	_profileMatchStatusFilter = 'all';
-	document.querySelectorAll('#profile-match-status-pills .profile-match-status-pill').forEach(btn => {
-		const isActive = (btn.dataset.matchStatus || 'all') === 'all';
-		btn.classList.toggle('active', isActive);
-	});
+	_profileMatchFilters = createEmptyProfileMatchFilters();
+	window.closeProfileMatchDropdowns();
+	updateProfileMatchFilterBarUI();
 
 	let xhr = new XMLHttpRequest();
 	xhr.open("GET", `app/api.php?action=get_player_matches&player_id=${encodeURIComponent(targetPid)}&player_name=${encodeURIComponent(profile.name || '')}&_t=${Date.now()}`);
@@ -7303,14 +7691,13 @@ let loadMatchesHistory = () => {
 						if (!matchesById.has(match.id)) {
 							matchesById.set(match.id, {
 								...match,
+								_profileMeta: extractProfileMatchMeta(match),
 								profilePerformance: performance ? performance.player : null,
 								profileTeamIndex: performance ? performance.teamIndex : -1
 							});
 						}
 					}
 					playerAllMatches = [...matchesById.values()];
-					const cntBadge = document.getElementById("profile-matches-count");
-					if (cntBadge) cntBadge.textContent = String(playerAllMatches.length);
 
 					// Show live matches strip for non-logged-in visitors too (since live_feed requires auth)
 					const loggedUser = JSON.parse(localStorage.getItem("user") || "null");
@@ -7327,33 +7714,8 @@ let loadMatchesHistory = () => {
 						}
 					}
 
-					let filterTeam = document.getElementById("filter-match-team");
-					let filterVenue = document.getElementById("filter-match-venue");
-
-					if (filterTeam && filterVenue) {
-						let teamsSet = new Set();
-						let venuesSet = new Set();
-
-						playerAllMatches.forEach(m => {
-							if (m.team1) teamsSet.add(m.team1);
-							if (m.team2) teamsSet.add(m.team2);
-							if (m.venue && String(m.venue).trim() && String(m.venue).trim().toLowerCase() !== 'venue') venuesSet.add(m.venue);
-						});
-
-						let teamHtml = '<option value="">All Teams</option>';
-						teamsSet.forEach(t => {
-							teamHtml += `<option value="${esc(t)}">${esc(capitalizeTeamName(t))}</option>`;
-						});
-						filterTeam.innerHTML = teamHtml;
-
-						let venueHtml = '<option value="">All Venues</option>';
-						venuesSet.forEach(v => {
-							venueHtml += `<option value="${esc(v)}">${esc(v)}</option>`;
-						});
-						filterVenue.innerHTML = venueHtml;
-					}
-
-					renderMatchesHistoryCards(playerAllMatches);
+					updateProfileMatchFilterBarUI();
+					filterMatchesHistory();
 					renderPlayerRecentPerformance(playerAllMatches);
 					const tournamentList = document.getElementById('profile-tournament-history');
 					if (tournamentList) {
@@ -7385,28 +7747,30 @@ let loadMatchesHistory = () => {
 
 
 let filterMatchesHistory = () => {
-	let filterTeamVal = document.getElementById("filter-match-team")?.value || '';
-	let filterVenueVal = document.getElementById("filter-match-venue")?.value || '';
-
-	let filtered = playerAllMatches.filter(m => {
-		let st = String(m.status || '').toLowerCase();
-		let matchStatus = true;
-		if (_profileMatchStatusFilter === 'completed') matchStatus = (st === 'completed' || st === 'finalized' || st === 'abandoned' || st === 'cancelled');
-		else if (_profileMatchStatusFilter === 'live') matchStatus = (st === 'running' || st === 'live');
-		else if (_profileMatchStatusFilter === 'upcoming') matchStatus = (st === 'upcoming' || st === 'scheduled');
-
-		let matchTeam = true;
-		let matchVenue = true;
-		if (filterTeamVal) {
-			matchTeam = (m.team1 === filterTeamVal || m.team2 === filterTeamVal);
-		}
-		if (filterVenueVal) {
-			matchVenue = (m.venue === filterVenueVal);
-		}
-		return matchStatus && matchTeam && matchVenue;
+	const f = _profileMatchFilters;
+	const filtered = (playerAllMatches || []).filter(m => {
+		const meta = m._profileMeta || extractProfileMatchMeta(m);
+		m._profileMeta = meta;
+		if (f.statuses.size > 0 && !f.statuses.has(meta.statusKey)) return false;
+		if (f.overs.size > 0 && !f.overs.has(String(meta.oversNum || ''))) return false;
+		if (f.ballTypes.size > 0 && !f.ballTypes.has((meta.ballType || '').toLowerCase())) return false;
+		if (f.matchTypes.size > 0 && !f.matchTypes.has((meta.matchType || '').toLowerCase())) return false;
+		if (f.years.size > 0 && !f.years.has(meta.year || '')) return false;
+		if (f.teams.size > 0 && !meta.teams.some(t => f.teams.has(t.toLowerCase()))) return false;
+		if (f.tournaments.size > 0 && !f.tournaments.has((meta.tournamentName || '').toLowerCase())) return false;
+		return true;
 	});
 
 	renderMatchesHistoryCards(filtered);
+	if (filtered.length === 0 && (playerAllMatches || []).length > 0 && countActiveProfileFilters(f) > 0) {
+		const container = document.getElementById("player-matches-history-list");
+		if (container) {
+			container.innerHTML = `<div class="cric-card p-4 text-center text-muted small">
+				<div class="mb-2">No matches match the selected filters.</div>
+				<button type="button" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#E6F4F1;color:#0F766E;border:1px solid #18958F;" onclick="window.clearAllProfileMatchFilters()">Clear filters</button>
+			</div>`;
+		}
+	}
 };
 
 let renderMatchesHistoryCards = (matches) => {

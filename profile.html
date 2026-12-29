@@ -1755,6 +1755,325 @@
         padding: 13px 14px;
         text-align: left;
     }
+
+    /* Profile Matches — Single Clean CricHeroes-style Filter Bar */
+    .pmf-strip-outer {
+        position: relative;
+        margin: 8px 0 12px;
+    }
+
+    .pmf-strip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 2px 0;
+    }
+
+    .pmf-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .pmf-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid #CBD5E1;
+        background: #FFFFFF;
+        color: #1E293B;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .pmf-chip:hover {
+        border-color: #94A3B8;
+    }
+
+    .pmf-chip.active,
+    .pmf-chip.is-open {
+        border-color: #18958F;
+        background: #E6F4F1;
+        color: #0F766E;
+    }
+
+    .pmf-chip:focus-visible {
+        outline: 2px solid #18958F;
+        outline-offset: 1px;
+    }
+
+    .pmf-ico {
+        font-size: 11px;
+        opacity: 0.85;
+    }
+
+    .pmf-chev {
+        font-size: 10px;
+        opacity: 0.72;
+        transition: transform 0.15s ease;
+    }
+
+    .pmf-chip.is-open .pmf-chev {
+        transform: rotate(180deg);
+    }
+
+    .pmf-count-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: #18958F;
+        color: #FFFFFF;
+        font-size: 10.5px;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .pmf-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        min-width: 170px;
+        max-width: min(240px, calc(100vw - 32px));
+        max-height: 250px;
+        overflow-y: auto;
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        padding: 6px;
+        z-index: 65;
+    }
+
+    .pmf-dd-item {
+        width: 100%;
+        border: none;
+        background: transparent;
+        color: #1E293B;
+        font-size: 12.5px;
+        font-weight: 600;
+        text-align: left;
+        padding: 9px 11px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        cursor: pointer;
+    }
+
+    .pmf-dd-item:hover {
+        background: #F1F5F9;
+    }
+
+    .pmf-dd-item.selected {
+        background: #E6F4F1;
+        color: #0F766E;
+        font-weight: 700;
+    }
+
+    .pmf-dd-clear {
+        border-top: 1px solid #F1F5F9;
+        margin-top: 4px;
+        padding-top: 6px;
+        color: #64748B;
+        font-size: 12px;
+    }
+
+    #profile-matches-filter-dialog {
+        width: min(100%, 480px);
+        max-width: 100vw;
+        max-height: 70dvh;
+        margin: auto auto 0;
+        padding: 0;
+        border: 0;
+        border-radius: 20px 20px 0 0;
+        background: #FFFFFF;
+        color: #0F172A;
+        box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.18);
+        overflow: hidden;
+    }
+
+    #profile-matches-filter-dialog[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    #profile-matches-filter-dialog::backdrop {
+        background: rgba(15, 23, 42, 0.45);
+    }
+
+    @media (min-width: 640px) {
+        #profile-matches-filter-dialog {
+            margin: auto;
+            border-radius: 20px;
+            max-height: 520px;
+        }
+    }
+
+    .pmf-sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-bottom: 1px solid #E2E8F0;
+        flex-shrink: 0;
+    }
+
+    .pmf-sheet-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #0F172A;
+        margin: 0;
+    }
+
+    .pmf-sheet-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        border: 1px solid #E2E8F0;
+        background: #F8FAFC;
+        color: #334155;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+    .pmf-sheet-body {
+        display: flex;
+        flex: 1 1 auto;
+        min-height: 220px;
+        overflow: hidden;
+    }
+
+    .pmf-sheet-nav {
+        width: 38%;
+        min-width: 118px;
+        max-width: 160px;
+        background: #F8FAFC;
+        border-right: 1px solid #E2E8F0;
+        overflow-y: auto;
+    }
+
+    .pmf-sheet-tab {
+        width: 100%;
+        border: none;
+        border-bottom: 1px solid #EEF2F7;
+        border-left: 3px solid transparent;
+        background: transparent;
+        color: #334155;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+        text-align: left;
+        padding: 13px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        cursor: pointer;
+    }
+
+    .pmf-sheet-tab.active {
+        background: #E6F4F1;
+        color: #0F766E;
+        border-left-color: #18958F;
+    }
+
+    .pmf-tab-dot {
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: #18958F;
+        color: #FFFFFF;
+        font-size: 10px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .pmf-sheet-pane {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px 12px;
+    }
+
+    .pmf-opt-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 6px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 500;
+        color: #0F172A;
+        margin: 0;
+    }
+
+    .pmf-opt-row:hover {
+        background: #F8FAFC;
+    }
+
+    .pmf-opt-row input[type="checkbox"] {
+        width: 17px;
+        height: 17px;
+        accent-color: #18958F;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .pmf-sheet-foot {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        border-top: 1px solid #E2E8F0;
+        background: #FFFFFF;
+        flex-shrink: 0;
+    }
+
+    .pmf-btn-clear {
+        flex: 1;
+        height: 40px;
+        border-radius: 999px;
+        border: 1px solid #E2E8F0;
+        background: #F1F5F9;
+        color: #334155;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .pmf-btn-apply {
+        flex: 1;
+        height: 40px;
+        border-radius: 999px;
+        border: none;
+        background: #18958F;
+        color: #FFFFFF;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .pmf-btn-apply:hover {
+        background: #157975;
+    }
 </style>
 
 <!-- ==================== PANE 1: DASHBOARD (MOCKUP REDESIGN) ==================== -->
@@ -2297,11 +2616,25 @@
 
         <!-- Sub Pane 9: Played & Upcoming Matches -->
         <div class="profile-sub-pane" id="p-pane-matches">
-            <div class="org-segmented mt-2" id="profile-match-status-pills" role="tablist" aria-label="Filter matches by status">
-                <button type="button" class="org-seg-btn profile-match-status-pill active" data-match-status="all" onclick="setProfileMatchStatusFilter('all', this)">All (<span id="profile-matches-count">0</span>)</button>
-                <button type="button" class="org-seg-btn profile-match-status-pill" data-match-status="completed" onclick="setProfileMatchStatusFilter('completed', this)">Completed</button>
-                <button type="button" class="org-seg-btn profile-match-status-pill" data-match-status="live" onclick="setProfileMatchStatusFilter('live', this)">Live</button>
-                <button type="button" class="org-seg-btn profile-match-status-pill" data-match-status="upcoming" onclick="setProfileMatchStatusFilter('upcoming', this)">Upcoming</button>
+            <div class="pmf-strip-outer" id="profile-matches-filter-bar">
+                <div class="pmf-strip" role="toolbar" aria-label="Filter matches">
+                    <button type="button" class="pmf-chip" id="pmf-btn-all" onclick="toggleProfileMatchFiltersModal(true)">
+                        <i class="fa-solid fa-filter pmf-ico" aria-hidden="true"></i>
+                        <span>Filters</span>
+                        <span class="pmf-count-badge" id="pmf-active-count" hidden>0</span>
+                        <i class="fa-solid fa-chevron-down pmf-chev" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="pmf-chip" id="pmf-btn-ball" aria-expanded="false" onclick="toggleProfileMatchDropdown('ball', event)">
+                        <span id="pmf-lbl-ball">BALL TYPE</span>
+                        <i class="fa-solid fa-chevron-down pmf-chev" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="pmf-chip" id="pmf-btn-type" aria-expanded="false" onclick="toggleProfileMatchDropdown('type', event)">
+                        <span id="pmf-lbl-type">MATCH TYPE</span>
+                        <i class="fa-solid fa-chevron-down pmf-chev" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="pmf-dropdown" id="pmf-menu-ball" role="menu" hidden></div>
+                <div class="pmf-dropdown" id="pmf-menu-type" role="menu" hidden></div>
             </div>
             <div id="player-matches-history-list" class="text-start">
                 <div class="text-center py-4 text-muted small">Loading matches...</div>
@@ -2918,6 +3251,24 @@
         </div>
     </div>
 </div>
+
+<!-- Profile Matches Filters Bottom Sheet -->
+<dialog id="profile-matches-filter-dialog" aria-labelledby="pmf-sheet-title" onclick="if (event.target === this) window.toggleProfileMatchFiltersModal(false)">
+    <div class="pmf-sheet-head">
+        <h5 class="pmf-sheet-title" id="pmf-sheet-title">Filters</h5>
+        <button type="button" class="pmf-sheet-close" aria-label="Close filters" onclick="window.toggleProfileMatchFiltersModal(false)">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+    </div>
+    <div class="pmf-sheet-body">
+        <div class="pmf-sheet-nav" id="pmf-sheet-sidebar" role="tablist" aria-orientation="vertical"></div>
+        <div class="pmf-sheet-pane" id="pmf-sheet-options"></div>
+    </div>
+    <div class="pmf-sheet-foot">
+        <button type="button" class="pmf-btn-clear" onclick="window.clearProfileMatchFilterDraft()">Clear all</button>
+        <button type="button" class="pmf-btn-apply" onclick="window.applyProfileMatchFiltersModal()">Apply</button>
+    </div>
+</dialog>
 
 <script>
     let _profileOrgCache = null;
