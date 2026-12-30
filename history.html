@@ -174,7 +174,7 @@
   <div class="mpg-row">
     <div class="mpg-left">
       <img id="mp-av" class="mpg-av"
-        src="assets/images/avatars/avatar_batsman.png?v=4"
+        src="assets/images/avatars/player-default.webp"
         alt="Avatar" onclick="toggleGlobalSidebar(true)">
       <div>
         <div class="mpg-hi" id="mp-greet">Good Evening</div>
@@ -280,7 +280,7 @@ function mpUserInfo(){
     var n=document.getElementById('mp-uname');
     if(n&&u.name) n.textContent=u.name.split(' ')[0];
     var a=document.getElementById('mp-av');
-    if(a) a.src=(u.profile_image&&u.profile_image.trim()!=='')?u.profile_image:'assets/images/avatars/avatar_batsman.png?v=4';
+    if(a) a.src=(u.profile_image&&u.profile_image.trim()!=='')?u.profile_image:'assets/images/avatars/player-default.webp';
   }catch(e){}
 }
 

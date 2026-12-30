@@ -39,8 +39,8 @@ window.scrollToPageTop();
 let currentViewName = "";
 
 // ── Default avatar used everywhere in place of a missing profile photo ──
-const DEFAULT_AVATAR = "assets/images/avatars/avatar_batsman.png?v=4";
-const LEGACY_CARTOON_AVATAR_RE = /assets\/images\/(?:avatars\/avatar_(?:bowler|batsman\.jpg|allrounder|keeper|spinner|striker)|default_player\.png)/i;
+const DEFAULT_AVATAR = "assets/images/avatars/player-default.webp";
+const LEGACY_CARTOON_AVATAR_RE = /assets\/images\/(?:avatars\/avatar_(?:bowler|batsman\.(?:jpg|png)|allrounder|keeper|spinner|striker)|default_player\.png)/i;
 window.cricResolvePlayerAvatar = function (src, fallback = DEFAULT_AVATAR) {
 	const clean = String(src || '').trim();
 	if (!clean || clean.includes('placeholder') || LEGACY_CARTOON_AVATAR_RE.test(clean)) {
@@ -51,6 +51,24 @@ window.cricResolvePlayerAvatar = function (src, fallback = DEFAULT_AVATAR) {
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
 
 // Unique Avatar Generator based on player name & role
+// Older match snapshots can still contain retired image paths.
+function cricRefreshLegacyPhoto(img) {
+	if (img.tagName !== 'IMG') return;
+	const src = img.getAttribute('src') || '';
+	if (LEGACY_CARTOON_AVATAR_RE.test(src)) img.src = DEFAULT_AVATAR;
+}
+document.addEventListener('error', e => cricRefreshLegacyPhoto(e.target), true);
+document.querySelectorAll('img').forEach(cricRefreshLegacyPhoto);
+new MutationObserver(changes => {
+	for (const change of changes) {
+		if (change.type === 'attributes') cricRefreshLegacyPhoto(change.target);
+		for (const node of change.addedNodes) {
+			if (node.nodeType !== 1) continue;
+			cricRefreshLegacyPhoto(node);
+			node.querySelectorAll('img').forEach(cricRefreshLegacyPhoto);
+		}
+	}
+}).observe(document.documentElement, {subtree:true,childList:true,attributes:true,attributeFilter:['src']});
 window.getUniquePlayerAvatar = function (playerName, role) {
 	if (!playerName) return DEFAULT_AVATAR;
 	let pName = String(playerName).trim().toLowerCase();
@@ -1212,7 +1230,7 @@ function renderHomeFeatured(rail, rows, teams = false) {
 			}
 		} else {
 			const image = document.createElement('img');
-			const fallback = window.getUniquePlayerAvatar?.(row.name, 'batsman') || 'assets/images/avatars/avatar_batsman.png?v=4';
+			const fallback = window.getUniquePlayerAvatar?.(row.name, 'batsman') || 'assets/images/avatars/player-default.webp';
 			image.loading = 'lazy';
 			image.alt = '';
 			image.addEventListener('error', () => image.src = fallback, { once: true });
@@ -3545,10 +3563,10 @@ window.searchComparePlayerB = (q) => {
 					imgWrap.className = 'position-relative d-block w-100';
 					imgWrap.style.cssText = 'height:88px;background:#eef4f5;';
 					const img = document.createElement('img');
-					img.src = p.profile_image || 'assets/images/avatars/avatar_batsman.png?v=4';
+					img.src = p.profile_image || 'assets/images/avatars/player-default.webp';
 					img.alt = '';
 					img.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;';
-					img.onerror = () => { img.src = 'assets/images/avatars/avatar_batsman.png?v=4'; };
+					img.onerror = () => { img.src = 'assets/images/avatars/player-default.webp'; };
 					imgWrap.append(img);
 					if (isSelected) {
 						const check = document.createElement('span');
@@ -3612,13 +3630,13 @@ window.renderPlayerComparison = (a, b) => {
 	const playerCards = `
 		<div class="compare-player-pair mb-3">
 			<div class="compare-player-card">
-				<img src="${escapeText(a?.profile_image || DEFAULT_AVATAR)}" alt="" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';">
+				<img src="${escapeText(a?.profile_image || DEFAULT_AVATAR)}" alt="" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';">
 				<span>${nameA}</span>
 			</div>
 			<span class="compare-player-versus" aria-label="versus">VS</span>
 			<button type="button" class="compare-player-card" aria-label="${b ? 'Change Player B' : 'Select Player B'}" onclick="window.toggleComparePlayerPicker()">
 				${b
-					? `<img src="${escapeText(b.profile_image || DEFAULT_AVATAR)}" alt="" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';">`
+					? `<img src="${escapeText(b.profile_image || DEFAULT_AVATAR)}" alt="" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';">`
 					: '<div class="compare-player-placeholder" aria-hidden="true"><i class="fas fa-user-plus"></i></div>'}
 				<span>${nameB}</span>
 			</button>
@@ -8457,7 +8475,7 @@ let addPlayerToSquad = (playerId, playerName = "Unknown", playerRole = "All Roun
 			let track = liveCtx ? liveCtx.track : (window._lineupActiveTrack !== undefined ? window._lineupActiveTrack : (document.getElementById('lineup1-squad-container') ? 1 : 0));
 			let avatar = cachedImg || ((typeof window.getUniquePlayerAvatar === 'function')
 				? window.getUniquePlayerAvatar(playerName, playerRole)
-				: 'assets/images/avatars/avatar_batsman.png?v=4');
+				: 'assets/images/avatars/player-default.webp');
 			let nameLow = String(playerName || '').trim().toLowerCase();
 
 			if (match && (match.squads || liveCtx)) {
@@ -12833,10 +12851,10 @@ let updateTournSquadUI = () => {
 	container.innerHTML = list.map(m => {
 		let inXi = xiIds.has(m.id);
 		let safeName = String(m.name || 'Player').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-		let avatar = m.profile_image || ((typeof window.getUniquePlayerAvatar === 'function') ? window.getUniquePlayerAvatar(m.name, m.cricket_role) : 'assets/images/avatars/avatar_batsman.png?v=4');
+		let avatar = m.profile_image || ((typeof window.getUniquePlayerAvatar === 'function') ? window.getUniquePlayerAvatar(m.name, m.cricket_role) : 'assets/images/avatars/player-default.webp');
 		return `<div class="d-flex align-items-center justify-content-between bg-white border rounded-3 p-2 mb-2 gap-2">
 			<div class="d-flex align-items-center gap-2 min-w-0">
-				<img src="${avatar}" alt="" class="rounded-circle border flex-shrink-0" style="width:38px;height:38px;object-fit:cover;" onerror="this.src='assets/images/avatars/avatar_batsman.png?v=4'">
+				<img src="${avatar}" alt="" class="rounded-circle border flex-shrink-0" style="width:38px;height:38px;object-fit:cover;" onerror="this.src='assets/images/avatars/player-default.webp'">
 				<div class="min-w-0">
 					<div class="fw-bold text-dark text-truncate" style="font-size:13px;">${safeName}</div>
 					<div class="text-muted text-truncate" style="font-size:11px;">${String(m.cricket_role || 'All Rounder')}</div>
@@ -12967,7 +12985,7 @@ let renderTournamentLeaderboardTab = (res) => {
 
 		let defaultAvatar = (typeof window.getUniquePlayerAvatar === 'function')
 			? window.getUniquePlayerAvatar(p.name, 'Batsman')
-			: 'assets/images/avatars/avatar_batsman.png?v=4';
+			: 'assets/images/avatars/player-default.webp';
 		let photoUrl = p.photo || defaultAvatar;
 
 		let statsLine = "";
@@ -13005,7 +13023,7 @@ let renderTournamentLeaderboardTab = (res) => {
 			<div class="d-flex align-items-center min-w-0 pe-2" style="gap: 12px; flex: 1;">
 				<!-- Circular Avatar -->
 				<div class="tourn-lb-avatar rounded-circle overflow-hidden flex-shrink-0 border bg-light" style="width: 48px; height: 48px;">
-					<img src="${photoUrl}" alt="${p.name}" class="w-100 h-100" style="object-fit: cover;" onerror="this.src='assets/images/avatars/avatar_batsman.png?v=4'">
+					<img src="${photoUrl}" alt="${p.name}" class="w-100 h-100" style="object-fit: cover;" onerror="this.src='assets/images/avatars/player-default.webp'">
 				</div>
 
 				<!-- Player Meta & Stats -->
@@ -13064,11 +13082,11 @@ let renderTournamentStatsLeaderboards = (res) => {
 		}
 		let name = escapeText(player.name || 'Player');
 		let team = escapeText(player.team || 'Team');
-		let photo = escapeText(player.photo || 'assets/images/avatars/avatar_batsman.png?v=4');
+		let photo = escapeText(player.photo || 'assets/images/avatars/player-default.webp');
 		return `<article class="tv-stats-highlight-card">
 			<div class="tv-stats-highlight-heading">${title}</div>
 			<div class="d-flex align-items-center gap-2">
-				<img src="${photo}" alt="${name}" class="rounded-circle border flex-shrink-0" style="width:40px;height:40px;object-fit:cover;" onerror="this.src='assets/images/avatars/avatar_batsman.png?v=4'">
+				<img src="${photo}" alt="${name}" class="rounded-circle border flex-shrink-0" style="width:40px;height:40px;object-fit:cover;" onerror="this.src='assets/images/avatars/player-default.webp'">
 				<div class="min-w-0">
 					<div class="fw-bold text-dark text-truncate" style="font-size:12px;">${name}</div>
 					<div class="small text-muted text-truncate" style="font-size:10px;">${team}</div>
@@ -17259,9 +17277,9 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 	const teamImg = await cdPosterLoadImg(logoUrl);
 	const captain = sorted.find(m => m?.is_captain == 1) || null;
 	const restMembers = captain ? sorted.filter(m => m !== captain).slice(0, 12) : sorted.slice(0, 14);
-	const capImg = captain ? await cdPosterLoadImg(captain.profile_image || (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/avatar_batsman.png?v=4'), 1100) : null;
+	const capImg = captain ? await cdPosterLoadImg(captain.profile_image || (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp'), 1100) : null;
 	const avImgs = await Promise.all(restMembers.map(m => {
-		const u = m?.profile_image || (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/avatar_batsman.png?v=4');
+		const u = m?.profile_image || (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp');
 		return cdPosterLoadImg(u, 1100);
 	}));
 
@@ -17480,7 +17498,7 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 	canvas.height = H;
 	const activeTheme = themeKey || _cdPosterState.theme || 'gold';
 
-	const photoImg = await cdPosterLoadImg(payload.playerPhoto || (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/avatar_batsman.png?v=4'), 1600);
+	const photoImg = await cdPosterLoadImg(payload.playerPhoto || (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp'), 1600);
 	const teamImg = payload.teamLogo ? await cdPosterLoadImg(payload.teamLogo, 1200) : null;
 	const th = cdPosterBackdrop(ctx, W, H, activeTheme, 'MVP');
 
@@ -22201,7 +22219,7 @@ let loadTopPerformersDashboard = () => {
 			container.innerHTML = list.slice(0, 8).map((p, idx) => {
 				const fallbackAvatar = (typeof window.getUniquePlayerAvatar === "function")
 					? window.getUniquePlayerAvatar(p.name, (p.bowl_wickets > p.bat_runs / 25) ? "bowler" : "batsman")
-					: "assets/images/avatars/avatar_batsman.png?v=4";
+					: "assets/images/avatars/player-default.webp";
 				const avatar = (p.profile_image && String(p.profile_image).trim()) ? p.profile_image : fallbackAvatar;
 				const runs = parseInt(p.bat_runs || 0, 10);
 				const wkts = parseInt(p.bowl_wickets || 0, 10);
@@ -22263,7 +22281,7 @@ const _hlAvatar = (src, name, type) => {
 	if (typeof window.getUniquePlayerAvatar === 'function') {
 		return window.getUniquePlayerAvatar(name || 'Player', type === 'bowl' ? 'bowler' : 'batsman');
 	}
-	return typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/avatar_batsman.png?v=4';
+	return typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp';
 };
 
 const _renderHighlightLatestComment = (h) => {
@@ -23461,7 +23479,7 @@ function isPlayerInSeriesList(list, player) {
 
 function resolveSeriesPlayerAvatar(p) {
 	if (p && p.profile_image && String(p.profile_image).trim() !== '') return p.profile_image;
-	return 'assets/images/avatars/avatar_batsman.png?v=4';
+	return 'assets/images/avatars/player-default.webp';
 }
 
 function syncSeriesSquadTeamLabels() {
@@ -23557,7 +23575,7 @@ function renderSeriesSquadLists() {
 				const subTxt = inOpp ? `In ${oppTeam?.name || 'opponent'} XI` : (p.isCaptain ? 'Captain' : (p.role || 'Member'));
 				return `<div class="player-list-item cd-sr-list-row ${inXi ? 'selected-player-card' : ''}" style="${inOpp ? 'opacity:0.58;' : ''}">
 					<div class="d-flex align-items-center" style="gap:10px;min-width:0;flex:1;">
-						<img src="${escSeriesHtml(av)}" class="rounded-circle border flex-shrink-0" style="width:40px;height:40px;object-fit:cover;" onerror="this.src='assets/images/avatars/avatar_batsman.png?v=4'">
+						<img src="${escSeriesHtml(av)}" class="rounded-circle border flex-shrink-0" style="width:40px;height:40px;object-fit:cover;" onerror="this.src='assets/images/avatars/player-default.webp'">
 						<div style="min-width:0;flex:1;">
 							<div class="fw-bold text-dark text-truncate" style="font-size:13px;">${escSeriesHtml(p.name || 'Player')}</div>
 							<div class="text-muted text-truncate" style="font-size:11px;">${escSeriesHtml(subTxt)}</div>
@@ -23587,7 +23605,7 @@ function renderSeriesSquadLists() {
 				return `<div class="cd-sr-list-row selected-player-card">
 					<div class="d-flex align-items-center" style="gap:9px;min-width:0;flex:1;">
 						<span class="fw-bold rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width:22px;height:22px;background:#EAF3EE;color:#146B4A;font-size:11px;">${idx + 1}</span>
-						<img src="${escSeriesHtml(av)}" class="rounded-circle border flex-shrink-0" style="width:36px;height:36px;object-fit:cover;" onerror="this.src='assets/images/avatars/avatar_batsman.png?v=4'">
+						<img src="${escSeriesHtml(av)}" class="rounded-circle border flex-shrink-0" style="width:36px;height:36px;object-fit:cover;" onerror="this.src='assets/images/avatars/player-default.webp'">
 						<div style="min-width:0;flex:1;">
 							<div class="fw-bold text-dark text-truncate" style="font-size:13px;">${escSeriesHtml(p.name || 'Player')}</div>
 							<div class="text-muted text-truncate" style="font-size:10.5px;">${escSeriesHtml(p.role || 'All Rounder')}</div>
@@ -23987,10 +24005,10 @@ function renderSeriesUmpiresList() {
 	}
 	listEl.innerHTML = seriesUmpiresCache.slice(0, 12).map(u => {
 		const isSel = Number(seriesWizardState.umpire_user_id) === Number(u.id);
-		const av = u.profile_image || 'assets/images/avatars/avatar_batsman.png?v=4';
+		const av = u.profile_image || 'assets/images/avatars/player-default.webp';
 		const meta = [u.service_location, u.completed_match_count ? `${u.completed_match_count} matches` : ''].filter(Boolean).join(' · ') || 'Registered Umpire';
 		return `<div class="cd-sr-picker-row ${isSel ? 'selected' : ''}" onclick="selectSeriesUmpire(${Number(u.id)}, '${escSeriesHtml(u.name || 'Umpire')}')">
-			<img src="${escSeriesHtml(av)}" class="rounded-circle border flex-shrink-0" style="width:36px;height:36px;object-fit:cover;" onerror="this.src='assets/images/avatars/avatar_batsman.png?v=4'">
+			<img src="${escSeriesHtml(av)}" class="rounded-circle border flex-shrink-0" style="width:36px;height:36px;object-fit:cover;" onerror="this.src='assets/images/avatars/player-default.webp'">
 			<div style="min-width:0;flex:1;">
 				<div class="fw-bold text-dark text-truncate" style="font-size:12.5px;">${escSeriesHtml(u.name || 'Umpire')}</div>
 				<div class="text-muted text-truncate" style="font-size:11px;">${escSeriesHtml(meta)}</div>
@@ -25204,7 +25222,7 @@ function renderSeriesLeaderboard() {
 	const purpleCapName = (topBowlLeader && Number(topBowlLeader.wickets || 0) > 0) ? String(topBowlLeader.name || '').trim().toLowerCase() : '';
 	const makeSeriesCapSvg = (light, main, dark, title) => `<span title="${title}" aria-label="${title}" style="display:inline-flex;align-items:center;vertical-align:middle;flex-shrink:0;"><svg width="20" height="14" viewBox="0 0 36 26" fill="none" aria-hidden="true"><path d="M10 16.5C10 9.6 14.6 5.2 21.2 5.2C27.2 5.2 31.2 9.4 31.4 16.2C31.5 17.6 30.2 18.8 28.4 19.1C23.6 19.8 17.2 19.6 11.4 18.2L10 16.5Z" fill="${main}"/><path d="M21.2 5.2C26.2 5.4 29.8 9.2 30.1 16.5C27.5 17.4 24.4 17.8 21.8 17.9C22.4 12.6 22.1 8.1 21.2 5.2Z" fill="${dark}" opacity="0.55"/><path d="M15.8 16.3C11.4 15.8 6.4 16.8 2.6 19.4C1.9 19.9 2.2 21.1 3.3 21.5C7.9 23.1 14.3 22.6 18.5 19.9C19.6 19.2 19.2 16.7 15.8 16.3Z" fill="${light}"/><circle cx="20.8" cy="4.4" r="1.4" fill="${dark}"/></svg></span>`;
 
-	const fallbackImg = 'assets/images/avatars/avatar_batsman.png?v=4';
+	const fallbackImg = 'assets/images/avatars/player-default.webp';
 	const maxPrimary = rows.reduce((mx, r) => Math.max(mx, parseFloat(getRankKey(r)) || 0), 0);
 	let rank = 0;
 	let prevKey = null;

@@ -679,7 +679,7 @@ window.cdCommunityApi = async (action, method = 'GET', body = null, query = '') 
     return j;
 };
 
-window.cdCommunityAvatar = src => (src && String(src).trim()) ? String(src).trim() : (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/avatar_batsman.png?v=4');
+window.cdCommunityAvatar = src => (src && String(src).trim()) ? String(src).trim() : (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp');
 
 window.initCommunityHub = () => {
     const reqTab = window._initialCommunityTab || 'feed';

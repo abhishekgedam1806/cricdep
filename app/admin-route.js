@@ -1,8 +1,8 @@
 // Super Admin Panel SPA Routing Controller
 
 let currentAdminView = "";
-const ADMIN_DEFAULT_USER_AVATAR = "assets/images/avatars/avatar_batsman.png?v=4";
-const ADMIN_LEGACY_USER_AVATAR_RE = /assets\/images\/(?:avatars\/avatar_(?:bowler|batsman\.jpg|allrounder|keeper|spinner|striker)|default_player\.png|logo\.png)/i;
+const ADMIN_DEFAULT_USER_AVATAR = "assets/images/avatars/player-default.webp";
+const ADMIN_LEGACY_USER_AVATAR_RE = /assets\/images\/(?:avatars\/avatar_(?:bowler|batsman\.(?:jpg|png)|allrounder|keeper|spinner|striker)|default_player\.png|logo\.png)/i;
 
 function adminResolveUserAvatar(src, fallback = ADMIN_DEFAULT_USER_AVATAR) {
     let clean = String(src || "").trim();

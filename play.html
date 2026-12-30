@@ -3114,7 +3114,7 @@
 
         <!-- MVP -->
         <div class="ph-mvp-card">
-          <img id="mvp-avatar" src="assets/images/avatars/avatar_batsman.png?v=4" class="ph-mvp-photo" alt="MVP">
+          <img id="mvp-avatar" src="assets/images/avatars/player-default.webp" class="ph-mvp-photo" alt="MVP">
           <div style="flex:1;min-width:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
               <div class="ph-mvp-tag">MVP Prediction</div>
@@ -3360,7 +3360,7 @@
 
       let matchObj = {};
       try { matchObj = JSON.parse(localStorage.getItem('match') || '{}'); } catch (e) { }
-      const defaultAvatar = 'assets/images/avatars/avatar_batsman.png?v=4';
+      const defaultAvatar = 'assets/images/avatars/player-default.webp';
       const allLineupPlayers = [...(matchObj.teamLineUp?.[0] || []), ...(matchObj.teamLineUp?.[1] || [])];
       const getPlayerAvatar = (label) => {
         const clean = String(label || '').replace(/\s*\([^)]*\)\s*$/g, '').trim();
@@ -3554,7 +3554,7 @@
       if (!match || !Array.isArray(match.teams) || !Array.isArray(match.teamLineUp)) return;
       const track = match.batting == match.teams[0] ? 0 : 1;
       const lineup = match.teamLineUp[track] || [];
-      const defaultAvatar = 'assets/images/avatars/avatar_batsman.png?v=4';
+      const defaultAvatar = 'assets/images/avatars/player-default.webp';
       const getAvatar = (name) => {
         const p = lineup.find(x => x && x.name === name);
         return (p && p.profile_image && p.profile_image.trim()) ? p.profile_image : defaultAvatar;
@@ -3771,7 +3771,7 @@
       if (!sel || !wrap) return;
       let matchObj = {};
       try { matchObj = JSON.parse(localStorage.getItem('match') || '{}'); } catch (e) { }
-      const defaultAvatar = 'assets/images/avatars/avatar_batsman.png?v=4';
+      const defaultAvatar = 'assets/images/avatars/player-default.webp';
       const allLineupPlayers = [...(matchObj.teamLineUp?.[0] || []), ...(matchObj.teamLineUp?.[1] || [])];
       const getPlayerAvatar = (name) => {
         const found = allLineupPlayers.find(p => p && p.name === name);
@@ -3956,7 +3956,7 @@
       let matchObj = {};
       try { matchObj = JSON.parse(localStorage.getItem('match') || '{}'); } catch (e) { }
       const bowlerName = matchObj.onStrikeBowler || '';
-      const defaultAvatar = 'assets/images/avatars/avatar_batsman.png?v=4';
+      const defaultAvatar = 'assets/images/avatars/player-default.webp';
       const allLineupPlayers = [...(matchObj.teamLineUp?.[0] || []), ...(matchObj.teamLineUp?.[1] || [])];
       const getPlayerAvatar = (name) => {
         const found = allLineupPlayers.find(p => p && p.name === name);
@@ -4163,7 +4163,7 @@
 
       let matchObj = {};
       try { matchObj = JSON.parse(localStorage.getItem('match') || '{}'); } catch (e) { }
-      const defaultAvatar = 'assets/images/avatars/avatar_batsman.png?v=4';
+      const defaultAvatar = 'assets/images/avatars/player-default.webp';
       const allLineupPlayers = [...(matchObj.teamLineUp?.[0] || []), ...(matchObj.teamLineUp?.[1] || [])];
       const getPlayerAvatar = (name) => {
         const found = allLineupPlayers.find(p => p && p.name === name);
@@ -4432,7 +4432,7 @@
 
       let matchObj = {};
       try { matchObj = JSON.parse(localStorage.getItem('match') || '{}'); } catch (e) { }
-      const defaultAvatar = 'assets/images/avatars/avatar_batsman.png?v=4';
+      const defaultAvatar = 'assets/images/avatars/player-default.webp';
       const allLineupPlayers = [...(matchObj.teamLineUp?.[0] || []), ...(matchObj.teamLineUp?.[1] || [])];
       const getPlayerAvatar = (name) => {
         const found = allLineupPlayers.find(p => p && p.name === name);
@@ -4626,7 +4626,7 @@
 
       let matchObj = {};
       try { matchObj = JSON.parse(localStorage.getItem('match') || '{}'); } catch (e) { }
-      const defaultAvatar = 'assets/images/avatars/avatar_batsman.png?v=4';
+      const defaultAvatar = 'assets/images/avatars/player-default.webp';
       const allLineupPlayers = [...(matchObj.teamLineUp?.[0] || []), ...(matchObj.teamLineUp?.[1] || [])];
       const getPlayerAvatar = (name) => {
         const found = allLineupPlayers.find(p => p && p.name === name);
@@ -7039,9 +7039,9 @@
         <div class="d-flex justify-content-center mb-3">
           <div
             style="padding: 3px; border-radius: 50%; background: linear-gradient(135deg, #FB7185, #DC2626); box-shadow: 0 6px 16px rgba(220, 38, 38, 0.22);">
-            <img id="wc-batsman-img" src="assets/images/avatars/avatar_batsman.png?v=4" class="rounded-circle bg-white"
+            <img id="wc-batsman-img" src="assets/images/avatars/player-default.webp" class="rounded-circle bg-white"
               style="width: 76px; height: 76px; object-fit: cover; border: 3px solid #ffffff; display: block;"
-              onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4'">
+              onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp'">
           </div>
         </div>
 
@@ -7615,7 +7615,7 @@
       let roleTxt = p.role || 'Batsman';
       let fallbackAvatar = (typeof window.getUniquePlayerAvatar === 'function')
         ? window.getUniquePlayerAvatar(p.name, p.role)
-        : 'assets/images/avatars/avatar_batsman.png?v=4';
+        : 'assets/images/avatars/player-default.webp';
       let rawBatAvatar = (p.profile_image && p.profile_image.trim() !== '')
         ? p.profile_image
         : ((profile && profile.profile_image) ? profile.profile_image : fallbackAvatar);
@@ -7877,7 +7877,7 @@
       let isLastBowler = match.lastBowler === p.name;
       let fallbackAvatar = (typeof window.getUniquePlayerAvatar === 'function')
         ? window.getUniquePlayerAvatar(p.name, p.role || bowlType)
-        : 'assets/images/avatars/avatar_batsman.png?v=4';
+        : 'assets/images/avatars/player-default.webp';
       let rawBowlerAvatar = (p.profile_image && p.profile_image.trim() !== '')
         ? p.profile_image
         : ((profile && profile.profile_image) ? profile.profile_image : fallbackAvatar);
@@ -8149,7 +8149,7 @@
 
       let fallbackAvatar = (typeof window.getUniquePlayerAvatar === 'function')
         ? window.getUniquePlayerAvatar(p.name, p.role)
-        : 'assets/images/avatars/avatar_batsman.png?v=4';
+        : 'assets/images/avatars/player-default.webp';
 
       let rawUpAvatar = (p.profile_image && p.profile_image.trim() !== '') ? p.profile_image : ((profile && profile.profile_image) ? profile.profile_image : fallbackAvatar);
       let avatarSrc = (typeof window.cricResolvePlayerAvatar === 'function')
@@ -8918,7 +8918,7 @@
 
     let filteredXi = q ? xi.filter(p => String(p.name || '').toLowerCase().includes(q)) : xi;
     let filteredSubs = q ? subs.filter(p => String(p.name || '').toLowerCase().includes(q)) : subs;
-    const DEFAULT_AVA = 'assets/images/avatars/avatar_batsman.png?v=4';
+    const DEFAULT_AVA = 'assets/images/avatars/player-default.webp';
 
     let listHtml = `
     <div class="d-flex border-bottom mb-3">
@@ -9615,7 +9615,7 @@
       let pProfile = typeof _getProfile === 'function' ? _getProfile(batsman.name) : {};
       let bAvatar = (batsman.profile_image && batsman.profile_image.trim() !== '')
         ? batsman.profile_image
-        : ((pProfile && pProfile.profile_image) ? pProfile.profile_image : 'assets/images/avatars/avatar_batsman.png?v=4');
+        : ((pProfile && pProfile.profile_image) ? pProfile.profile_image : 'assets/images/avatars/player-default.webp');
       wcImg.src = bAvatar;
     }
 
@@ -9981,7 +9981,7 @@
     if (!sel || !wrap) return;
     var match = {};
     try { match = JSON.parse(localStorage.getItem("match") || "{}"); } catch (e) { }
-    var defaultAvatar = "assets/images/avatars/avatar_batsman.png?v=4";
+    var defaultAvatar = "assets/images/avatars/player-default.webp";
     var allLineup = [].concat((match.teamLineUp && match.teamLineUp[0]) || [], (match.teamLineUp && match.teamLineUp[1]) || []);
     var getAvatar = function (name) {
       var cleanName = String(name || "").replace(/\s*\((Striker|Non-Striker)\)\s*$/i, "").trim();
@@ -11102,9 +11102,9 @@
         <div class="mb-2">
           <span class="cs-sec-label">Current Active Scorer</span>
           <div id="cs-primary-box" class="cs-active-card" style="padding: 9px 12px;">
-            <img id="cs-primary-avatar" src="assets/images/avatars/avatar_batsman.png?v=4" alt="" class="co-avatar-img"
+            <img id="cs-primary-avatar" src="assets/images/avatars/player-default.webp" alt="" class="co-avatar-img"
               style="width:38px;height:38px;border:2px solid #15803D;"
-              onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4'">
+              onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp'">
             <div class="min-w-0 flex-grow-1">
               <div id="cs-primary-name" class="fw-bold text-dark text-truncate"
                 style="font-size: 14px; line-height: 1.2;">Loading...</div>
@@ -11173,9 +11173,9 @@
                 style="border-radius:18px;overflow:hidden;border:1px solid #E2E8F0;background:#F8FAFC;box-shadow:0 8px 22px rgba(15,23,42,0.08);">
                 <div
                   style="background:linear-gradient(135deg,#BE123C 0%,#9F1239 100%);padding:12px 14px;display:flex;align-items:center;gap:10px;color:#FFFFFF;">
-                  <img id="cs-inline-qr-avatar" src="assets/images/avatars/avatar_batsman.png?v=4" alt=""
+                  <img id="cs-inline-qr-avatar" src="assets/images/avatars/player-default.webp" alt=""
                     style="width:42px;height:42px;border-radius:11px;object-fit:cover;border:2px solid #FFFFFF;background:#FFFFFF;flex-shrink:0;"
-                    onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4'">
+                    onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp'">
                   <div class="min-w-0">
                     <div id="cs-inline-qr-name" class="fw-bold text-truncate" style="font-size:15px;line-height:1.2;">
                       Scorer</div>
@@ -11507,8 +11507,8 @@
       <div class="px-3 pb-3">
         <div class="sqr-card" id="sqr-export-card">
           <div class="sqr-card-top">
-            <img id="sqr-user-avatar" src="assets/images/avatars/avatar_batsman.png?v=4" alt="" class="sqr-avatar"
-              onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4'">
+            <img id="sqr-user-avatar" src="assets/images/avatars/player-default.webp" alt="" class="sqr-avatar"
+              onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp'">
             <div class="min-w-0">
               <div id="sqr-user-name" class="fw-bold text-truncate" style="font-size: 17px; line-height: 1.2;">Scorer
                 Name</div>
@@ -11579,7 +11579,7 @@
 
       if (nameEl) nameEl.textContent = user.name || 'Registered Scorer';
       if (metaEl) metaEl.textContent = [user.city, user.mobile].filter(Boolean).join(' · ') || 'Registered Scorer';
-      if (avatarEl) avatarEl.src = (user.profile_image && user.profile_image.trim()) ? user.profile_image : 'assets/images/avatars/avatar_batsman.png?v=4';
+      if (avatarEl) avatarEl.src = (user.profile_image && user.profile_image.trim()) ? user.profile_image : 'assets/images/avatars/player-default.webp';
       if (idEl) idEl.textContent = sqrDisplayId;
 
       sqrQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&ecc=H&margin=6&data=${encodeURIComponent(sqrPayload || sqrDisplayId)}`;
@@ -11636,7 +11636,7 @@
     let csTeamFilter = 'all';
     let csQrStream = null;
     let csQrRaf = 0;
-    const defaultAvatar = 'assets/images/avatars/avatar_batsman.png?v=4';
+    const defaultAvatar = 'assets/images/avatars/player-default.webp';
 
     function showCsMsg(text, isError) {
       const el = document.getElementById('cs-status-msg');

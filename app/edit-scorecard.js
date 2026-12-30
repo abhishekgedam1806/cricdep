@@ -4,7 +4,7 @@
  * Zero external libraries — plain HTML/CSS/JS.
  * ============================================================ */
 (function () {
-  const DEFAULT_AVATAR = 'assets/images/avatars/avatar_batsman.png?v=4';
+  const DEFAULT_AVATAR = 'assets/images/avatars/player-default.webp';
   const ESC_MODAL_ID = 'cric-edit-scorecard-modal';
 
   const state = {

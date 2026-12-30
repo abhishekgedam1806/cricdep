@@ -16,8 +16,8 @@
 		href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@300;400;500;600;700;800&display=swap">
 	<link rel="stylesheet" href="assets/bootstrap.min.css">
 	<link rel="stylesheet" href="assets/style.css?v=1.9.48">
-	<link rel="preload" href="app/route.js?v=3.7.43" as="script">
-	<link rel="preload" href="app/badges-dna.js?v=1.7.42" as="script">
+	<link rel="preload" href="app/route.js?v=3.7.43-avatar5" as="script">
+	<link rel="preload" href="app/badges-dna.js?v=1.7.42-avatar5" as="script">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
 	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -1082,7 +1082,7 @@
 	<div class="drawer-overlay" id="global-sidebar-overlay" onclick="toggleGlobalSidebar(false)"></div>
 	<div class="slide-drawer" id="global-sidebar">
 		<div class="drawer-header-card">
-			<img id="sidebar-user-avatar" src="assets/images/avatars/avatar_batsman.png?v=4" class="rounded-circle"
+			<img id="sidebar-user-avatar" src="assets/images/avatars/player-default.webp" class="rounded-circle"
 				style="width: 54px; height: 54px; object-fit: cover; border: 2px solid rgba(255, 255, 255, 0.25); flex-shrink: 0; cursor: pointer;"
 				onclick="toggleGlobalSidebar(false); loadProfile();">
 			<div style="min-width:0; flex: 1; padding-right: 26px; cursor: pointer;"
@@ -1425,18 +1425,18 @@
 	<script src="assets/cric-icons.js?v=1.0.3"></script>
 	<script src="app/ground-search.js?v=1.0.7"></script>
 	<script src="app/wagon-wheel.js?v=1.0.0"></script>
-	<script src="app/route.js?v=3.7.43"></script>
+	<script src="app/route.js?v=3.7.43-avatar5"></script>
 	<script type="module" src="app/firebase-auth.js?v=1"></script>
-	<script src="app/badges-dna.js?v=1.7.42"></script>
-	<script src="app/setup.js?v=2.4.12"></script>
-	<script src="app/scoreboard.js?v=2.6.13"></script>
-	<script src="app/edit-scorecard.js?v=1.0.6"></script>
+	<script src="app/badges-dna.js?v=1.7.42-avatar5"></script>
+	<script src="app/setup.js?v=2.4.12-avatar5"></script>
+	<script src="app/scoreboard.js?v=2.6.13-avatar5"></script>
+	<script src="app/edit-scorecard.js?v=1.0.6-avatar5"></script>
 	<script src="app/run.js?v=1.7.1"></script>
 	<script src="app/wicket.js?v=1.7.0"></script>
 	<script src="app/run_out.js?v=1.6.8"></script>
 	<script src="app/wide_ball.js?v=1.6.8"></script>
 	<script src="app/no_ball.js?v=1.6.8"></script>
-	<script src="app/wizard.js?v=1.7.21"></script>
+	<script src="app/wizard.js?v=1.7.21-avatar5"></script>
 	<script>if (typeof window.__cricVerifyBoot === 'function') window.__cricVerifyBoot();</script>
 
 	<!-- Global Live Streaming Hub Modal -->
@@ -3021,7 +3021,7 @@
 				if (!pid) return;
 				const name = document.getElementById('dash-player-name')?.textContent?.trim() || user.name || 'Player';
 				const loc = document.getElementById('dash-location')?.textContent?.trim() || user.city || 'CricketDep Player';
-				const avatar = document.getElementById('dash-profile-img')?.src || user.profile_image || 'assets/images/avatars/avatar_batsman.png?v=4';
+				const avatar = document.getElementById('dash-profile-img')?.src || user.profile_image || 'assets/images/avatars/player-default.webp';
 				const code = 'CD-P' + String(pid).padStart(4, '0');
 				const link = `${window.location.origin}/?v=profile&id=${pid}`;
 				window.openCricQrCard({

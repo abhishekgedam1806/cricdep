@@ -1325,7 +1325,7 @@ window.submitQuickAddPlayer = () => {
 
 	let avatar = (typeof window.getUniquePlayerAvatar === 'function')
 		? window.getUniquePlayerAvatar(name, role)
-		: 'assets/images/avatars/avatar_batsman.png?v=4';
+		: 'assets/images/avatars/player-default.webp';
 
 	let newPlayerObj = {
 		id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
@@ -1594,10 +1594,10 @@ let loadWizardPlayers = (teamKey) => {
 	}
 };
 
-let resolveWizardPlayerAvatar = (p, fallbackSrc = 'assets/images/avatars/avatar_batsman.png?v=4') => {
+let resolveWizardPlayerAvatar = (p, fallbackSrc = 'assets/images/avatars/player-default.webp') => {
 	const cleanSrc = (src) => (typeof window.cricResolvePlayerAvatar === 'function')
 		? window.cricResolvePlayerAvatar(src, fallbackSrc)
-		: ((src && !/avatar_(?:bowler|batsman\.jpg|allrounder|keeper|spinner|striker)|default_player\.png/i.test(src)) ? src : fallbackSrc);
+		: ((src && !/avatar_(?:bowler|batsman\.(?:jpg|png)|allrounder|keeper|spinner|striker)|default_player\.png/i.test(src)) ? src : fallbackSrc);
 	if (!p) return fallbackSrc;
 	if (p.profile_image && String(p.profile_image).trim() !== '') return cleanSrc(p.profile_image);
 
@@ -1622,7 +1622,7 @@ let resolveWizardPlayerAvatar = (p, fallbackSrc = 'assets/images/avatars/avatar_
 
 let renderSquadLists = (squad, playingXi) => {
 	let squadHTML = "";
-	const DEFAULT_AVATAR = 'assets/images/avatars/avatar_batsman.png?v=4';
+	const DEFAULT_AVATAR = 'assets/images/avatars/player-default.webp';
 	let fullSquad = Array.isArray(squad) ? squad : [];
 	let currentXi = Array.isArray(playingXi) ? playingXi : [];
 	let filteredSquad = wizSquadSearchQuery
@@ -2104,7 +2104,7 @@ function renderWizardUmpireCard() {
 		let safeName = escapeWizHtml(info.name || "Assigned Umpire");
 		let safeLoc = escapeWizHtml(info.service_location || "Registered Umpire");
 		let avatarHtml = info.profile_image
-			? `<img src="${escapeWizHtml(info.profile_image)}" class="cc-umpire-avatar" alt="${safeName}" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';">`
+			? `<img src="${escapeWizHtml(info.profile_image)}" class="cc-umpire-avatar" alt="${safeName}" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';">`
 			: `<span class="cc-umpire-avatar"><i class="fas fa-user-tie" style="margin:0 !important;"></i></span>`;
 		wrap.innerHTML = `
 			<div class="cc-umpire-card" style="${conflict ? 'border-color:#F59E0B;background:#FFFBEB;' : 'border-color:rgba(20,107,74,0.35);'}" onclick="openUmpireSelectDrawer()">
@@ -2145,7 +2145,7 @@ function renderWizardUmpireRows(list) {
 	let container = document.getElementById("wiz-umpire-list");
 	let statusEl = document.getElementById("wiz-umpire-status");
 	if (!container) return;
-	const DEFAULT_AVATAR = 'assets/images/avatars/avatar_batsman.png?v=4';
+	const DEFAULT_AVATAR = 'assets/images/avatars/player-default.webp';
 	if (!Array.isArray(list) || list.length === 0) {
 		if (statusEl) statusEl.textContent = "";
 		container.innerHTML = `
@@ -2302,7 +2302,7 @@ window.openMatchPreviewDrawer = () => {
 	let drawer = document.getElementById("drawer-match-preview");
 	let body = document.getElementById("wiz-match-preview-body");
 	if (!overlay || !drawer || !body) return;
-	const DEFAULT_AVATAR = 'assets/images/avatars/avatar_batsman.png?v=4';
+	const DEFAULT_AVATAR = 'assets/images/avatars/player-default.webp';
 	let md = wizState.matchData || {};
 	let teamAName = md.teamA?.name || "Team A";
 	let teamBName = md.teamB?.name || "Team B";

@@ -74,7 +74,7 @@
 				item.className = 'cd-person';
 				item.innerHTML = '<button type="button" class="player-link"><img alt="" width="48" height="48"><span><strong></strong><small></small></span></button>';
 				const photo = item.querySelector('img');
-				const fallback = window.getUniquePlayerAvatar?.(name,p.cricket_role) || 'assets/images/avatars/avatar_batsman.png';
+				const fallback = window.getUniquePlayerAvatar?.(name,p.cricket_role) || 'assets/images/avatars/player-default.webp';
 				photo.onerror = () => {photo.onerror=null; photo.src=fallback};
 				photo.src = p.profile_image || fallback;
 				item.querySelector('strong').textContent = name;

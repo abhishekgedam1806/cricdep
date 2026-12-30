@@ -716,7 +716,7 @@
 						</div>
 					</div>
 					<div class="ph-mvp-card">
-						<img id="mvp-avatar" src="assets/images/avatars/avatar_batsman.png?v=4" class="ph-mvp-photo" alt="MVP">
+						<img id="mvp-avatar" src="assets/images/avatars/player-default.webp" class="ph-mvp-photo" alt="MVP">
 						<div class="flex-grow-1" style="min-width: 0;">
 							<div class="d-flex justify-content-between align-items-center gap-2">
 								<div class="ph-mvp-tag">MVP Prediction</div>
@@ -2610,7 +2610,7 @@
 		return values.map(value => String(value || '').trim()).find(value => value && !['—', 'unknown arena', 'unknown venue', 'venue', 'tbd'].includes(value.toLowerCase())) || 'Venue not set';
 	}
 
-	const SCORECARD_FALLBACK_AVATAR = 'assets/images/avatars/avatar_batsman.png?v=4';
+	const SCORECARD_FALLBACK_AVATAR = 'assets/images/avatars/player-default.webp';
 	window._commPlayerStatsCache = window._commPlayerStatsCache || { byId: {}, byName: {}, requested: {} };
 
 	function getScorecardDefaultAvatar(playerName, roleHint = '') {
@@ -3338,7 +3338,7 @@
 						<div class="sum-section-label"><i class="fas fa-certificate" style="color:#006837;"></i> Badges unlocked</div>
 						<div class="d-flex flex-row overflow-x-auto pb-2" style="gap:10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x mandatory;padding:2px 2px 8px;max-width:100%;">
 							${unlockedBadges.map(ub => {
-								const fallbackAv = typeof window.getUniquePlayerAvatar === 'function' ? window.getUniquePlayerAvatar(ub.name, ub.role) : 'assets/images/avatars/avatar_batsman.png?v=4';
+								const fallbackAv = typeof window.getUniquePlayerAvatar === 'function' ? window.getUniquePlayerAvatar(ub.name, ub.role) : 'assets/images/avatars/player-default.webp';
 								const realPhoto = typeof window._getMatchPlayerPhoto === 'function' ? window._getMatchPlayerPhoto(ub.name, ub.team) : null;
 								const av = realPhoto || fallbackAv;
 								const safeNm = escA(ub.name).replace(/'/g, "\\'");
@@ -3350,7 +3350,7 @@
 												<span>${escA(ub.code)}</span>
 												<span style="font-size:6.5px;font-weight:800;margin-top:2px;letter-spacing:0.4px;text-transform:uppercase;color:#FDE047;">${escA(ub.sub || '')}</span>
 											</div>
-											<img src="${av}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;object-position:top center;border:2px solid #F1F5F9;background:#F8FAFC;box-shadow:0 2px 6px rgba(15,23,42,0.08);flex-shrink:0;" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';">
+											<img src="${av}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;object-position:top center;border:2px solid #F1F5F9;background:#F8FAFC;box-shadow:0 2px 6px rgba(15,23,42,0.08);flex-shrink:0;" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';">
 										</div>
 										<div class="text-truncate" style="font-size:12px;font-weight:800;color:#0F172A;line-height:1.25;" title="${escA(ub.title)}">${escA(ub.title)}</div>
 										<div class="text-truncate" style="font-size:11px;font-weight:600;color:#64748B;line-height:1.25;margin-top:3px;" title="${escA(ub.name)}">${escA(ub.name)}</div>
@@ -3365,7 +3365,7 @@
 						<div class="sum-section-label"><i class="fas fa-medal" style="color:#006837;"></i> Player Match Achievements</div>
 						<div class="d-flex flex-column" style="gap:10px;">
 							${milestones.map((ms) => {
-								const fallbackAv = typeof window.getUniquePlayerAvatar === 'function' ? window.getUniquePlayerAvatar(ms.name, ms.role) : 'assets/images/avatars/avatar_batsman.png?v=4';
+								const fallbackAv = typeof window.getUniquePlayerAvatar === 'function' ? window.getUniquePlayerAvatar(ms.name, ms.role) : 'assets/images/avatars/player-default.webp';
 								const realPhoto = typeof window._getMatchPlayerPhoto === 'function' ? window._getMatchPlayerPhoto(ms.name, ms.team) : null;
 								const av = realPhoto || fallbackAv;
 								const safeNm = escA(ms.name).replace(/'/g, "\\'");
@@ -3379,7 +3379,7 @@
 												<span>${escA(ms.badgeText)}</span>
 												<span style="font-size:7.5px;font-weight:800;opacity:0.92;margin-top:3px;letter-spacing:0.6px;text-transform:uppercase;color:#FDE047;">${escA(ms.badgeSub)}</span>
 											</div>
-											<img src="${av}" style="width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:top center;border:2px solid #E2E8F0;background:#F1F5F9;" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';">
+											<img src="${av}" style="width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:top center;border:2px solid #E2E8F0;background:#F1F5F9;" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';">
 										</div>
 										<div style="min-width:0;flex:1;">
 											<div style="font-size:15.5px;font-weight:800;color:#0F172A;line-height:1.2;margin-bottom:4px;">${escA(ms.title)}</div>
@@ -3396,7 +3396,7 @@
 						<div class="sum-section-label"><i class="fas fa-award" style="color:#146B4A;"></i> Milestones</div>
 						<div class="d-flex flex-column" style="gap:10px;">
 							${achPlayers.map((ap) => {
-								const fallbackAv = typeof window.getUniquePlayerAvatar === 'function' ? window.getUniquePlayerAvatar(ap.name, ap.wk >= 2 ? 'Bowler' : 'Batsman') : 'assets/images/avatars/avatar_batsman.png?v=4';
+								const fallbackAv = typeof window.getUniquePlayerAvatar === 'function' ? window.getUniquePlayerAvatar(ap.name, ap.wk >= 2 ? 'Bowler' : 'Batsman') : 'assets/images/avatars/player-default.webp';
 								const realPhoto = typeof window._getMatchPlayerPhoto === 'function' ? window._getMatchPlayerPhoto(ap.name, ap.team) : null;
 								const av = realPhoto || fallbackAv;
 								const safeNm = escA(ap.name).replace(/'/g, "\\'");
@@ -3436,7 +3436,7 @@
 										<!-- Left Section: 60% Photo/Name/Team + 40% Stat Footer -->
 										<div class="col-12 col-sm-5 col-md-4 d-flex flex-column justify-content-between" style="background:#F8FAFC;border-bottom:1px solid #E2E8F0;border-right:1px solid #E2E8F0;">
 											<div class="d-flex flex-sm-column align-items-center justify-content-center text-sm-center flex-grow-1" style="padding:14px 12px 10px;gap:10px;min-width:0;">
-												<img src="${av}" class="rounded-circle flex-shrink-0" style="width:74px;height:74px;object-fit:cover;object-position:top center;border:2px solid #FFFFFF;box-shadow:0 3px 10px rgba(15,23,42,0.12);" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';">
+												<img src="${av}" class="rounded-circle flex-shrink-0" style="width:74px;height:74px;object-fit:cover;object-position:top center;border:2px solid #FFFFFF;box-shadow:0 3px 10px rgba(15,23,42,0.12);" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';">
 												<div style="min-width:0;">
 													<div class="fw-bold text-truncate" style="font-size:13.5px;color:#0F172A;line-height:1.25;">${escA(ap.name)}</div>
 													<div class="text-truncate" style="font-size:11px;color:#64748B;line-height:1.25;margin-top:1px;">${escA(ap.team)}</div>
@@ -4268,8 +4268,8 @@
 										${(topH2hBat || topH2hBowl) ? `
 										<div class="fw-bold text-dark mb-2" style="font-size:12.5px;">H2H Top Performers</div>
 										<div class="row g-2">
-											${topH2hBat ? `<div class="col-6"><div class="border rounded-3 h-100 d-flex align-items-center gap-2" style="background:#FFFBEB;border-color:#FDE68A !important;padding:10px 12px;cursor:pointer;" onclick="if(typeof viewPlayerProfileByName==='function')viewPlayerProfileByName('${esc(topH2hBat.name).replace(/'/g, "\\'")}');"><img src="${typeof window.getUniquePlayerAvatar === 'function' ? window.getUniquePlayerAvatar(topH2hBat.name, 'Batsman') : 'assets/images/avatars/avatar_batsman.png?v=4'}" class="rounded-circle border flex-shrink-0" style="width:36px;height:36px;object-fit:cover;" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';"><div style="min-width:0;flex:1;"><div style="font-size:10px;font-weight:700;color:#B45309;text-transform:uppercase;">Top Batter</div><div class="fw-bold text-dark text-truncate" style="font-size:12.5px;">${esc(topH2hBat.name)}</div><div class="text-muted text-truncate" style="font-size:11px;">${topH2hBat.runs} Runs (${topH2hBat.balls}b)</div></div></div></div>` : ''}
-											${topH2hBowl ? `<div class="col-6"><div class="border rounded-3 h-100 d-flex align-items-center gap-2" style="background:#F5F3FF;border-color:#DDD6FE !important;padding:10px 12px;cursor:pointer;" onclick="if(typeof viewPlayerProfileByName==='function')viewPlayerProfileByName('${esc(topH2hBowl.name).replace(/'/g, "\\'")}');"><img src="${typeof window.getUniquePlayerAvatar === 'function' ? window.getUniquePlayerAvatar(topH2hBowl.name, 'Bowler') : 'assets/images/avatars/avatar_batsman.png?v=4'}" class="rounded-circle border flex-shrink-0" style="width:36px;height:36px;object-fit:cover;" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';"><div style="min-width:0;flex:1;"><div style="font-size:10px;font-weight:700;color:#6D28D9;text-transform:uppercase;">Top Bowler</div><div class="fw-bold text-dark text-truncate" style="font-size:12.5px;">${esc(topH2hBowl.name)}</div><div class="text-muted text-truncate" style="font-size:11px;">${topH2hBowl.wkts} Wkts (${topH2hBowl.runs}r)</div></div></div></div>` : ''}
+											${topH2hBat ? `<div class="col-6"><div class="border rounded-3 h-100 d-flex align-items-center gap-2" style="background:#FFFBEB;border-color:#FDE68A !important;padding:10px 12px;cursor:pointer;" onclick="if(typeof viewPlayerProfileByName==='function')viewPlayerProfileByName('${esc(topH2hBat.name).replace(/'/g, "\\'")}');"><img src="${typeof window.getUniquePlayerAvatar === 'function' ? window.getUniquePlayerAvatar(topH2hBat.name, 'Batsman') : 'assets/images/avatars/player-default.webp'}" class="rounded-circle border flex-shrink-0" style="width:36px;height:36px;object-fit:cover;" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';"><div style="min-width:0;flex:1;"><div style="font-size:10px;font-weight:700;color:#B45309;text-transform:uppercase;">Top Batter</div><div class="fw-bold text-dark text-truncate" style="font-size:12.5px;">${esc(topH2hBat.name)}</div><div class="text-muted text-truncate" style="font-size:11px;">${topH2hBat.runs} Runs (${topH2hBat.balls}b)</div></div></div></div>` : ''}
+											${topH2hBowl ? `<div class="col-6"><div class="border rounded-3 h-100 d-flex align-items-center gap-2" style="background:#F5F3FF;border-color:#DDD6FE !important;padding:10px 12px;cursor:pointer;" onclick="if(typeof viewPlayerProfileByName==='function')viewPlayerProfileByName('${esc(topH2hBowl.name).replace(/'/g, "\\'")}');"><img src="${typeof window.getUniquePlayerAvatar === 'function' ? window.getUniquePlayerAvatar(topH2hBowl.name, 'Bowler') : 'assets/images/avatars/player-default.webp'}" class="rounded-circle border flex-shrink-0" style="width:36px;height:36px;object-fit:cover;" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';"><div style="min-width:0;flex:1;"><div style="font-size:10px;font-weight:700;color:#6D28D9;text-transform:uppercase;">Top Bowler</div><div class="fw-bold text-dark text-truncate" style="font-size:12.5px;">${esc(topH2hBowl.name)}</div><div class="text-muted text-truncate" style="font-size:11px;">${topH2hBowl.wkts} Wkts (${topH2hBowl.runs}r)</div></div></div></div>` : ''}
 										</div>` : ''}
 									</div>
 								</div>`;
@@ -4685,12 +4685,12 @@
 								if (!pObj) return '';
 								const pAv = (typeof window.getUniquePlayerAvatar === 'function')
 									? window.getUniquePlayerAvatar(pObj.name, roleStr)
-									: 'assets/images/avatars/avatar_batsman.png?v=4';
+									: 'assets/images/avatars/player-default.webp';
 								const safeNm = esc(pObj.name).replace(/'/g, "\\'");
 								return `<div class="col-6">
 									<div class="sum-card-layout h-100" style="padding:0;cursor:pointer;border:1px solid #E2E8F0;border-radius:14px;background:#FFFFFF;overflow:hidden;" onclick="if(typeof viewPlayerProfileByName==='function')viewPlayerProfileByName('${safeNm}');">
 										<div style="position:relative;height:140px;background:#F1F5F9;overflow:hidden;">
-											<img src="${pAv}" alt="${esc(pObj.name)}" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block;" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';">
+											<img src="${pAv}" alt="${esc(pObj.name)}" style="width:100%;height:100%;object-fit:cover;object-position:top;display:block;" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';">
 											<div style="position:absolute;top:0;right:8px;background:${clr};color:#FFFFFF;padding:6px 9px 11px;font-size:10px;font-weight:800;line-height:1.15;text-align:center;max-width:96px;clip-path:polygon(0 0,100% 0,100% 78%,50% 100%,0 78%);">
 												${lbl}
 											</div>
@@ -4890,7 +4890,7 @@
 				<div class="fw-bold text-dark mb-2" style="font-size:15px;">Match officials</div>
 				<div class="d-flex flex-column gap-2 mb-3">
 					<div class="sum-card-layout d-flex align-items-center gap-3" style="padding: 12px 16px; cursor: pointer;" onclick="if(typeof window.openOfficialProfileModal==='function')window.openOfficialProfileModal(${scorerUid}, '${safeScorer}', '${isSameOfficial ? 'Scorer & Organizer' : 'Scorer'}');">
-						<img src="assets/images/avatars/avatar_batsman.png?v=4" class="rounded-circle border flex-shrink-0" style="width:46px;height:46px;object-fit:cover;" alt="Scorer">
+						<img src="assets/images/avatars/player-default.webp" class="rounded-circle border flex-shrink-0" style="width:46px;height:46px;object-fit:cover;" alt="Scorer">
 						<div class="flex-grow-1">
 							<div class="fw-bold text-dark" style="font-size:14px;">${scorerDisp}</div>
 							<div class="text-muted" style="font-size:12px;">${scorerRoleText}</div>
@@ -4899,7 +4899,7 @@
 					</div>
 					${orgDisp && !isSameOfficial ? `
 					<div class="sum-card-layout d-flex align-items-center gap-3" style="padding: 12px 16px; cursor: pointer;" onclick="if(typeof window.openOfficialProfileModal==='function')window.openOfficialProfileModal(${orgUid}, '${safeOrg}', 'Organizer');">
-						<img src="assets/images/avatars/avatar_batsman.png?v=4" class="rounded-circle border flex-shrink-0" style="width:46px;height:46px;object-fit:cover;" alt="Organizer">
+						<img src="assets/images/avatars/player-default.webp" class="rounded-circle border flex-shrink-0" style="width:46px;height:46px;object-fit:cover;" alt="Organizer">
 						<div class="flex-grow-1">
 							<div class="fw-bold text-dark" style="font-size:14px;">${orgDisp}</div>
 							<div class="text-muted" style="font-size:12px;">Organizer</div>
@@ -6142,11 +6142,11 @@
 			if (lp?.profile_image && String(lp.profile_image).trim()) return String(lp.profile_image).trim();
 			return (typeof window.getUniquePlayerAvatar === 'function')
 				? window.getUniquePlayerAvatar(name || 'Player', roleHint || lp?.role || 'All Rounder')
-				: 'assets/images/avatars/avatar_batsman.png?v=4';
+				: 'assets/images/avatars/player-default.webp';
 		};
 		const getFallbackAvatar = (name, roleHint) => (typeof window.getUniquePlayerAvatar === 'function')
 			? window.getUniquePlayerAvatar(name || 'Player', roleHint || 'All Rounder')
-			: 'assets/images/avatars/avatar_batsman.png?v=4';
+			: 'assets/images/avatars/player-default.webp';
 		const fmtNum = (val, dec) => {
 			const n = Number(val);
 			if (!Number.isFinite(n)) return dec !== undefined ? (0).toFixed(dec) : '0';

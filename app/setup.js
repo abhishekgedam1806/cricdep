@@ -474,7 +474,7 @@ let renderModernLineupUI = (track) => {
 		return;
 	}
 
-	const DEFAULT_AVATAR = 'assets/images/avatars/avatar_batsman.png?v=4';
+	const DEFAULT_AVATAR = 'assets/images/avatars/player-default.webp';
 	let html = "";
 	displayList.forEach(p => {
 		let selObj = selected.find(s => String(s.name || '').trim().toLowerCase() === String(p.name || '').trim().toLowerCase());
@@ -767,7 +767,7 @@ let openWizardAddPlayerForLineup = (track) => {
 	let newPlayerObj = {
 		name: pName,
 		role: pRole,
-		profile_image: (typeof window.getUniquePlayerAvatar === 'function') ? window.getUniquePlayerAvatar(pName, pRole) : 'assets/images/avatars/avatar_batsman.png?v=4'
+		profile_image: (typeof window.getUniquePlayerAvatar === 'function') ? window.getUniquePlayerAvatar(pName, pRole) : 'assets/images/avatars/player-default.webp'
 	};
 	match.squads[track].push(newPlayerObj);
 

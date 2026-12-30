@@ -141,7 +141,7 @@
 				const hasImg = p.profile_image && String(p.profile_image).trim() !== '';
 				const fallbackAvatar = (typeof window.getUniquePlayerAvatar === 'function')
 					? window.getUniquePlayerAvatar(p.name, p.cricket_role || 'Batsman')
-					: 'assets/images/avatars/avatar_batsman.png?v=4';
+					: 'assets/images/avatars/player-default.webp';
 				const cardImg = (typeof window.cricResolvePlayerAvatar === 'function')
 					? window.cricResolvePlayerAvatar(p.profile_image, fallbackAvatar)
 					: (hasImg ? String(p.profile_image).trim() : fallbackAvatar);
@@ -161,7 +161,7 @@
 				modalEl.innerHTML = `
 					<div style="width:100%;max-width:360px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 64px rgba(11,11,11,0.42);position:relative;animation:fadeIn 0.18s ease;">
 						<div style="position:relative;height:230px;background:radial-gradient(circle at 50% 30%,#006837 0%,#0B0B0B 88%);overflow:hidden;">
-							<img src="${escCardAttr(cardImg)}" alt="${escCardAttr(p.name)}" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;">
+							<img src="${escCardAttr(cardImg)}" alt="${escCardAttr(p.name)}" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;">
 							${awardsCnt > 0 ? `<span style="position:absolute;top:12px;left:12px;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(11,11,11,0.72);border:1px solid rgba(203,142,64,0.65);color:#F3C684;font-size:12px;font-weight:700;backdrop-filter:blur(4px);"><i class="fas fa-award" aria-hidden="true"></i><span>${awardsCnt} Award${awardsCnt > 1 ? 's' : ''}</span></span>` : ''}
 							<div style="position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:8px;">
 								<button type="button" title="Share profile" aria-label="Share profile" onclick="navigator.clipboard && navigator.clipboard.writeText(window.location.origin + '/?v=profile&id=${pid}');this.innerHTML='<i class=\\'fas fa-check\\' style=\\'font-size:13px;color:#5EEAD4;\\'></i>'" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.35);background:rgba(11,11,11,0.62);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(4px);"><i class="fas fa-share-nodes" style="font-size:13px;"></i></button>
@@ -2330,7 +2330,7 @@
 					const rowAvatar = row.profile_image || row.logo || row.logo_url || (isPlayerCategory
 						? ((typeof window.getUniquePlayerAvatar === 'function')
 							? window.getUniquePlayerAvatar(row.name, row.cricket_role || 'Batsman')
-							: 'assets/images/avatars/avatar_batsman.png?v=4')
+							: 'assets/images/avatars/player-default.webp')
 						: '');
 					appendHeaderSearchButton(panel, category.title(row), category.detail(row), openResult, rowAvatar);
 				}
@@ -2451,7 +2451,7 @@
 				let lu = null;
 				try { lu = JSON.parse(localStorage.getItem('user') || 'null'); } catch (e) { }
 				const isOwn = lu && o.id && Number(lu.id) === Number(o.id);
-				const ava = o.profile_image || 'assets/images/avatars/avatar_batsman.png?v=4';
+				const ava = o.profile_image || 'assets/images/avatars/player-default.webp';
 				const locStr = [o.city, o.state].filter(Boolean).join(', ');
 				const starsHtml = (rating) => [1, 2, 3, 4, 5].map(i => `<i class="fas fa-star" style="font-size:12px;color:${i <= Math.round(rating) ? '#f59e0b' : '#cbd5e1'};"></i>`).join('');
 
@@ -2559,7 +2559,7 @@
 
 					bodyEl.innerHTML = `
 					<div class="bg-white border rounded-4 p-3 mb-3 d-flex align-items-center gap-3 flex-wrap">
-						<img src="${esc(ava)}" class="rounded-circle border flex-shrink-0" style="width:62px;height:62px;object-fit:cover;" onerror="this.src='assets/images/avatars/avatar_batsman.png?v=4'">
+						<img src="${esc(ava)}" class="rounded-circle border flex-shrink-0" style="width:62px;height:62px;object-fit:cover;" onerror="this.src='assets/images/avatars/player-default.webp'">
 						<div class="flex-grow-1 min-w-0">
 							<div class="fw-bold text-dark" style="font-size:17px;">${esc(o.name)}</div>
 							<div class="text-muted small">${esc(roleLabel || 'Scorer & Organizer')}${locStr ? ' • ' + esc(locStr) : ''}</div>
@@ -3401,7 +3401,7 @@
 				let maxPrimary = 0;
 				const parsed = rows.map((row, idx) => {
 					const img = row.querySelector('.tourn-lb-avatar img');
-					const photo = img ? img.getAttribute('src') : 'assets/images/avatars/avatar_batsman.png';
+					const photo = img ? img.getAttribute('src') : 'assets/images/avatars/player-default.webp';
 					const nameEl = row.querySelector('.fw-bold.text-dark');
 					const teamEl = row.querySelector('.fst-italic');
 					const rankEl = row.querySelector('span.font-monospace');
@@ -3447,7 +3447,7 @@
 						</div>
 						<div class="cd-lb-left">
 							<div class="cd-lb-avatar">
-								<img src="${String(item.photo).replace(/"/g, '&quot;')}" alt="${item.name.replace(/"/g, '&quot;')}" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png';">
+								<img src="${String(item.photo).replace(/"/g, '&quot;')}" alt="${item.name.replace(/"/g, '&quot;')}" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';">
 							</div>
 							<div style="min-width:0;flex:1;">
 								<div class="cd-lb-name d-flex align-items-center gap-1 flex-wrap">

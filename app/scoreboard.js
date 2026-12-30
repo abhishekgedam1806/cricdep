@@ -29,7 +29,7 @@ let getScoreboardPlayerAvatar = (p, defaultRole) => {
 	}
 	let fallback = (typeof window.getUniquePlayerAvatar === 'function')
 		? window.getUniquePlayerAvatar(pName, p.role || defaultRole)
-		: 'assets/images/avatars/avatar_batsman.png?v=4';
+		: 'assets/images/avatars/player-default.webp';
 	if (typeof window.cricResolvePlayerAvatar === 'function') {
 		avatarSrc = window.cricResolvePlayerAvatar(avatarSrc, fallback);
 	} else if (!avatarSrc) {
@@ -1787,7 +1787,7 @@ let updateScorecardTab = (match, track) => {
    Advanced Analytics Tab populate
    ========================================================================== */
 let resolveAnalyticsAvatar = (player) => {
-	const DEFAULT_AVATAR = 'assets/images/avatars/avatar_batsman.png?v=4';
+	const DEFAULT_AVATAR = 'assets/images/avatars/player-default.webp';
 	if (!player) return DEFAULT_AVATAR;
 	let direct = player.profile_image || player.avatar || player.profile_pic || player.photo || player.image || '';
 	if (direct && String(direct).trim() !== '' && !String(direct).includes('placehold.co')) {
@@ -1945,7 +1945,7 @@ let updateAnalyticsTab = (match, track) => {
 			let realAvatar = resolveAnalyticsAvatar(topMvp);
 			if (mvpAvatarEl) {
 				mvpAvatarEl.src = realAvatar;
-				mvpAvatarEl.onerror = () => { mvpAvatarEl.onerror = null; mvpAvatarEl.src = 'assets/images/avatars/avatar_batsman.png?v=4'; };
+				mvpAvatarEl.onerror = () => { mvpAvatarEl.onerror = null; mvpAvatarEl.src = 'assets/images/avatars/player-default.webp'; };
 			}
 			let mvpCardEl = mvpNameEl.closest('.ph-mvp-card');
 			if (mvpCardEl) {

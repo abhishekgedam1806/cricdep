@@ -520,7 +520,7 @@
 					? `<span class="player-pick-hand-badge ${hand === 'LHB' ? 'lhb-badge' : 'rhb-badge'}">${hand}</span>`
 					: (bowlType ? `<span class="player-pick-hand-badge raf-badge" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px;">${bowlType}</span>` : '');
 
-				let defaultOpenerImg = 'assets/images/avatars/avatar_batsman.png?v=4';
+				let defaultOpenerImg = 'assets/images/avatars/player-default.webp';
 				let rawPickAvatar = (p.profile_image && p.profile_image.trim() !== '')
 					? p.profile_image
 					: ((profile && profile.profile_image)
@@ -710,7 +710,7 @@
 	}
 
 	// ── Render Card HTMLs ──
-	function resolveOpenerAvatar(p, profile, fallbackSrc = 'assets/images/avatars/avatar_batsman.png?v=4') {
+	function resolveOpenerAvatar(p, profile, fallbackSrc = 'assets/images/avatars/player-default.webp') {
 		let candidate = '';
 		if (p && p.profile_image && p.profile_image.trim() !== '') candidate = p.profile_image;
 		else if (profile && profile.profile_image && profile.profile_image.trim() !== '') candidate = profile.profile_image;
@@ -727,7 +727,7 @@
 		let handCode = profile.battingHand || 'RHB';
 		let battingHand = handCode === 'LHB' ? 'LHB' : 'RHB';
 		let bowlingStyle = profile.bowlingType || '';
-		let playerImg = resolveOpenerAvatar(p, profile, 'assets/images/avatars/avatar_batsman.png?v=4');
+		let playerImg = resolveOpenerAvatar(p, profile, 'assets/images/avatars/player-default.webp');
 
 		let badges = '';
 		if (p) {
@@ -741,7 +741,7 @@
 		return `
 		<div class="openers-player-check"><i class="fas fa-check"></i></div>
 		<div class="openers-photo-wrap">
-			<img src="${playerImg}" onerror="this.src='assets/images/avatars/avatar_batsman.png?v=4';">
+			<img src="${playerImg}" onerror="this.src='assets/images/avatars/player-default.webp';">
 			<span class="openers-photo-tag">${roleLabelText}</span>
 		</div>
 		<div class="openers-card-info">
@@ -758,7 +758,7 @@
 		let bowlingStyle = profile.bowlingType || 'Opening Bowler';
 		let handCode = profile.battingHand || '';
 		let battingHand = handCode ? (handCode === 'LHB' ? 'LHB' : 'RHB') : '';
-		let playerImg = resolveOpenerAvatar(p, profile, 'assets/images/avatars/avatar_batsman.png?v=4');
+		let playerImg = resolveOpenerAvatar(p, profile, 'assets/images/avatars/player-default.webp');
 
 		let badges = '';
 		if (p) {
@@ -770,7 +770,7 @@
 		return `
 		<div class="openers-player-check"><i class="fas fa-check"></i></div>
 		<div class="openers-photo-wrap">
-			<img src="${playerImg}" onerror="this.onerror=null;this.src='assets/images/avatars/avatar_batsman.png?v=4';">
+			<img src="${playerImg}" onerror="this.onerror=null;this.src='assets/images/avatars/player-default.webp';">
 			<span class="openers-photo-tag">BOWLER</span>
 		</div>
 		<div class="openers-card-info">
