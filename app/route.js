@@ -17230,6 +17230,20 @@ const cdPosterPrepareModal = (title, subtitle, showSwitcher = false, activeSwitc
 	const swEl = document.getElementById('cd-poster-switcher');
 	const btnMvp = document.getElementById('cd-sw-mvp');
 	const btnMatch = document.getElementById('cd-sw-match');
+	posterSession++;
+	const squad = activeSwitch === 'team';
+	document.getElementById('cd-poster-themes').classList.toggle('d-none',squad);
+	const picker = document.getElementById('cd-squad-designs');
+	if (picker) {
+		picker.hidden = !squad;
+		picker.classList.toggle('d-none', !squad);
+		picker.replaceChildren();
+	}
+	el.querySelectorAll('.modal-footer button').forEach(b=>b.disabled=squad);
+	if (squad) {
+		const cdCanvas = document.getElementById('cd-poster-canvas');
+		if (cdCanvas) { cdCanvas.width = 1440; cdCanvas.height = 1800; }
+	}
 	if (themeKey) _cdPosterState.theme = themeKey;
 	cdUpdatePosterThemeButtons(_cdPosterState.theme || 'emerald');
 	if (tEl) tEl.textContent = title || 'Poster';
@@ -17255,238 +17269,201 @@ const cdPosterPrepareModal = (title, subtitle, showSwitcher = false, activeSwitc
 	return document.getElementById('cd-poster-canvas');
 };
 
+const squadStyles = {
+	emerald: ['Emerald', '#003527', '#ceff66'],
+	pitch: ['Matchday', '#003b32', '#9dffb0'],
+	album: ['Album', '#101726', '#ff722d'],
+	leaders: ['Leadership', '#4420be', '#eaff43'],
+	stadium: ['Stadium', '#06182e', '#ffc448']
+};
+let posterSession = 0;
+
 const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) => {
-	if (!canvas || !canvas.getContext) return false;
-	const ctx = canvas.getContext('2d');
-	const W = 1080, H = 1350;
-	canvas.width = W;
-	canvas.height = H;
-	const activeTheme = themeKey || _cdPosterState.theme || 'emerald';
-
-	const tName = capitalizeTeamName(team?.name || 'Cricket Team');
-	const tCode = team?.team_code || `CD-TM${String(team?.id || 0).padStart(4, '0')}`;
-	const tLoc = [team?.city || team?.district || '', team?.home_ground || ''].filter(Boolean).join(' · ') || 'Official Club Roster';
+	if (!canvas) return false;
+	const session = posterSession;
 	const list = Array.isArray(members) ? members : [];
-	const sorted = [...list].sort((a, b) => {
-		const rA = (a?.is_captain == 1 ? 3 : 0) + (a?.is_vice_captain == 1 ? 2 : 0) + (a?.is_wicket_keeper == 1 ? 1 : 0);
-		const rB = (b?.is_captain == 1 ? 3 : 0) + (b?.is_vice_captain == 1 ? 2 : 0) + (b?.is_wicket_keeper == 1 ? 1 : 0);
-		return rB - rA;
-	});
-
-	const logoUrl = (team?.logo && (!window.isDefaultTeamLogo || !window.isDefaultTeamLogo(team.logo))) ? team.logo : '';
-	const teamImg = await cdPosterLoadImg(logoUrl);
-	const captain = sorted.find(m => m?.is_captain == 1) || null;
-	const restMembers = captain ? sorted.filter(m => m !== captain).slice(0, 12) : sorted.slice(0, 14);
-	const capImg = captain ? await cdPosterLoadImg(captain.profile_image || (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp'), 1100) : null;
-	const avImgs = await Promise.all(restMembers.map(m => {
-		const u = m?.profile_image || (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp');
-		return cdPosterLoadImg(u, 1100);
-	}));
-
-	const th = cdPosterBackdrop(ctx, W, H, activeTheme, 'SQUAD');
-
-	cdPosterRoundRect(ctx, 48, 36, 260, 34, 17);
-	ctx.fillStyle = th.accentSoft;
-	ctx.fill();
-	ctx.strokeStyle = th.accentBorder;
-	ctx.lineWidth = 1.5;
-	ctx.stroke();
-	ctx.fillStyle = th.mint;
-	ctx.font = '800 15px "Ubuntu Sans", Arial, sans-serif';
-	ctx.textAlign = 'center';
-	ctx.textBaseline = 'middle';
-	ctx.fillText('OFFICIAL TEAM SQUAD', 178, 53.5);
-
-	ctx.textAlign = 'right';
-	ctx.fillStyle = '#CBD5E1';
-	ctx.font = '700 17px "Ubuntu Sans", Arial, sans-serif';
-	ctx.fillText(tCode, W - 48, 53.5);
-
-	// Glowing Team Medallion + Title
-	const teamBadgeCol = (typeof window.getTeamBadgeColor === 'function') ? window.getTeamBadgeColor(tName, team?.color) : '#006837';
-	const tInit = (typeof getTeamInitials === 'function') ? getTeamInitials(tName) : tName.slice(0, 2);
-	ctx.save();
-	ctx.beginPath();
-	ctx.arc(128, 160, 82, 0, Math.PI * 2);
-	ctx.strokeStyle = th.accentBorder;
-	ctx.lineWidth = 3;
-	ctx.stroke();
-	ctx.restore();
-	cdPosterDrawCircleMedia(ctx, teamImg, 128, 160, 70, tInit, teamBadgeCol, th.mint, 5);
-
-	ctx.textBaseline = 'alphabetic';
-	ctx.textAlign = 'left';
-	ctx.fillStyle = '#FFFFFF';
-	ctx.font = '800 48px "Ubuntu Sans", Arial, sans-serif';
-	ctx.fillText(cdPosterTruncateText(ctx, tName, W - 275), 228, 152);
-
-	ctx.fillStyle = th.mint;
-	ctx.font = '600 22px "Ubuntu Sans", Arial, sans-serif';
-	ctx.fillText(cdPosterTruncateText(ctx, tLoc, W - 275), 228, 190);
-
-	// 4 Stat Glass Tiles
-	const kpis = [
-		['SQUAD SIZE', String(list.length)],
-		['MATCHES', String(team?.matches_played || 0)],
-		['VICTORIES', String(team?.wins || 0)],
-		['WIN RATE', `${parseFloat(team?.win_percentage || 0).toFixed(0)}%`]
-	];
-	const kpiW = (W - 96 - 48) / 4;
-	kpis.forEach(([lbl, val], i) => {
-		const kx = 48 + i * (kpiW + 16);
-		const ky = 252;
-		cdPosterRoundRect(ctx, kx, ky, kpiW, 82, 16);
-		ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-		ctx.fill();
-		ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-		ctx.lineWidth = 1.5;
-		ctx.stroke();
-		ctx.textAlign = 'center';
-		ctx.fillStyle = '#94A3B8';
-		ctx.font = '700 13px "Ubuntu Sans", Arial, sans-serif';
-		ctx.fillText(lbl, kx + kpiW / 2, ky + 28);
-		ctx.fillStyle = i === 2 ? th.mint : '#FFFFFF';
-		ctx.font = '800 30px "Ubuntu Sans", Arial, sans-serif';
-		ctx.fillText(val, kx + kpiW / 2, ky + 64);
-	});
-
-	let listStartY = 368;
-	if (captain) {
-		cdPosterRoundRect(ctx, 48, listStartY, W - 96, 114, 18);
-		ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
-		ctx.fill();
-		ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
-		ctx.lineWidth = 2;
-		ctx.stroke();
-
-		const cName = String(captain.name || 'Captain').trim();
-		const cInit = cName.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || 'C';
-		cdPosterDrawCircleMedia(ctx, capImg, 114, listStartY + 57, 40, cInit, '#1E293B', '#FBBF24', 4);
-
-		cdPosterRoundRect(ctx, 174, listStartY + 22, 134, 24, 12);
-		ctx.fillStyle = '#FBBF24';
-		ctx.fill();
-		ctx.fillStyle = '#0B1220';
-		ctx.font = '800 13px "Ubuntu Sans", Arial, sans-serif';
-		ctx.textAlign = 'center';
-		ctx.textBaseline = 'middle';
-		ctx.fillText('TEAM CAPTAIN', 241, listStartY + 34.5);
-
-		ctx.textBaseline = 'alphabetic';
-		ctx.textAlign = 'left';
-		ctx.fillStyle = '#FFFFFF';
-		ctx.font = '800 30px "Ubuntu Sans", Arial, sans-serif';
-		ctx.fillText(cdPosterTruncateText(ctx, cName, W - 400), 174, listStartY + 78);
-
-		const capRole = [captain.cricket_role || 'Player', captain.batting_style || ''].filter(Boolean).join(' · ');
-		ctx.textAlign = 'right';
-		ctx.fillStyle = '#FDE68A';
-		ctx.font = '700 18px "Ubuntu Sans", Arial, sans-serif';
-		ctx.fillText(cdPosterTruncateText(ctx, capRole, 280), W - 72, listStartY + 66);
-		listStartY += 136;
-	}
-
-	ctx.textAlign = 'left';
-	ctx.fillStyle = '#E2E8F0';
-	ctx.font = '800 19px "Ubuntu Sans", Arial, sans-serif';
-	ctx.fillText(captain ? `PLAYING ROSTER (${list.length} PLAYERS)` : `PLAYING ROSTER (${list.length} PLAYERS)`, 48, listStartY + 14);
-	ctx.fillStyle = 'rgba(255,255,255,0.12)';
-	ctx.fillRect(48, listStartY + 28, W - 96, 2);
-
-	if (restMembers.length === 0 && !captain) {
-		cdPosterRoundRect(ctx, 48, listStartY + 56, W - 96, 180, 20);
-		ctx.fillStyle = 'rgba(255,255,255,0.04)';
-		ctx.fill();
-		ctx.textAlign = 'center';
-		ctx.fillStyle = '#94A3B8';
-		ctx.font = '600 26px "Ubuntu Sans", Arial, sans-serif';
-		ctx.fillText('No players added to squad yet', W / 2, listStartY + 150);
-	} else {
-		const singleCol = restMembers.length <= 6;
-		const cols = singleCol ? 1 : 2;
-		const gapX = 20;
-		const gapY = singleCol ? 16 : 14;
-		const cardW = singleCol ? (W - 96) : (W - 96 - gapX) / 2;
-		const cardH = singleCol ? 96 : 98;
-		const gridY = listStartY + 46;
-
-		restMembers.forEach((m, idx) => {
-			const col = idx % cols;
-			const row = Math.floor(idx / cols);
-			const cx = 48 + col * (cardW + gapX);
-			const cy = gridY + row * (cardH + gapY);
-
-			const isVc = m?.is_vice_captain == 1;
-			const isWk = m?.is_wicket_keeper == 1;
-
-			cdPosterRoundRect(ctx, cx, cy, cardW, cardH, 16);
-			ctx.fillStyle = 'rgba(255, 255, 255, 0.055)';
-			ctx.fill();
-			ctx.strokeStyle = isVc ? th.accentBorder : 'rgba(255, 255, 255, 0.11)';
-			ctx.lineWidth = isVc ? 1.8 : 1.2;
-			ctx.stroke();
-
-			const pName = String(m?.name || 'Player').trim();
-			const pInit = pName.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || 'P';
-			cdPosterDrawCircleMedia(ctx, avImgs[idx], cx + 48, cy + cardH / 2, 29, pInit, '#1E293B', isVc ? th.mint : '#334155', 3);
-
-			const numNo = captain ? idx + 2 : idx + 1;
-			ctx.textAlign = 'right';
-			ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
-			ctx.font = '800 17px "Ubuntu Sans", Arial, sans-serif';
-			ctx.fillText(`#${String(numNo).padStart(2, '0')}`, cx + cardW - 16, cy + 30);
-
-			const tags = [];
-			if (isVc) tags.push(['VC', th.pillBg, th.pillFg]);
-			if (isWk) tags.push(['WK', '#38BDF8', '#0F172A']);
-
-			const textX = cx + 92;
-			const maxNameW = cardW - 156 - (tags.length * 44);
-			ctx.textAlign = 'left';
-			ctx.fillStyle = '#FFFFFF';
-			ctx.font = '700 21px "Ubuntu Sans", Arial, sans-serif';
-			const shownName = cdPosterTruncateText(ctx, pName, Math.max(115, maxNameW));
-			ctx.fillText(shownName, textX, cy + 42);
-
-			let tx = textX + ctx.measureText(shownName).width + 8;
-			tags.forEach(([lbl, bg, fg]) => {
-				cdPosterRoundRect(ctx, tx, cy + 23, 36, 22, 11);
-				ctx.fillStyle = bg;
-				ctx.fill();
-				ctx.fillStyle = fg;
-				ctx.font = '800 12px "Ubuntu Sans", Arial, sans-serif';
-				ctx.textAlign = 'center';
-				ctx.textBaseline = 'middle';
-				ctx.fillText(lbl, tx + 18, cy + 34.5);
-				ctx.textBaseline = 'alphabetic';
-				tx += 42;
-			});
-
-			const roleTxt = [m?.cricket_role || 'Player', m?.batting_style || ''].filter(Boolean).join(' · ');
-			ctx.textAlign = 'left';
-			ctx.fillStyle = '#94A3B8';
-			ctx.font = '600 15px "Ubuntu Sans", Arial, sans-serif';
-			ctx.fillText(cdPosterTruncateText(ctx, roleTxt, cardW - 114), textX, cy + 70);
-		});
-
-		const shownTot = (captain ? 1 : 0) + restMembers.length;
-		if (sorted.length > shownTot) {
-			ctx.textAlign = 'center';
-			ctx.fillStyle = th.mint;
-			ctx.font = '700 18px "Ubuntu Sans", Arial, sans-serif';
-			ctx.fillText(`+ ${sorted.length - shownTot} more squad members`, W / 2, H - 98);
-		}
-	}
-
-	const slug = pdfCleanText(tName).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Team';
-	_cdPosterState = {
-		kind: 'team',
-		theme: activeTheme,
-		fileName: `CricketDep_${slug}_Squad_Poster.png`,
-		shareTitle: `${tName} Official Squad`,
-		shareText: `${tName} (${list.length} Players) Official Squad Poster on CricketDep`,
-		rerender: (tk) => renderTeamSquadPosterToCanvas(canvas, team, members, tk)
+	const tName = capitalizeTeamName(team.name || 'Cricket Team');
+	const city = String(team.city || team.district || team.home_ground || '').toUpperCase();
+	const heading = String(team.tournament_name || city || 'CRICDEP CRICKET').toUpperCase();
+	const images = new Map();
+	const load = url => {
+		if (!images.has(url)) images.set(url, cdPosterLoadImg(url, 4500));
+		return images.get(url);
 	};
+	const [texture, stadium, logo, fallback, pics] = await Promise.all([
+		load('assets/images/covers/squad-emerald.png'), load('assets/images/covers/night_stadium.jpg'),
+		load(team.logo), load(DEFAULT_AVATAR),
+		Promise.all(list.map(m => load(window.cricResolvePlayerAvatar(m.profile_image))))
+	]);
+	if (session !== posterSession) return false;
+	const players = list.map((m,i) => ({
+		name: String(m.name || '').trim() || 'Player', img: pics[i] || fallback,
+		role: +m.is_captain === 1 ? 'C' : +m.is_vice_captain === 1 ? 'VC' :
+			+m.is_wicket_keeper === 1 || /keeper/i.test(m.cricket_role || '') ? 'WK' : ''
+	})).sort((a,b) => ['C','VC','WK',''].indexOf(a.role) - ['C','VC','WK',''].indexOf(b.role));
+	const picker = document.getElementById('cd-squad-designs');
+	const draw = key => {
+		if (session !== posterSession) return;
+		const activeTheme = Object.hasOwn(squadStyles,key) ? key : 'emerald';
+		const [,ink,accent] = squadStyles[activeTheme];
+		const album = activeTheme === 'album', lead = activeTheme === 'leaders';
+		const night = activeTheme === 'stadium', pitch = activeTheme === 'pitch';
+		canvas.width = 1440;
+		canvas.height = 1800;
+		const c = canvas.getContext('2d'), white = '#fffcf4';
+		const rect = (x,y,w,h,color) => { c.fillStyle=color; c.fillRect(x,y,w,h); };
+		const poly = (pts,color) => {
+			c.beginPath();
+			pts.forEach(([x,y]) => c.lineTo(x,y));
+			c.closePath(); c.fillStyle=color; c.fill();
+		};
+		const text = (s,x,y,size,color,width,style='bold',align='center') => {
+			c.fillStyle=color; c.textAlign=align;
+			c.font = style === 'title' ? '900 '+size+'px Impact, "Arial Narrow", sans-serif' : style+' '+size+'px Arial,sans-serif';
+			c.fillText(s,x,y,width);
+		};
+		const cover = (img,x,y,w,h) => {
+			if (!img) return;
+			const scale = Math.max(w/img.naturalWidth,h/img.naturalHeight);
+			const sw=w/scale, sh=h/scale;
+			c.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,x,y,w,h);
+		};
+		const portrait = (p,x,y,r,col) => cdPosterDrawCircleMedia(c,p.img,x,y,r,p.name[0],ink,col,Math.max(3,r*.045));
+		const n = players.length;
+		const count = String(n).padStart(2,'0') + (n===1?' PLAYER':' PLAYERS');
+		rect(0,0,1440,1800,ink);
+		if (album) {
+			rect(0,108,1440,1692,'#fff3df');
+			text(heading,56,70,36,white,1050,'bold','left');
+			text('CRICDEP',1260,77,50,accent,265,'title');
+			text(tName.toUpperCase(),50,318,200,ink,963,'title','left');
+			rect(1070,160,315,164,accent);
+			text('SQUAD',1227,269,80,ink,275,'title');
+			rect(0,1730,1440,70,accent);
+			text([city,count].filter(Boolean).join('   /   '),720,1777,32,ink,1300);
+		} else if (lead || pitch) {
+			if (pitch) {
+				c.strokeStyle='#11564b'; c.lineWidth=2;
+				for(let i=0;i<18;i++){
+					c.beginPath(); c.ellipse(720,1110,695+i*27,675+i*27,0,0,Math.PI*2); c.stroke();
+				}
+			} else {
+				for(let i=0;i<15;i++) poly([[720,756],[i*160-400,0],[i*160-330,0]],'#512bcc');
+				rect(0,728,1440,1072,'#170e33');
+			}
+			text(heading,720,75,34,lead?white:accent,1310);
+			text(tName.toUpperCase(),720,lead?229:270,lead?158:193,lead?accent:white,1280,'title');
+			if(pitch) text('M A T C H D A Y   /   S Q U A D',720,349,38,accent,1300);
+		} else {
+			cover(night?stadium:texture,0,0,1440,night?1220:1800);
+			const shade=c.createLinearGradient(0,0,0,night?1220:1800);
+			shade.addColorStop(0,night?'#06182ee6':'#00261e30');
+			shade.addColorStop(.48,night?'#06182e42':'#00261e65');
+			shade.addColorStop(1,night?ink:'#00261ebe');
+			rect(0,0,1440,night?1220:1800,shade);
+			for(const x of [0,1440]){
+				const d=x?-1:1;
+				poly([[x,0],[x+d*410,0],[x,116]],accent);
+				poly([[x,144],[x+d*294,56],[x,175]],white);
+				if(night) poly([[x,1580],[x+d*365,1800],[x,1800]],accent);
+				else poly([[x,182],[x+d*146,140],[x,209]],accent);
+			}
+			cdPosterDrawCircleMedia(c,logo,720,150,111,tName.slice(0,2),ink,accent,7);
+			text(tName.toUpperCase(),720,470,207,ink,1260,'title');
+			text(tName.toUpperCase(),720,461,207,white,1260,'title');
+			if(night) poly([[420,480],[1020,480],[982,560],[382,560]],accent);
+			else { rect(218,536,245,4,accent); rect(977,536,245,4,accent); }
+			text('T E A M   S Q U A D',720,night?536:554,41,night?ink:accent,515);
+		}
+		if(lead){
+			const top=players.slice(0,3);
+			if(top.length>1 && top[0].role==='C') [top[0],top[1]]=[top[1],top[0]];
+			top.forEach((p,i)=>{
+				const x=720+(i-(top.length-1)/2)*450,r=p.role==='C'?190:148;
+				portrait(p,x,636-r,r,accent);
+				rect(x-198,602,396,65,accent);
+				text(p.name,x,647,36,ink,374);
+				text(({C:'CAPTAIN',VC:'VICE CAPTAIN',WK:'KEEPER'})[p.role] || 'PLAYER',x,706,26,white,390);
+			});
+			text('THE SQUAD',65,837,65,white,320,'title','left'); rect(402,808,965,3,accent);
+			const rest=players.slice(3), cols=rest.length>4?2:1, rows=Math.ceil(rest.length/cols);
+			const step=Math.min(152,813/Math.max(1,rows));
+			rest.forEach((p,i)=>{
+				const x=64+Math.floor(i/rows)*686,y=860+(i%rows+.5)*step;
+				portrait(p,x+58,y,step*.36,ink);
+				text(p.name,x+142,y+step*.1,Math.min(46,step*.44),white,cols===1?1130:475,'bold','left');
+				rect(x,y+step*.49,cols===1?1310:615,2,'#49396e');
+			});
+			rect(0,1714,1440,86,accent); text('CRICDEP',720,1777,49,ink,300,'title');
+			text(count,220,1770,30,ink,390); text(city,1210,1770,30,ink,390);
+		} else {
+			const cols=n<=3?Math.max(1,n):n===4?2:n<=6?3:n<=12?4:n<=20?5:Math.ceil(Math.sqrt(n*1.45));
+			const rows=Math.ceil(n/cols), start=album||pitch?380:590;
+			const step=(1680-start)/Math.max(1,rows);
+			let offset=0;
+			for(let row=0;row<rows;row++){
+				const length=album?Math.floor((n-offset)/(rows-row)):Math.min(cols,n-offset);
+				const width=1330/(album?length:cols);
+				const size=Math.min(width,step/1.34,460);
+				const y=start+(row+.5)*step-size*.21;
+				for(let j=0;j<length;j++){
+					const p=players[offset++], x=720+(j-(length-1)/2)*width;
+					const col=night?(p.role?'#ffc448':'#83cef5'):pitch||p.role?accent:white;
+					const r=size*(night ? .41:.435);
+					if(album){
+						const side=size*.91;
+						rect(x-side/2,y-side/2,side,side,'#eee');
+						cover(p.img,x-side/2,y-side/2,side,side);
+						rect(x-side/2,y+side/2,side,size*.33,ink);
+						if(p.role){
+							rect(x-side/2,y-side/2,size*.27,size*.2,accent);
+							text(p.role,x-side/2+size*.135,y-side/2+size*.15,size*.126,ink,size*.25);
+						}
+					} else {
+						if(night) poly([[x-size*.48,y-r*.64],[x+size*.48,y-r],[x+size*.48,y+size*.67],[x+size*.39,y+size*.76],[x-size*.48,y+size*.76]],'#0b2341');
+						portrait(p,x,y,r,col);
+						if(night) cdPosterDrawCircleMedia(c,null,x-r*.85,y-r*.45,r*.22,String(offset).padStart(2,'0'),ink,col,2);
+						if(p.role){
+							const bx=x+r*.76, by=y+r*(night?-.72:.76);
+							c.beginPath(); c.arc(bx,by,r*.28,0,2*Math.PI);
+							c.fillStyle=accent; c.fill(); c.strokeStyle=ink;c.lineWidth=3;c.stroke();
+							text(p.role,bx,by+r*.09,r*.255,ink,r*.48);
+						}
+					}
+					const [first,...rest]=p.name.split(/\s+/);
+					const plain=pitch||album, second=rest.join(' ');
+					const fs=size*(album ? .118:.145);
+					text(plain?first:first.toUpperCase(),x,y+size*(second ? .595:.65),fs,white,size*.88,plain?'bold':'title');
+					if(second) text(plain?second:second.toUpperCase(),x,y+size*.73,fs*.85,night?col:white,size*.88,plain?'normal':'bold');
+				}
+			}
+			if(night){
+				text('CRICDEP',720,1712,56,accent,370,'title'); text(city,720,1765,31,white,1250);
+			} else if(!album){
+				rect(74,1683,1292,3,accent);text('CRICDEP',74,1764,54,accent,270,'title','left');
+				text(city,720,1754,31,white,710);text(count,1366,1754,34,accent,275,'bold','right');
+			}
+		}
+		if(!n) text('No squad members yet',720,1090,50,album?ink:white,1260);
+		picker.querySelectorAll('button').forEach(btn=>{
+			const selected=btn.dataset.design===activeTheme;
+			btn.setAttribute('aria-pressed',String(selected));
+			btn.style.background=selected?accent:'#192434';
+			btn.style.color=selected?'#101624':'#fff';
+		});
+		const slug = pdfCleanText(tName).replace(/[^A-Za-z0-9]+/g,'-') || 'Team';
+		_cdPosterState = {kind:'team',theme:activeTheme,fileName:'CricketDep_'+slug+'_'+activeTheme+'.png',
+			shareTitle:tName+' Official Squad',shareText:tName+' · '+count+' · CricDep',rerender:draw};
+	};
+	picker.replaceChildren();
+	for(const [key,[label]] of Object.entries(squadStyles)){
+		const btn=document.createElement('button');
+		btn.type='button'; btn.dataset.design=key; btn.textContent=label;
+		btn.style.cssText='padding:0 10px;min-height:42px;border:1px solid #475569;border-radius:9px;font-size:13px;font-weight:700;flex:auto';
+		btn.onclick=()=>draw(key);
+		picker.append(btn);
+	}
+	draw(themeKey);
 	return true;
 };
 
@@ -17912,9 +17889,11 @@ window.downloadCurrentCricPosterPdf = async () => {
 		doc.rect(0, 0, PW, PH, 'F');
 		const maxW = PW - 40;
 		const maxH = PH - 40;
-		const ratio = Math.min(maxW / 1080, maxH / 1350);
-		const dw = 1080 * ratio;
-		const dh = 1350 * ratio;
+		const cw = canvas.width || 1080;
+		const ch = canvas.height || 1350;
+		const ratio = Math.min(maxW / cw, maxH / ch);
+		const dw = cw * ratio;
+		const dh = ch * ratio;
 		doc.addImage(dataUrl, 'PNG', (PW - dw) / 2, (PH - dh) / 2, dw, dh);
 		const pdfName = String(_cdPosterState.fileName || 'CricketDep_Poster.png').replace(/\.png$/i, '.pdf');
 		triggerDirectPdfDownload({ bytes: new Uint8Array(doc.output('arraybuffer')), fileName: pdfName });
@@ -17928,7 +17907,8 @@ window.downloadCurrentCricPosterPdf = async () => {
 window.openTeamSquadPoster = async (teamIdOverride) => {
 	const tid = parseInt(teamIdOverride || currentLoadedTeam?.id || activeTeamId || document.getElementById('team-view-id')?.value || 0, 10);
 	if (!tid) return false;
-	const canvas = cdPosterPrepareModal('Team Squad Poster', 'HD Team Roster Card · 1080x1350 PNG', false, 'mvp', _cdPosterState.kind === 'team' ? _cdPosterState.theme : 'emerald');
+	const canvas = cdPosterPrepareModal('Team Squad Poster', '1440 × 1800 · HD PNG', false, 'team', _cdPosterState.kind === 'team' ? _cdPosterState.theme : 'emerald');
+	const session = posterSession;
 	let teamObj = (currentLoadedTeam && Number(currentLoadedTeam.id) === tid) ? currentLoadedTeam : null;
 	let membersArr = (teamObj && Array.isArray(currentLoadedMembers)) ? currentLoadedMembers : null;
 	if (!teamObj || !membersArr) {
@@ -17944,7 +17924,8 @@ window.openTeamSquadPoster = async (teamIdOverride) => {
 		cdSetPosterReadyStatus('Team details unavailable.');
 		return false;
 	}
-	await renderTeamSquadPosterToCanvas(canvas, teamObj, membersArr || [], _cdPosterState.theme);
+	if (session !== posterSession || !await renderTeamSquadPosterToCanvas(canvas, teamObj, membersArr || [], _cdPosterState.theme)) return false;
+	document.querySelectorAll('#cdPosterModal .modal-footer button').forEach(b=>b.disabled=false);
 	cdSetPosterReadyStatus(`Ready: ${(membersArr || []).length} squad players`);
 	return true;
 };
