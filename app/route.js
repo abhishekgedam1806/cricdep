@@ -17274,7 +17274,11 @@ const squadStyles = {
 	pitch: ['Matchday', '#003b32', '#9dffb0'],
 	album: ['Album', '#101726', '#ff722d'],
 	leaders: ['Leadership', '#4420be', '#eaff43'],
-	stadium: ['Stadium', '#06182e', '#ffc448']
+	stadium: ['Stadium', '#06182e', '#ffc448'],
+	official_blue: ['Official Blue', '#05163B', '#FACC15'],
+	captain_split: ['Captain Split', '#0A33A8', '#C6FF1E'],
+	black_gold: ['Black Gold', '#08080A', '#F5C542'],
+	stadium_circle: ['Stadium Circle', '#061B38', '#FBBF24']
 };
 let posterSession = 0;
 
@@ -17331,6 +17335,552 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 		const portrait = (p,x,y,r,col) => cdPosterDrawCircleMedia(c,p.img,x,y,r,p.name[0],ink,col,Math.max(3,r*.045));
 		const n = players.length;
 		const count = String(n).padStart(2,'0') + (n===1?' PLAYER':' PLAYERS');
+		const updatePickerAndState = () => {
+			if (picker) {
+				picker.querySelectorAll('button').forEach(btn=>{
+					const selected=btn.dataset.design===activeTheme;
+					btn.setAttribute('aria-pressed',String(selected));
+					btn.style.background=selected?accent:'#192434';
+					btn.style.color=selected?'#101624':'#fff';
+					btn.style.borderColor=selected?accent:'#475569';
+				});
+			}
+			const slug = pdfCleanText(tName).replace(/[^A-Za-z0-9]+/g,'-') || 'Team';
+			_cdPosterState = {kind:'team',theme:activeTheme,fileName:'CricketDep_'+slug+'_'+activeTheme+'.png',
+				shareTitle:tName+' Official Squad',shareText:tName+' · '+count+' · CricDep',rerender:draw};
+		};
+		if (['official_blue','captain_split','black_gold','stadium_circle'].includes(activeTheme)) {
+			const W = 1440, H = 1800;
+			const drawClubCircle = (cx, cy, r, ringCol = accent, bgCol = '#0B1220') => {
+				c.save();
+				c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2);
+				c.fillStyle = logo ? '#FFFFFF' : bgCol; c.fill();
+				if (logo && logo.naturalWidth > 0) {
+					c.save(); c.beginPath(); c.arc(cx, cy, r - 4, 0, Math.PI * 2); c.clip();
+					const iw = logo.naturalWidth, ih = logo.naturalHeight;
+					const sc = Math.max(((r - 4) * 2) / iw, ((r - 4) * 2) / ih);
+					c.drawImage(logo, cx - (iw * sc) / 2, cy - (ih * sc) / 2, iw * sc, ih * sc);
+					c.restore();
+				} else {
+					const words = tName.split(/\s+/).filter(Boolean);
+					const init = (words.length >= 2 && /^\d{1,2}$/.test(words[1]))
+						? (words[0][0] + words[1]).toUpperCase()
+						: (words.slice(0, 2).map(w => w[0]).join('') || 'XI').toUpperCase();
+					c.fillStyle = ringCol; c.textAlign = 'center'; c.textBaseline = 'middle';
+					c.font = `900 ${Math.round(r * 0.72)}px "Barlow Condensed", Impact, sans-serif`;
+					c.fillText(init, cx, cy + 2);
+				}
+				c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2);
+				c.lineWidth = 4; c.strokeStyle = ringCol; c.stroke();
+				c.restore();
+			};
+			const drawPhotoCover = (img, x, y, w, h, topBias = 0.14) => {
+				if (!img || !img.naturalWidth) return;
+				const iw = img.naturalWidth, ih = img.naturalHeight;
+				const sc = Math.max(w / iw, h / ih);
+				const sw = w / sc, sh = h / sc;
+				c.drawImage(img, (iw - sw) / 2, Math.max(0, (ih - sh) * topBias), sw, sh, x, y, w, h);
+			};
+			const drawSkewBar = (cx, cy, bw, bh, sk, bg, fg, label, fontSpec) => {
+				c.save();
+				c.beginPath();
+				c.moveTo(cx - bw / 2 + sk, cy - bh / 2);
+				c.lineTo(cx + bw / 2 + sk, cy - bh / 2);
+				c.lineTo(cx + bw / 2 - sk, cy + bh / 2);
+				c.lineTo(cx - bw / 2 - sk, cy + bh / 2);
+				c.closePath();
+				c.fillStyle = bg; c.fill();
+				c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+				c.font = fontSpec;
+				c.fillText(label, cx, cy + 2);
+				c.restore();
+			};
+			const drawSquareCard = (p, numStr, x, y, w, photoH, plateH, opts = {}) => {
+				const borderCol = opts.borderCol || accent;
+				const plateBg = opts.plateBg || '#0B37B8';
+				const plateFg = opts.plateFg || '#FFFFFF';
+				const plateLine = opts.plateLine || borderCol;
+				const numBg = opts.numBg || borderCol;
+				const numFg = opts.numFg || '#071226';
+				const showBadge = Boolean(opts.showBadge && p.role);
+				// Clean white-backed square box (real photo & default avatar both look uniform)
+				rect(x, y, w, photoH + plateH, '#FFFFFF');
+				if (p.img && p.img.naturalWidth > 0) {
+					c.save(); c.beginPath(); c.rect(x + 3, y + 3, w - 6, photoH - 3); c.clip();
+					drawPhotoCover(p.img, x + 3, y + 3, w - 6, photoH - 3, 0.12);
+					c.restore();
+				}
+				// Solid bottom nameplate
+				rect(x, y + photoH, w, plateH, plateBg);
+				if (plateLine) rect(x, y + photoH + plateH - 6, w, 6, plateLine);
+				c.save();
+				c.strokeStyle = borderCol; c.lineWidth = opts.borderW || 4;
+				c.strokeRect(x, y, w, photoH + plateH);
+				c.restore();
+				// Angled number badge ALWAYS on top of photo
+				if (numStr) {
+					const nw = opts.numW || 68, nh = opts.numH || 48, sk = 8;
+					c.save();
+					c.beginPath();
+					c.moveTo(x, y); c.lineTo(x + nw, y);
+					c.lineTo(x + nw - sk * 1.4, y + nh); c.lineTo(x, y + nh);
+					c.closePath();
+					c.fillStyle = numBg; c.fill();
+					c.fillStyle = numFg; c.textAlign = 'center'; c.textBaseline = 'middle';
+					c.font = `700 ${opts.numFs || 32}px Oswald, Arial, sans-serif`;
+					c.fillText(numStr, x + nw * 0.44, y + nh * 0.52);
+					c.restore();
+				}
+				// Optional Role badge (C / VC / WK) top-right on top of photo
+				if (showBadge) {
+					const bw = opts.badgeW || 66, bh = opts.badgeH || 48, sk = 8;
+					c.save();
+					c.beginPath();
+					c.moveTo(x + w - bw + sk, y); c.lineTo(x + w, y);
+					c.lineTo(x + w, y + bh); c.lineTo(x + w - bw, y + bh);
+					c.closePath();
+					c.fillStyle = numBg; c.fill();
+					c.fillStyle = numFg; c.textAlign = 'center'; c.textBaseline = 'middle';
+					c.font = `700 ${opts.badgeFs || 30}px Oswald, Arial, sans-serif`;
+					c.fillText(p.role, x + w - bw * 0.46, y + bh * 0.52);
+					c.restore();
+				}
+				// Bold uppercase player name (fits 1-2 lines cleanly)
+				c.save();
+				const raw = String(p.name || 'PLAYER').toUpperCase();
+				c.fillStyle = plateFg; c.textAlign = 'center'; c.textBaseline = 'middle';
+				let fs = opts.nameFs || (plateH >= 78 ? 40 : 34);
+				const maxW = w - 22;
+				c.font = `italic 800 ${fs}px "Barlow Condensed", Impact, sans-serif`;
+				while (fs > 22 && c.measureText(raw).width > maxW) {
+					fs -= 2;
+					c.font = `italic 800 ${fs}px "Barlow Condensed", Impact, sans-serif`;
+				}
+				c.fillText(cdPosterTruncateText(c, raw, maxW), x + w / 2, y + photoH + (plateH - 4) / 2 + 1);
+				c.restore();
+			};
+
+			const fitHeaderTitle = (str, startSize, maxW, fontStyle = 'italic 900') => {
+				let fs = startSize;
+				c.font = `${fontStyle} ${fs}px "Barlow Condensed", Impact, sans-serif`;
+				while (fs > 72 && c.measureText(str).width > maxW) {
+					fs -= 4;
+					c.font = `${fontStyle} ${fs}px "Barlow Condensed", Impact, sans-serif`;
+				}
+				return fs;
+			};
+
+			if (activeTheme === 'official_blue') {
+				const bg = c.createLinearGradient(0, 0, 0, H);
+				bg.addColorStop(0, '#041230'); bg.addColorStop(0.55, '#071F52'); bg.addColorStop(1, '#030E26');
+				rect(0, 0, W, H, bg);
+				if (stadium) {
+					c.save(); c.globalAlpha = 0.22;
+					drawPhotoCover(stadium, 0, 950, W, 850, 0.35);
+					c.restore();
+				}
+				// Diagonal bright royal-blue corner shards
+				for (const side of [-1, 1]) {
+					const ox = side < 0 ? 0 : W;
+					const sh = c.createLinearGradient(ox, 0, ox - side * 420, 420);
+					sh.addColorStop(0, '#1D5BFF'); sh.addColorStop(1, 'rgba(13, 52, 168, 0.12)');
+					poly([[ox, 0], [ox - side * 380, 0], [ox, 360]], sh);
+					poly([[ox, 42], [ox - side * 250, 0], [ox - side * 310, 0], [ox, 90]], '#3B82F6');
+					poly([[ox, H], [ox - side * 350, H], [ox, H - 330]], 'rgba(29, 91, 255, 0.45)');
+				}
+				// Header
+				rect(380, 102, 240, 4, '#FACC15'); rect(820, 102, 240, 4, '#FACC15');
+				drawClubCircle(720, 102, 62, '#FACC15', '#061538');
+				const upName = tName.toUpperCase();
+				const tFs = fitHeaderTitle(upName, 178, 1260);
+				c.save(); c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+				c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 18; c.shadowOffsetY = 6;
+				c.font = `italic 900 ${tFs}px "Barlow Condensed", Impact, sans-serif`;
+				c.fillText(upName, 720, 336); c.restore();
+				c.save(); c.fillStyle = '#FACC15'; c.textAlign = 'center'; c.textBaseline = 'middle';
+				c.font = 'italic 800 58px "Barlow Condensed", Impact, sans-serif';
+				c.fillText('/  OFFICIAL SQUAD  /', 720, 412); c.restore();
+
+				// Balanced Rows (4+3 for 7, 4+4+3 for 11, auto-centered)
+				if (!n) {
+					text('No squad members yet', 720, 1020, 48, '#FFFFFF', 1100);
+				} else {
+					const rows = [];
+					for (let i = 0; i < players.length; i += 4) rows.push(players.slice(i, i + 4));
+					const rCount = rows.length;
+					const areaTop = 490, areaBot = 1650;
+					const gapY = rCount >= 3 ? 42 : 64;
+					const availH = areaBot - areaTop - (rCount - 1) * gapY;
+					const cardTotalH = Math.min(440, Math.floor(availH / rCount));
+					const plateH = rCount >= 3 ? 66 : 78;
+					const photoH = cardTotalH - plateH;
+					const cw = Math.min(312, Math.floor((1300 - 3 * 24) / 4));
+					const gapX = 24;
+					const totalGridH = rCount * cardTotalH + (rCount - 1) * gapY;
+					const startY = areaTop + Math.max(0, (areaBot - areaTop - totalGridH) / 2);
+					let idx = 0;
+					rows.forEach((rowItems, rIdx) => {
+						const rowW = rowItems.length * cw + (rowItems.length - 1) * gapX;
+						const sx = (W - rowW) / 2;
+						const sy = startY + rIdx * (cardTotalH + gapY);
+						rowItems.forEach((pl, colIdx) => {
+							idx++;
+							drawSquareCard(pl, String(idx).padStart(2, '0'), sx + colIdx * (cw + gapX), sy, cw, photoH, plateH, {
+								borderCol: '#FACC15', plateBg: '#0B37B8', plateFg: '#FFFFFF', plateLine: '#FACC15',
+								numBg: '#FACC15', numFg: '#061538', showBadge: pl.role === 'C'
+							});
+						});
+					});
+				}
+				// Footer
+				rect(70, 1696, 1300, 4, '#FACC15');
+				c.save(); c.fillStyle = '#FFFFFF'; c.textBaseline = 'middle';
+				c.font = 'italic 900 44px "Barlow Condensed", Impact, sans-serif';
+				c.textAlign = 'left'; c.fillText('CRICDEP', 70, 1748);
+				c.textAlign = 'right'; c.fillText(cdPosterTruncateText(c, [city, count].filter(Boolean).join(' / '), 700), 1370, 1748);
+				c.restore();
+			} else if (activeTheme === 'captain_split') {
+				// Left crisp white panel + Right vivid blue floodlight stadium
+				rect(0, 0, W, H, '#F5F7FA');
+				// Subtle diagonal split polygon right side
+				c.save();
+				c.beginPath();
+				c.moveTo(760, 0); c.lineTo(W, 0); c.lineTo(W, H); c.lineTo(640, H);
+				c.closePath();
+				c.clip();
+				const rbg = c.createLinearGradient(640, 0, W, H);
+				rbg.addColorStop(0, '#0B32B0'); rbg.addColorStop(0.55, '#072285'); rbg.addColorStop(1, '#041454');
+				rect(620, 0, 820, H, rbg);
+				if (stadium) {
+					c.save(); c.globalAlpha = 0.42;
+					drawPhotoCover(stadium, 620, 0, 820, H, 0.25);
+					c.restore();
+				}
+				// Center blue glow & crease stumps at bottom right
+				const rg = c.createLinearGradient(0, 0, 0, H);
+				rg.addColorStop(0, 'rgba(8, 36, 130, 0.35)');
+				rg.addColorStop(0.5, 'rgba(6, 26, 98, 0.48)');
+				rg.addColorStop(1, 'rgba(4, 18, 72, 0.85)');
+				rect(620, 0, 820, H, rg);
+				// Perspective crease bottom right
+				c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 3;
+				c.beginPath(); c.moveTo(960, 1490); c.lineTo(800, 1700); c.moveTo(1160, 1490); c.lineTo(1320, 1700);
+				c.moveTo(860, 1615); c.lineTo(1260, 1615); c.stroke();
+				c.fillStyle = '#E2E8F0';
+				[1048, 1060, 1072].forEach(sx => rect(sx, 1438, 6, 56, '#E2E8F0'));
+				c.restore();
+
+				// Slanted neon-lime divider stripe
+				poly([[752, 0], [768, 0], [648, H], [632, H]], '#C6FF1E');
+
+				// Left Panel Header
+				rect(120, 100, 150, 5, '#C6FF1E'); rect(420, 100, 150, 5, '#C6FF1E');
+				drawClubCircle(345, 100, 58, '#0A33A8', '#0A1628');
+				const upName = tName.toUpperCase();
+				const lFs = fitHeaderTitle(upName, 118, 620);
+				c.save(); c.fillStyle = '#072285'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+				c.font = `italic 900 ${lFs}px "Barlow Condensed", Impact, sans-serif`;
+				c.fillText(upName, 345, 290); c.restore();
+				drawSkewBar(345, 352, 460, 68, 18, '#C6FF1E', '#071B36', 'TEAM SQUAD', 'italic 900 48px "Barlow Condensed", Impact, sans-serif');
+
+				// Left Squad Grid (#02..rest)
+				const cap = players[0];
+				const rest = players.slice(1);
+				if (rest.length) {
+					const cols = rest.length > 6 ? 3 : 2;
+					const rows = [];
+					for (let i = 0; i < rest.length; i += cols) rows.push(rest.slice(i, i + cols));
+					const gapX = 20, gapY = 24;
+					const availW = 610;
+					const cw = Math.floor((availW - (cols - 1) * gapX) / cols);
+					const areaTop = 438, areaBot = 1620;
+					const totalH = areaBot - areaTop;
+					const cardH = Math.min(358, Math.floor((totalH - (rows.length - 1) * gapY) / rows.length));
+					const plateH = cols === 2 ? 60 : 50;
+					const photoH = cardH - plateH;
+					const usedH = rows.length * cardH + (rows.length - 1) * gapY;
+					const sy0 = areaTop + (totalH - usedH) / 2;
+					let pNum = 2;
+					rows.forEach((rowItems, rIdx) => {
+						const rowW = rowItems.length * cw + (rowItems.length - 1) * gapX;
+						const sx = 42 + (availW - rowW) / 2;
+						const sy = sy0 + rIdx * (cardH + gapY);
+						rowItems.forEach((pl, colIdx) => {
+							drawSquareCard(pl, String(pNum++).padStart(2, '0'), sx + colIdx * (cw + gapX), sy, cw, photoH, plateH, {
+								borderCol: '#C6FF1E', plateBg: '#0A33A8', plateFg: '#FFFFFF', plateLine: '#C6FF1E',
+								numBg: '#C6FF1E', numFg: '#061538', numW: 54, numH: 40, numFs: 26,
+								nameFs: cols === 2 ? 28 : 22
+							});
+						});
+					});
+				}
+
+				// Right Panel Captain Showcase (#01)
+				if (cap) {
+					c.save(); c.fillStyle = 'rgba(255,255,255,0.22)'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+					c.font = 'italic 900 300px "Barlow Condensed", Impact, sans-serif';
+					c.fillText('01', 1055, 445); c.restore();
+
+					const cx = 775, cy = 485, cw = 590, ch = 590;
+					rect(cx, cy, cw, ch, '#FFFFFF');
+					if (cap.img && cap.img.naturalWidth > 0) {
+						c.save(); c.beginPath(); c.rect(cx + 4, cy + 4, cw - 8, ch - 8); c.clip();
+						drawPhotoCover(cap.img, cx + 4, cy + 4, cw - 8, ch - 8, 0.12);
+						c.restore();
+					}
+					c.save(); c.strokeStyle = '#C6FF1E'; c.lineWidth = 10; c.strokeRect(cx, cy, cw, ch); c.restore();
+
+					// Skewed Captain Nameplate + Lime Tag
+					drawSkewBar(1065, 1180, 595, 108, 22, '#0A33A8', '#FFFFFF',
+						cdPosterTruncateText(c, String(cap.name || 'CAPTAIN').toUpperCase(), 520),
+						'italic 900 72px "Barlow Condensed", Impact, sans-serif');
+					c.save(); c.strokeStyle = '#FFFFFF'; c.lineWidth = 3;
+					c.beginPath();
+					c.moveTo(1065 - 298 + 22, 1126); c.lineTo(1065 + 298 + 22, 1126);
+					c.lineTo(1065 + 298 - 22, 1234); c.lineTo(1065 - 298 - 22, 1234);
+					c.closePath(); c.stroke(); c.restore();
+
+					rect(790, 1280, 100, 4, '#C6FF1E'); rect(1240, 1280, 100, 4, '#C6FF1E');
+					drawSkewBar(1065, 1280, 310, 58, 12, '#C6FF1E', '#061538', 'CAPTAIN', 'italic 900 44px "Barlow Condensed", Impact, sans-serif');
+				}
+
+				// Split Footer Bar
+				rect(0, 1688, 690, 112, '#0A33A8');
+				poly([[690, 1688], [1440, 1688], [1440, 1800], [612, 1800]], '#C6FF1E');
+				c.save(); c.textBaseline = 'middle';
+				c.fillStyle = '#FFFFFF'; c.textAlign = 'left';
+				c.font = 'italic 900 54px "Barlow Condensed", Impact, sans-serif';
+				c.fillText('CRICDEP', 64, 1746);
+				c.fillStyle = '#071B36'; c.textAlign = 'right';
+				c.font = 'italic 900 44px "Barlow Condensed", Impact, sans-serif';
+				c.fillText(cdPosterTruncateText(c, [city, count].filter(Boolean).join(' / '), 660), 1384, 1746);
+				c.restore();
+			} else if (activeTheme === 'black_gold') {
+				// Silk wave dark background with metallic gold diagonal accents
+				const bg = c.createLinearGradient(0, 0, W, H);
+				bg.addColorStop(0, '#09090B'); bg.addColorStop(0.5, '#17171B'); bg.addColorStop(1, '#050507');
+				rect(0, 0, W, H, bg);
+				c.save();
+				for (let i = 0; i < 6; i++) {
+					const sg = c.createLinearGradient(0, i * 260, W, i * 260 + 280);
+					sg.addColorStop(0, 'rgba(255,255,255,0)');
+					sg.addColorStop(0.45, 'rgba(255,255,255,0.055)');
+					sg.addColorStop(1, 'rgba(255,255,255,0)');
+					c.fillStyle = sg;
+					c.beginPath();
+					c.moveTo(0, i * 260 - 80);
+					c.bezierCurveTo(420, i * 260 + 180, 980, i * 260 - 160, W, i * 260 + 140);
+					c.lineTo(W, i * 260 + 280);
+					c.bezierCurveTo(960, i * 260 - 20, 420, i * 260 + 300, 0, i * 260 + 80);
+					c.closePath(); c.fill();
+				}
+				// Metallic gold diagonal corner ribbons
+				poly([[1140, 0], [1230, 0], [1440, 260], [1440, 355]], '#EAB308');
+				poly([[1285, 0], [1345, 0], [1440, 120], [1440, 185]], '#FDE047');
+				poly([[0, 1520], [0, 1615], [170, 1800], [85, 1800]], '#EAB308');
+				poly([[0, 1660], [0, 1730], [72, 1800], [15, 1800]], '#FDE047');
+				c.restore();
+
+				// Header: Logo left of TEAM TOKRY
+				drawClubCircle(198, 176, 62, '#F5C542', '#0A0A0D');
+				rect(290, 108, 3, 136, '#F5C542');
+				const upName = tName.toUpperCase();
+				const tFs = fitHeaderTitle(upName, 170, 990);
+				c.save(); c.fillStyle = '#FFFFFF'; c.textAlign = 'left'; c.textBaseline = 'middle';
+				c.font = `italic 900 ${tFs}px "Barlow Condensed", Impact, sans-serif`;
+				c.fillText(upName, 326, 186); c.restore();
+
+				// Gold TEAM SQUAD ribbon
+				rect(190, 326, 220, 4, '#F5C542'); rect(1030, 326, 220, 4, '#F5C542');
+				drawSkewBar(720, 326, 540, 74, 22, '#F5C542', '#0B0B0D', 'TEAM SQUAD', 'italic 900 54px "Barlow Condensed", Impact, sans-serif');
+				c.save(); c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
+				c.font = '700 32px Inter, Arial, sans-serif';
+				if ('letterSpacing' in c) c.letterSpacing = '7px';
+				c.fillText('LEADERSHIP EDITION', 720, 412);
+				if ('letterSpacing' in c) c.letterSpacing = '0px';
+				c.restore();
+
+				if (!n) {
+					text('No squad members yet', 720, 1020, 48, '#FFFFFF', 1100);
+				} else {
+					const rest = players.slice(3);
+					const isCompact = rest.length > 4;
+					// Top Trio (#02 left, #01 C center bigger, #03 right)
+					const hBot = isCompact ? 992 : 1084;
+					if (players[1]) drawSquareCard(players[1], '02', 66, hBot - (isCompact ? 450 : 510), 392, isCompact ? 378 : 434, isCompact ? 72 : 76, {
+						borderCol: '#F5C542', plateBg: '#09090B', plateFg: '#FFFFFF', plateLine: '#F5C542', numBg: '#F5C542', numFg: '#09090B', nameFs: 36
+					});
+					if (players[0]) drawSquareCard(players[0], '01', 474, hBot - (isCompact ? 514 : 582), 492, isCompact ? 430 : 494, isCompact ? 84 : 88, {
+						borderCol: '#F5C542', borderW: 5, plateBg: '#09090B', plateFg: '#FFFFFF', plateLine: '#F5C542',
+						numBg: '#F5C542', numFg: '#09090B', showBadge: true, nameFs: 44
+					});
+					if (players[2]) drawSquareCard(players[2], '03', 982, hBot - (isCompact ? 450 : 510), 392, isCompact ? 378 : 434, isCompact ? 72 : 76, {
+						borderCol: '#F5C542', plateBg: '#09090B', plateFg: '#FFFFFF', plateLine: '#F5C542', numBg: '#F5C542', numFg: '#09090B', nameFs: 36
+					});
+
+					// Bottom Rows (#04+)
+					const rows = [];
+					for (let i = 0; i < rest.length; i += 4) rows.push(rest.slice(i, i + 4));
+					const cw = 310, gapX = 20;
+					const rowTop = isCompact ? 1052 : 1170;
+					const cardH = isCompact ? 276 : 444;
+					const plateH = isCompact ? 60 : 76;
+					const gapY = 30;
+					let pNum = 4;
+					rows.forEach((rowItems, rIdx) => {
+						const rowW = rowItems.length * cw + (rowItems.length - 1) * gapX;
+						const sx = (W - rowW) / 2;
+						const sy = rowTop + rIdx * (cardH + gapY);
+						rowItems.forEach((pl, colIdx) => {
+							drawSquareCard(pl, String(pNum++).padStart(2, '0'), sx + colIdx * (cw + gapX), sy, cw, cardH - plateH, plateH, {
+								borderCol: '#F5C542', plateBg: '#09090B', plateFg: '#FFFFFF', plateLine: '#F5C542',
+								numBg: '#F5C542', numFg: '#09090B', nameFs: isCompact ? 28 : 34
+							});
+						});
+					});
+				}
+				// Footer
+				rect(70, 1696, 1300, 3, '#F5C542');
+				c.save(); c.fillStyle = '#FFFFFF'; c.textBaseline = 'middle';
+				c.font = 'italic 900 48px "Barlow Condensed", Impact, sans-serif';
+				c.textAlign = 'left'; c.fillText('CRICDEP', 76, 1748);
+				c.textAlign = 'right'; c.fillText('|  ' + cdPosterTruncateText(c, [city, count].filter(Boolean).join(' / '), 680), 1370, 1748);
+				c.restore();
+			} else if (activeTheme === 'stadium_circle') {
+				// Real floodlit night stadium background + gold shards + circular gold-ringed portraits
+				rect(0, 0, W, H, '#051530');
+				if (stadium) {
+					c.save(); c.globalAlpha = 0.72;
+					drawPhotoCover(stadium, 0, 0, W, H, 0.25);
+					c.restore();
+				}
+				const wash = c.createLinearGradient(0, 0, 0, H);
+				wash.addColorStop(0, 'rgba(4, 18, 44, 0.62)');
+				wash.addColorStop(0.5, 'rgba(4, 22, 52, 0.56)');
+				wash.addColorStop(1, 'rgba(4, 14, 34, 0.88)');
+				rect(0, 0, W, H, wash);
+				// Gold diagonal corner shards
+				poly([[0, 0], [220, 0], [0, 210]], '#FBBF24');
+				poly([[W, 0], [W - 220, 0], [W, 210]], '#FBBF24');
+				poly([[0, H], [210, H], [0, H - 150]], '#FBBF24');
+				poly([[W, H], [W - 210, H], [W, H - 150]], '#FBBF24');
+
+				// Header
+				rect(380, 102, 240, 4, '#FBBF24'); rect(820, 102, 240, 4, '#FBBF24');
+				drawClubCircle(720, 102, 60, '#FBBF24', '#061538');
+				const upName = tName.toUpperCase();
+				const tFs = fitHeaderTitle(upName, 172, 1260);
+				c.save(); c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+				c.shadowColor = 'rgba(0,0,0,0.65)'; c.shadowBlur = 18; c.shadowOffsetY = 6;
+				c.font = `italic 900 ${tFs}px "Barlow Condensed", Impact, sans-serif`;
+				c.fillText(upName, 720, 326); c.restore();
+				drawSkewBar(720, 398, 620, 74, 22, '#FBBF24', '#07152E', 'TEAM SQUAD', 'italic 900 54px "Barlow Condensed", Impact, sans-serif');
+
+				// Circular Gold-Ringed Portraits + Navy Chamfered Nameplates
+				if (!n) {
+					text('No squad members yet', 720, 1020, 48, '#FFFFFF', 1100);
+				} else {
+					const rows = [];
+					for (let i = 0; i < players.length; i += 4) rows.push(players.slice(i, i + 4));
+					const rCount = rows.length;
+					const areaTop = 490, areaBot = 1600;
+					const gapY = rCount >= 3 ? 36 : 70;
+					const stepH = Math.min(rCount >= 3 ? 344 : 460, Math.floor((areaBot - areaTop - (rCount - 1) * gapY) / rCount));
+					const r = Math.min(rCount >= 3 ? 112 : 138, Math.floor(stepH * 0.34));
+					const plateH = rCount >= 3 ? 108 : 132;
+					const totalUsed = rCount * (r * 2 + plateH * 0.72) + (rCount - 1) * gapY;
+					const sy0 = areaTop + Math.max(0, (areaBot - areaTop - totalUsed) / 2);
+					let idx = 0;
+					rows.forEach((rowItems, rIdx) => {
+						const cellW = 310, gapX = 24;
+						const rowW = rowItems.length * cellW + (rowItems.length - 1) * gapX;
+						const startX = (W - rowW) / 2;
+						const cy = sy0 + r + rIdx * (stepH + gapY);
+						rowItems.forEach((pl, colIdx) => {
+							idx++;
+							const cx = startX + colIdx * (cellW + gapX) + cellW / 2;
+							// Angled dark navy nameplate behind bottom of circle
+							const pw = cellW - 22, px = cx - pw / 2, py = cy + r * 0.38;
+							c.save();
+							c.beginPath();
+							c.moveTo(px, py); c.lineTo(px + pw, py); c.lineTo(px + pw, py + plateH - 18);
+							c.lineTo(px + pw - 22, py + plateH); c.lineTo(px + 22, py + plateH); c.lineTo(px, py + plateH - 18);
+							c.closePath();
+							c.fillStyle = '#071B3D'; c.fill();
+							c.lineWidth = 3.5; c.strokeStyle = '#FBBF24'; c.stroke();
+							c.restore();
+
+							// White-backed circular portrait with gold ring
+							c.save();
+							c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2);
+							c.fillStyle = '#FFFFFF'; c.fill();
+							if (pl.img && pl.img.naturalWidth > 0) {
+								c.save(); c.beginPath(); c.arc(cx, cy, r - 4, 0, Math.PI * 2); c.clip();
+								drawPhotoCover(pl.img, cx - r, cy - r, r * 2, r * 2, 0.14);
+								c.restore();
+							}
+							c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2);
+							c.lineWidth = 6; c.strokeStyle = '#FBBF24'; c.stroke();
+							c.restore();
+
+							// Top-left number badge on circle edge
+							const numTxt = String(idx).padStart(2, '0');
+							const bx = cx - r * 0.72, by = cy - r * 0.72, br = rCount >= 3 ? 28 : 34;
+							c.save();
+							c.beginPath(); c.arc(bx, by, br, 0, Math.PI * 2);
+							c.fillStyle = '#071B3D'; c.fill();
+							c.lineWidth = 3.5; c.strokeStyle = '#FBBF24'; c.stroke();
+							c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
+							c.font = `700 ${Math.round(br * 0.95)}px Oswald, Arial, sans-serif`;
+							c.fillText(numTxt, bx, by + 2);
+							c.restore();
+
+							// Top-right role badge (C / VC / WK)
+							if (pl.role) {
+								const rx = cx + r * 0.72, ry = cy - r * 0.72;
+								c.save();
+								c.beginPath(); c.arc(rx, ry, br, 0, Math.PI * 2);
+								c.fillStyle = '#FBBF24'; c.fill();
+								c.fillStyle = '#07152E'; c.textAlign = 'center'; c.textBaseline = 'middle';
+								c.font = `700 ${Math.round(br * 0.9)}px Oswald, Arial, sans-serif`;
+								c.fillText(pl.role, rx, ry + 2);
+								c.restore();
+							}
+
+							// Name inside chamfered plate (1-2 lines crisp)
+							c.save();
+							const parts = String(pl.name || 'PLAYER').toUpperCase().split(/\s+/);
+							const l1 = parts[0], l2 = parts.slice(1).join(' ');
+							const textCenterY = py + r * 0.62 + (py + plateH - (py + r * 0.62)) / 2;
+							c.textAlign = 'center'; c.textBaseline = 'middle';
+							const fs = rCount >= 3 ? 31 : 36;
+							c.font = `italic 900 ${fs}px "Barlow Condensed", Impact, sans-serif`;
+							if (l2) {
+								c.fillStyle = '#FFFFFF';
+								c.fillText(cdPosterTruncateText(c, l1, pw - 28), cx, textCenterY - fs * 0.48);
+								c.fillStyle = '#FBBF24';
+								c.fillText(cdPosterTruncateText(c, l2, pw - 28), cx, textCenterY + fs * 0.44);
+							} else {
+								c.fillStyle = '#FFFFFF';
+								c.fillText(cdPosterTruncateText(c, l1, pw - 28), cx, textCenterY);
+							}
+							c.restore();
+						});
+					});
+				}
+				// Golden footer strip
+				rect(0, 1696, W, 104, 'rgba(6, 18, 42, 0.94)');
+				poly([[0, 1696], [190, 1696], [130, 1800], [0, 1800]], '#FBBF24');
+				poly([[W - 130, 1696], [W, 1696], [W, 1800], [W - 190, 1800]], '#FBBF24');
+				c.save(); c.fillStyle = '#FFFFFF'; c.textBaseline = 'middle';
+				c.font = 'italic 900 48px "Barlow Condensed", Impact, sans-serif';
+				c.textAlign = 'left'; c.fillText('CRICDEP', 196, 1748);
+				c.textAlign = 'right'; c.fillText(cdPosterTruncateText(c, [city, count].filter(Boolean).join(' / '), 680), 1244, 1748);
+				c.restore();
+			}
+			updatePickerAndState();
+			return;
+		}
 		rect(0,0,1440,1800,ink);
 		if (album) {
 			rect(0,108,1440,1692,'#fff3df');
@@ -17459,7 +18009,7 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 	for(const [key,[label]] of Object.entries(squadStyles)){
 		const btn=document.createElement('button');
 		btn.type='button'; btn.dataset.design=key; btn.textContent=label;
-		btn.style.cssText='padding:0 10px;min-height:42px;border:1px solid #475569;border-radius:9px;font-size:13px;font-weight:700;flex:auto';
+		btn.style.cssText='padding:0 12px;min-height:38px;border:1px solid #475569;border-radius:9px;font-size:12.5px;font-weight:700;flex:0 0 auto;white-space:nowrap;cursor:pointer';
 		btn.onclick=()=>draw(key);
 		picker.append(btn);
 	}
