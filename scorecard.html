@@ -2853,10 +2853,11 @@
 			const t1balls = parseInt(t1sb.ballsPlayed) || 0;
 			const t2balls = parseInt(t2sb.ballsPlayed) || 0;
 
+			const bpo = Math.max(1, parseInt(match.ballsPerOver || match.rules?.ballsPerOver || 6, 10) || 6);
 			const t1score = `${t1runs}/${t1wickets}`;
 			const t2score = `${t2runs}/${t2wickets}`;
-			const t1overs = `${parseInt(t1balls / 6)}.${t1balls % 6}`;
-			const t2overs = `${parseInt(t2balls / 6)}.${t2balls % 6}`;
+			const t1overs = `${Math.floor(t1balls / bpo)}.${t1balls % bpo}`;
+			const t2overs = `${Math.floor(t2balls / bpo)}.${t2balls % bpo}`;
 
 			let winner = null;
 			let resultTitle = "";
@@ -2931,7 +2932,7 @@
 				} else {
 					const target = t1runs + 1;
 					const runsNeeded = target - t2runs;
-					const totalBalls = (parseInt(match.noOfOvers) || 20) * 6;
+					const totalBalls = (parseInt(match.noOfOvers) || 20) * bpo;
 					const remBalls = totalBalls - t2balls;
 					resultTitle = `${teams[secondBatTrack]} needs ${runsNeeded} runs in ${remBalls} balls`;
 				}

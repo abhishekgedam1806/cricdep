@@ -12387,6 +12387,50 @@ let filterTournTeamsByGroup = (group) => {
 };
 window.filterTournTeamsByGroup = filterTournTeamsByGroup;
 
+let manageTournamentTeamAction = (tournId, teamId, subAction, confirmMsg) => {
+	if (confirmMsg && !confirm(confirmMsg)) return;
+	let user = JSON.parse(localStorage.getItem("user") || '{}');
+	fetch("app/api.php?action=manage_tournament_team", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({
+			tournament_id: tournId,
+			team_id: teamId,
+			sub_action: subAction,
+			user_id: user.id || 0
+		})
+	})
+		.then(res => res.json())
+		.then(res => {
+			if (res && res.status === 'success') {
+				if (document.getElementById("dash-pending-approvals-container") && typeof loadTournamentDashboardData === "function") {
+					loadTournamentDashboardData();
+				}
+				if (typeof activeTournamentId !== "undefined" && activeTournamentId && typeof loadTournamentData === "function") {
+					loadTournamentData(currentTournInnerTab || 'teams');
+				}
+			} else {
+				alert((res && res.message) || "Failed to update team status.");
+			}
+		})
+		.catch(err => {
+			console.error("Error managing tournament team:", err);
+			alert("Network error while updating team.");
+		});
+};
+
+let approveTournamentTeam = (tournId, teamId) => manageTournamentTeamAction(tournId, teamId, 'approve');
+window.approveTournamentTeam = approveTournamentTeam;
+
+let rejectTournamentTeam = (tournId, teamId) => manageTournamentTeamAction(tournId, teamId, 'reject', 'Reject this team registration?');
+window.rejectTournamentTeam = rejectTournamentTeam;
+
+let lockTournamentSquad = (tournId, teamId) => manageTournamentTeamAction(tournId, teamId, 'lock_squad', 'Lock this team squad roster? Players cannot be modified once locked.');
+window.lockTournamentSquad = lockTournamentSquad;
+
+let removeTournamentTeam = (tournId, teamId) => manageTournamentTeamAction(tournId, teamId, 'remove', 'Remove this team from the tournament?');
+window.removeTournamentTeam = removeTournamentTeam;
+
 let toggleTournamentTeamGroup = (tournId, teamId, currentGroup) => {
 	let nextGroup = currentGroup === 'Group A' ? 'Group B' : 'Group A';
 	let user = JSON.parse(localStorage.getItem("user") || '{}');
@@ -12396,7 +12440,7 @@ let toggleTournamentTeamGroup = (tournId, teamId, currentGroup) => {
 		body: JSON.stringify({
 			tournament_id: tournId,
 			team_id: teamId,
-			sub_action: 'change_group',
+			sub_action: 'assign_group',
 			group_name: nextGroup,
 			user_id: user.id || 0
 		})
@@ -13656,6 +13700,7 @@ let startTournamentMatch = (matchId) => {
 	xhr.send();
 };
 window.startTournamentMatch = startTournamentMatch;
+window.resumeTournamentScoring = startTournamentMatch;
 
 let mfCurrentStep = 1;
 let mfTossWinner = null;
@@ -17686,8 +17731,11 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 					c.lineTo(1065 + 298 - 22, 1234); c.lineTo(1065 - 298 - 22, 1234);
 					c.closePath(); c.stroke(); c.restore();
 
-					rect(790, 1280, 100, 4, '#C6FF1E'); rect(1240, 1280, 100, 4, '#C6FF1E');
-					drawSkewBar(1065, 1280, 310, 58, 12, '#C6FF1E', '#061538', 'CAPTAIN', 'italic 900 44px "Barlow Condensed", Impact, sans-serif');
+					if (cap.role) {
+						const roleLabel = cap.role === 'C' ? 'CAPTAIN' : (cap.role === 'VC' ? 'VICE CAPTAIN' : 'WICKETKEEPER');
+						rect(790, 1280, 100, 4, '#C6FF1E'); rect(1240, 1280, 100, 4, '#C6FF1E');
+						drawSkewBar(1065, 1280, 310, 58, 12, '#C6FF1E', '#061538', roleLabel, 'italic 900 44px "Barlow Condensed", Impact, sans-serif');
+					}
 				}
 
 				// Split Footer Bar
@@ -17768,10 +17816,13 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 					const rows = [];
 					for (let i = 0; i < rest.length; i += 4) rows.push(rest.slice(i, i + 4));
 					const cw = 310, gapX = 20;
-					const rowTop = isCompact ? 1052 : 1170;
-					const cardH = isCompact ? 276 : 444;
-					const plateH = isCompact ? 60 : 76;
-					const gapY = 30;
+					const rowTop = rows.length >= 3 ? 1024 : (isCompact ? 1052 : 1170);
+					const areaBot = 1672;
+					const gapY = rows.length >= 3 ? 16 : 30;
+					const fitH = rows.length > 0 ? Math.floor((areaBot - rowTop - (rows.length - 1) * gapY) / rows.length) : 444;
+					const cardH = rows.length >= 3 ? Math.max(120, Math.min(276, fitH)) : (isCompact ? 276 : 444);
+					const plateH = rows.length >= 3 ? Math.min(52, Math.max(36, Math.floor(cardH * 0.28))) : (isCompact ? 60 : 76);
+					const dynNameFs = rows.length >= 4 ? 22 : (rows.length === 3 ? 25 : (isCompact ? 28 : 34));
 					let pNum = 4;
 					rows.forEach((rowItems, rIdx) => {
 						const rowW = rowItems.length * cw + (rowItems.length - 1) * gapX;
@@ -17780,7 +17831,7 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 						rowItems.forEach((pl, colIdx) => {
 							drawSquareCard(pl, String(pNum++).padStart(2, '0'), sx + colIdx * (cw + gapX), sy, cw, cardH - plateH, plateH, {
 								borderCol: '#F5C542', plateBg: '#09090B', plateFg: '#FFFFFF', plateLine: '#F5C542',
-								numBg: '#F5C542', numFg: '#09090B', nameFs: isCompact ? 28 : 34
+								numBg: '#F5C542', numFg: '#09090B', nameFs: dynNameFs
 							});
 						});
 					});
@@ -17880,11 +17931,13 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 					for (let i = 0; i < players.length; i += 4) rows.push(players.slice(i, i + 4));
 					const rCount = rows.length;
 					const areaTop = 415, areaBot = 1565;
-					const gapY = rCount >= 3 ? 34 : 76;
+					const gapY = rCount >= 4 ? 20 : (rCount >= 3 ? 34 : 76);
 					const gapX = 24;
 					const cellW = 308;
-					const r = rCount >= 3 ? 104 : 130;
-					const belowTextH = rCount >= 3 ? 106 : 148;
+					const availGridH = areaBot - areaTop;
+					const maxCardH = rCount >= 4 ? Math.floor((availGridH - (rCount - 1) * gapY) / rCount) : 999;
+					const r = rCount >= 4 ? Math.min(104, Math.max(60, Math.floor(maxCardH * 0.34))) : (rCount >= 3 ? 104 : 130);
+					const belowTextH = rCount >= 4 ? Math.max(58, maxCardH - r * 2) : (rCount >= 3 ? 106 : 148);
 					const cardH = r * 2 + belowTextH;
 					const totalUsed = rCount * cardH + (rCount - 1) * gapY;
 					const sy0 = areaTop + Math.max(0, (areaBot - areaTop - totalUsed) / 2);
@@ -17934,7 +17987,7 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 
 							// Top-left number badge on circle edge
 							const numTxt = String(idx).padStart(2, '0');
-							const bx = cx - r * 0.72, by = cy - r * 0.72, br = rCount >= 3 ? 28 : 34;
+							const bx = cx - r * 0.72, by = cy - r * 0.72, br = rCount >= 4 ? Math.max(18, Math.round(r * 0.25)) : (rCount >= 3 ? 28 : 34);
 							c.save();
 							c.beginPath(); c.arc(bx, by, br, 0, Math.PI * 2);
 							c.fillStyle = '#08132B'; c.fill();
@@ -17963,7 +18016,7 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 							const textTop = cy + r + 8;
 							const textCenterY = textTop + (cardBot - 10 - textTop) / 2;
 							c.textAlign = 'center'; c.textBaseline = 'middle';
-							const fs = rCount >= 3 ? 34 : 44;
+							const fs = rCount >= 4 ? Math.max(22, Math.round(belowTextH * 0.32)) : (rCount >= 3 ? 34 : 44);
 							const maxTW = pw - 28;
 							if (parts.length > 1) {
 								const l1 = parts[0], l2 = parts.slice(1).join(' ');
@@ -17973,7 +18026,7 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 								c.fillStyle = '#FACC15';
 								c.fillText(cdPosterTruncateText(c, l2, maxTW), cx, textCenterY + fs * 0.46);
 							} else {
-								let sFs = rCount >= 3 ? 38 : 48;
+								let sFs = rCount >= 4 ? Math.max(24, Math.round(belowTextH * 0.35)) : (rCount >= 3 ? 38 : 48);
 								c.font = `italic 900 ${sFs}px "Barlow Condensed", Impact, sans-serif`;
 								while (sFs > 26 && c.measureText(rawNm).width > maxTW) {
 									sFs -= 2;
@@ -22618,7 +22671,94 @@ let updateOfflineSyncBadge = (isOffline, message = "Offline — score saved on t
 	}
 };
 
+let _getPendingMatchQueue = () => {
+	try {
+		const raw = JSON.parse(localStorage.getItem("_pendingMatchQueue") || "{}");
+		return (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
+	} catch (e) {
+		return {};
+	}
+};
+
+let _savePendingMatchQueue = (queue) => {
+	try {
+		const keys = Object.keys(queue || {});
+		if (!keys.length) {
+			localStorage.removeItem("_pendingMatchQueue");
+			localStorage.removeItem("_pendingMatchSync");
+			return;
+		}
+		localStorage.setItem("_pendingMatchQueue", JSON.stringify(queue));
+	} catch (e) {
+		// Evict oldest queued snapshot if storage quota is tight, keeping most recent matches
+		try {
+			const entries = Object.entries(queue || {});
+			while (entries.length > 1) {
+				entries.shift();
+				try {
+					localStorage.setItem("_pendingMatchQueue", JSON.stringify(Object.fromEntries(entries)));
+					return;
+				} catch (_) { }
+			}
+		} catch (_) { }
+	}
+};
+
+let _enqueuePendingMatch = (matchObj) => {
+	if (!matchObj || !matchObj.matchUuid) return;
+	const q = _getPendingMatchQueue();
+	q[matchObj.matchUuid] = matchObj;
+	_savePendingMatchQueue(q);
+	localStorage.setItem("_pendingMatchSync", "1");
+};
+
+let _dequeuePendingMatch = (matchUuid) => {
+	if (!matchUuid) return;
+	const q = _getPendingMatchQueue();
+	if (Object.prototype.hasOwnProperty.call(q, matchUuid)) {
+		delete q[matchUuid];
+		_savePendingMatchQueue(q);
+	}
+};
+
+let _flushPendingMatchQueue = () => {
+	if (!navigator.onLine) return;
+	const q = _getPendingMatchQueue();
+	const entries = Object.values(q);
+	if (!entries.length) return;
+	const active = JSON.parse(localStorage.getItem("match") || "null");
+	entries.forEach(queuedMatch => {
+		if (!queuedMatch || !queuedMatch.matchUuid) return;
+		if (active && active.matchUuid === queuedMatch.matchUuid) return;
+		fetch("app/api.php?action=save", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(queuedMatch)
+		})
+			.then(r => r.ok ? r.json() : null)
+			.then(resp => {
+				if (resp && resp.status === "success") {
+					_dequeuePendingMatch(queuedMatch.matchUuid);
+					const isUnresolvedTie = String(queuedMatch.winner || "").trim().toLowerCase() === "tied" && !(queuedMatch.superOver && queuedMatch.superOver.winner);
+					if (queuedMatch.verdictFlag == 4 && !queuedMatch.isFinalizedLocally && !isUnresolvedTie) {
+						queuedMatch.dbMatchId = resp.dbMatchId || queuedMatch.dbMatchId;
+						fetch("app/api.php?action=finalize_match", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify(queuedMatch)
+						}).catch(() => { });
+					}
+					if (!Object.keys(_getPendingMatchQueue()).length && !localStorage.getItem("_pendingMatchSync")) {
+						updateOfflineSyncBadge(false);
+					}
+				}
+			})
+			.catch(() => { });
+	});
+};
+
 window.addEventListener("online", () => {
+	_flushPendingMatchQueue();
 	if (localStorage.getItem("_pendingMatchSync") && typeof syncMatchToDb === "function") {
 		syncMatchToDb();
 	}
@@ -22645,7 +22785,7 @@ let syncMatchToDb = window.syncMatchToDb = () => {
 	}
 
 	if (!navigator.onLine) {
-		localStorage.setItem("_pendingMatchSync", "1");
+		_enqueuePendingMatch(match);
 		updateOfflineSyncBadge(true);
 		return;
 	}
@@ -22668,6 +22808,13 @@ let syncMatchToDb = window.syncMatchToDb = () => {
 			_isSyncingMatch = false;
 			const activeMatch = JSON.parse(localStorage.getItem("match") || "null");
 			if (activeMatch?.matchUuid !== match.matchUuid) {
+				// Current match changed while saving: preserve snapshot in per-match queue if not yet synced
+				let savedOk = false;
+				if (xhr.status == 200) {
+					try { savedOk = JSON.parse(xhr.responseText)?.status === "success"; } catch (e) { }
+				}
+				if (savedOk) _dequeuePendingMatch(match.matchUuid);
+				else _enqueuePendingMatch(match);
 				if (_needsSyncMatch) syncMatchToDb();
 				return;
 			}
@@ -22677,10 +22824,15 @@ let syncMatchToDb = window.syncMatchToDb = () => {
 					let response = JSON.parse(xhr.responseText);
 					if (response.status === "success") {
 						saveError = '';
-						localStorage.removeItem("_pendingMatchSync");
-						updateOfflineSyncBadge(false);
+						_dequeuePendingMatch(match.matchUuid);
+						if (!Object.keys(_getPendingMatchQueue()).length) {
+							localStorage.removeItem("_pendingMatchSync");
+							updateOfflineSyncBadge(false);
+						} else {
+							_flushPendingMatchQueue();
+						}
 						let currentMatch = JSON.parse(localStorage.getItem("match"));
-						if (currentMatch) {
+						if (currentMatch && currentMatch.matchUuid === match.matchUuid) {
 							currentMatch.dbMatchId = response.dbMatchId;
 							if (match.matchUuid && !currentMatch.matchUuid) {
 								currentMatch.matchUuid = match.matchUuid;
@@ -22692,6 +22844,7 @@ let syncMatchToDb = window.syncMatchToDb = () => {
 								if (loggedUser && loggedUser.id) {
 									currentMatch.userId = parseInt(loggedUser.id);
 								}
+								const expectedUuid = currentMatch.matchUuid;
 								const fXhr = new XMLHttpRequest();
 								fXhr.open("POST", "app/api.php?action=finalize_match", true);
 								fXhr.setRequestHeader("Content-Type", "application/json");
@@ -22701,8 +22854,11 @@ let syncMatchToDb = window.syncMatchToDb = () => {
 										try {
 											let fResp = JSON.parse(fXhr.responseText);
 											if (fResp.status === "success") {
-												currentMatch.isFinalizedLocally = true;
-												localStorage.setItem("match", JSON.stringify(currentMatch));
+												const latestActive = JSON.parse(localStorage.getItem("match") || "null");
+												if (latestActive && latestActive.matchUuid === expectedUuid) {
+													latestActive.isFinalizedLocally = true;
+													localStorage.setItem("match", JSON.stringify(latestActive));
+												}
 												console.log("Match Stats Finalized!");
 											} else {
 												console.warn("Finalize warning:", fResp.message);
@@ -22722,7 +22878,7 @@ let syncMatchToDb = window.syncMatchToDb = () => {
 				try { saveError = JSON.parse(xhr.responseText).message || saveError; } catch (error) {}
 			}
 			if (saveError) {
-				localStorage.setItem("_pendingMatchSync", "1");
+				_enqueuePendingMatch(match);
 				updateOfflineSyncBadge(true, 'Score not published · ' + saveError);
 			}
 			if (_needsSyncMatch) {

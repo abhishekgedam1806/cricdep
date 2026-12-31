@@ -75,14 +75,6 @@ let regularRunsCount = (x, shotInfo) => {
 		match.teamLineUp[1 - track][bowlerId].sixConsidered++;
 	}
 
-	// change strike
-	if (runTaken % 2 == 1) {
-		[match.onStrikeBatsman, match.nonStrikeBatsman] = [
-			match.nonStrikeBatsman,
-			match.onStrikeBatsman,
-		];
-	}
-
 	let type = "runs";
 	if (runTaken == 4) type = "four";
 	else if (runTaken == 6) type = "six";
@@ -104,8 +96,7 @@ let regularRunsCount = (x, shotInfo) => {
 		window._pendingShotTelemetry = null;
 	}
 
-	localStorage.setItem("match", JSON.stringify(match));
-	logBallCommentaryAndTelemetry(type, runTaken, 0, false, null);
+	_finalizeDeliveryCommentaryAndStrike(match, runTaken, type, runTaken, 0);
 	loadScore();
 	overCompletionCheck();
 };
@@ -165,16 +156,7 @@ let legByeCount = () => {
 	// bowler profile
 	match.teamLineUp[1 - track][bowlerId].ballBowled++;
 
-	// change strike
-	if (runTaken % 2 == 1) {
-		[match.onStrikeBatsman, match.nonStrikeBatsman] = [
-			match.nonStrikeBatsman,
-			match.onStrikeBatsman,
-		];
-	}
-
-	localStorage.setItem("match", JSON.stringify(match));
-	logBallCommentaryAndTelemetry("legbye", 0, runTaken, false, null);
+	_finalizeDeliveryCommentaryAndStrike(match, runTaken, "legbye", 0, runTaken);
 	loadScore();
 	overCompletionCheck();
 };
@@ -236,19 +218,23 @@ let byeCount = () => {
 	// bowler profile
 	match.teamLineUp[1 - track][bowlerId].ballBowled++;
 
-	// change strike
-	if (runTaken % 2 == 1) {
-		[match.onStrikeBatsman, match.nonStrikeBatsman] = [
-			match.nonStrikeBatsman,
-			match.onStrikeBatsman,
-		];
-	}
-
-	localStorage.setItem("match", JSON.stringify(match));
-	logBallCommentaryAndTelemetry("bye", 0, runTaken, false, null);
+	_finalizeDeliveryCommentaryAndStrike(match, runTaken, "bye", 0, runTaken);
 	loadScore();
 	overCompletionCheck();
 };
+
+/**
+ * Logs commentary with the facing batsman still on strike, then rotates strike on odd runs.
+ */
+function _finalizeDeliveryCommentaryAndStrike(match, runTaken, commType, batRuns, extraRuns) {
+	localStorage.setItem("match", JSON.stringify(match));
+	logBallCommentaryAndTelemetry(commType, batRuns, extraRuns, false, null);
+	if (runTaken % 2 === 1) {
+		const updated = JSON.parse(localStorage.getItem("match") || "null") || match;
+		[updated.onStrikeBatsman, updated.nonStrikeBatsman] = [updated.nonStrikeBatsman, updated.onStrikeBatsman];
+		localStorage.setItem("match", JSON.stringify(updated));
+	}
+}
 
 window.regularRunsCount = regularRunsCount;
 window.legByeCount = legByeCount;

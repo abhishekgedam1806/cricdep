@@ -3682,14 +3682,25 @@ window.triggerOverComplete = function () {
 };
 
 /* ================================================================
-   UNDO STACK — saves and restores full match state snapshots
+   UNDO STACK — saves and restores per-match state snapshots safely
    ================================================================ */
+function _getMatchUndoStorageKey() {
+	try {
+		const m = JSON.parse(localStorage.getItem("match") || "null");
+		const keyId = m && (m.matchUuid || m.dbMatchId || m.id);
+		return keyId ? `matchUndoStack_${String(keyId)}` : "matchUndoStack";
+	} catch (e) {
+		return "matchUndoStack";
+	}
+}
+
 window.pushUndoState = function () {
 	let matchStr = localStorage.getItem("match");
 	if (!matchStr) return;
+	const undoKey = _getMatchUndoStorageKey();
 	let undoStack = [];
 	try {
-		undoStack = JSON.parse(localStorage.getItem("matchUndoStack") || "[]");
+		undoStack = JSON.parse(localStorage.getItem(undoKey) || "[]");
 	} catch (e) {
 		undoStack = [];
 	}
@@ -3697,14 +3708,18 @@ window.pushUndoState = function () {
 	// Keep only the last 10 states to limit localStorage usage
 	if (undoStack.length > 10) undoStack.shift();
 
-	// Check total storage size before saving to prevent quota exceptions
+	// Evict stale per-match undo keys from other matches if storage grows near quota
 	let totalBytes = 0;
+	const otherUndoKeys = [];
 	for (let key in localStorage) {
-		if (localStorage.hasOwnProperty(key)) {
-			totalBytes += (localStorage[key].length * 2); // 2 bytes per char
+		if (Object.prototype.hasOwnProperty.call(localStorage, key)) {
+			totalBytes += ((localStorage[key] || "").length * 2);
+			if (key.startsWith("matchUndoStack") && key !== undoKey) otherUndoKeys.push(key);
 		}
 	}
-	// If total localStorage size exceeds 4MB, trim undoStack to fit
+	if (totalBytes > 3.5 * 1024 * 1024) {
+		otherUndoKeys.forEach(k => localStorage.removeItem(k));
+	}
 	if (totalBytes > 4 * 1024 * 1024) {
 		console.warn("[Storage] LocalStorage is nearly full. Trimming undo stack to free space.");
 		while (undoStack.length > 1) {
@@ -3715,33 +3730,37 @@ window.pushUndoState = function () {
 	let maxTries = 5;
 	while (maxTries > 0 && undoStack.length > 0) {
 		try {
-			localStorage.setItem("matchUndoStack", JSON.stringify(undoStack));
+			localStorage.setItem(undoKey, JSON.stringify(undoStack));
 			return; // success!
 		} catch (e) {
 			console.warn("[Undo] LocalStorage quota exceeded, reducing undo stack depth to " + (undoStack.length - 2));
-			// Drop the 2 oldest states to free up space faster
 			undoStack.shift();
 			if (undoStack.length > 0) undoStack.shift();
 			maxTries--;
 		}
 	}
 
-	// If it still fails, try setting an empty/minimal stack so it doesn't crash
 	try {
-		localStorage.setItem("matchUndoStack", JSON.stringify([]));
+		localStorage.setItem(undoKey, JSON.stringify([]));
 	} catch (e) {
 		console.error("[Undo] Critical: LocalStorage is completely full. Cannot save undo stack.", e);
 	}
 };
 
 window.undoLastBall = function () {
-	let undoStack = JSON.parse(localStorage.getItem("matchUndoStack") || "[]");
+	const undoKey = _getMatchUndoStorageKey();
+	let undoStack = [];
+	try {
+		undoStack = JSON.parse(localStorage.getItem(undoKey) || "[]");
+	} catch (e) {
+		undoStack = [];
+	}
 	if (undoStack.length === 0) {
-		alert("Nothing to undo! No ball has been recorded yet.");
+		alert("Nothing to undo! No ball has been recorded yet for this match.");
 		return;
 	}
 	let prevMatchStr = undoStack.pop();
-	localStorage.setItem("matchUndoStack", JSON.stringify(undoStack));
+	localStorage.setItem(undoKey, JSON.stringify(undoStack));
 	localStorage.setItem("match", prevMatchStr);
 	console.log("[Undo] Restored previous match state. Stack depth:", undoStack.length);
 

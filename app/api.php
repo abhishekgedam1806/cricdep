@@ -2581,11 +2581,19 @@ switch ($action) {
             $verdict = isset($data['verdict']) ? $data['verdict'] : '';
 
             if ($verdictFlag == 4) {
-                $isTieVerdict = (stripos($verdict, 'tied') !== false);
+                $rawPayloadStatus = strtolower(trim((string)($data['status'] ?? '')));
+                $rawPayloadWinner = strtolower(trim((string)($data['winner'] ?? '')));
+                $isAbandonedVerdict = in_array($rawPayloadStatus, ['abandoned', 'cancelled'], true)
+                    || in_array($rawPayloadWinner, ['abandoned', 'cancelled', 'no result'], true)
+                    || preg_match('/\b(abandoned|cancelled|no result)\b/i', $verdict);
+                $isTieVerdict = !$isAbandonedVerdict && (stripos($verdict, 'tied') !== false);
                 $hasSuperOverWinner = !empty($data['superOver']['winner']);
-                $isExplicitlyFinalized = !empty($data['matchEndAcknowledged']) || !empty($data['isFinalizedLocally']) || (($data['status'] ?? '') === 'completed');
-                // Keep unacknowledged tied matches 'running' so scorer/organizer can resume or start Super Over after refresh
-                if ($isTieVerdict && !$hasSuperOverWinner && !$isExplicitlyFinalized) {
+                $isExplicitlyFinalized = !empty($data['matchEndAcknowledged']) || !empty($data['isFinalizedLocally']) || ($rawPayloadStatus === 'completed');
+                if ($isAbandonedVerdict) {
+                    $status = ($rawPayloadStatus === 'cancelled') ? 'cancelled' : 'abandoned';
+                    $winner = 'abandoned';
+                } elseif ($isTieVerdict && !$hasSuperOverWinner && !$isExplicitlyFinalized) {
+                    // Keep unacknowledged tied matches 'running' so scorer/organizer can resume or start Super Over after refresh
                     $status = 'running';
                     $winner = null;
                 } else {
@@ -2601,7 +2609,7 @@ switch ($action) {
                     }
                 }
             }
-            if ($winner && $winner !== 'tied') {
+            if ($winner && $winner !== 'tied' && $winner !== 'abandoned') {
                 $winner = formatTeamName($winner);
             }
             $json = json_encode($data);
@@ -3138,14 +3146,16 @@ switch ($action) {
                 exit();
             }
 
-            // Ensure this match hasn't been finalized yet
             $matchUuid = $data['matchUuid'];
             $requestUserId = (int)$authUser['id'];
-            
-            $stmt = $pdo->prepare("SELECT id, status, winner, is_finalized, match_data, created_by, primary_scorer_id, assistant_scorer_ids, tournament_id FROM matches WHERE match_uuid = ?");
+
+            // Lock match row inside transaction so concurrent finalize requests cannot double-count stats
+            $pdo->beginTransaction();
+            $stmt = $pdo->prepare("SELECT id, status, winner, is_finalized, match_data, created_by, primary_scorer_id, assistant_scorer_ids, tournament_id FROM matches WHERE match_uuid = ? FOR UPDATE");
             $stmt->execute([$matchUuid]);
             $dbMatch = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$dbMatch) {
+                $pdo->rollBack();
                 http_response_code(404);
                 echo json_encode(["status" => "error", "message" => "Save the authorized match before finalizing it."]);
                 break;
@@ -3157,6 +3167,7 @@ switch ($action) {
                 $dbVStr = (string)($dbJson['verdict'] ?? '');
                 $dbEnded = ($dbVFlag === 4) || !empty($dbJson['isMatchEnd']) || preg_match('/\b(won|tied|drawn|abandoned|cancelled|no result)\b/i', $dbVStr);
                 if (!$dbEnded) {
+                    $pdo->rollBack();
                     echo json_encode(["status" => "error", "message" => "Match is still running in database."]);
                     exit();
                 }
@@ -3168,6 +3179,7 @@ switch ($action) {
                 if (strtolower(trim((string)($dbMatch['winner'] ?? ''))) === 'tied' && $superOverWinner !== '') {
                     $isSuperOverResolve = true;
                 } else {
+                    $pdo->rollBack();
                     echo json_encode(["status" => "error", "message" => "Match already finalized"]);
                     exit();
                 }
@@ -3210,12 +3222,25 @@ switch ($action) {
                 if ($dbMatch['tournament_id']) $authorized = canScoreTournamentFixture($pdo, $dbMatch, $authUser);
                 
                 if (!$authorized) {
+                    $pdo->rollBack();
                     echo json_encode(["status" => "error", "message" => "You do not have permission to score this match."]);
                     exit();
                 }
             }
-            
-            $pdo->beginTransaction();
+
+            // Never increment career/team stats when the match was abandoned or cancelled (No Result)
+            $pStatusLow = strtolower(trim((string)($data['status'] ?? ($dbMatch['status'] ?? ''))));
+            $pWinnerLow = strtolower(trim((string)($data['winner'] ?? ($dbMatch['winner'] ?? ''))));
+            $isAbandonedMatch = in_array($pStatusLow, ['abandoned', 'cancelled'], true)
+                || in_array($pWinnerLow, ['abandoned', 'cancelled', 'no result'], true)
+                || preg_match('/\b(abandoned|cancelled|no result)\b/i', $vStr);
+            if ($isAbandonedMatch) {
+                $finalAbStatus = ($pStatusLow === 'cancelled') ? 'cancelled' : 'abandoned';
+                $pdo->prepare("UPDATE matches SET status = ?, winner = 'abandoned', is_finalized = 1 WHERE id = ?")->execute([$finalAbStatus, $dbMatch['id']]);
+                $pdo->commit();
+                echo json_encode(["status" => "success", "message" => "Match marked as {$finalAbStatus} without updating career statistics."]);
+                exit();
+            }
 
             // Determine winner first so player statistics loop can access it
             $winner = null;
@@ -3253,7 +3278,7 @@ switch ($action) {
                         $bwlBalls = (int)($p['ballBowled'] ?? 0);
                         $bwlRuns = (int)($p['runGiven'] ?? 0);
                         $bwlWkts = (int)($p['wicketTaken'] ?? 0);
-                        $bwlMaidens = (int)($p['maidenOver'] ?? 0);
+                        $bwlMaidens = (int)($p['maidenGiven'] ?? $p['maidenOver'] ?? 0);
 
                         // Calculate wins for player
                         $isWinForPlayer = 0;
@@ -3360,13 +3385,15 @@ switch ($action) {
                     $isDraw = ($winner === 'tied') ? 1 : 0;
 
                     // Parse team scores, wickets, overs for NRR & statistics calculation
-                    $noOfOvers = (int)($data['noOfOvers'] ?? 20);
-                    $maxBalls = $noOfOvers * 6;
+                    $noOfOvers = max(1, (int)($data['noOfOvers'] ?? 20));
+                    $bpo = max(1, (int)($data['ballsPerOver'] ?? ($data['rules']['ballsPerOver'] ?? 6)));
+                    $allOutWkts = max(1, ((int)($data['noOfPlayers'] ?? 11)) - 1);
+                    $maxBalls = $noOfOvers * $bpo;
 
                     $runsScored = (int)($data['teamScoreboard'][$i]['totalRunScored'] ?? 0);
                     $wicketsLost = (int)($data['teamScoreboard'][$i]['wicketFall'] ?? $data['teamScoreboard'][$i]['totalWicket'] ?? 0);
                     $ballsFaced = (int)($data['teamScoreboard'][$i]['ballsPlayed'] ?? 0);
-                    if ($wicketsLost >= 10) {
+                    if ($wicketsLost >= $allOutWkts) {
                         $ballsFaced = $maxBalls;
                     }
 
@@ -3374,7 +3401,7 @@ switch ($action) {
                     $runsConceded = (int)($data['teamScoreboard'][$opponentIndex]['totalRunScored'] ?? 0);
                     $opponentWickets = (int)($data['teamScoreboard'][$opponentIndex]['wicketFall'] ?? $data['teamScoreboard'][$opponentIndex]['totalWicket'] ?? 0);
                     $ballsBowled = (int)($data['teamScoreboard'][$opponentIndex]['ballsPlayed'] ?? 0);
-                    if ($opponentWickets >= 10) {
+                    if ($opponentWickets >= $allOutWkts) {
                         $ballsBowled = $maxBalls;
                     }
 
@@ -4042,9 +4069,13 @@ switch ($action) {
                             // Only track players who actually scored runs or took wickets
                             if ($runs === 0 && $wkts === 0) continue;
 
-                            $key = strtolower($pName) . '_' . ($isTourn ? 'tourn_' . $m['tournament_id'] : ($isSeries ? 'series_' . $m['series_id'] : 'single'));
+                            $pidVal = (int)($p['player_id'] ?? $p['id'] ?? 0);
+                            $pIdentity = $pidVal > 0 ? ('id_' . $pidVal) : ('nm_' . strtolower($pName));
+                            $scopeKey = $isTourn ? ('tourn_' . $m['tournament_id']) : ($isSeries ? ('series_' . $m['series_id']) : ('match_' . $m['id']));
+                            $key = $pIdentity . '_' . $scopeKey;
                             if (!isset($matchPerformers[$key])) {
                                 $matchPerformers[$key] = [
+                                    'player_id' => $pidVal,
                                     'name' => $pName,
                                     'event_name' => $tName,
                                     'event_type' => $eType,
@@ -4088,9 +4119,15 @@ switch ($action) {
 
                 $mp['score'] = $mp['bat_runs'] + ($mp['bowl_wickets'] * 25);
                 
-                // Match with registered user profile
-                $uStmt = $pdo->prepare("SELECT id, profile_image, bat_highest, bowl_best_w, bowl_best_r FROM users WHERE LOWER(name) = ? LIMIT 1");
-                $uStmt->execute([strtolower($mp['name'])]);
+                // Match with registered user profile (prefer exact player_id, fallback to name)
+                $mpPid = (int)($mp['player_id'] ?? 0);
+                if ($mpPid > 0) {
+                    $uStmt = $pdo->prepare("SELECT id, profile_image, bat_highest, bowl_best_w, bowl_best_r FROM users WHERE id = ? LIMIT 1");
+                    $uStmt->execute([$mpPid]);
+                } else {
+                    $uStmt = $pdo->prepare("SELECT id, profile_image, bat_highest, bowl_best_w, bowl_best_r FROM users WHERE LOWER(name) = ? LIMIT 1");
+                    $uStmt->execute([strtolower($mp['name'])]);
+                }
                 $u = $uStmt->fetch(PDO::FETCH_ASSOC);
 
                 if ($u) {
@@ -5007,6 +5044,7 @@ switch ($action) {
         }
         break;
 
+    case 'get_team_players':
     case 'get_team_squad':
         try {
             $team_id = isset($_GET['team_id']) ? (int)$_GET['team_id'] : 0;
@@ -5850,6 +5888,7 @@ switch ($action) {
         }
         break;
 
+    case 'tournament_details':
     case 'get_tournament_details':
         try {
             $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -6923,6 +6962,7 @@ switch ($action) {
             }
 
             // Tournament Ownership & Role Permission Enforcement (server session)
+            if ($sub_action === 'change_group') $sub_action = 'assign_group';
             if (in_array($sub_action, ['approve', 'reject', 'lock_squad', 'remove', 'withdraw', 'assign_group'], true)) {
                 requireTournamentOwnerOrAdmin($pdo, $tournament_id, 'Forbidden: Only tournament organizers and administrators can manage teams and rosters.');
             }
