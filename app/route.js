@@ -18102,6 +18102,7 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 };
 
 const mvpStyles = {
+	alabaster_seam: ['Alabaster', '#F6F3EC', '#C81E24'],
 	white_red: ['White & Red', '#FFFFFF', '#DC1E28'],
 	crimson_slash: ['Crimson', '#1A0508', '#EF4444'],
 	cyber_purple: ['VS Card', '#220B4D', '#A3E635'],
@@ -18222,7 +18223,214 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 		ctx.clearRect(0, 0, W, H);
 		ctx.textBaseline = 'alphabetic';
 
-		if (activeStyle === 'white_red') {
+		if (activeStyle === 'alabaster_seam') {
+			// ── FLAGSHIP: ALABASTER SEAM (canvas-design + IPL/ISPL clarity + 360px feed QA) ──
+			const INK = '#121210', RED = '#C81E24', GRAPH = '#928B7F', HAIR = '#CFC8BC', HAIR_L = '#E0DBD1';
+			const bg = ctx.createLinearGradient(0, 0, 0, H);
+			bg.addColorStop(0, '#F6F3EC'); bg.addColorStop(0.72, '#F6F3EC'); bg.addColorStop(1, '#EDE8DE');
+			ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+			// Ultra-subtle archival paper micro-grain
+			ctx.save(); ctx.fillStyle = 'rgba(40,34,26,0.024)';
+			for (let gy = 8; gy < H; gy += 14) {
+				for (let gx = (gy % 28 === 8 ? 6 : 13); gx < W; gx += 18) {
+					if (((gx * 13 + gy * 7) % 11) < 3) ctx.fillRect(gx, gy, 2, 2);
+				}
+			} ctx.restore();
+			// Outer quiet margin frame
+			const M = 68;
+			ctx.strokeStyle = 'rgba(207,200,188,0.8)'; ctx.lineWidth = 1.5;
+			ctx.strokeRect(M, M, W - M * 2, H - M * 2);
+			// Vermilion architectural accent bar top-right
+			ctx.fillStyle = RED; ctx.fillRect(W - M - 14, M, 14, 190);
+			// 22-yard pitch calibration rail (left margin)
+			const railX = M + 26, yTop = 210, yBot = 955;
+			ctx.strokeStyle = HAIR; ctx.lineWidth = 1.2;
+			ctx.beginPath(); ctx.moveTo(railX, yTop); ctx.lineTo(railX, yBot); ctx.stroke();
+			for (let i = 0; i <= 22; i++) {
+				const ty = yTop + (yBot - yTop) * (i / 22);
+				const major = (i === 0 || i === 11 || i === 22);
+				const tw = major ? 14 : (i % 2 === 0 ? 8 : 4);
+				ctx.strokeStyle = i === 11 ? RED : GRAPH;
+				ctx.lineWidth = major ? 2 : 1;
+				ctx.beginPath(); ctx.moveTo(railX - tw / 2, ty); ctx.lineTo(railX + tw / 2, ty); ctx.stroke();
+			}
+			ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+			ctx.font = '400 12px "IBM Plex Mono", monospace'; ctx.fillStyle = GRAPH;
+			ctx.fillText('00', railX + 12, yTop);
+			ctx.font = '700 12px "IBM Plex Mono", monospace'; ctx.fillStyle = RED;
+			ctx.fillText('11', railX + 12, (yTop + yBot) / 2);
+			ctx.font = '400 12px "IBM Plex Mono", monospace'; ctx.fillStyle = GRAPH;
+			ctx.fillText('22 YD', railX + 12, yBot);
+			// Concentric wagon-wheel / 30-yard field arcs
+			const cx = 540, cy = 548, innerR = 222;
+			[[342, HAIR_L, 1.2], [298, HAIR, 1.2], [252, HAIR, 2], [238, 'rgba(200,30,36,0.18)', 1.2]].forEach(([rad, col, lw]) => {
+				ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+				ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+			});
+			// Radial compass degree ticks
+			for (let deg = 0; deg < 360; deg += 15) {
+				const ang = deg * Math.PI / 180;
+				const rIn = (deg % 45 === 0) ? 288 : 293, rOut = 298;
+				ctx.beginPath();
+				ctx.moveTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
+				ctx.lineTo(cx + Math.cos(ang) * rOut, cy + Math.sin(ang) * rOut);
+				ctx.strokeStyle = (deg % 90 === 0) ? RED : 'rgba(146,139,127,0.6)';
+				ctx.lineWidth = (deg % 90 === 0) ? 2 : 1; ctx.stroke();
+			}
+			// Stitched red leather cricket-ball seam arc
+			const seamR = 272;
+			ctx.beginPath(); ctx.arc(cx, cy, seamR, 208 * Math.PI / 180, 334 * Math.PI / 180);
+			ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.stroke();
+			for (let deg = 212; deg < 332; deg += 6) {
+				const ang = deg * Math.PI / 180;
+				[-9, 9].forEach(dr => {
+					const rr = seamR + dr;
+					ctx.beginPath();
+					ctx.moveTo(cx + Math.cos(ang - 0.024) * rr, cy + Math.sin(ang - 0.024) * rr);
+					ctx.lineTo(cx + Math.cos(ang + 0.024) * rr, cy + Math.sin(ang + 0.024) * rr);
+					ctx.strokeStyle = 'rgba(200,30,36,0.78)'; ctx.lineWidth = 2; ctx.stroke();
+				});
+			}
+			// Lower dashed mirror arc
+			for (let deg = 28; deg < 152; deg += 5) {
+				const ang = deg * Math.PI / 180;
+				ctx.beginPath(); ctx.arc(cx, cy, seamR, ang, ang + 0.04);
+				ctx.strokeStyle = 'rgba(146,139,127,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+			}
+			// Architectural hairline crosshair
+			ctx.strokeStyle = 'rgba(207,200,188,0.7)'; ctx.lineWidth = 1.2;
+			ctx.beginPath();
+			ctx.moveTo(cx - 420, cy); ctx.lineTo(cx - innerR - 12, cy);
+			ctx.moveTo(cx + innerR + 12, cy); ctx.lineTo(cx + 420, cy);
+			ctx.stroke();
+			// Pristine alabaster portrait circle
+			ctx.beginPath(); ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+			ctx.fillStyle = '#FCFAF6'; ctx.fill();
+			// Portrait (multiply-blended for default avatar so white BG disappears seamlessly!)
+			ctx.save();
+			ctx.beginPath(); ctx.arc(cx, cy, innerR - 2, 0, Math.PI * 2); ctx.clip();
+			if (photoImg) {
+				if (isDefaultAvatar) ctx.globalCompositeOperation = 'multiply';
+				const boxS = innerR * 1.92;
+				drawPhotoCover(photoImg, cx - boxS / 2, cy - boxS / 2 + 12, boxS, boxS, 0.14);
+				ctx.globalCompositeOperation = 'source-over';
+			} else {
+				ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+				ctx.font = '900 150px "Big Shoulders Display", "Barlow Condensed", sans-serif';
+				ctx.fillText(pInit, cx, cy + 6);
+			}
+			ctx.restore();
+			// Crisp framing ring + vermilion seam nodes
+			ctx.beginPath(); ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+			ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+			[42, 222].forEach(deg => {
+				const ang = deg * Math.PI / 180;
+				const nx = cx + Math.cos(ang) * innerR, ny = cy + Math.sin(ang) * innerR;
+				ctx.beginPath(); ctx.arc(nx, ny, 7, 0, Math.PI * 2);
+				ctx.fillStyle = RED; ctx.fill();
+				ctx.lineWidth = 2; ctx.strokeStyle = '#F6F3EC'; ctx.stroke();
+			});
+			// Top header meta
+			const padX = M + 42;
+			ctx.textBaseline = 'alphabetic';
+			ctx.fillStyle = RED; ctx.fillRect(padX - 16, M + 26, 8, 8);
+			ctx.textAlign = 'left'; ctx.fillStyle = INK;
+			ctx.font = '700 12px "IBM Plex Mono", monospace';
+			ctx.fillText('CRICDEP ARCHIVE  ·  OFFICIAL AWARD', padX, M + 35);
+			ctx.textAlign = 'right'; ctx.fillStyle = GRAPH;
+			ctx.font = '400 12px "IBM Plex Mono", monospace';
+			ctx.fillText(cdPosterTruncateText(ctx, comp, 420), W - M - 38, M + 35);
+			ctx.strokeStyle = INK; ctx.lineWidth = 2;
+			ctx.beginPath(); ctx.moveTo(M + 26, M + 58); ctx.lineTo(W - M - 26, M + 58); ctx.stroke();
+			// Monumental composite headline: "PLAYER  of the  MATCH"
+			const headY = M + 162;
+			const p1 = 'PLAYER ', p2 = 'of the', p3 = ' MATCH';
+			ctx.font = '900 108px "Big Shoulders Display", "Barlow Condensed", Impact, sans-serif';
+			const w1 = ctx.measureText(p1).width;
+			const w3 = ctx.measureText(p3).width;
+			ctx.font = 'italic 400 44px "Instrument Serif", Georgia, serif';
+			const w2 = ctx.measureText(p2).width;
+			let tx = (W - (w1 + w2 + w3 + 12)) / 2;
+			ctx.textAlign = 'left';
+			ctx.font = '900 108px "Big Shoulders Display", "Barlow Condensed", Impact, sans-serif';
+			ctx.fillStyle = INK; ctx.fillText(p1, tx, headY); tx += w1 + 4;
+			ctx.font = 'italic 400 44px "Instrument Serif", Georgia, serif';
+			ctx.fillStyle = RED; ctx.fillText(p2, tx, headY - 22); tx += w2 + 8;
+			ctx.font = '900 108px "Big Shoulders Display", "Barlow Condensed", Impact, sans-serif';
+			ctx.fillStyle = RED; ctx.fillText(p3, tx, headY);
+			// Right side MVP telemetry marker
+			ctx.textAlign = 'left'; ctx.fillStyle = GRAPH;
+			ctx.font = '400 12px "IBM Plex Mono", monospace'; ctx.fillText('MVP', W - M - 88, cy - 30);
+			ctx.fillStyle = RED; ctx.font = '900 72px "Big Shoulders Display", "Barlow Condensed", sans-serif';
+			ctx.fillText(String(ptsNum), W - M - 92, cy + 36);
+			ctx.fillStyle = INK; ctx.font = '700 12px "IBM Plex Mono", monospace'; ctx.fillText('PTS', W - M - 88, cy + 58);
+			// Team label + sculpted player name
+			const nameY = 882;
+			ctx.textAlign = 'center';
+			ctx.font = '700 13px "IBM Plex Mono", monospace';
+			const rTxt = tName || 'OFFICIAL MVP';
+			const rW = Math.min(460, ctx.measureText(rTxt).width);
+			ctx.strokeStyle = RED; ctx.lineWidth = 2;
+			ctx.beginPath();
+			ctx.moveTo(cx - rW / 2 - 48, nameY - 4); ctx.lineTo(cx - rW / 2 - 16, nameY - 4);
+			ctx.moveTo(cx + rW / 2 + 16, nameY - 4); ctx.lineTo(cx + rW / 2 + 48, nameY - 4);
+			ctx.stroke();
+			ctx.fillStyle = RED; ctx.fillText(cdPosterTruncateText(ctx, rTxt, 480), cx, nameY);
+			ctx.fillStyle = INK; ctx.font = '900 94px "Big Shoulders Display", "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, pName, W - M * 2 - 90), cx, nameY + 88);
+			// 4-column hairline statistical strip (zero boxes!)
+			const syTop = 994, syBot = 1148, lx = M + 40, rx = W - M - 40;
+			ctx.strokeStyle = INK; ctx.lineWidth = 2;
+			ctx.beginPath(); ctx.moveTo(lx, syTop); ctx.lineTo(rx, syTop); ctx.moveTo(lx, syBot); ctx.lineTo(rx, syBot); ctx.stroke();
+			const bowlDash = hasBowl ? `${wkts}-${runsCon}` : '—';
+			const statCols = [
+				['BATTING', hasBat ? String(runs) : '—', hasBat ? `(${balls}) · SR ${sr}` : 'DID NOT BAT', true],
+				['BOUNDARIES', hasBat ? String(fours + sixes) : '—', hasBat ? `${fours}×4 · ${sixes}×6` : '—', false],
+				['BOWLING', bowlDash, hasBowl ? `${overs} OV · ECO ${eco}` : 'DID NOT BOWL', false],
+				['MVP IMPACT', String(ptsNum), 'MATCH LEADER', true]
+			];
+			const cw = (rx - lx) / 4;
+			statCols.forEach(([lbl, big, sub, isRed], i) => {
+				const ccx = lx + i * cw + cw / 2;
+				if (i > 0) {
+					ctx.strokeStyle = HAIR; ctx.lineWidth = 1.2;
+					ctx.beginPath(); ctx.moveTo(lx + i * cw, syTop + 18); ctx.lineTo(lx + i * cw, syBot - 18); ctx.stroke();
+				}
+				ctx.textAlign = 'center'; ctx.fillStyle = GRAPH;
+				ctx.font = '700 11.5px "IBM Plex Mono", monospace'; ctx.fillText(lbl, ccx, syTop + 28);
+				ctx.fillStyle = isRed ? RED : INK;
+				ctx.font = '900 72px "Big Shoulders Display", "Barlow Condensed", Impact, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, big, cw - 20), ccx, syTop + 98);
+				ctx.fillStyle = isRed ? INK : GRAPH;
+				ctx.font = '400 11px "IBM Plex Mono", monospace';
+				ctx.fillText(cdPosterTruncateText(ctx, sub, cw - 18), ccx, syTop + 132);
+			});
+			// Match record + verdict
+			ctx.textAlign = 'center'; ctx.fillStyle = INK;
+			ctx.font = '700 18.5px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, matchLine, W - M * 2 - 80), cx, 1184);
+			if (resultLine) {
+				ctx.font = '900 38px "Big Shoulders Display", "Barlow Condensed", Impact, sans-serif';
+				const vFit = cdPosterTruncateText(ctx, resultLine, W - M * 2 - 120);
+				const vw = ctx.measureText(vFit).width;
+				const vy = 1230;
+				ctx.fillStyle = RED;
+				ctx.beginPath(); ctx.arc(cx - vw / 2 - 18, vy - 12, 4.5, 0, Math.PI * 2); ctx.fill();
+				ctx.beginPath(); ctx.arc(cx + vw / 2 + 18, vy - 12, 4.5, 0, Math.PI * 2); ctx.fill();
+				ctx.fillText(vFit, cx, vy);
+			}
+			// Bottom signature rule
+			const fy = H - M - 24;
+			ctx.strokeStyle = HAIR; ctx.lineWidth = 1.2;
+			ctx.beginPath(); ctx.moveTo(lx, fy - 24); ctx.lineTo(rx, fy - 24); ctx.stroke();
+			ctx.textAlign = 'left'; ctx.fillStyle = INK;
+			ctx.font = '900 26px "Big Shoulders Display", "Barlow Condensed", sans-serif';
+			ctx.fillText('CRICDEP', lx, fy + 2);
+			ctx.textAlign = 'right'; ctx.fillStyle = GRAPH;
+			ctx.font = '400 11.5px "IBM Plex Mono", monospace';
+			ctx.fillText(city ? `${city}  ·  4:5` : 'OFFICIAL MATCH MONOGRAPH  ·  4:5', rx, fy);
+
+		} else if (activeStyle === 'white_red') {
 			// ── STYLE 0: IPL/ISPL/ISCL WHITE & RED EDITORIAL ──
 			const bg = ctx.createLinearGradient(0, 0, W, H);
 			bg.addColorStop(0, '#FFFFFF'); bg.addColorStop(0.58, '#F5F5F3'); bg.addColorStop(1, '#ECECE8');
@@ -19225,7 +19433,7 @@ window.openScorecardPosterModal = async (tab = 'mvp') => {
 	const mvpPayload = match ? cdBuildMatchMvpPayload(match) : cdBuildMatchMvpPayload({});
 	const showSwitcher = Boolean(match && mvpPayload);
 	const mode = (tab === 'mvp' && mvpPayload) ? 'mvp' : (match ? 'match' : 'mvp');
-	const defTheme = mode === 'mvp' ? 'white_red' : 'emerald';
+	const defTheme = mode === 'mvp' ? 'alabaster_seam' : 'emerald';
 	const canvas = cdPosterPrepareModal(
 		mode === 'mvp' ? 'Player of the Match · MVP Poster' : 'Match Result Poster',
 		'1080 × 1350 · HD PNG',
