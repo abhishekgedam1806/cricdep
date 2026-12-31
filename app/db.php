@@ -1157,6 +1157,30 @@ try {
         }
     }
 
+    if (!function_exists('cricEnsurePosterTemplatesTable')) {
+        function cricEnsurePosterTemplatesTable($pdo) {
+            static $done = false;
+            if ($done) return;
+            try {
+                $pdo->exec("CREATE TABLE IF NOT EXISTS `poster_templates` (
+                    `id` int(11) NOT NULL AUTO_INCREMENT,
+                    `poster_type` varchar(20) NOT NULL DEFAULT 'mvp',
+                    `name` varchar(80) NOT NULL,
+                    `preset_key` varchar(40) NOT NULL DEFAULT 'mvp_circle_hero',
+                    `bg_image_url` varchar(255) NOT NULL,
+                    `overlay_image_url` varchar(255) DEFAULT NULL,
+                    `layout_json` text DEFAULT NULL,
+                    `priority` int(11) NOT NULL DEFAULT 0,
+                    `status` varchar(20) NOT NULL DEFAULT 'active',
+                    `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+                    PRIMARY KEY (`id`),
+                    KEY `idx_poster_type_status` (`poster_type`,`status`,`priority`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+            } catch (Throwable $ignore) {}
+            $done = true;
+        }
+    }
+
     if (!function_exists('cricDefaultPromoAnnSettings')) {
         function cricDefaultPromoAnnSettings() {
             return [
@@ -1165,6 +1189,7 @@ try {
                 'banners_autoplay_seconds' => '5',
                 'banners_track_clicks' => 'true',
                 'banners_show_arrows' => 'true',
+                'posters_custom_only' => 'false',
                 'announcements_enabled' => 'true',
                 'announcements_display_style' => 'banner',
                 'announcements_show_home' => 'true',

@@ -1207,6 +1207,28 @@ CREATE TABLE IF NOT EXISTS `venues` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `poster_templates`
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE IF NOT EXISTS `poster_templates` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `poster_type` varchar(20) NOT NULL DEFAULT 'mvp',
+  `name` varchar(80) NOT NULL,
+  `preset_key` varchar(40) NOT NULL DEFAULT 'mvp_circle_hero',
+  `bg_image_url` varchar(255) NOT NULL,
+  `overlay_image_url` varchar(255) DEFAULT NULL,
+  `layout_json` text DEFAULT NULL,
+  `priority` int(11) NOT NULL DEFAULT 0,
+  `status` varchar(20) NOT NULL DEFAULT 'active',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_poster_type_status` (`poster_type`,`status`,`priority`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Dumping routines for database 'cricketdep'
 --
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

@@ -17287,6 +17287,21 @@ const squadStyles = {
 };
 let posterSession = 0;
 
+let _cdAdminTplsCache = null;
+let _cdAdminTplsTs = 0;
+const cdFetchAdminPosterTemplates = async () => {
+	if (_cdAdminTplsCache && (Date.now() - _cdAdminTplsTs) < 30000) return _cdAdminTplsCache;
+	try {
+		const res = await fetch(`app/api.php?action=get_poster_templates&_t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json());
+		if (res && res.status === 'success') {
+			_cdAdminTplsCache = { data: Array.isArray(res.data) ? res.data : [], customOnly: Boolean(res.custom_only) };
+			_cdAdminTplsTs = Date.now();
+			return _cdAdminTplsCache;
+		}
+	} catch (_) {}
+	return { data: [], customOnly: false };
+};
+
 const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) => {
 	if (!canvas) return false;
 	const session = posterSession;
@@ -17296,23 +17311,49 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 	const heading = String(team.tournament_name || city || 'CRICDEP CRICKET').toUpperCase();
 	const images = new Map();
 	const load = url => {
+		if (!url) return Promise.resolve(null);
 		if (!images.has(url)) images.set(url, cdPosterLoadImg(url, 4500));
 		return images.get(url);
 	};
-	const [texture, stadium, logo, fallback, pics] = await Promise.all([
+	const [adminPkg, texture, stadium, logo, fallback, pics] = await Promise.all([
+		cdFetchAdminPosterTemplates(),
 		load('assets/images/covers/squad-emerald.png'), load('assets/images/covers/night_stadium.jpg'),
 		load(team.logo), load(DEFAULT_AVATAR),
 		Promise.all(list.map(m => load(window.cricResolvePlayerAvatar(m.profile_image))))
 	]);
 	if (session !== posterSession) return false;
+	const customTeamTpls = (adminPkg?.data || []).filter(t => t.poster_type === 'team');
+	const hideBuiltInTeam = Boolean(adminPkg?.customOnly && customTeamTpls.length);
+	const customTeamMap = new Map(customTeamTpls.map(t => [`custom_${t.id}`, t]));
+	const firstTeamKey = customTeamTpls.length ? `custom_${customTeamTpls[0].id}` : themeKey;
+	const initialTeamKey = (themeKey && (customTeamMap.has(themeKey) || (!hideBuiltInTeam && Object.hasOwn(squadStyles, themeKey)))) ? themeKey : firstTeamKey;
 	const players = list.map((m,i) => ({
 		name: String(m.name || '').trim() || 'Player', img: pics[i] || fallback,
 		role: +m.is_captain === 1 ? 'C' : +m.is_vice_captain === 1 ? 'VC' :
 			+m.is_wicket_keeper === 1 || /keeper/i.test(m.cricket_role || '') ? 'WK' : ''
 	})).sort((a,b) => ['C','VC','WK',''].indexOf(a.role) - ['C','VC','WK',''].indexOf(b.role));
 	const picker = document.getElementById('cd-squad-designs');
-	const draw = key => {
+	const draw = async key => {
 		if (session !== posterSession) return;
+		const customTpl = customTeamMap.get(key);
+		if (customTpl && typeof window.cdDrawCustomPosterTemplate === 'function') {
+			const [bgImg, ovImg] = await Promise.all([load(customTpl.bg_image_url), load(customTpl.overlay_image_url)]);
+			if (session !== posterSession) return;
+			window.cdDrawCustomPosterTemplate(canvas, customTpl, { teamName: tName, city, players }, { bgImg, ovImg, logoImg: logo });
+			if (picker) {
+				picker.querySelectorAll('button').forEach(btn => {
+					const selected = btn.dataset.design === key;
+					btn.setAttribute('aria-pressed', String(selected));
+					btn.classList.toggle('is-active', selected);
+					btn.style.borderColor = selected ? '#22C55E' : 'rgba(255,255,255,0.1)';
+					if (selected) try { btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+				});
+			}
+			const slug = pdfCleanText(tName).replace(/[^A-Za-z0-9]+/g, '-') || 'Team';
+			const cntStr = String(players.length).padStart(2, '0') + (players.length === 1 ? ' PLAYER' : ' PLAYERS');
+			_cdPosterState = { kind: 'team', theme: key, fileName: 'CricketDep_' + slug + '_' + key + '.png', shareTitle: tName + ' Official Squad', shareText: tName + ' · ' + cntStr + ' · CricDep', rerender: draw };
+			return;
+		}
 		const activeTheme = Object.hasOwn(squadStyles,key) ? key : 'emerald';
 		const [,ink,accent] = squadStyles[activeTheme];
 		const album = activeTheme === 'album', lead = activeTheme === 'leaders';
@@ -18090,14 +18131,24 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 			shareTitle:tName+' Official Squad',shareText:tName+' · '+count+' · CricDep',rerender:draw};
 	};
 	picker.replaceChildren();
-	for(const [key,[label,inkCol,accCol]] of Object.entries(squadStyles)){
-		const btn=document.createElement('button');
-		btn.type='button'; btn.dataset.design=key; btn.className='cd-design-chip';
-		btn.innerHTML=`<span class="cd-design-thumb" style="background:linear-gradient(155deg, ${inkCol} 0%, #090D16 100%);"><span class="cd-design-thumb-bar" style="background:${accCol};"></span><span class="cd-design-thumb-dots"><span></span><span></span><span></span></span></span><span class="cd-design-label">${label}</span>`;
-		btn.onclick=()=>draw(key);
+	for (const cTpl of customTeamTpls) {
+		const cKey = `custom_${cTpl.id}`;
+		const btn = document.createElement('button');
+		btn.type = 'button'; btn.dataset.design = cKey; btn.className = 'cd-design-chip';
+		btn.innerHTML = `<span class="cd-design-thumb" style="background:url('${cTpl.bg_image_url.replace(/'/g, "%27")}') center/cover no-repeat #090D16;"></span><span class="cd-design-label">${String(cTpl.name || 'Custom').replace(/[<>&]/g, '')}</span>`;
+		btn.onclick = () => draw(cKey);
 		picker.append(btn);
 	}
-	draw(themeKey);
+	if (!hideBuiltInTeam) {
+		for(const [key,[label,inkCol,accCol]] of Object.entries(squadStyles)){
+			const btn=document.createElement('button');
+			btn.type='button'; btn.dataset.design=key; btn.className='cd-design-chip';
+			btn.innerHTML=`<span class="cd-design-thumb" style="background:linear-gradient(155deg, ${inkCol} 0%, #090D16 100%);"><span class="cd-design-thumb-bar" style="background:${accCol};"></span><span class="cd-design-thumb-dots"><span></span><span></span><span></span></span></span><span class="cd-design-label">${label}</span>`;
+			btn.onclick=()=>draw(key);
+			picker.append(btn);
+		}
+	}
+	await draw(initialTeamKey);
 	return true;
 };
 
@@ -18120,14 +18171,11 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 	canvas.width = W;
 	canvas.height = H;
 	const session = posterSession;
-	const resolvedKey = Object.hasOwn(mvpStyles, themeKey)
-		? themeKey
-		: (themeKey === 'emerald' ? 'split_editorial' : (themeKey === 'scarlet' ? 'crimson_slash' : 'white_red'));
-
 	const defaultAvatarUrl = (typeof DEFAULT_AVATAR !== 'undefined') ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp';
 	const photoSrc = payload.playerPhoto || defaultAvatarUrl;
 	const isDefaultAvatar = /player-default/i.test(String(photoSrc)) || !payload.playerPhoto;
-	const [photoImg, teamImg, stadiumImg, t1Img, t2Img, bgBlackGold, bgRoyalBlue, bgPurpleRing, bgCrimson] = await Promise.all([
+	const [adminPkg, photoImg, teamImg, stadiumImg, t1Img, t2Img, bgBlackGold, bgRoyalBlue, bgPurpleRing, bgCrimson] = await Promise.all([
+		cdFetchAdminPosterTemplates(),
 		cdPosterLoadImg(photoSrc, 1600),
 		payload.teamLogo ? cdPosterLoadImg(payload.teamLogo, 1200) : Promise.resolve(null),
 		cdPosterLoadImg('assets/images/covers/night_stadium.jpg', 1200),
@@ -18139,6 +18187,14 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 		cdPosterLoadImg('assets/images/posters/mvp-crimson.jpg', 1400)
 	]);
 	if (session !== posterSession) return false;
+	const customMvpTpls = (adminPkg?.data || []).filter(t => t.poster_type === 'mvp');
+	const hideBuiltInMvp = Boolean(adminPkg?.customOnly && customMvpTpls.length);
+	const customMvpMap = new Map(customMvpTpls.map(t => [`custom_${t.id}`, t]));
+	const resolvedKey = customMvpMap.has(themeKey)
+		? themeKey
+		: (customMvpTpls.length
+			? `custom_${customMvpTpls[0].id}`
+			: (Object.hasOwn(mvpStyles, themeKey) ? themeKey : (themeKey === 'emerald' ? 'split_editorial' : (themeKey === 'scarlet' ? 'crimson_slash' : 'alabaster_seam'))));
 
 	const pName = String(payload.playerName || 'MVP Player').trim().toUpperCase();
 	const nameParts = pName.split(/\s+/).filter(Boolean);
@@ -18214,9 +18270,30 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 	};
 
 	const picker = document.getElementById('cd-squad-designs');
-	const drawMvp = (styleKey) => {
+	const drawMvp = async (styleKey) => {
 		if (session !== posterSession) return;
-		const activeStyle = Object.hasOwn(mvpStyles, styleKey) ? styleKey : 'broadcast_gold';
+		const customTpl = customMvpMap.get(styleKey);
+		if (customTpl && typeof window.cdDrawCustomPosterTemplate === 'function') {
+			const [bgImg, ovImg] = await Promise.all([
+				cdPosterLoadImg(customTpl.bg_image_url, 3500),
+				customTpl.overlay_image_url ? cdPosterLoadImg(customTpl.overlay_image_url, 2500) : Promise.resolve(null)
+			]);
+			if (session !== posterSession) return;
+			window.cdDrawCustomPosterTemplate(canvas, customTpl, { ...payload, matchLine, resultLine }, { bgImg, ovImg, photoImg, logoImg: teamImg });
+			if (picker) {
+				picker.querySelectorAll('button').forEach(btn => {
+					const selected = btn.dataset.design === styleKey;
+					btn.setAttribute('aria-pressed', String(selected));
+					btn.classList.toggle('is-active', selected);
+					btn.style.borderColor = selected ? '#22C55E' : 'rgba(255,255,255,0.1)';
+					if (selected) try { btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+				});
+			}
+			const slug = pdfCleanText(payload.playerName || 'MVP').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'MVP';
+			_cdPosterState = { kind: 'mvp', theme: styleKey, fileName: `CricketDep_${slug}_${styleKey}.png`, shareTitle: `${payload.playerName} - ${ribbon}`, shareText: `${payload.playerName} (${ptsVal}) on CricDep!`, rerender: (tk) => drawMvp(tk) };
+			return;
+		}
+		const activeStyle = Object.hasOwn(mvpStyles, styleKey) ? styleKey : 'alabaster_seam';
 		const [, , accent] = mvpStyles[activeStyle];
 		canvas.width = W;
 		canvas.height = H;
@@ -19054,15 +19131,25 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 
 	if (picker) {
 		picker.replaceChildren();
-		for (const [key, [label, inkCol, accCol]] of Object.entries(mvpStyles)) {
+		for (const cTpl of customMvpTpls) {
+			const cKey = `custom_${cTpl.id}`;
 			const btn = document.createElement('button');
-			btn.type = 'button'; btn.dataset.design = key; btn.className = 'cd-design-chip';
-			btn.innerHTML = `<span class="cd-design-thumb" style="background:linear-gradient(155deg, ${inkCol} 0%, #090D16 100%);"><span class="cd-design-thumb-bar" style="background:${accCol};"></span><span class="cd-design-thumb-dots"><span></span><span></span><span></span></span></span><span class="cd-design-label">${label}</span>`;
-			btn.onclick = () => drawMvp(key);
+			btn.type = 'button'; btn.dataset.design = cKey; btn.className = 'cd-design-chip';
+			btn.innerHTML = `<span class="cd-design-thumb" style="background:url('${cTpl.bg_image_url.replace(/'/g, "%27")}') center/cover no-repeat #090D16;"></span><span class="cd-design-label">${String(cTpl.name || 'Custom').replace(/[<>&]/g, '')}</span>`;
+			btn.onclick = () => drawMvp(cKey);
 			picker.append(btn);
 		}
+		if (!hideBuiltInMvp) {
+			for (const [key, [label, inkCol, accCol]] of Object.entries(mvpStyles)) {
+				const btn = document.createElement('button');
+				btn.type = 'button'; btn.dataset.design = key; btn.className = 'cd-design-chip';
+				btn.innerHTML = `<span class="cd-design-thumb" style="background:linear-gradient(155deg, ${inkCol} 0%, #090D16 100%);"><span class="cd-design-thumb-bar" style="background:${accCol};"></span><span class="cd-design-thumb-dots"><span></span><span></span><span></span></span></span><span class="cd-design-label">${label}</span>`;
+				btn.onclick = () => drawMvp(key);
+				picker.append(btn);
+			}
+		}
 	}
-	drawMvp(resolvedKey);
+	await drawMvp(resolvedKey);
 	return true;
 };
 
@@ -19094,11 +19181,64 @@ const renderMatchResultPosterToCanvas = async (canvas, match, themeKey) => {
 
 	const l1Url = (match.teamLogos?.[firstBatTrack]) || (firstBatTrack === 0 ? match.team1_logo : match.team2_logo) || '';
 	const l2Url = (match.teamLogos?.[secondBatTrack]) || (secondBatTrack === 0 ? match.team1_logo : match.team2_logo) || '';
-	const [img1, img2] = await Promise.all([cdPosterLoadImg(l1Url), cdPosterLoadImg(l2Url)]);
+	const [adminPkg, img1, img2] = await Promise.all([cdFetchAdminPosterTemplates(), cdPosterLoadImg(l1Url), cdPosterLoadImg(l2Url)]);
 
 	const verdict = (typeof window.formatCricketMatchResult === 'function' && window.formatCricketMatchResult(match)) || match.verdict || (match.winner ? `${match.winner} won` : 'Match Summary');
 	const potm = cdResolveMatchMvp(match, false);
 	const perfs = cdExtractMatchPerformers(match);
+	const customMatchTpls = (adminPkg?.data || []).filter(t => t.poster_type === 'match');
+	const customMatchMap = new Map(customMatchTpls.map(t => [`custom_${t.id}`, t]));
+	const picker = document.getElementById('cd-squad-designs');
+	const effectiveTheme = customMatchMap.has(activeTheme)
+		? activeTheme
+		: (customMatchTpls.length && !themeKey?.startsWith?.('builtin_') && activeTheme === 'emerald' ? `custom_${customMatchTpls[0].id}` : activeTheme);
+
+	if (picker && customMatchTpls.length) {
+		picker.hidden = false;
+		picker.classList.remove('d-none');
+		picker.setAttribute('aria-label', 'Match poster design');
+		picker.replaceChildren();
+		for (const cTpl of customMatchTpls) {
+			const cKey = `custom_${cTpl.id}`;
+			const btn = document.createElement('button');
+			btn.type = 'button'; btn.dataset.design = cKey; btn.className = 'cd-design-chip';
+			btn.innerHTML = `<span class="cd-design-thumb" style="background:url('${cTpl.bg_image_url.replace(/'/g, "%27")}') center/cover no-repeat #090D16;"></span><span class="cd-design-label">${String(cTpl.name || 'Custom').replace(/[<>&]/g, '')}</span>`;
+			btn.onclick = () => renderMatchResultPosterToCanvas(canvas, match, cKey);
+			picker.append(btn);
+		}
+		if (!adminPkg?.customOnly) {
+			const bBtn = document.createElement('button');
+			bBtn.type = 'button'; bBtn.dataset.design = 'builtin_default'; bBtn.className = 'cd-design-chip';
+			bBtn.innerHTML = `<span class="cd-design-thumb" style="background:linear-gradient(155deg,#063B2D 0%,#090D16 100%);"><span class="cd-design-thumb-bar" style="background:#34D399;"></span><span class="cd-design-thumb-dots"><span></span><span></span><span></span></span></span><span class="cd-design-label">Built-in</span>`;
+			bBtn.onclick = () => renderMatchResultPosterToCanvas(canvas, match, _cdPosterState.theme && !String(_cdPosterState.theme).startsWith('custom_') ? _cdPosterState.theme : 'emerald');
+			picker.append(bBtn);
+		}
+		picker.querySelectorAll('button').forEach(b => {
+			const sel = b.dataset.design === effectiveTheme || (!effectiveTheme.startsWith('custom_') && b.dataset.design === 'builtin_default');
+			b.classList.toggle('is-active', sel);
+			b.setAttribute('aria-pressed', String(sel));
+			b.style.borderColor = sel ? '#22C55E' : 'rgba(255,255,255,0.1)';
+		});
+	}
+
+	const customMatch = customMatchMap.get(effectiveTheme);
+	if (customMatch && typeof window.cdDrawCustomPosterTemplate === 'function') {
+		const [bgImg, ovImg] = await Promise.all([
+			cdPosterLoadImg(customMatch.bg_image_url, 3500),
+			customMatch.overlay_image_url ? cdPosterLoadImg(customMatch.overlay_image_url, 2500) : Promise.resolve(null)
+		]);
+		window.cdDrawCustomPosterTemplate(canvas, customMatch, {
+			kind: 'match',
+			team1Name: t1, team1Score: s1, team1Overs: o1,
+			team2Name: t2, team2Score: s2, team2Overs: o2,
+			competition: match.tournament_name || match.venue || 'CricketDep Match Center',
+			resultLine: verdict
+		}, { bgImg, ovImg, t1Img: img1, t2Img: img2 });
+		const slug = pdfCleanText(`${t1}_vs_${t2}`).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Match';
+		_cdPosterState = { kind: 'match', theme: effectiveTheme, fileName: `CricketDep_${slug}_${effectiveTheme}.png`, shareTitle: `${t1} vs ${t2}`, shareText: `${t1} (${s1}) vs ${t2} (${s2}) - ${verdict}`, rerender: (tk) => renderMatchResultPosterToCanvas(canvas, match, tk) };
+		return true;
+	}
+
 	const th = cdPosterBackdrop(ctx, W, H, activeTheme, 'MATCHDAY');
 
 	cdPosterRoundRect(ctx, (W - 360) / 2, 50, 360, 40, 20);
@@ -23648,8 +23788,7 @@ let loadTopPerformersDashboard = () => {
 	if (!container) return;
 	let lu = {};
 	try { lu = JSON.parse(localStorage.getItem("user") || "{}"); } catch (e) {}
-	const uidParam = lu && lu.id ? `&user_id=${parseInt(lu.id, 10)}` : "";
-	fetch("app/api.php?action=get_top_performers&_t=" + Date.now() + uidParam)
+	fetch("app/api.php?action=get_top_performers&_t=" + Date.now())
 		.then(r => r.json())
 		.then(res => {
 			const list = (res && res.status === "success" && Array.isArray(res.data)) ? res.data : [];
@@ -23685,7 +23824,7 @@ let loadTopPerformersDashboard = () => {
 					</div>
 					<div class="mockup-performer-body">
 						<div class="mockup-performer-name">${esc(p.name || 'Player')}</div>
-						<div class="mockup-performer-best">Best: <strong>${hs}*</strong> • ${matches}M</div>
+						<div class="mockup-performer-best">Best: <strong>${hs}${p.bat_highest_not_out === true ? "*" : ""}</strong> • ${matches}M</div>
 						<div class="mockup-performer-stats-box">
 							<div class="mockup-performer-stat-col"><strong>${runs}</strong><small>Runs</small></div>
 							<div class="mockup-performer-stat-col"><strong>${wkts}</strong><small>Wkts</small></div>

@@ -155,6 +155,7 @@ let updateAdminSidebarActive = (url) => {
         "admin_community.html": "#menu-community",
         "admin_announcements.html": "#menu-announcements",
         "admin_banners.html": "#menu-banners",
+        "admin_posters.html": "#menu-posters",
         "admin_reports.html": "#menu-reports",
         "admin_roles.html": "#menu-roles",
         "admin_settings.html": "#menu-settings",
@@ -514,6 +515,10 @@ let loadAdminAnnouncements = () => {
 
 let loadAdminBanners = () => {
     adminView("admin_banners.html", initAdminBanners);
+};
+
+let loadAdminPosters = () => {
+    adminView("admin_posters.html", initAdminPosters);
 };
 
 let loadAdminReports = () => {
@@ -5415,4 +5420,369 @@ function renderSeries360ModalContent(d) {
             ${matches.length ? matches.map(m => `<tr><td>${adminCopyIdPill(m.match_code)}</td><td class="fw-bold">${adminEsc(m.title || (m.team1 + ' vs ' + m.team2))}</td><td class="small">${adminEsc(m.venue || '—')}</td><td><span class="admin-badge ${m.status === 'completed' ? 'active' : 'upcoming'}">${adminEsc(m.status)}</span> ${m.winner ? adminEsc(m.winner) : ''}</td><td><button class="btn-admin-action verify" onclick="bootstrap.Modal.getInstance(document.getElementById('series360Modal'))?.hide(); loadAdminMatches(); setTimeout(()=>openMatch360Modal(${Number(m.id)}),350);">Match 360°</button></td></tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">No matches linked to this series.</td></tr>'}
         </tbody></table></div>
     `;
+}
+
+// ═════════════════════════════════════════════════════════════════
+// ADMIN POSTER STUDIO (Preview-First -> Upload Templates)
+// ═════════════════════════════════════════════════════════════════
+let posterTplRows = [], ptBgValue = '', ptOvValue = '', ptBgImg = null, ptOvImg = null;
+let ptSamplePlayersCount = 7, ptUseDefaultAvatar = true;
+const _ptImgCache = new Map();
+
+function ptLoadImgCached(src) {
+    if (!src) return Promise.resolve(null);
+    if (_ptImgCache.has(src)) return _ptImgCache.get(src);
+    const p = new Promise(resolve => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => resolve(im);
+        im.onerror = () => resolve(null);
+        im.src = src;
+    });
+    _ptImgCache.set(src, p);
+    return p;
+}
+
+async function posterTplRequest(action, body) {
+    const res = await fetch('app/admin-api.php?action=' + action, body ? {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    } : { cache: 'no-store' });
+    const json = await res.json();
+    if (!res.ok || json.status !== 'success') throw new Error(json.message || 'Poster request failed.');
+    return json;
+}
+
+async function initAdminPosters() {
+    const grid = document.getElementById('poster-templates-grid');
+    try {
+        const res = await posterTplRequest('list_poster_templates');
+        posterTplRows = Array.isArray(res.data) ? res.data : [];
+        const sel = document.getElementById('posters-custom-only-select');
+        if (sel) sel.value = res.settings?.posters_custom_only ? 'true' : 'false';
+        renderAdminPosterCards();
+    } catch (e) {
+        if (grid) grid.innerHTML = `<div class="col-12"><div class="alert alert-danger">${adminEsc(e.message)}</div></div>`;
+    }
+}
+
+async function savePosterCustomOnlySetting(val) {
+    try {
+        await posterTplRequest('save_settings', { settings: [{ key: 'posters_custom_only', val: String(val === 'true') }] });
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+function renderAdminPosterCards() {
+    const grid = document.getElementById('poster-templates-grid');
+    if (!grid) return;
+    const q = String(document.getElementById('posters-search-input')?.value || '').trim().toLowerCase();
+    const typeF = document.getElementById('posters-type-filter')?.value || 'all';
+    const statF = document.getElementById('posters-status-filter')?.value || 'all';
+
+    const list = posterTplRows.filter(r =>
+        (!q || String(r.name || '').toLowerCase().includes(q)) &&
+        (typeF === 'all' || r.poster_type === typeF) &&
+        (statF === 'all' || r.status === statF)
+    );
+    if (!list.length) {
+        grid.innerHTML = `<div class="col-12 text-center py-5 text-muted">
+            <i class="fas fa-layer-group fa-2x mb-2 opacity-50"></i>
+            <div class="fw-bold text-dark">No custom poster templates yet</div>
+            <div class="small">Click <strong>+ Add Poster Template</strong> to upload a Canva / Photoshop graphic and preview it live.</div>
+        </div>`;
+        return;
+    }
+    const typeLabels = { mvp: 'MVP Poster', team: 'Team Squad', match: 'Match Result' };
+    grid.innerHTML = list.map(r => {
+        const isLive = r.status === 'active';
+        return `<div class="col-sm-6 col-md-4 col-lg-3">
+            <div class="border rounded-4 overflow-hidden bg-white h-100 d-flex flex-column shadow-sm">
+                <div style="position:relative;aspect-ratio:4/5;background:#0F172A;overflow:hidden;">
+                    <img src="${adminEsc(r.bg_image_url)}" alt="${adminEsc(r.name)}" style="width:100%;height:100%;object-fit:cover;">
+                    <span class="badge position-absolute top-0 start-0 m-2" style="background:rgba(15,23,42,0.85);font-size:10px;">${adminEsc(typeLabels[r.poster_type] || r.poster_type)}</span>
+                    <span class="badge position-absolute top-0 end-0 m-2 ${isLive ? 'bg-success' : 'bg-secondary'}" style="font-size:10px;">${isLive ? 'Live' : 'Draft'}</span>
+                </div>
+                <div class="p-2 flex-grow-1 d-flex flex-column justify-content-between gap-2">
+                    <div>
+                        <div class="fw-bold text-truncate text-dark" style="font-size:13.5px;">${adminEsc(r.name)}</div>
+                        <div class="small text-muted" style="font-size:11px;">Preset: ${adminEsc(r.preset_key)} · Priority ${Number(r.priority || 0)}</div>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-outline-primary flex-fill py-1" style="font-size:11.5px;" onclick="openPosterTemplateEditor(${Number(r.id)})"><i class="fas fa-pen me-1"></i>Edit</button>
+                        <button type="button" class="btn btn-sm ${isLive ? 'btn-outline-secondary' : 'btn-outline-success'} py-1 px-2" style="font-size:11.5px;" onclick="togglePosterTemplateStatus(${Number(r.id)}, '${isLive ? 'inactive' : 'active'}')">${isLive ? 'Pause' : 'Live'}</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" style="font-size:11.5px;" onclick="deletePosterTemplate(${Number(r.id)})"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function populatePosterPresetsSelect(type, selectedKey) {
+    const sel = document.getElementById('pt-preset');
+    if (!sel) return;
+    const opts = (window.CD_POSTER_PRESETS && window.CD_POSTER_PRESETS[type]) || [];
+    sel.innerHTML = opts.map(o => `<option value="${adminEsc(o.key)}">${adminEsc(o.label)}</option>`).join('');
+    if (selectedKey && opts.some(o => o.key === selectedKey)) sel.value = selectedKey;
+}
+
+function onPosterTypeChanged() {
+    const type = document.getElementById('pt-type')?.value || 'mvp';
+    populatePosterPresetsSelect(type);
+    const hint = document.getElementById('pt-dim-hint');
+    if (hint) hint.textContent = type === 'team' ? '1440 × 1800 recommended' : '1080 × 1350 recommended';
+    renderAdminPosterLivePreview();
+}
+
+async function openPosterTemplateEditor(id) {
+    const row = id ? posterTplRows.find(r => Number(r.id) === Number(id)) : null;
+    const form = document.getElementById('poster-tpl-form');
+    if (!form) return;
+    form.reset();
+    form.dataset.id = row ? String(row.id) : '';
+    document.getElementById('poster-tpl-heading').textContent = row ? `Edit Template: ${row.name}` : 'Add Poster Template';
+    document.getElementById('poster-tpl-error').textContent = '';
+
+    const type = row?.poster_type || 'mvp';
+    document.getElementById('pt-name').value = row?.name || '';
+    document.getElementById('pt-type').value = type;
+    populatePosterPresetsSelect(type, row?.preset_key);
+    document.getElementById('pt-priority').value = row ? Number(row.priority || 0) : 10;
+    document.getElementById('pt-status').value = row?.status || 'active';
+
+    let cfg = {};
+    try { cfg = row?.layout_json ? (typeof row.layout_json === 'string' ? JSON.parse(row.layout_json) : row.layout_json) : {}; } catch (_) { cfg = {}; }
+    document.getElementById('pt-text-col').value = cfg.textColor || '#FFFFFF';
+    document.getElementById('pt-accent-col').value = cfg.accentColor || '#FACC15';
+    document.getElementById('pt-shape').value = cfg.photoShape || 'circle';
+    document.getElementById('pt-dim').value = Math.round((cfg.dimAlpha ?? 0.12) * 100);
+    document.getElementById('pt-photo-y').value = Number(cfg.photoY || 0);
+    document.getElementById('pt-text-y').value = Number(cfg.textY || 0);
+    document.getElementById('pt-show-logo').checked = cfg.showLogo !== false;
+    document.getElementById('pt-show-stats').checked = cfg.showStats !== false;
+    document.getElementById('pt-show-verdict').checked = cfg.showVerdict !== false;
+
+    ptBgValue = row?.bg_image_url || '';
+    ptOvValue = row?.overlay_image_url || '';
+    ptBgImg = ptBgValue ? await ptLoadImgCached(ptBgValue) : null;
+    ptOvImg = ptOvValue ? await ptLoadImgCached(ptOvValue) : null;
+
+    const st = document.getElementById('pt-bg-status');
+    if (st) {
+        st.textContent = ptBgValue ? 'Current template image loaded cleanly.' : '';
+        st.classList.toggle('d-none', !ptBgValue);
+    }
+    const badge = document.getElementById('pt-preview-badge');
+    if (badge) badge.textContent = row ? 'EDITING SAVED TEMPLATE' : 'LOCAL LIVE PREVIEW (NOT UPLOADED)';
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('poster-template-modal')).show();
+    renderAdminPosterLivePreview();
+}
+
+async function previewPosterImageInput(input, slot) {
+    const file = input.files?.[0];
+    if (!file) return;
+    const err = document.getElementById('poster-tpl-error');
+    const save = document.getElementById('pt-submit-btn');
+    err.textContent = '';
+    save.disabled = true;
+    try {
+        if (file.size > 10 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            throw new Error('Choose a JPG, PNG or WebP under 10 MB.');
+        }
+        const bmp = await createImageBitmap(file);
+        const type = document.getElementById('pt-type')?.value || 'mvp';
+        const maxW = type === 'team' ? 1440 : 1080;
+        const maxH = type === 'team' ? 1800 : 1350;
+        const scale = Math.min(1, maxW / bmp.width, maxH / bmp.height);
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(bmp.width * scale);
+        cv.height = Math.round(bmp.height * scale);
+        cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+        bmp.close();
+
+        // Keep PNG alpha when uploading transparent overlay PNG
+        const usePng = (slot === 'ov' || file.type === 'image/png');
+        let encoded = usePng ? cv.toDataURL('image/png') : cv.toDataURL('image/webp', 0.84);
+        if (usePng && encoded.length > 2400000) encoded = cv.toDataURL('image/webp', 0.86);
+        if (!usePng && !/^data:image\/webp;/i.test(encoded)) encoded = cv.toDataURL('image/jpeg', 0.85);
+        if (encoded.length > 2600000) throw new Error('Image exceeds 2.5MB after optimization. Export at 1080×1350.');
+
+        const loaded = await ptLoadImgCached(encoded);
+        if (slot === 'ov') {
+            ptOvValue = encoded;
+            ptOvImg = loaded;
+        } else {
+            ptBgValue = encoded;
+            ptBgImg = loaded;
+            const st = document.getElementById('pt-bg-status');
+            if (st) { st.textContent = `Ready locally (${cv.width}×${cv.height}) — previewing live below.`; st.classList.remove('d-none'); }
+        }
+        await renderAdminPosterLivePreview();
+    } catch (e) {
+        err.textContent = e.message || 'Unable to load image.';
+    } finally {
+        save.disabled = false;
+    }
+}
+
+function clearPosterOverlay() {
+    ptOvValue = '';
+    ptOvImg = null;
+    const inp = document.getElementById('pt-ov-file');
+    if (inp) inp.value = '';
+    renderAdminPosterLivePreview();
+}
+
+function toggleAdminPosterSample(kind) {
+    if (kind === 'players') {
+        ptSamplePlayersCount = ptSamplePlayersCount === 7 ? 11 : 7;
+        document.getElementById('pt-sample-pl-lbl').textContent = `${ptSamplePlayersCount} Players`;
+    } else {
+        ptUseDefaultAvatar = !ptUseDefaultAvatar;
+        document.getElementById('pt-sample-av-lbl').textContent = ptUseDefaultAvatar ? 'Default Avatar' : 'Initials Mode';
+    }
+    renderAdminPosterLivePreview();
+}
+
+function collectPosterLayoutJson() {
+    const py = Number(document.getElementById('pt-photo-y')?.value || 0);
+    const ty = Number(document.getElementById('pt-text-y')?.value || 0);
+    const pyL = document.getElementById('pt-py-lbl'); if (pyL) pyL.textContent = String(py);
+    const tyL = document.getElementById('pt-ty-lbl'); if (tyL) tyL.textContent = String(ty);
+    return {
+        textColor: document.getElementById('pt-text-col')?.value || '#FFFFFF',
+        accentColor: document.getElementById('pt-accent-col')?.value || '#FACC15',
+        photoShape: document.getElementById('pt-shape')?.value || 'circle',
+        dimAlpha: Number(document.getElementById('pt-dim')?.value || 12) / 100,
+        photoY: py,
+        textY: ty,
+        showLogo: Boolean(document.getElementById('pt-show-logo')?.checked),
+        showStats: Boolean(document.getElementById('pt-show-stats')?.checked),
+        showVerdict: Boolean(document.getElementById('pt-show-verdict')?.checked)
+    };
+}
+
+async function renderAdminPosterLivePreview() {
+    const canvas = document.getElementById('poster-admin-canvas');
+    if (!canvas || typeof window.cdDrawCustomPosterTemplate !== 'function') return;
+    const type = document.getElementById('pt-type')?.value || 'mvp';
+    const preset = document.getElementById('pt-preset')?.value || '';
+    const layout = collectPosterLayoutJson();
+    const sampleImg = ptUseDefaultAvatar ? await ptLoadImgCached(ADMIN_DEFAULT_USER_AVATAR) : null;
+    const sampleNames = ['Abhi Gedam', 'Rishabh Gedam', 'Harsh Sharma', 'Param Mahajan', 'Tushar Ingole', 'Sweekar Deshmukh', 'Rocky Patil', 'Josh Nair', 'Aarav Kale', 'Rohan Wankhede', 'Vikram Joshi'];
+    const sampleData = {
+        kind: type,
+        teamName: 'Team Tokry',
+        city: 'Nagpur',
+        competition: 'GPL Mega · Season 2026',
+        playerName: 'Abhi Gedam',
+        mvpPoints: 54,
+        runs: 58, balls: 26, fours: 5, sixes: 4, sr: '223.1',
+        battingStat: '58 (26)', battingSub: '5×4 · 4×6 · SR 223.1',
+        bowlingStat: '2/18', bowlingSub: '4.0 OV · ECO 4.50',
+        fieldingStat: '2', wkts: 2, runsCon: 18, overs: '4.0', catches: 1, runouts: 1,
+        team1Name: 'Team Tokry', team1Score: '148/5', team1Overs: '20.0 OV',
+        team2Name: 'World Giants', team2Score: '121/8', team2Overs: '20.0 OV',
+        matchLine: 'TEAM TOKRY 148/5 VS WORLD GIANTS 121/8',
+        resultLine: 'TEAM TOKRY WON BY 27 RUNS',
+        players: sampleNames.slice(0, ptSamplePlayersCount).map((nm, i) => ({
+            name: nm,
+            role: i === 0 ? 'C' : (i === 1 ? 'VC' : (i === 2 ? 'WK' : '')),
+            img: sampleImg
+        }))
+    };
+    window.cdDrawCustomPosterTemplate(canvas, {
+        poster_type: type,
+        preset_key: preset,
+        layout_json: layout
+    }, sampleData, {
+        bgImg: ptBgImg,
+        ovImg: ptOvImg,
+        photoImg: sampleImg,
+        logoImg: null,
+        showGuide: Boolean(document.getElementById('pt-show-guide')?.checked)
+    });
+}
+
+function downloadPosterSafeZoneGuide() {
+    const type = document.getElementById('posters-type-filter')?.value;
+    const activeType = (type === 'team' || type === 'match') ? type : 'mvp';
+    const cv = document.createElement('canvas');
+    window.cdDrawCustomPosterTemplate(cv, { poster_type: activeType, preset_key: '', layout_json: { dimAlpha: 0, showLogo: false, showStats: false, showVerdict: false } }, { players: [] }, { showGuide: true });
+    // Export transparent guide only (redrawn cleanly on transparent sheet)
+    const cleanCv = document.createElement('canvas');
+    cleanCv.width = cv.width; cleanCv.height = cv.height;
+    const c = cleanCv.getContext('2d');
+    c.strokeStyle = '#16A34A'; c.lineWidth = 4; c.setLineDash([14, 10]);
+    c.font = '800 24px Arial, sans-serif'; c.fillStyle = '#16A34A';
+    const mark = (x, y, w, h, t) => { c.strokeRect(x, y, w, h); c.fillText(t, x + 14, y + 34); };
+    if (activeType === 'team') {
+        mark(80, 60, cv.width - 160, 240, 'TEAM HEADER SAFE ZONE');
+        mark(64, 330, cv.width - 128, 1280, 'SQUAD GRID SAFE ZONE');
+        mark(80, 1650, cv.width - 160, 100, 'FOOTER SAFE ZONE');
+    } else {
+        mark(60, 48, cv.width - 120, 170, 'HEADER / AWARD TITLE');
+        mark(260, 240, 560, 620, 'PLAYER PHOTO & NAME');
+        mark(60, 910, cv.width - 120, 170, 'STATS PODS');
+        mark(60, 1130, cv.width - 120, 165, 'MATCH RESULT & FOOTER');
+    }
+    const a = document.createElement('a');
+    a.href = cleanCv.toDataURL('image/png');
+    a.download = `CricDep_${activeType}_SafeZone_Guide_${cv.width}x${cv.height}.png`;
+    a.click();
+}
+
+async function savePosterTemplateSubmit() {
+    const form = document.getElementById('poster-tpl-form');
+    const err = document.getElementById('poster-tpl-error');
+    const save = document.getElementById('pt-submit-btn');
+    err.textContent = '';
+    if (!ptBgValue) {
+        err.textContent = 'Please select a blank background PNG, JPG, or WebP first.';
+        return;
+    }
+    save.disabled = true;
+    try {
+        const id = Number(form.dataset.id || 0);
+        await posterTplRequest(id ? 'update_poster_template' : 'create_poster_template', {
+            id,
+            name: document.getElementById('pt-name').value.trim(),
+            poster_type: document.getElementById('pt-type').value,
+            preset_key: document.getElementById('pt-preset').value,
+            bg_image_url: ptBgValue,
+            overlay_image_url: ptOvValue,
+            layout_json: collectPosterLayoutJson(),
+            priority: Number(document.getElementById('pt-priority').value || 0),
+            status: document.getElementById('pt-status').value
+        });
+        bootstrap.Modal.getInstance(document.getElementById('poster-template-modal'))?.hide();
+        await initAdminPosters();
+    } catch (e) {
+        err.textContent = e.message || 'Unable to save template.';
+    } finally {
+        save.disabled = false;
+    }
+}
+
+async function togglePosterTemplateStatus(id, status) {
+    try {
+        await posterTplRequest('toggle_poster_template_status', { id, status });
+        await initAdminPosters();
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+async function deletePosterTemplate(id) {
+    if (!confirm('Move this poster template to deleted archive?')) return;
+    try {
+        await posterTplRequest('delete_poster_template', { id });
+        await initAdminPosters();
+    } catch (e) {
+        alert(e.message);
+    }
 }

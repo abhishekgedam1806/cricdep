@@ -861,6 +861,108 @@ switch ($action) {
         }
         break;
 
+    case 'list_poster_templates':
+    case 'create_poster_template':
+    case 'update_poster_template':
+    case 'toggle_poster_template_status':
+    case 'delete_poster_template':
+        try {
+            if (function_exists('cricEnsurePosterTemplatesTable')) cricEnsurePosterTemplatesTable($pdo);
+            if ($action === 'list_poster_templates') {
+                $rows = $pdo->query("SELECT * FROM `poster_templates` ORDER BY priority DESC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
+                $cfg = function_exists('cricGetSystemSettingsMap')
+                    ? cricGetSystemSettingsMap($pdo, function_exists('cricDefaultPromoAnnSettings') ? cricDefaultPromoAnnSettings() : [])
+                    : [];
+                echo json_encode([
+                    'status' => 'success',
+                    'data' => $rows,
+                    'settings' => ['posters_custom_only' => ($cfg['posters_custom_only'] ?? 'false') === 'true']
+                ]);
+                break;
+            }
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')) {
+                throw new InvalidArgumentException('Expected a JSON submission.');
+            }
+            $data = json_decode(file_get_contents('php://input'), true);
+            $id = (int)($data['id'] ?? 0);
+            if ($action !== 'create_poster_template' && $id < 1) {
+                throw new InvalidArgumentException('Choose a poster template.');
+            }
+            if ($action === 'delete_poster_template') {
+                adminSnapshotRowAndDelete($pdo, 'poster_templates', $id, 'poster_template', 'name', 'CD-PT', $authAdminUser['id'] ?? null);
+            } elseif ($action === 'toggle_poster_template_status') {
+                $stVal = strtolower(trim((string)($data['status'] ?? 'active')));
+                if (!in_array($stVal, ['active', 'inactive'], true)) throw new InvalidArgumentException('Invalid status.');
+                $pdo->prepare("UPDATE `poster_templates` SET status = ? WHERE id = ?")->execute([$stVal, $id]);
+            } else {
+                $name = trim((string)($data['name'] ?? ''));
+                $pType = strtolower(trim((string)($data['poster_type'] ?? 'mvp')));
+                $preset = trim((string)($data['preset_key'] ?? 'mvp_circle_hero'));
+                $status = strtolower(trim((string)($data['status'] ?? 'active')));
+                $priority = (int)($data['priority'] ?? 0);
+                if ($name === '' || mb_strlen($name) > 80) throw new InvalidArgumentException('Enter a template name (max 80 chars).');
+                if (!in_array($pType, ['mvp', 'team', 'match'], true)) throw new InvalidArgumentException('Invalid poster category.');
+                if (!preg_match('/^[a-z0-9_]{3,40}$/', $preset)) throw new InvalidArgumentException('Invalid layout preset.');
+                if (!in_array($status, ['active', 'inactive'], true) || abs($priority) > 9999) throw new InvalidArgumentException('Invalid status or priority.');
+
+                $savePosterImg = static function ($raw, $prefix, $required = true) {
+                    $raw = trim((string)$raw);
+                    if ($raw === '') {
+                        if ($required) throw new InvalidArgumentException('Upload a background image.');
+                        return null;
+                    }
+                    if (preg_match('/^uploads\/posters\/[A-Za-z0-9._-]+\.(?:webp|png|jpe?g)$/i', $raw)) {
+                        return $raw;
+                    }
+                    if (filter_var($raw, FILTER_VALIDATE_URL) && in_array(parse_url($raw, PHP_URL_SCHEME), ['http', 'https'], true) && strlen($raw) <= 255) {
+                        return $raw;
+                    }
+                    if (!preg_match('/^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+\/=]+)$/i', $raw, $m)) {
+                        throw new InvalidArgumentException('Image must be PNG, JPG, or WebP.');
+                    }
+                    $bytes = base64_decode($m[2], true);
+                    $size = $bytes ? @getimagesizefromstring($bytes) : false;
+                    if (!$size || !in_array($size[2], [IMAGETYPE_WEBP, IMAGETYPE_JPEG, IMAGETYPE_PNG], true) || strlen($bytes) > 2621440 || $size[0] > 2400 || $size[1] > 2800) {
+                        throw new InvalidArgumentException('Invalid poster image (max 2.5MB, up to 2400×2800px).');
+                    }
+                    $dir = dirname(__DIR__) . '/uploads/posters';
+                    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
+                        throw new InvalidArgumentException('Server cannot create uploads/posters folder.');
+                    }
+                    $ext = strtolower($m[1]) === 'jpeg' ? 'jpg' : strtolower($m[1]);
+                    $fname = 'poster_' . $prefix . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+                    if (@file_put_contents($dir . '/' . $fname, $bytes) === false) {
+                        throw new InvalidArgumentException('Failed to write image file.');
+                    }
+                    return 'uploads/posters/' . $fname;
+                };
+
+                $bgPath = $savePosterImg($data['bg_image_url'] ?? '', 'bg', true);
+                $ovPath = $savePosterImg($data['overlay_image_url'] ?? '', 'ov', false);
+                $layoutRaw = $data['layout_json'] ?? '{}';
+                if (is_array($layoutRaw)) {
+                    $layoutJson = json_encode($layoutRaw);
+                } else {
+                    json_decode((string)$layoutRaw);
+                    $layoutJson = (json_last_error() === JSON_ERROR_NONE) ? (string)$layoutRaw : '{}';
+                }
+
+                $vals = [$pType, $name, $preset, $bgPath, $ovPath, $layoutJson, $priority, $status];
+                if ($action === 'create_poster_template') {
+                    $pdo->prepare("INSERT INTO `poster_templates`(poster_type,name,preset_key,bg_image_url,overlay_image_url,layout_json,priority,status) VALUES (?,?,?,?,?,?,?,?)")->execute($vals);
+                    $id = $pdo->lastInsertId();
+                } else {
+                    $vals[] = $id;
+                    $pdo->prepare("UPDATE `poster_templates` SET poster_type=?,name=?,preset_key=?,bg_image_url=?,overlay_image_url=?,layout_json=?,priority=?,status=? WHERE id=?")->execute($vals);
+                }
+            }
+            logAdminAction($pdo, $action . ' #' . $id);
+            echo json_encode(['status' => 'success', 'id' => $id]);
+        } catch (Throwable $e) {
+            echo json_encode(['status' => 'error', 'message' => $e instanceof InvalidArgumentException ? $e->getMessage() : 'Unable to save poster template.']);
+        }
+        break;
+
     case 'list_reports':
         try {
             $stmt = $pdo->query("SELECT id, type, item_id, description, reported_by, status, created_at FROM reports ORDER BY id DESC");

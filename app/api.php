@@ -1987,6 +1987,27 @@ switch ($action) {
         }
         break;
 
+    case 'get_poster_templates':
+        try {
+            if (function_exists('cricEnsurePosterTemplatesTable')) cricEnsurePosterTemplatesTable($pdo);
+            $pType = strtolower(trim((string)($_GET['type'] ?? '')));
+            $cfg = function_exists('cricGetSystemSettingsMap')
+                ? cricGetSystemSettingsMap($pdo, function_exists('cricDefaultPromoAnnSettings') ? cricDefaultPromoAnnSettings() : [])
+                : [];
+            $customOnly = ($cfg['posters_custom_only'] ?? 'false') === 'true';
+            if (in_array($pType, ['mvp', 'team', 'match'], true)) {
+                $st = $pdo->prepare("SELECT id,poster_type,name,preset_key,bg_image_url,overlay_image_url,layout_json,priority FROM `poster_templates` WHERE status='active' AND poster_type=? ORDER BY priority DESC, id DESC");
+                $st->execute([$pType]);
+            } else {
+                $st = $pdo->query("SELECT id,poster_type,name,preset_key,bg_image_url,overlay_image_url,layout_json,priority FROM `poster_templates` WHERE status='active' ORDER BY priority DESC, id DESC");
+            }
+            $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+            echo json_encode(['status' => 'success', 'custom_only' => $customOnly, 'data' => $rows], JSON_UNESCAPED_SLASHES);
+        } catch (Throwable $e) {
+            echo json_encode(['status' => 'success', 'custom_only' => false, 'data' => []]);
+        }
+        break;
+
     case 'list_cricket_roles':
     case 'search_cricket_roles':
     case 'submit_cricket_role':
@@ -3991,7 +4012,7 @@ switch ($action) {
 
     case 'get_top_performers':
         try {
-            $currentUserId = isset($_GET['current_user_id']) ? (int)$_GET['current_user_id'] : 0;
+            $currentUserId = (int)($_SESSION['user_id'] ?? 0);
             $filter = isset($_GET['filter']) ? trim($_GET['filter']) : 'all'; // 'all', 'tournament', 'single'
 
             // 1. Extract player performances directly from completed matches (Tournament, Bilateral Series & Single matches)
@@ -4014,8 +4035,8 @@ switch ($action) {
                             $pName = trim($p['playerName'] ?? $p['name'] ?? '');
                             if (!$pName) continue;
                             $runs = (int)($p['runScored'] ?? $p['runs'] ?? 0);
-                            $wkts = (int)($p['wicketsTaken'] ?? $p['wickets'] ?? 0);
-                            $bw = (int)($p['wicketsTaken'] ?? $p['wickets'] ?? 0);
+                            $wkts = (int)($p['wicketTaken'] ?? $p['wicketsTaken'] ?? $p['wickets'] ?? 0);
+                            $bw = $wkts;
                             $br = (int)($p['runGiven'] ?? $p['runsGiven'] ?? $p['bowlingRuns'] ?? 0);
 
                             // Only track players who actually scored runs or took wickets
@@ -4032,6 +4053,7 @@ switch ($action) {
                                     'bat_runs' => 0,
                                     'bowl_wickets' => 0,
                                     'bat_highest' => 0,
+                                    'bat_highest_not_out' => false,
                                     'bowl_best_w' => 0,
                                     'bowl_best_r' => 0,
                                     'matches_count' => 0
@@ -4039,8 +4061,13 @@ switch ($action) {
                             }
                             $matchPerformers[$key]['bat_runs'] += $runs;
                             $matchPerformers[$key]['bowl_wickets'] += $wkts;
-                            if ($runs > $matchPerformers[$key]['bat_highest']) {
+                            $batStatus = strtolower(trim((string)($p['status'] ?? '')));
+                            $notOut = empty($p['gotOut']) && in_array($batStatus, ['not out', 'playing', 'retired hurt'], true);
+                            // When scores are equal, prefer the unbeaten innings.
+                            if ($runs > $matchPerformers[$key]['bat_highest'] ||
+                                ($runs === $matchPerformers[$key]['bat_highest'] && $notOut)) {
                                 $matchPerformers[$key]['bat_highest'] = $runs;
+                                $matchPerformers[$key]['bat_highest_not_out'] = $notOut;
                             }
                             if ($bw > $matchPerformers[$key]['bowl_best_w']) {
                                 $matchPerformers[$key]['bowl_best_w'] = $bw;
@@ -4071,6 +4098,7 @@ switch ($action) {
                     $mp['profile_image'] = $u['profile_image'];
                     if ($mp['bat_highest'] == 0 && !empty($u['bat_highest'])) {
                         $mp['bat_highest'] = (int)$u['bat_highest'];
+                        $mp['bat_highest_not_out'] = false;
                     }
                     if ($mp['bowl_best_w'] == 0 && !empty($u['bowl_best_w'])) {
                         $mp['bowl_best_w'] = (int)$u['bowl_best_w'];
@@ -4107,6 +4135,7 @@ switch ($action) {
                         'bat_runs' => (int)$fu['bat_runs'],
                         'bowl_wickets' => (int)$fu['bowl_wickets'],
                         'bat_highest' => (int)$fu['bat_highest'],
+                        'bat_highest_not_out' => false,
                         'bowl_best_w' => (int)$fu['bowl_best_w'],
                         'bowl_best_r' => (int)$fu['bowl_best_r'],
                         'matches_count' => 1,
