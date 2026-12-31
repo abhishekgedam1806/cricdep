@@ -17232,11 +17232,15 @@ const cdPosterPrepareModal = (title, subtitle, showSwitcher = false, activeSwitc
 	const btnMatch = document.getElementById('cd-sw-match');
 	posterSession++;
 	const squad = activeSwitch === 'team';
-	document.getElementById('cd-poster-themes').classList.toggle('d-none',squad);
+	const isMvpMode = activeSwitch === 'mvp';
+	const showStrip = squad || isMvpMode;
+	const themesEl = document.getElementById('cd-poster-themes');
+	if (themesEl) themesEl.classList.toggle('d-none', showStrip);
 	const picker = document.getElementById('cd-squad-designs');
 	if (picker) {
-		picker.hidden = !squad;
-		picker.classList.toggle('d-none', !squad);
+		picker.hidden = !showStrip;
+		picker.classList.toggle('d-none', !showStrip);
+		picker.setAttribute('aria-label', squad ? 'Squad design' : 'MVP poster design');
 		picker.replaceChildren();
 	}
 	el.querySelectorAll('.modal-footer button').forEach(b=>b.disabled=squad);
@@ -18096,164 +18100,686 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 	return true;
 };
 
+const mvpStyles = {
+	broadcast_gold: ['Broadcast', '#0B1730', '#F59E0B'],
+	split_editorial: ['Editorial', '#063B2D', '#C6FF1E'],
+	crimson_slash: ['Crimson', '#1A0508', '#EF4444'],
+	cyber_purple: ['VS Card', '#220B4D', '#A3E635'],
+	official_blue: ['Royal Blue', '#05163B', '#FACC15'],
+	black_gold: ['Black Gold', '#08080A', '#F5C542'],
+	stadium_circle: ['Purple Ring', '#3D0A6E', '#FACC15']
+};
+
 const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 	if (!canvas || !canvas.getContext || !payload) return false;
 	const ctx = canvas.getContext('2d');
 	const W = 1080, H = 1350;
 	canvas.width = W;
 	canvas.height = H;
-	const activeTheme = themeKey || _cdPosterState.theme || 'gold';
+	const session = posterSession;
+	const resolvedKey = Object.hasOwn(mvpStyles, themeKey)
+		? themeKey
+		: (themeKey === 'emerald' ? 'split_editorial' : (themeKey === 'scarlet' ? 'crimson_slash' : 'broadcast_gold'));
 
-	const photoImg = await cdPosterLoadImg(payload.playerPhoto || (typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp'), 1600);
-	const teamImg = payload.teamLogo ? await cdPosterLoadImg(payload.teamLogo, 1200) : null;
-	const th = cdPosterBackdrop(ctx, W, H, activeTheme, 'MVP');
+	const defaultAvatarUrl = (typeof DEFAULT_AVATAR !== 'undefined') ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp';
+	const [photoImg, teamImg, stadiumImg, t1Img, t2Img] = await Promise.all([
+		cdPosterLoadImg(payload.playerPhoto || defaultAvatarUrl, 1600),
+		payload.teamLogo ? cdPosterLoadImg(payload.teamLogo, 1200) : Promise.resolve(null),
+		cdPosterLoadImg('assets/images/covers/night_stadium.jpg', 1200),
+		payload.team1Logo ? cdPosterLoadImg(payload.team1Logo, 800) : Promise.resolve(null),
+		payload.team2Logo ? cdPosterLoadImg(payload.team2Logo, 800) : Promise.resolve(null)
+	]);
+	if (session !== posterSession) return false;
 
-	const ribbon = String(payload.badgeTitle || 'PLAYER OF THE MATCH · MVP').toUpperCase();
-	ctx.font = '800 17px "Ubuntu Sans", Arial, sans-serif';
-	const rW = Math.min(W - 140, ctx.measureText(ribbon).width + 58);
-	cdPosterRoundRect(ctx, (W - rW) / 2, 50, rW, 40, 20);
-	ctx.fillStyle = th.pillBg;
-	ctx.fill();
-	ctx.fillStyle = th.pillFg;
-	ctx.textAlign = 'center';
-	ctx.textBaseline = 'middle';
-	ctx.fillText(cdPosterTruncateText(ctx, ribbon, rW - 24), W / 2, 70.5);
+	const pName = String(payload.playerName || 'MVP Player').trim().toUpperCase();
+	const nameParts = pName.split(/\s+/).filter(Boolean);
+	const firstLine = nameParts.length > 1 ? nameParts[0] : pName;
+	const secondLine = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+	const tName = String(payload.teamName || '').trim().toUpperCase();
+	const comp = String(payload.competition || 'CRICDEP OFFICIAL AWARD').trim().toUpperCase();
+	const city = String(payload.city || '').trim().toUpperCase();
+	const ptsNum = Math.round(Number(payload.mvpPoints) || 0);
+	const ptsVal = `${ptsNum} MVP POINTS`;
+	const ribbon = String(payload.badgeTitle || 'PLAYER OF THE MATCH').toUpperCase().replace(/\s*·\s*MVP$/i, '').trim() || 'PLAYER OF THE MATCH';
+	const matchLine = String(payload.matchLine || comp).toUpperCase();
+	const resultLine = String(payload.resultLine || '').toUpperCase();
+	const pInit = nameParts.slice(0, 2).map(w => w[0]).join('') || 'M';
+	const tmBg = (typeof window.getTeamBadgeColor === 'function') ? window.getTeamBadgeColor(payload.teamName || 'Team') : '#006837';
+	const tmInit = (typeof getTeamInitials === 'function') ? getTeamInitials(payload.teamName || 'TM') : (tName.slice(0, 2) || 'TM');
 
-	ctx.textBaseline = 'alphabetic';
-	ctx.fillStyle = '#CBD5E1';
-	ctx.font = '700 21px "Ubuntu Sans", Arial, sans-serif';
-	ctx.fillText(cdPosterTruncateText(ctx, payload.competition || 'CRICKETDEP OFFICIAL AWARD', W - 96), W / 2, 126);
+	const hasBat = Boolean(payload.battingStat && payload.battingStat !== '—');
+	const hasBowl = Boolean(payload.bowlingStat && payload.bowlingStat !== '—');
+	const hasField = Boolean(payload.fieldingStat && payload.fieldingStat !== '0' && payload.fieldingStat !== '—');
+	const runs = payload.runs ?? 0;
+	const balls = payload.balls ?? 0;
+	const fours = payload.fours ?? 0;
+	const sixes = payload.sixes ?? 0;
+	const sr = payload.sr ?? (balls > 0 ? ((runs * 100) / balls).toFixed(1) : '0.0');
+	const wkts = payload.wkts ?? 0;
+	const runsCon = payload.runsCon ?? 0;
+	const overs = payload.overs ?? 0;
+	const eco = payload.eco ?? '0.00';
+	const fieldTotal = (payload.catches ?? 0) + (payload.runouts ?? 0) + (payload.stumpings ?? 0);
 
-	// Championship Laurel Arcs + Portrait Ring
-	ctx.save();
-	ctx.beginPath();
-	ctx.arc(W / 2, 326, 158, 0.25 * Math.PI, 0.75 * Math.PI, true);
-	ctx.strokeStyle = th.accentBorder;
-	ctx.lineWidth = 6;
-	ctx.stroke();
-
-	ctx.beginPath();
-	ctx.arc(W / 2, 326, 145, 0, Math.PI * 2);
-	ctx.strokeStyle = th.accentSoft;
-	ctx.lineWidth = 14;
-	ctx.stroke();
-	ctx.restore();
-
-	const pInit = String(payload.playerName || 'M').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || 'M';
-	cdPosterDrawCircleMedia(ctx, photoImg, W / 2, 326, 130, pInit, '#1E293B', th.accent, 7);
-
-	if (payload.teamName) {
-		const tmBg = (typeof window.getTeamBadgeColor === 'function') ? window.getTeamBadgeColor(payload.teamName) : '#006837';
-		const tmInit = (typeof getTeamInitials === 'function') ? getTeamInitials(payload.teamName) : payload.teamName.slice(0, 2);
-		cdPosterDrawCircleMedia(ctx, teamImg, W / 2 + 102, 416, 35, tmInit, tmBg, '#FFFFFF', 4);
-	}
-
-	// Bold Hero Name + Team Pill
-	ctx.textAlign = 'center';
-	ctx.fillStyle = '#FFFFFF';
-	ctx.font = '800 54px "Ubuntu Sans", Arial, sans-serif';
-	ctx.fillText(cdPosterTruncateText(ctx, payload.playerName || 'MVP Player', W - 110), W / 2, 526);
-
-	if (payload.teamName) {
-		ctx.font = '700 23px "Ubuntu Sans", Arial, sans-serif';
-		const tw = Math.min(620, ctx.measureText(payload.teamName).width + 54);
-		cdPosterRoundRect(ctx, (W - tw) / 2, 548, tw, 40, 20);
-		ctx.fillStyle = th.accentSoft;
-		ctx.fill();
-		ctx.strokeStyle = th.accentBorder;
-		ctx.lineWidth = 1.5;
-		ctx.stroke();
-		ctx.fillStyle = th.mint;
-		ctx.textBaseline = 'middle';
-		ctx.fillText(cdPosterTruncateText(ctx, payload.teamName, tw - 24), W / 2, 568.5);
-	}
-
-	// MVP Points Gradient Pill
-	ctx.textBaseline = 'alphabetic';
-	const ptsVal = `${Math.round(Number(payload.mvpPoints) || 0)} MVP POINTS`;
-	ctx.font = '800 32px "Ubuntu Sans", Arial, sans-serif';
-	const pw = Math.max(330, ctx.measureText(ptsVal).width + 78);
-	cdPosterRoundRect(ctx, (W - pw) / 2, 614, pw, 64, 32);
-	const mvpGrad = ctx.createLinearGradient((W - pw) / 2, 614, (W + pw) / 2, 678);
-	mvpGrad.addColorStop(0, th.accentDark);
-	mvpGrad.addColorStop(1, th.accent);
-	ctx.fillStyle = mvpGrad;
-	ctx.fill();
-	ctx.fillStyle = th.pillFg;
-	ctx.textBaseline = 'middle';
-	ctx.fillText(ptsVal, W / 2, 647);
-
-	// Dynamic Non-Empty High-Impact Cards (No blank "—" cards!)
-	const cards = [];
-	if (payload.battingStat && payload.battingStat !== '—') cards.push(['BATTING', payload.battingStat, payload.battingSub || '', '#4ADE80']);
-	if (payload.bowlingStat && payload.bowlingStat !== '—') cards.push(['BOWLING', payload.bowlingStat, payload.bowlingSub || '', '#F87171']);
-	if (payload.fieldingStat && payload.fieldingStat !== '0' && payload.fieldingStat !== '—') cards.push(['FIELDING', payload.fieldingStat, payload.fieldingSub || '', '#38BDF8']);
-	if (payload.impactStat) cards.push(['MATCH IMPACT', payload.impactStat, payload.impactSub || 'Top Performer', th.mint]);
-	while (cards.length < 2) cards.push(['PERFORMANCE', `${Math.round(Number(payload.mvpPoints) || 0)} PTS`, 'All-Round Match Contribution', th.mint]);
-
-	const visibleCards = cards.slice(0, 4);
-	const cardTop = visibleCards.length <= 2 ? 752 : 716;
-	const cH = visibleCards.length <= 2 ? 190 : 152;
-	const cW = (W - 96 - 24) / 2;
-
-	visibleCards.forEach(([lbl, big, sub, accent], i) => {
-		const isSingleLast = (visibleCards.length === 3 && i === 2);
-		const col = isSingleLast ? 0 : (i % 2);
-		const row = isSingleLast ? 1 : Math.floor(i / 2);
-		const boxW = isSingleLast ? (W - 96) : cW;
-		const cx = 48 + col * (cW + 24);
-		const cy = cardTop + row * (cH + 20);
-
-		cdPosterRoundRect(ctx, cx, cy, boxW, cH, 20);
-		ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-		ctx.fill();
-		ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-		ctx.lineWidth = 1.5;
-		ctx.stroke();
-
-		ctx.fillStyle = accent;
-		ctx.fillRect(cx + 24, cy + 20, 48, 5);
-
-		ctx.textBaseline = 'alphabetic';
-		ctx.textAlign = 'left';
-		ctx.fillStyle = '#94A3B8';
-		ctx.font = '800 16px "Ubuntu Sans", Arial, sans-serif';
-		ctx.fillText(lbl, cx + 24, cy + 48);
-
-		ctx.fillStyle = '#FFFFFF';
-		ctx.font = '800 38px "Ubuntu Sans", Arial, sans-serif';
-		ctx.fillText(cdPosterTruncateText(ctx, big, boxW - 48), cx + 24, cy + (visibleCards.length <= 2 ? 108 : 96));
-
-		ctx.fillStyle = '#CBD5E1';
-		ctx.font = '600 18px "Ubuntu Sans", Arial, sans-serif';
-		ctx.fillText(cdPosterTruncateText(ctx, sub, boxW - 48), cx + 24, cy + (visibleCards.length <= 2 ? 148 : 128));
-	});
-
-	// Context Footer Banner
-	cdPosterRoundRect(ctx, 48, 1086, W - 96, 130, 20);
-	ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-	ctx.fill();
-	ctx.strokeStyle = th.accentBorder;
-	ctx.lineWidth = 1.5;
-	ctx.stroke();
-
-	ctx.textAlign = 'center';
-	ctx.fillStyle = '#E2E8F0';
-	ctx.font = '700 24px "Ubuntu Sans", Arial, sans-serif';
-	ctx.fillText(cdPosterTruncateText(ctx, payload.matchLine || payload.competition || 'Official CricketDep Performance', W - 140), W / 2, 1138);
-	ctx.fillStyle = th.mint;
-	ctx.font = '800 22px "Ubuntu Sans", Arial, sans-serif';
-	ctx.fillText(cdPosterTruncateText(ctx, payload.resultLine || '', W - 140), W / 2, 1184);
-
-	const slug = pdfCleanText(payload.playerName || 'MVP').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'MVP';
-	_cdPosterState = {
-		kind: 'mvp',
-		theme: activeTheme,
-		fileName: `CricketDep_${slug}_MVP_Poster.png`,
-		shareTitle: `${payload.playerName} - ${ribbon}`,
-		shareText: `${payload.playerName} (${ptsVal}) on CricketDep!`,
-		rerender: (tk) => renderMvpPosterToCanvas(canvas, payload, tk)
+	const drawPhotoCover = (img, x, y, w, h, topBias = 0.14) => {
+		if (!img || !img.naturalWidth) return;
+		const iw = img.naturalWidth, ih = img.naturalHeight;
+		const sc = Math.max(w / iw, h / ih);
+		const sw = w / sc, sh = h / sc;
+		const sx = Math.max(0, (iw - sw) / 2);
+		const sy = Math.max(0, Math.min(ih - sh, (ih - sh) * topBias));
+		ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
 	};
+
+	const drawClubCircle = (cx, cy, r, ringCol = '#FACC15', bgCol = '#0B1220') => {
+		ctx.save();
+		ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+		ctx.fillStyle = teamImg ? '#FFFFFF' : bgCol; ctx.fill();
+		if (teamImg && teamImg.naturalWidth > 0) {
+			ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r - 4, 0, Math.PI * 2); ctx.clip();
+			drawPhotoCover(teamImg, cx - (r - 4), cy - (r - 4), (r - 4) * 2, (r - 4) * 2, 0.5);
+			ctx.restore();
+		} else {
+			ctx.fillStyle = ringCol; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			ctx.font = `900 ${Math.round(r * 0.72)}px "Barlow Condensed", Impact, sans-serif`;
+			ctx.fillText(tmInit, cx, cy + 2);
+		}
+		ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+		ctx.lineWidth = 4; ctx.strokeStyle = ringCol; ctx.stroke();
+		ctx.restore();
+	};
+
+	const drawSkewBar = (cx, y, w, h, skew, bg, text, fg, font) => {
+		ctx.save();
+		ctx.beginPath();
+		ctx.moveTo(cx - w / 2 + skew, y);
+		ctx.lineTo(cx + w / 2 + skew, y);
+		ctx.lineTo(cx + w / 2 - skew, y + h);
+		ctx.lineTo(cx - w / 2 - skew, y + h);
+		ctx.closePath();
+		ctx.fillStyle = bg; ctx.fill();
+		ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+		ctx.font = font;
+		ctx.fillText(cdPosterTruncateText(ctx, text, w - 36), cx, y + h / 2 + 1);
+		ctx.restore();
+	};
+
+	const picker = document.getElementById('cd-squad-designs');
+	const drawMvp = (styleKey) => {
+		if (session !== posterSession) return;
+		const activeStyle = Object.hasOwn(mvpStyles, styleKey) ? styleKey : 'broadcast_gold';
+		const [, , accent] = mvpStyles[activeStyle];
+		canvas.width = W;
+		canvas.height = H;
+		ctx.clearRect(0, 0, W, H);
+		ctx.textBaseline = 'alphabetic';
+
+		if (activeStyle === 'crimson_slash') {
+			// ── STYLE 1: CRIMSON BRUSH SLASH ──
+			ctx.fillStyle = '#09090B'; ctx.fillRect(0, 0, W, H);
+			const bgG = ctx.createRadialGradient(W * 0.5, H * 0.42, 60, W * 0.5, H * 0.42, 760);
+			bgG.addColorStop(0, '#590814'); bgG.addColorStop(0.55, '#1D0307'); bgG.addColorStop(1, '#070709');
+			ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+			if (stadiumImg) { ctx.save(); ctx.globalAlpha = 0.14; drawPhotoCover(stadiumImg, 0, 0, W, H, 0.5); ctx.restore(); }
+			// Diagonal crimson brush slashes
+			ctx.save();
+			ctx.fillStyle = '#DC2626';
+			[[-120, 320, 1200, 120, 48], [-120, 620, 1260, 74, -22], [180, 960, 1080, 96, -28]].forEach(([x, y, w, h, sk]) => {
+				ctx.globalAlpha = 0.85;
+				ctx.beginPath(); ctx.moveTo(x, y + 180); ctx.lineTo(x + w, y - 220 + sk); ctx.lineTo(x + w, y - 220 + h + sk); ctx.lineTo(x, y + 180 + h); ctx.closePath(); ctx.fill();
+			});
+			ctx.globalAlpha = 0.16; ctx.fillStyle = '#FFFFFF';
+			for (let r = 0; r < 14; r++) for (let col = 0; col < 18; col++) {
+				if ((r + col) % 2 === 0 && r > 6 && (col < 5 || col > 12)) {
+					ctx.beginPath(); ctx.arc(col * 64 + 12, r * 60 + 260, 4, 0, Math.PI * 2); ctx.fill();
+				}
+			}
+			ctx.restore();
+			// Top brand
+			ctx.textAlign = 'center'; ctx.fillStyle = '#EF4444';
+			ctx.fillRect(W / 2 - 210, 56, 110, 5); ctx.fillRect(W / 2 + 100, 56, 110, 5);
+			ctx.fillStyle = '#FFFFFF'; ctx.font = 'italic 900 32px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText('CRICDEP', W / 2, 69);
+			// Giant background headline
+			ctx.fillStyle = '#FFFFFF'; ctx.font = 'italic 900 92px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText('PLAYER OF THE', W / 2, 168);
+			ctx.save();
+			ctx.font = 'italic 900 226px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillStyle = '#EF4444'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 5;
+			ctx.strokeText('MATCH', W / 2, 355);
+			ctx.fillText('MATCH', W / 2, 355);
+			ctx.restore();
+			// Framed hero portrait overlapping MATCH text
+			const fx = 225, fy = 268, fw = 630, fh = 690;
+			ctx.save();
+			ctx.shadowColor = 'rgba(0,0,0,0.68)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 18;
+			cdPosterRoundRect(ctx, fx, fy, fw, fh, 18); ctx.fillStyle = '#111827'; ctx.fill();
+			ctx.restore();
+			ctx.save(); cdPosterRoundRect(ctx, fx, fy, fw, fh, 18); ctx.clip();
+			if (photoImg) drawPhotoCover(photoImg, fx, fy, fw, fh, 0.14);
+			else { ctx.fillStyle = '#1E293B'; ctx.fillRect(fx, fy, fw, fh); ctx.fillStyle = '#FFFFFF'; ctx.font = '900 180px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pInit, fx + fw / 2, fy + fh / 2); }
+			const fg = ctx.createLinearGradient(0, fy + fh - 220, 0, fy + fh);
+			fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(9,9,11,0.92)');
+			ctx.fillStyle = fg; ctx.fillRect(fx, fy + fh - 220, fw, 220);
+			ctx.restore();
+			cdPosterRoundRect(ctx, fx, fy, fw, fh, 18); ctx.lineWidth = 6; ctx.strokeStyle = '#EF4444'; ctx.stroke();
+			// Cream brush nameplate
+			drawSkewBar(W / 2, 902, 860, 118, 22, '#F5F0E1', pName, '#09090B', 'italic 900 76px "Barlow Condensed", Impact, sans-serif');
+			if (tName) drawSkewBar(W / 2, 1012, 520, 56, 16, '#DC2626', tName, '#FFFFFF', 'italic 900 34px "Barlow Condensed", Impact, sans-serif');
+			// 5-column slanted bottom stat strip
+			const stripCols = (hasBat || (!hasBowl))
+				? [[String(runs), 'RUNS'], [String(balls), 'BALLS'], [String(sr), 'SR'], [String(fours), 'FOURS'], [String(sixes), 'SIXES']]
+				: [[String(wkts), 'WKTS'], [String(overs), 'OVERS'], [String(runsCon), 'RUNS'], [String(eco), 'ECO'], [String(ptsNum), 'MVP PTS']];
+			const sy = 1138, sh = 166;
+			ctx.fillStyle = '#DC2626'; ctx.fillRect(0, sy, W, sh);
+			ctx.fillStyle = '#09090B'; ctx.fillRect(0, sy, W, 6);
+			const colW = W / 5;
+			stripCols.forEach(([val, lbl], i) => {
+				const cx = i * colW + colW / 2;
+				if (i > 0) {
+					ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 3;
+					ctx.beginPath(); ctx.moveTo(i * colW + 18, sy + 18); ctx.lineTo(i * colW - 18, sy + sh - 18); ctx.stroke();
+				}
+				ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF';
+				ctx.font = 'italic 900 62px "Barlow Condensed", Impact, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, val, colW - 24), cx, sy + 88);
+				ctx.fillStyle = 'rgba(255,255,255,0.92)';
+				ctx.font = '800 22px "Ubuntu Sans", Arial, sans-serif';
+				ctx.fillText(lbl, cx, sy + 132);
+			});
+			ctx.textAlign = 'center'; ctx.fillStyle = '#FCA5A5'; ctx.font = '700 18px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, resultLine || `${ptsVal} · ${comp}`, W - 80), W / 2, 1332);
+
+		} else if (activeStyle === 'cyber_purple') {
+			// ── STYLE 2: CYBER PURPLE VS SCORECARD ──
+			const bg = ctx.createLinearGradient(0, 0, W, H);
+			bg.addColorStop(0, '#2B095A'); bg.addColorStop(0.45, '#0F1336'); bg.addColorStop(1, '#070A18');
+			ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+			const gl = ctx.createRadialGradient(140, 120, 20, 140, 120, 480);
+			gl.addColorStop(0, 'rgba(168,85,247,0.52)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+			ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+			if (stadiumImg) { ctx.save(); ctx.globalAlpha = 0.14; drawPhotoCover(stadiumImg, 0, 0, W, H, 0.5); ctx.restore(); }
+			// Top-left header
+			drawClubCircle(104, 102, 46, '#A3E635', '#0F172A');
+			ctx.textAlign = 'left'; ctx.fillStyle = '#A3E635';
+			ctx.font = '900 42px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, comp, 760), 174, 96);
+			ctx.fillStyle = '#CBD5E1'; ctx.font = '700 20px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, payload.dateLabel || tName || 'CRICDEP MATCH', 720), 174, 130);
+			// Left stacked title + player name
+			ctx.fillStyle = '#FFFFFF'; ctx.font = '900 104px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText('PLAYER', 60, 290);
+			ctx.fillStyle = '#FACC15'; ctx.fillRect(60, 326, 56, 4); ctx.fillRect(240, 326, 56, 4);
+			ctx.font = '800 30px "Ubuntu Sans", Arial, sans-serif'; ctx.textAlign = 'center';
+			ctx.fillText('OF THE', 180, 336);
+			ctx.textAlign = 'left'; ctx.fillStyle = '#FACC15'; ctx.font = '900 116px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText('MATCH', 60, 444);
+			ctx.fillStyle = '#FFFFFF'; ctx.font = '900 66px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, firstLine, 480), 60, 526);
+			if (secondLine) { ctx.fillStyle = '#A3E635'; ctx.fillText(cdPosterTruncateText(ctx, secondLine, 480), 60, 590); }
+			// Right rounded glowing portrait card
+			const px = 568, py = 188, pw = 452, ph = 556;
+			ctx.save();
+			ctx.shadowColor = 'rgba(56,189,248,0.45)'; ctx.shadowBlur = 32;
+			cdPosterRoundRect(ctx, px, py, pw, ph, 26); ctx.fillStyle = '#1E1B4B'; ctx.fill();
+			ctx.restore();
+			ctx.save(); cdPosterRoundRect(ctx, px, py, pw, ph, 26); ctx.clip();
+			if (photoImg) drawPhotoCover(photoImg, px, py, pw, ph, 0.14);
+			else { ctx.fillStyle = '#1E293B'; ctx.fillRect(px, py, pw, ph); ctx.fillStyle = '#FFFFFF'; ctx.font = '900 130px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pInit, px + pw / 2, py + ph / 2); }
+			ctx.restore();
+			cdPosterRoundRect(ctx, px, py, pw, ph, 26); ctx.lineWidth = 4; ctx.strokeStyle = '#93C5FD'; ctx.stroke();
+			// Batting box (left)
+			const bx = 56, by = 668, bw = 480, bh = 250;
+			cdPosterRoundRect(ctx, bx, by, bw, bh, 20);
+			ctx.fillStyle = 'rgba(15,23,42,0.78)'; ctx.fill();
+			ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.lineWidth = 2; ctx.stroke();
+			cdPosterRoundRect(ctx, bx + 130, by - 22, 220, 44, 22);
+			ctx.fillStyle = '#DC2626'; ctx.fill();
+			ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			ctx.font = '800 22px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText('BATTING', bx + 240, by + 1);
+			ctx.textBaseline = 'alphabetic';
+			const batItems = [[String(runs), 'RUNS'], [String(balls), 'BALLS'], [String(fours), 'FOURS'], [String(sixes), 'SIXES'], [String(sr), 'STRIKE RATE']];
+			batItems.forEach(([v, l], i) => {
+				const row = i < 2 ? 0 : 1;
+				const col = i < 2 ? i : i - 2;
+				const rx = row === 0 ? (bx + 120 + col * 240) : (bx + 82 + col * 158);
+				const ry = row === 0 ? by + 92 : by + 190;
+				ctx.fillStyle = '#FFFFFF'; ctx.font = '900 44px "Barlow Condensed", Impact, sans-serif'; ctx.fillText(v, rx, ry);
+				ctx.fillStyle = '#94A3B8'; ctx.font = '700 15px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText(l, rx, ry + 26);
+			});
+			// Bowling box (right)
+			const wx = 568, wy = 788, ww = 452, wh = 130;
+			cdPosterRoundRect(ctx, wx, wy, ww, wh, 20);
+			ctx.fillStyle = 'rgba(15,23,42,0.78)'; ctx.fill();
+			ctx.strokeStyle = 'rgba(56,189,248,0.35)'; ctx.lineWidth = 2; ctx.stroke();
+			cdPosterRoundRect(ctx, wx + 116, wy - 20, 220, 40, 20);
+			ctx.fillStyle = '#0284C7'; ctx.fill();
+			ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			ctx.font = '800 20px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText('BOWLING', wx + 226, wy + 1);
+			ctx.textBaseline = 'alphabetic';
+			[[String(wkts), 'WKTS'], [String(overs), 'OVERS'], [String(runsCon), 'RUNS'], [String(eco), 'ECO']].forEach(([v, l], i) => {
+				const rx = wx + 60 + i * 110;
+				ctx.fillStyle = '#FFFFFF'; ctx.font = '900 40px "Barlow Condensed", Impact, sans-serif'; ctx.fillText(v, rx, wy + 76);
+				ctx.fillStyle = '#94A3B8'; ctx.font = '700 14px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText(l, rx, wy + 102);
+			});
+			// Bottom Match Result VS bar
+			cdPosterRoundRect(ctx, W / 2 - 140, 998, 280, 42, 10);
+			ctx.fillStyle = '#1D4ED8'; ctx.fill();
+			ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			ctx.font = '800 20px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText('MATCH RESULT', W / 2, 1020);
+			ctx.textBaseline = 'alphabetic';
+			// Left team bar
+			cdPosterRoundRect(ctx, 56, 1038, 484, 118, 18); ctx.fillStyle = '#881337'; ctx.fill();
+			// Right team bar
+			cdPosterRoundRect(ctx, 540, 1038, 484, 118, 18); ctx.fillStyle = '#0F2A5F'; ctx.fill();
+			// Team 1 info
+			if (payload.team1Score) {
+				ctx.save(); ctx.beginPath(); ctx.arc(124, 1097, 36, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+				if (t1Img) { ctx.clip(); drawPhotoCover(t1Img, 88, 1061, 72, 72, 0.5); }
+				else { ctx.fillStyle = '#881337'; ctx.font = '900 26px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText((payload.team1Name || 'T1').slice(0, 2).toUpperCase(), 124, 1098); }
+				ctx.restore();
+				ctx.textAlign = 'left'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 44px "Barlow Condensed", Impact, sans-serif';
+				ctx.fillText(payload.team1Score, 180, 1100);
+				ctx.fillStyle = '#FECDD3'; ctx.font = '700 18px "Ubuntu Sans", Arial, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, `${payload.team1Name || 'Team 1'} ${payload.team1Overs || ''}`, 280), 180, 1130);
+				// Team 2 info
+				ctx.save(); ctx.beginPath(); ctx.arc(956, 1097, 36, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+				if (t2Img) { ctx.clip(); drawPhotoCover(t2Img, 920, 1061, 72, 72, 0.5); }
+				else { ctx.fillStyle = '#0F2A5F'; ctx.font = '900 26px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText((payload.team2Name || 'T2').slice(0, 2).toUpperCase(), 956, 1098); }
+				ctx.restore();
+				ctx.textAlign = 'right'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 44px "Barlow Condensed", Impact, sans-serif';
+				ctx.fillText(payload.team2Score || '0/0', 900, 1100);
+				ctx.fillStyle = '#BFDBFE'; ctx.font = '700 18px "Ubuntu Sans", Arial, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, `${payload.team2Name || 'Team 2'} ${payload.team2Overs || ''}`, 280), 900, 1130);
+			} else {
+				ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '800 28px "Ubuntu Sans", Arial, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, matchLine, 880), W / 2, 1106);
+			}
+			// Center VS hexagon
+			ctx.save(); ctx.beginPath();
+			const vx = W / 2, vy = 1097, vr = 46;
+			for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i - Math.PI / 6; ctx[i ? 'lineTo' : 'moveTo'](vx + Math.cos(a) * vr, vy + Math.sin(a) * vr); }
+			ctx.closePath(); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+			ctx.fillStyle = '#0F172A'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			ctx.font = '900 32px "Barlow Condensed", Impact, sans-serif'; ctx.fillText('VS', vx, vy + 2); ctx.restore();
+			// Verdict white pill
+			cdPosterRoundRect(ctx, 130, 1170, W - 260, 56, 14); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+			ctx.fillStyle = '#0F172A'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			ctx.font = '900 26px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, resultLine || `${ptsVal} · ${tName}`, W - 300), W / 2, 1199);
+			// Footer
+			ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 1264, W, 86);
+			ctx.fillStyle = '#94A3B8'; ctx.font = '700 22px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText('POWERED BY CRICDEP  |  YOUR GAME, OUR PRECISION', W / 2, 1308);
+
+		} else if (activeStyle === 'official_blue') {
+			// ── STYLE 3: OFFICIAL ROYAL BLUE ──
+			const bg = ctx.createLinearGradient(0, 0, 0, H);
+			bg.addColorStop(0, '#072266'); bg.addColorStop(0.55, '#03133A'); bg.addColorStop(1, '#020B24');
+			ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+			if (stadiumImg) { ctx.save(); ctx.globalAlpha = 0.2; drawPhotoCover(stadiumImg, 0, 680, W, 670, 0.72); ctx.restore(); }
+			// Side geometric blue chevrons
+			ctx.save(); ctx.strokeStyle = 'rgba(59,130,246,0.35)'; ctx.lineWidth = 4;
+			[-20, 40].forEach(d => {
+				ctx.beginPath(); ctx.moveTo(0, 80 + d); ctx.lineTo(130, 260 + d); ctx.lineTo(0, 440 + d); ctx.stroke();
+				ctx.beginPath(); ctx.moveTo(W, 80 + d); ctx.lineTo(W - 130, 260 + d); ctx.lineTo(W, 440 + d); ctx.stroke();
+			}); ctx.restore();
+			// Header
+			ctx.fillStyle = '#FACC15'; ctx.fillRect(W / 2 - 260, 74, 150, 4); ctx.fillRect(W / 2 + 110, 74, 150, 4);
+			drawClubCircle(W / 2, 74, 46, '#FACC15', '#0B1220');
+			ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF';
+			ctx.font = 'italic 900 92px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, tName || 'CRICDEP XI', W - 120), W / 2, 214);
+			drawSkewBar(W / 2, 236, 560, 62, 18, '#FACC15', ribbon, '#05163B', 'italic 900 38px "Barlow Condensed", Impact, sans-serif');
+			ctx.fillStyle = '#CBD5E1'; ctx.font = '700 22px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, `${comp}  •  ${ptsVal}`, W - 120), W / 2, 336);
+			// Left photo card
+			const fx = 60, fy = 382, fw = 470, fh = 640;
+			ctx.fillStyle = '#05163B'; ctx.fillRect(fx, fy, fw, fh);
+			ctx.save(); ctx.beginPath(); ctx.rect(fx + 6, fy + 6, fw - 12, fh - 112); ctx.clip();
+			if (photoImg) drawPhotoCover(photoImg, fx + 6, fy + 6, fw - 12, fh - 112, 0.14);
+			else { ctx.fillStyle = '#1E293B'; ctx.fillRect(fx, fy, fw, fh); ctx.fillStyle = '#FFFFFF'; ctx.font = '900 140px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pInit, fx + fw / 2, fy + fh / 2 - 40); }
+			ctx.restore();
+			ctx.fillStyle = '#0B3A9E'; ctx.fillRect(fx, fy + fh - 106, fw, 106);
+			ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			ctx.font = 'italic 900 46px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, pName, fw - 30), fx + fw / 2, fy + fh - 53);
+			ctx.lineWidth = 5; ctx.strokeStyle = '#FACC15'; ctx.strokeRect(fx, fy, fw, fh);
+			ctx.textBaseline = 'alphabetic';
+			// Right 3 stacked stat cards
+			const stats = [
+				['BATTING', hasBat ? payload.battingStat : '—', hasBat ? (payload.battingSub || `${fours}×4 · ${sixes}×6`) : 'Did not bat'],
+				['BOWLING', hasBowl ? payload.bowlingStat : '—', hasBowl ? (payload.bowlingSub || `${overs} OV`) : 'Did not bowl'],
+				['FIELDING', String(fieldTotal), `${payload.catches || 0} Catches · ${payload.runouts || 0} Run-outs`]
+			];
+			stats.forEach(([lbl, big, sub], i) => {
+				const cx = 562, cy = 382 + i * 222, cw = 458, ch = 196;
+				cdPosterRoundRect(ctx, cx, cy, cw, ch, 18);
+				ctx.fillStyle = 'rgba(7,25,68,0.88)'; ctx.fill();
+				ctx.strokeStyle = 'rgba(96,165,250,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+				ctx.fillStyle = '#FACC15'; ctx.fillRect(cx + 36, cy, cw - 72, 7);
+				ctx.textAlign = 'center'; ctx.fillStyle = '#FACC15';
+				ctx.font = '800 22px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText(lbl, cx + cw / 2, cy + 48);
+				ctx.fillStyle = '#FFFFFF'; ctx.font = '900 72px "Barlow Condensed", Impact, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, big, cw - 40), cx + cw / 2, cy + 122);
+				ctx.fillStyle = '#BFDBFE'; ctx.font = '700 20px "Ubuntu Sans", Arial, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, sub, cw - 40), cx + cw / 2, cy + 164);
+			});
+			// Bottom summary bar
+			cdPosterRoundRect(ctx, 60, 1086, W - 120, 92, 16);
+			ctx.fillStyle = 'rgba(4,16,46,0.92)'; ctx.fill();
+			ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2.5; ctx.stroke();
+			ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF';
+			ctx.font = '800 26px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, resultLine ? `${matchLine}  —  ${resultLine}` : matchLine, W - 160), W / 2, 1142);
+			// Footer
+			ctx.fillStyle = '#FACC15'; ctx.fillRect(0, 1244, W, 6);
+			ctx.textAlign = 'left'; ctx.fillStyle = '#FFFFFF'; ctx.font = 'italic 900 44px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText('CRICDEP', 60, 1308);
+			ctx.textAlign = 'right'; ctx.fillStyle = '#FACC15'; ctx.font = 'italic 900 32px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, city || comp, 500), W - 60, 1304);
+
+		} else if (activeStyle === 'black_gold') {
+			// ── STYLE 4: BLACK & GOLD PRESTIGE ──
+			const bg = ctx.createLinearGradient(0, 0, W, H);
+			bg.addColorStop(0, '#070708'); bg.addColorStop(0.5, '#141210'); bg.addColorStop(1, '#050506');
+			ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+			// Subtle diagonal silk sheen + corner gold ribbons
+			ctx.save();
+			ctx.fillStyle = 'rgba(245,197,66,0.08)';
+			ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(360, 0); ctx.lineTo(0, 360); ctx.closePath(); ctx.fill();
+			ctx.fillStyle = '#D4AF37';
+			ctx.beginPath(); ctx.moveTo(0, 180); ctx.lineTo(180, 0); ctx.lineTo(220, 0); ctx.lineTo(0, 220); ctx.closePath(); ctx.fill();
+			ctx.beginPath(); ctx.moveTo(W, H - 180); ctx.lineTo(W - 180, H); ctx.lineTo(W - 220, H); ctx.lineTo(W, H - 220); ctx.closePath(); ctx.fill();
+			ctx.restore();
+			// Header
+			drawClubCircle(250, 102, 48, '#F5C542', '#0D0D0D');
+			ctx.fillStyle = '#F5C542'; ctx.fillRect(322, 60, 4, 84);
+			ctx.textAlign = 'left'; ctx.fillStyle = '#FFFFFF';
+			ctx.font = 'italic 900 84px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, tName || 'CRICDEP XI', 660), 348, 128);
+			drawSkewBar(W / 2, 184, 700, 74, 20, '#EAB308', ribbon, '#08080A', '900 44px "Barlow Condensed", Impact, sans-serif');
+			ctx.textAlign = 'center'; ctx.fillStyle = '#FDE68A';
+			ctx.font = '700 26px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, `${ptsVal}  •  ${comp}`, W - 120), W / 2, 304);
+			// Center luxury double-bordered portrait frame
+			const fx = 285, fy = 342, fw = 510, fh = 588;
+			ctx.fillStyle = '#0B0B0D'; ctx.fillRect(fx, fy, fw, fh);
+			ctx.save(); ctx.beginPath(); ctx.rect(fx + 10, fy + 10, fw - 20, fh - 110); ctx.clip();
+			if (photoImg) drawPhotoCover(photoImg, fx + 10, fy + 10, fw - 20, fh - 110, 0.14);
+			else { ctx.fillStyle = '#18181B'; ctx.fillRect(fx, fy, fw, fh); ctx.fillStyle = '#F5C542'; ctx.font = '900 150px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pInit, fx + fw / 2, fy + fh / 2 - 40); }
+			ctx.restore();
+			ctx.fillStyle = '#09090B'; ctx.fillRect(fx + 2, fy + fh - 102, fw - 4, 100);
+			ctx.fillStyle = '#F5C542'; ctx.fillRect(fx + 40, fy + fh - 102, fw - 80, 2);
+			ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#FFFFFF';
+			ctx.font = '900 50px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, pName, fw - 44), fx + fw / 2, fy + fh - 50);
+			ctx.strokeStyle = '#F5C542'; ctx.lineWidth = 4; ctx.strokeRect(fx, fy, fw, fh);
+			ctx.strokeStyle = 'rgba(245,197,66,0.45)'; ctx.lineWidth = 2; ctx.strokeRect(fx - 10, fy - 10, fw + 20, fh + 20);
+			// POTM small gold pill
+			cdPosterRoundRect(ctx, fx + 22, fy + 22, 114, 42, 8); ctx.fillStyle = '#EAB308'; ctx.fill();
+			ctx.fillStyle = '#08080A'; ctx.font = '900 24px "Barlow Condensed", Impact, sans-serif'; ctx.fillText('POTM', fx + 79, fy + 44);
+			ctx.textBaseline = 'alphabetic';
+			// 4-box minimal matte stat bar
+			const boxes = [
+				[hasBat ? payload.battingStat : '—', 'BATTING'],
+				[hasBat ? String(sr) : `${ptsNum}`, hasBat ? 'STRIKE RATE' : 'MVP PTS'],
+				[hasBowl ? payload.bowlingStat : '—', 'BOWLING'],
+				[String(fieldTotal), 'FIELDING']
+			];
+			const bw = 228, gap = 22, sx0 = (W - (bw * 4 + gap * 3)) / 2;
+			boxes.forEach(([v, l], i) => {
+				const bx = sx0 + i * (bw + gap), by = 988;
+				cdPosterRoundRect(ctx, bx, by, bw, 134, 14);
+				ctx.fillStyle = 'rgba(24,24,27,0.92)'; ctx.fill();
+				ctx.strokeStyle = 'rgba(245,197,66,0.65)'; ctx.lineWidth = 2; ctx.stroke();
+				ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF';
+				ctx.font = '900 50px "Barlow Condensed", Impact, sans-serif'; ctx.fillText(cdPosterTruncateText(ctx, v, bw - 20), bx + bw / 2, by + 68);
+				ctx.fillStyle = '#F5C542'; ctx.font = '700 18px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText(l, bx + bw / 2, by + 106);
+			});
+			// Match line & footer
+			ctx.fillStyle = 'rgba(245,197,66,0.14)'; ctx.fillRect(60, 1170, W - 120, 62);
+			ctx.textAlign = 'center'; ctx.fillStyle = '#F8FAFC'; ctx.font = '700 23px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, resultLine ? `${matchLine}  •  ${resultLine}` : matchLine, W - 160), W / 2, 1209);
+			ctx.fillStyle = '#FFFFFF'; ctx.font = 'italic 900 38px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(`CRICDEP  |  ${city || 'OFFICIAL AWARD'}`, W / 2, 1300);
+
+		} else if (activeStyle === 'stadium_circle') {
+			// ── STYLE 5: STADIUM PURPLE CIRCLE ──
+			const bg = ctx.createLinearGradient(0, 0, 0, H);
+			bg.addColorStop(0, '#5A1698'); bg.addColorStop(0.45, '#3D0A6E'); bg.addColorStop(0.8, '#230544'); bg.addColorStop(1, '#14022B');
+			ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+			if (stadiumImg) { ctx.save(); ctx.globalAlpha = 0.24; drawPhotoCover(stadiumImg, 0, 0, W, H, 0.55); ctx.restore(); }
+			// 4 corner floodlight trusses
+			const drawTruss = (x1, y1, x2, y2) => {
+				ctx.save(); ctx.strokeStyle = 'rgba(233,213,255,0.42)'; ctx.lineWidth = 4;
+				ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+				const gx = x2, gy = y2;
+				const fl = ctx.createRadialGradient(gx, gy, 8, gx, gy, 190);
+				fl.addColorStop(0, 'rgba(255,255,255,0.55)'); fl.addColorStop(0.35, 'rgba(192,132,252,0.28)'); fl.addColorStop(1, 'rgba(0,0,0,0)');
+				ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(gx, gy, 190, 0, Math.PI * 2); ctx.fill();
+				ctx.restore();
+			};
+			drawTruss(-10, 260, 140, 120); drawTruss(W + 10, 260, W - 140, 120);
+			drawTruss(-10, 1180, 160, 1020); drawTruss(W + 10, 1180, W - 160, 1020);
+			// Giant ghost watermark behind header
+			ctx.save(); ctx.textAlign = 'right'; ctx.font = 'italic 900 180px "Barlow Condensed", Impact, sans-serif';
+			ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 4; ctx.strokeText('POTM', W - 40, 210); ctx.restore();
+			// Header
+			drawClubCircle(152, 118, 66, '#FACC15', '#0B1220');
+			ctx.fillStyle = '#FACC15'; ctx.fillRect(242, 58, 5, 120);
+			ctx.textAlign = 'left'; ctx.fillStyle = '#FFFFFF';
+			ctx.font = 'italic 900 78px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, tName || 'CRICDEP XI', 720), 270, 118);
+			drawSkewBar(520, 134, 500, 52, 16, '#FACC15', ribbon, '#14022B', 'italic 900 32px "Barlow Condensed", Impact, sans-serif');
+			// Hero circle + extended dark-navy card (ZERO text overlap!)
+			const cx = W / 2, cy = 472, r = 212;
+			const cardTop = cy, cardW = 540, cardBot = cy + r + 240;
+			cdPosterRoundRect(ctx, cx - cardW / 2, cardTop, cardW, cardBot - cardTop, 36);
+			ctx.fillStyle = '#08132B'; ctx.fill();
+			ctx.lineWidth = 5; ctx.strokeStyle = '#FACC15'; ctx.stroke();
+			// Circle portrait
+			ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+			const cg = ctx.createRadialGradient(cx, cy, 40, cx, cy, r);
+			cg.addColorStop(0, '#4C1D95'); cg.addColorStop(1, '#1E1B4B'); ctx.fillStyle = cg; ctx.fill();
+			ctx.clip();
+			if (photoImg) drawPhotoCover(photoImg, cx - r, cy - r, r * 2, r * 2, 0.14);
+			else { ctx.fillStyle = '#FFFFFF'; ctx.font = '900 150px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pInit, cx, cy + 8); }
+			ctx.restore();
+			ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.lineWidth = 7; ctx.strokeStyle = '#FACC15'; ctx.stroke();
+			// Name strictly below circle bottom
+			const nameTop = cy + r + 66;
+			ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF';
+			ctx.font = 'italic 900 66px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, firstLine, cardW - 50), cx, nameTop);
+			if (secondLine) {
+				ctx.fillStyle = '#FACC15'; ctx.font = 'italic 900 60px "Barlow Condensed", Impact, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, secondLine, cardW - 50), cx, nameTop + 62);
+			}
+			cdPosterRoundRect(ctx, cx - 170, cardBot - 68, 340, 48, 24);
+			ctx.fillStyle = '#3B0764'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#FACC15'; ctx.stroke();
+			ctx.fillStyle = '#FDE047'; ctx.textBaseline = 'middle'; ctx.font = '800 24px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(ptsVal, cx, cardBot - 43); ctx.textBaseline = 'alphabetic';
+			// 3 pill stat cards
+			const pills = [[hasBat ? payload.battingStat : '—', 'BAT'], [hasBowl ? payload.bowlingStat : '—', 'BOWL'], [String(fieldTotal), 'FIELD']];
+			const pw = 290, pg = 34, px0 = (W - (pw * 3 + pg * 2)) / 2;
+			pills.forEach(([v, l], i) => {
+				const bx = px0 + i * (pw + pg), by = 966;
+				cdPosterRoundRect(ctx, bx, by, pw, 128, 64);
+				ctx.fillStyle = 'rgba(8,19,43,0.92)'; ctx.fill();
+				ctx.lineWidth = 3; ctx.strokeStyle = '#FACC15'; ctx.stroke();
+				ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF';
+				ctx.font = 'italic 900 50px "Barlow Condensed", Impact, sans-serif'; ctx.fillText(cdPosterTruncateText(ctx, v, pw - 40), bx + pw / 2, by + 68);
+				ctx.fillStyle = '#FDE047'; ctx.font = '800 20px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText(l, bx + pw / 2, by + 102);
+			});
+			// Match line + tapered gold footer
+			ctx.fillStyle = '#E2E8F0'; ctx.font = '700 22px "Ubuntu Sans", Arial, sans-serif'; ctx.textAlign = 'center';
+			ctx.fillText(cdPosterTruncateText(ctx, resultLine ? `${matchLine}  •  ${resultLine}` : matchLine, W - 120), W / 2, 1158);
+			ctx.fillStyle = '#FACC15';
+			ctx.beginPath(); ctx.moveTo(120, 1244); ctx.lineTo(W / 2 - 140, 1236); ctx.lineTo(W / 2 - 140, 1252); ctx.closePath(); ctx.fill();
+			ctx.beginPath(); ctx.moveTo(W - 120, 1244); ctx.lineTo(W / 2 + 140, 1236); ctx.lineTo(W / 2 + 140, 1252); ctx.closePath(); ctx.fill();
+			ctx.fillStyle = '#FFFFFF'; ctx.font = 'italic 900 58px "Barlow Condensed", Impact, sans-serif'; ctx.fillText('CRICDEP', W / 2, 1262);
+			if (city) { ctx.fillStyle = '#FACC15'; ctx.font = 'italic 900 26px "Barlow Condensed", Impact, sans-serif'; ctx.fillText(city, W / 2, 1300); }
+
+		} else if (activeStyle === 'split_editorial') {
+			// ── STYLE 6: EMERALD SPLIT EDITORIAL ──
+			const bg = ctx.createLinearGradient(0, 0, W, H);
+			bg.addColorStop(0, '#042A20'); bg.addColorStop(0.55, '#071F19'); bg.addColorStop(1, '#04120F');
+			ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+			if (stadiumImg) { ctx.save(); ctx.globalAlpha = 0.2; drawPhotoCover(stadiumImg, 0, 560, W, 790, 0.72); ctx.restore(); }
+			drawClubCircle(104, 102, 46, '#C6FF1E', '#042A20');
+			drawSkewBar(430, 68, 520, 54, 16, '#C6FF1E', ribbon, '#042A20', 'italic 900 32px "Barlow Condensed", Impact, sans-serif');
+			ctx.textAlign = 'left'; ctx.fillStyle = '#CBD5E1'; ctx.font = '700 22px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, comp, 680), 174, 152);
+			ctx.save(); ctx.textAlign = 'right'; ctx.font = '900 180px "Barlow Condensed", Impact, sans-serif';
+			ctx.strokeStyle = 'rgba(198,255,30,0.22)'; ctx.lineWidth = 4; ctx.strokeText('#1', W - 52, 198); ctx.restore();
+			// Left sharp portrait card
+			const px = 60, py = 224, pw = 516, ph = 650;
+			ctx.fillStyle = '#0D1F1A'; ctx.fillRect(px, py, pw, ph);
+			ctx.save(); ctx.beginPath(); ctx.rect(px + 4, py + 4, pw - 8, ph - 8); ctx.clip();
+			if (photoImg) drawPhotoCover(photoImg, px + 4, py + 4, pw - 8, ph - 8, 0.14);
+			else { ctx.fillStyle = '#134E4A'; ctx.fillRect(px, py, pw, ph); ctx.fillStyle = '#FFFFFF'; ctx.font = '900 150px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pInit, px + pw / 2, py + ph / 2); }
+			ctx.restore();
+			ctx.lineWidth = 4; ctx.strokeStyle = '#C6FF1E'; ctx.strokeRect(px, py, pw, ph);
+			// Right giant MVP counter + stacked stats
+			ctx.textAlign = 'left'; ctx.fillStyle = '#EAB308'; ctx.font = '900 172px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(String(ptsNum), 618, 360);
+			ctx.fillStyle = '#FFFFFF'; ctx.font = '800 38px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText('MVP PTS', 622, 408);
+			ctx.fillStyle = '#C6FF1E'; ctx.fillRect(622, 434, 396, 3);
+			[
+				['BATTING', hasBat ? payload.battingStat : '—', hasBat ? (payload.battingSub || '') : 'Did not bat'],
+				['BOWLING', hasBowl ? payload.bowlingStat : '—', hasBowl ? (payload.bowlingSub || '') : 'Did not bowl'],
+				['FIELDING', String(fieldTotal), `${payload.catches || 0} Catches`]
+			].forEach(([lbl, big, sub], i) => {
+				const sy = 500 + i * 134;
+				ctx.fillStyle = '#94A3B8'; ctx.font = '800 20px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText(lbl, 622, sy);
+				ctx.fillStyle = '#FFFFFF'; ctx.font = '900 62px "Barlow Condensed", Impact, sans-serif'; ctx.fillText(cdPosterTruncateText(ctx, big, 390), 622, sy + 56);
+				ctx.fillStyle = '#A7F3D0'; ctx.font = '600 19px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText(cdPosterTruncateText(ctx, sub, 390), 622, sy + 86);
+			});
+			// Full-width nameplate
+			ctx.fillStyle = '#C6FF1E'; ctx.fillRect(60, 932, 16, 128);
+			ctx.fillStyle = '#FFFFFF'; ctx.font = 'italic 900 104px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, pName, W - 150), 96, 1020);
+			ctx.fillStyle = '#A7F3D0'; ctx.font = '700 26px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, [tName, city].filter(Boolean).join('  •  ') || comp, W - 150), 96, 1066);
+			// Footer bar
+			cdPosterRoundRect(ctx, 60, 1122, W - 120, 86, 16);
+			ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill();
+			ctx.strokeStyle = 'rgba(198,255,30,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+			ctx.textAlign = 'center'; ctx.fillStyle = '#F8FAFC'; ctx.font = '700 24px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, resultLine ? `${matchLine}  •  ${resultLine}` : matchLine, W - 160), W / 2, 1173);
+			ctx.fillStyle = '#C6FF1E'; ctx.fillRect(280, 1266, 160, 5); ctx.fillRect(W - 440, 1266, 160, 5);
+			ctx.fillStyle = '#FFFFFF'; ctx.font = 'italic 900 42px "Barlow Condensed", Impact, sans-serif'; ctx.fillText('CRICDEP', W / 2, 1280);
+
+		} else {
+			// ── STYLE 7: CLASSIC BROADCAST GOLD ──
+			const th = cdPosterBackdrop(ctx, W, H, 'gold', 'MVP');
+			const pillText = String(payload.badgeTitle || 'PLAYER OF THE MATCH · MVP').toUpperCase();
+			ctx.font = '800 17px "Ubuntu Sans", Arial, sans-serif';
+			const rW = Math.min(W - 140, ctx.measureText(pillText).width + 58);
+			cdPosterRoundRect(ctx, (W - rW) / 2, 50, rW, 40, 20);
+			ctx.fillStyle = th.pillBg; ctx.fill();
+			ctx.fillStyle = th.pillFg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			ctx.fillText(cdPosterTruncateText(ctx, pillText, rW - 24), W / 2, 70.5);
+			ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#CBD5E1';
+			ctx.font = '700 21px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, comp, W - 96), W / 2, 126);
+			ctx.save();
+			ctx.beginPath(); ctx.arc(W / 2, 326, 158, 0.25 * Math.PI, 0.75 * Math.PI, true);
+			ctx.strokeStyle = th.accentBorder; ctx.lineWidth = 6; ctx.stroke();
+			ctx.beginPath(); ctx.arc(W / 2, 326, 145, 0, Math.PI * 2);
+			ctx.strokeStyle = th.accentSoft; ctx.lineWidth = 14; ctx.stroke(); ctx.restore();
+			cdPosterDrawCircleMedia(ctx, photoImg, W / 2, 326, 130, pInit, '#1E293B', th.accent, 7);
+			if (payload.teamName) cdPosterDrawCircleMedia(ctx, teamImg, W / 2 + 102, 416, 35, tmInit, tmBg, '#FFFFFF', 4);
+			ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF';
+			ctx.font = '800 54px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, payload.playerName || 'MVP Player', W - 110), W / 2, 526);
+			if (payload.teamName) {
+				ctx.font = '700 23px "Ubuntu Sans", Arial, sans-serif';
+				const tw = Math.min(620, ctx.measureText(payload.teamName).width + 54);
+				cdPosterRoundRect(ctx, (W - tw) / 2, 548, tw, 40, 20);
+				ctx.fillStyle = th.accentSoft; ctx.fill();
+				ctx.strokeStyle = th.accentBorder; ctx.lineWidth = 1.5; ctx.stroke();
+				ctx.fillStyle = th.mint; ctx.textBaseline = 'middle';
+				ctx.fillText(cdPosterTruncateText(ctx, payload.teamName, tw - 24), W / 2, 568.5);
+			}
+			ctx.textBaseline = 'alphabetic';
+			ctx.font = '800 32px "Ubuntu Sans", Arial, sans-serif';
+			const pw = Math.max(330, ctx.measureText(ptsVal).width + 78);
+			cdPosterRoundRect(ctx, (W - pw) / 2, 614, pw, 64, 32);
+			const mvpGrad = ctx.createLinearGradient((W - pw) / 2, 614, (W + pw) / 2, 678);
+			mvpGrad.addColorStop(0, th.accentDark); mvpGrad.addColorStop(1, th.accent);
+			ctx.fillStyle = mvpGrad; ctx.fill();
+			ctx.fillStyle = th.pillFg; ctx.textBaseline = 'middle'; ctx.fillText(ptsVal, W / 2, 647);
+			const cards = [];
+			if (hasBat) cards.push(['BATTING', payload.battingStat, payload.battingSub || '', '#4ADE80']);
+			if (hasBowl) cards.push(['BOWLING', payload.bowlingStat, payload.bowlingSub || '', '#F87171']);
+			if (hasField) cards.push(['FIELDING', payload.fieldingStat, payload.fieldingSub || '', '#38BDF8']);
+			if (payload.impactStat) cards.push(['MATCH IMPACT', payload.impactStat, payload.impactSub || 'Top Performer', th.mint]);
+			while (cards.length < 2) cards.push(['PERFORMANCE', `${ptsNum} PTS`, 'All-Round Match Contribution', th.mint]);
+			const visibleCards = cards.slice(0, 4);
+			const cardTop = visibleCards.length <= 2 ? 752 : 716;
+			const cH = visibleCards.length <= 2 ? 190 : 152;
+			const cW = (W - 96 - 24) / 2;
+			visibleCards.forEach(([lbl, big, sub, cAcc], i) => {
+				const isSingleLast = (visibleCards.length === 3 && i === 2);
+				const col = isSingleLast ? 0 : (i % 2);
+				const row = isSingleLast ? 1 : Math.floor(i / 2);
+				const boxW = isSingleLast ? (W - 96) : cW;
+				const cx = 48 + col * (cW + 24), cy = cardTop + row * (cH + 20);
+				cdPosterRoundRect(ctx, cx, cy, boxW, cH, 20);
+				ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill();
+				ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5; ctx.stroke();
+				ctx.fillStyle = cAcc; ctx.fillRect(cx + 24, cy + 20, 48, 5);
+				ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = '#94A3B8';
+				ctx.font = '800 16px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText(lbl, cx + 24, cy + 48);
+				ctx.fillStyle = '#FFFFFF'; ctx.font = '800 38px "Ubuntu Sans", Arial, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, big, boxW - 48), cx + 24, cy + (visibleCards.length <= 2 ? 108 : 96));
+				ctx.fillStyle = '#CBD5E1'; ctx.font = '600 18px "Ubuntu Sans", Arial, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, sub, boxW - 48), cx + 24, cy + (visibleCards.length <= 2 ? 148 : 128));
+			});
+			cdPosterRoundRect(ctx, 48, 1086, W - 96, 130, 20);
+			ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill();
+			ctx.strokeStyle = th.accentBorder; ctx.lineWidth = 1.5; ctx.stroke();
+			ctx.textAlign = 'center'; ctx.fillStyle = '#E2E8F0';
+			ctx.font = '700 24px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, matchLine, W - 140), W / 2, 1138);
+			ctx.fillStyle = th.mint; ctx.font = '800 22px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, resultLine, W - 140), W / 2, 1184);
+		}
+
+		if (picker) {
+			picker.querySelectorAll('button').forEach(btn => {
+				const selected = btn.dataset.design === activeStyle;
+				btn.setAttribute('aria-pressed', String(selected));
+				btn.classList.toggle('is-active', selected);
+				btn.style.borderColor = selected ? accent : 'rgba(255,255,255,0.1)';
+				if (selected) try { btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+			});
+		}
+		const slug = pdfCleanText(payload.playerName || 'MVP').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'MVP';
+		_cdPosterState = {
+			kind: 'mvp',
+			theme: activeStyle,
+			fileName: `CricketDep_${slug}_MVP_${activeStyle}.png`,
+			shareTitle: `${payload.playerName} - ${ribbon}`,
+			shareText: `${payload.playerName} (${ptsVal}) on CricDep!`,
+			rerender: (tk) => drawMvp(tk)
+		};
+	};
+
+	if (picker) {
+		picker.replaceChildren();
+		for (const [key, [label, inkCol, accCol]] of Object.entries(mvpStyles)) {
+			const btn = document.createElement('button');
+			btn.type = 'button'; btn.dataset.design = key; btn.className = 'cd-design-chip';
+			btn.innerHTML = `<span class="cd-design-thumb" style="background:linear-gradient(155deg, ${inkCol} 0%, #090D16 100%);"><span class="cd-design-thumb-bar" style="background:${accCol};"></span><span class="cd-design-thumb-dots"><span></span><span></span><span></span></span></span><span class="cd-design-label">${label}</span>`;
+			btn.onclick = () => drawMvp(key);
+			picker.append(btn);
+		}
+	}
+	drawMvp(resolvedKey);
 	return true;
 };
 
@@ -18570,6 +19096,8 @@ const cdBuildMatchMvpPayload = (match) => {
 	const sb = Array.isArray(match?.teamScoreboard) ? match.teamScoreboard : [{}, {}];
 	const verdict = (typeof window.formatCricketMatchResult === 'function' && window.formatCricketMatchResult(match)) || match?.verdict || '';
 	const matchLine = `${capitalizeTeamName(teams[0])} ${sb[0]?.totalRunScored || 0}/${sb[0]?.wicketFall || 0} vs ${capitalizeTeamName(teams[1])} ${sb[1]?.totalRunScored || 0}/${sb[1]?.wicketFall || 0}`;
+	const teamLogos = Array.isArray(match?.teamLogos) ? match.teamLogos : [];
+	const matchIdx = String(potm?.team || '').trim().toLowerCase() === String(teams[1] || '').trim().toLowerCase() ? 1 : 0;
 
 	const runs = potm?.batting?.runs ?? potm?.runs ?? 0;
 	const balls = potm?.batting?.balls ?? potm?.balls ?? 0;
@@ -18579,6 +19107,7 @@ const cdBuildMatchMvpPayload = (match) => {
 	const wkts = potm?.bowling?.wickets ?? potm?.wickets ?? 0;
 	const runsCon = potm?.bowling?.runs ?? 0;
 	const ov = potm?.bowling?.overs ?? 0;
+	const eco = potm?.bowling?.economy || '0.00';
 	const catches = potm?.fielding?.catches ?? 0;
 	const runouts = potm?.fielding?.runouts ?? 0;
 	const stumpings = potm?.fielding?.stumpings ?? 0;
@@ -18587,14 +19116,26 @@ const cdBuildMatchMvpPayload = (match) => {
 	return {
 		badgeTitle: potm?._isLiveLeader ? 'LIVE MVP LEADER' : 'PLAYER OF THE MATCH · MVP',
 		competition: match?.tournament_name || match?.venue || 'CricketDep Match Award',
+		dateLabel: [match?.format || '', match?.date || match?.match_date || ''].filter(Boolean).join(' • '),
+		city: match?.city || match?.venue || '',
 		playerName: potm?.name || domName,
 		playerPhoto: potm?.photo || domPhoto || (typeof window._getMatchPlayerPhoto === 'function' ? window._getMatchPlayerPhoto(potm?.name || domName, potm?.team || '', potm?.id || 0) : ''),
 		teamName: potm?.team || '',
+		teamLogo: teamLogos[matchIdx] || '',
+		team1Name: capitalizeTeamName(teams[0]),
+		team1Score: `${sb[0]?.totalRunScored || 0}/${sb[0]?.wicketFall || 0}`,
+		team1Overs: sb[0]?.overs ? `(${sb[0].overs} OV)` : '',
+		team1Logo: teamLogos[0] || '',
+		team2Name: capitalizeTeamName(teams[1]),
+		team2Score: `${sb[1]?.totalRunScored || 0}/${sb[1]?.wicketFall || 0}`,
+		team2Overs: sb[1]?.overs ? `(${sb[1].overs} OV)` : '',
+		team2Logo: teamLogos[1] || '',
+		runs, balls, fours, sixes, sr, wkts, runsCon, overs: ov, eco, catches, runouts, stumpings,
 		mvpPoints: pts,
 		battingStat: (runs > 0 || balls > 0) ? `${runs} (${balls})` : '—',
 		battingSub: (runs > 0 || balls > 0) ? `${fours} Fours · ${sixes} Sixes · SR ${sr}` : 'Did not bat',
 		bowlingStat: (wkts > 0 || ov > 0) ? `${wkts}/${runsCon}` : '—',
-		bowlingSub: (wkts > 0 || ov > 0) ? `${ov} Overs · Eco ${potm?.bowling?.economy || '0.00'}` : 'Did not bowl',
+		bowlingSub: (wkts > 0 || ov > 0) ? `${ov} Overs · Eco ${eco}` : 'Did not bowl',
 		fieldingStat: String(catches + runouts + stumpings),
 		fieldingSub: `${catches} Catches · ${runouts} Run-outs · ${stumpings} Stumpings`,
 		impactStat: `${pts} PTS`,
@@ -18609,10 +19150,10 @@ window.openScorecardPosterModal = async (tab = 'mvp') => {
 	const mvpPayload = match ? cdBuildMatchMvpPayload(match) : cdBuildMatchMvpPayload({});
 	const showSwitcher = Boolean(match && mvpPayload);
 	const mode = (tab === 'mvp' && mvpPayload) ? 'mvp' : (match ? 'match' : 'mvp');
-	const defTheme = mode === 'mvp' ? 'gold' : 'emerald';
+	const defTheme = mode === 'mvp' ? 'crimson_slash' : 'emerald';
 	const canvas = cdPosterPrepareModal(
 		mode === 'mvp' ? 'Player of the Match · MVP Poster' : 'Match Result Poster',
-		'HD Broadcast PNG · WhatsApp & Print Ready',
+		'1080 × 1350 · HD PNG',
 		showSwitcher,
 		mode,
 		(_cdPosterState.kind === mode && _cdPosterState.theme) ? _cdPosterState.theme : defTheme
@@ -18636,13 +19177,17 @@ window.openTournamentMvpPoster = async (idx = 0) => {
 	const pl = rows[idx] || rows[0];
 	const t = currentTournDetailsCache?.tournament || {};
 	if (!pl) return false;
-	const canvas = cdPosterPrepareModal('Tournament MVP Poster', t.name || 'Tournament Award', false, 'mvp', 'gold');
+	const canvas = cdPosterPrepareModal('Tournament MVP Poster', t.name || 'Tournament Award', false, 'mvp', 'cyber_purple');
 	await renderMvpPosterToCanvas(canvas, {
 		badgeTitle: idx === 0 ? 'TOURNAMENT MVP · #1 RANK' : `TOURNAMENT MVP · RANK #${idx + 1}`,
 		competition: t.name || 'CricketDep Tournament',
+		city: t.city || t.venue || '',
 		playerName: pl.name,
 		playerPhoto: pl.photo || '',
 		teamName: pl.team || '',
+		runs: pl.runs || 0, balls: 0, fours: 0, sixes: 0, sr: '—',
+		wkts: pl.wickets || 0, runsCon: 0, overs: 0, eco: '—',
+		catches: pl.catches || 0, runouts: 0, stumpings: 0,
 		mvpPoints: Math.round(Number(pl.points) || 0),
 		battingStat: (pl.runs || 0) > 0 ? `${pl.runs} Runs` : '—',
 		battingSub: 'Tournament Aggregate Runs',
@@ -18664,14 +19209,18 @@ window.openTeamMvpPoster = async (idx = 0) => {
 	const pl = rows[idx] || rows[0];
 	const t = currentLoadedTeam || {};
 	if (!pl) return false;
-	const canvas = cdPosterPrepareModal('Team MVP Poster', t.name || 'Club Award', false, 'mvp', 'gold');
+	const canvas = cdPosterPrepareModal('Team MVP Poster', t.name || 'Club Award', false, 'mvp', 'official_blue');
 	await renderMvpPosterToCanvas(canvas, {
 		badgeTitle: idx === 0 ? 'TEAM MVP · CLUB LEADER' : `TEAM MVP · #${idx + 1}`,
 		competition: `${capitalizeTeamName(t.name || 'Team')} · Club Leaderboard`,
+		city: t.city || t.home_ground || '',
 		playerName: pl.name,
 		playerPhoto: pl.photo || '',
 		teamName: t.name || '',
 		teamLogo: t.logo || '',
+		runs: pl.runs || 0, balls: pl.balls || 0, fours: pl.fours || 0, sixes: pl.sixes || 0,
+		wkts: pl.wickets || 0, runsCon: pl.runsGiven || 0, overs: 0, eco: '—',
+		catches: pl.catches || 0, runouts: pl.runouts || 0, stumpings: pl.stumpings || 0,
 		mvpPoints: Math.round(Number(pl.mvp) || 0),
 		battingStat: ((pl.runs || 0) > 0 || (pl.balls || 0) > 0) ? `${pl.runs || 0} (${pl.balls || 0})` : '—',
 		battingSub: `${pl.fours || 0} Fours · ${pl.sixes || 0} Sixes`,
