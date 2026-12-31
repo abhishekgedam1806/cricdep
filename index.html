@@ -16,7 +16,7 @@
 		href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&family=Oswald:wght@600;700&family=Ubuntu+Sans:wght@300;400;500;600;700;800&display=swap">
 	<link rel="stylesheet" href="assets/bootstrap.min.css">
 	<link rel="stylesheet" href="assets/style.css?v=1.9.48">
-	<link rel="preload" href="app/route.js?v=3.7.51-mvp7" as="script">
+	<link rel="preload" href="app/route.js?v=3.7.52-mvppro" as="script">
 	<link rel="preload" href="app/badges-dna.js?v=1.7.42-avatar5" as="script">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
@@ -903,7 +903,7 @@
 				window.__cricBootRetries += 1;
 				const attempt = window.__cricBootRetries;
 				const s = document.createElement('script');
-				s.src = `app/route.js?v=3.7.51-mvp7&retry=${attempt}_${Date.now()}`;
+				s.src = `app/route.js?v=3.7.52-mvppro&retry=${attempt}_${Date.now()}`;
 				s.onload = function () {
 					retryingNow = false;
 					if (!window.__cricRouteReady) {
@@ -1425,7 +1425,7 @@
 	<script src="assets/cric-icons.js?v=1.0.3"></script>
 	<script src="app/ground-search.js?v=1.0.7"></script>
 	<script src="app/wagon-wheel.js?v=1.0.0"></script>
-	<script src="app/route.js?v=3.7.51-mvp7"></script>
+	<script src="app/route.js?v=3.7.52-mvppro"></script>
 	<script type="module" src="app/firebase-auth.js?v=1"></script>
 	<script src="app/badges-dna.js?v=1.7.42-avatar5"></script>
 	<script src="app/setup.js?v=2.4.12-avatar5"></script>
@@ -2234,7 +2234,8 @@
 							</div>
 							<div class="ms-3 flex-grow-1">
 								<h6 class="mb-1 fw-bold text-dark" style="font-size: 15px;">Team Squad Poster</h6>
-								<p class="text-muted mb-0" style="font-size: 12px;">Generate HD squad poster with Captain, Roles &amp; Logo for WhatsApp.</p>
+								<p class="text-muted mb-0" style="font-size: 12px;">Generate HD squad poster with
+									Captain, Roles &amp; Logo for WhatsApp.</p>
 							</div>
 						</div>
 					</div>
@@ -2250,19 +2251,22 @@
 			max-width: 440px;
 			margin: 0.5rem auto;
 		}
+
 		#cdPosterModal .cd-studio-card {
 			border-radius: 22px;
 			background: #090D16;
 			color: #FFFFFF;
-			border: 1px solid rgba(255,255,255,0.09);
-			box-shadow: 0 28px 70px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.08);
+			border: 1px solid rgba(255, 255, 255, 0.09);
+			box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 			overflow: hidden;
 		}
+
 		#cdPosterModal .cd-studio-header {
 			padding: 12px 14px 10px;
-			background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0) 100%);
-			border-bottom: 1px solid rgba(255,255,255,0.06);
+			background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 100%);
+			border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 		}
+
 		#cdPosterModal .cd-studio-eyebrow {
 			display: inline-flex;
 			align-items: center;
@@ -2274,20 +2278,22 @@
 			color: #34D399;
 			margin-bottom: 2px;
 		}
+
 		#cdPosterModal .cd-studio-eyebrow::before {
 			content: '';
 			width: 6px;
 			height: 6px;
 			border-radius: 50%;
 			background: #22C55E;
-			box-shadow: 0 0 8px rgba(34,197,94,0.8);
+			box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
 		}
+
 		#cdPosterModal .cd-studio-close {
 			width: 34px;
 			height: 34px;
 			border-radius: 50%;
-			border: 1px solid rgba(255,255,255,0.12);
-			background: rgba(255,255,255,0.06);
+			border: 1px solid rgba(255, 255, 255, 0.12);
+			background: rgba(255, 255, 255, 0.06);
 			color: #E2E8F0;
 			display: inline-flex;
 			align-items: center;
@@ -2296,15 +2302,18 @@
 			cursor: pointer;
 			transition: background 0.15s ease, transform 0.15s ease;
 		}
+
 		#cdPosterModal .cd-studio-close:hover {
-			background: rgba(255,255,255,0.14);
+			background: rgba(255, 255, 255, 0.14);
 			color: #FFFFFF;
 		}
+
 		#cdPosterModal .cd-studio-stage {
 			position: relative;
 			padding: 12px 14px 8px;
 			background: radial-gradient(ellipse 90% 70% at 50% 45%, #1A2338 0%, #0C111D 70%, #090D16 100%);
 		}
+
 		#cdPosterModal #cd-poster-canvas {
 			width: 100%;
 			max-height: 55dvh;
@@ -2312,8 +2321,9 @@
 			border-radius: 10px;
 			display: block;
 			margin: 0 auto;
-			box-shadow: 0 18px 42px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.08);
+			box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.08);
 		}
+
 		#cdPosterModal .cd-studio-status-wrap {
 			display: flex;
 			align-items: center;
@@ -2322,6 +2332,7 @@
 			margin-top: 8px;
 			min-height: 18px;
 		}
+
 		#cdPosterModal #cd-poster-status {
 			font-size: 11px;
 			font-weight: 600;
@@ -2329,11 +2340,13 @@
 			margin: 0;
 			letter-spacing: 0.2px;
 		}
+
 		#cdPosterModal .cd-studio-strip-wrap {
 			position: relative;
-			border-top: 1px solid rgba(255,255,255,0.06);
-			background: rgba(255,255,255,0.02);
+			border-top: 1px solid rgba(255, 255, 255, 0.06);
+			background: rgba(255, 255, 255, 0.02);
 		}
+
 		#cdPosterModal #cd-squad-designs {
 			display: flex;
 			flex-wrap: nowrap;
@@ -2345,9 +2358,11 @@
 			-ms-overflow-style: none;
 			scroll-snap-type: x proximity;
 		}
+
 		#cdPosterModal #cd-squad-designs::-webkit-scrollbar {
 			display: none;
 		}
+
 		#cdPosterModal .cd-design-chip {
 			flex: 0 0 auto;
 			width: 78px;
@@ -2357,7 +2372,7 @@
 			gap: 5px;
 			padding: 5px 5px 6px;
 			border-radius: 12px;
-			border: 1.5px solid rgba(255,255,255,0.1);
+			border: 1.5px solid rgba(255, 255, 255, 0.1);
 			background: #111827;
 			color: #CBD5E1;
 			font-size: 10px;
@@ -2368,58 +2383,67 @@
 			scroll-snap-align: center;
 			transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 		}
+
 		#cdPosterModal .cd-design-chip:hover {
-			border-color: rgba(255,255,255,0.28);
+			border-color: rgba(255, 255, 255, 0.28);
 			color: #FFFFFF;
 		}
+
 		#cdPosterModal .cd-design-chip.is-active {
 			background: #172033;
 			color: #FFFFFF;
 			transform: translateY(-1px);
-			box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+			box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 		}
+
 		#cdPosterModal .cd-design-thumb {
 			width: 100%;
 			height: 36px;
 			border-radius: 7px;
 			position: relative;
 			overflow: hidden;
-			border: 1px solid rgba(255,255,255,0.14);
+			border: 1px solid rgba(255, 255, 255, 0.14);
 			display: flex;
 			flex-direction: column;
 			align-items: center;
 			justify-content: center;
 			gap: 3px;
 		}
+
 		#cdPosterModal .cd-design-thumb-bar {
 			width: 68%;
 			height: 4px;
 			border-radius: 99px;
 		}
+
 		#cdPosterModal .cd-design-thumb-dots {
 			display: flex;
 			gap: 3px;
 		}
+
 		#cdPosterModal .cd-design-thumb-dots span {
 			width: 7px;
 			height: 7px;
 			border-radius: 50%;
-			background: rgba(255,255,255,0.88);
+			background: rgba(255, 255, 255, 0.88);
 		}
+
 		#cdPosterModal .cd-design-label {
 			max-width: 100%;
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
 		}
+
 		#cdPosterModal .cd-studio-footer {
 			padding: 10px 14px 14px;
-			border-top: 1px solid rgba(255,255,255,0.06);
+			border-top: 1px solid rgba(255, 255, 255, 0.06);
 			background: #0B101B;
 			display: grid;
 			grid-template-columns: 1.45fr 1fr 0.72fr;
 			gap: 8px;
 		}
+
 		#cdPosterModal .cd-action-btn {
 			height: 44px;
 			border-radius: 12px;
@@ -2433,34 +2457,42 @@
 			cursor: pointer;
 			transition: transform 0.12s ease, opacity 0.15s ease, filter 0.15s ease;
 		}
+
 		#cdPosterModal .cd-action-btn:active {
 			transform: scale(0.98);
 		}
+
 		#cdPosterModal .cd-action-btn:disabled {
 			opacity: 0.45;
 			cursor: not-allowed;
 		}
+
 		#cdPosterModal .cd-btn-whatsapp {
 			background: linear-gradient(135deg, #16A34A 0%, #15803D 100%);
 			color: #FFFFFF;
-			box-shadow: 0 4px 14px rgba(22,163,74,0.3);
+			box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
 		}
+
 		#cdPosterModal .cd-btn-png {
 			background: #F8FAFC;
 			color: #0F172A;
 		}
+
 		#cdPosterModal .cd-btn-pdf {
-			background: rgba(255,255,255,0.08);
+			background: rgba(255, 255, 255, 0.08);
 			color: #E2E8F0;
-			border: 1px solid rgba(255,255,255,0.14);
+			border: 1px solid rgba(255, 255, 255, 0.14);
 		}
+
 		@media (max-width: 420px) {
 			#cdPosterModal .modal-dialog {
 				margin: 0.35rem;
 			}
+
 			#cdPosterModal #cd-poster-canvas {
 				max-height: 52dvh;
 			}
+
 			#cdPosterModal .cd-action-btn {
 				font-size: 12px;
 				height: 42px;
@@ -2473,27 +2505,44 @@
 				<div class="cd-studio-header d-flex align-items-center justify-content-between gap-2">
 					<div class="min-w-0">
 						<span class="cd-studio-eyebrow">CRICDEP STUDIO</span>
-						<h6 class="modal-title fw-bold text-white mb-0 text-truncate" id="cd-poster-title" style="font-size: 16px; line-height: 1.2;">Match Poster</h6>
-						<div class="text-truncate" id="cd-poster-subtitle" style="color:#64748B;font-size:11px;margin-top:1px;">HD PNG · Ready for WhatsApp &amp; Instagram</div>
+						<h6 class="modal-title fw-bold text-white mb-0 text-truncate" id="cd-poster-title"
+							style="font-size: 16px; line-height: 1.2;">Match Poster</h6>
+						<div class="text-truncate" id="cd-poster-subtitle"
+							style="color:#64748B;font-size:11px;margin-top:1px;">HD PNG · Ready for WhatsApp &amp;
+							Instagram</div>
 					</div>
-					<button type="button" class="cd-studio-close flex-shrink-0" data-bs-dismiss="modal" aria-label="Close">
+					<button type="button" class="cd-studio-close flex-shrink-0" data-bs-dismiss="modal"
+						aria-label="Close">
 						<i class="fas fa-times"></i>
 					</button>
 				</div>
 				<div id="cd-poster-switcher" class="px-3 pt-2 d-flex gap-2 d-none">
-					<button type="button" id="cd-sw-mvp" class="btn btn-sm flex-fill rounded-pill fw-bold" style="font-size:12px;" onclick="window.openScorecardPosterModal && window.openScorecardPosterModal('mvp')">
+					<button type="button" id="cd-sw-mvp" class="btn btn-sm flex-fill rounded-pill fw-bold"
+						style="font-size:12px;"
+						onclick="window.openScorecardPosterModal && window.openScorecardPosterModal('mvp')">
 						<i class="fas fa-award me-1"></i>MVP Poster
 					</button>
-					<button type="button" id="cd-sw-match" class="btn btn-sm flex-fill rounded-pill fw-bold" style="font-size:12px;" onclick="window.openScorecardPosterModal && window.openScorecardPosterModal('match')">
+					<button type="button" id="cd-sw-match" class="btn btn-sm flex-fill rounded-pill fw-bold"
+						style="font-size:12px;"
+						onclick="window.openScorecardPosterModal && window.openScorecardPosterModal('match')">
 						<i class="fas fa-trophy me-1"></i>Match Poster
 					</button>
 				</div>
 				<div id="cd-poster-themes" class="px-3 pt-2 d-flex align-items-center justify-content-between gap-2">
-					<span class="small fw-bold text-uppercase" style="color:#94A3B8;font-size:10px;letter-spacing:0.6px;">Theme</span>
+					<span class="small fw-bold text-uppercase"
+						style="color:#94A3B8;font-size:10px;letter-spacing:0.6px;">Theme</span>
 					<div class="d-flex gap-1">
-						<button type="button" data-cd-theme="gold" class="btn btn-sm rounded-pill fw-bold px-2.5 py-1" style="font-size:11px;background:#F59E0B;color:#0B1220;border:1px solid #F59E0B;" onclick="window.setCricPosterTheme && window.setCricPosterTheme('gold')">Gold</button>
-						<button type="button" data-cd-theme="emerald" class="btn btn-sm rounded-pill fw-bold px-2.5 py-1" style="font-size:11px;background:rgba(255,255,255,0.08);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);" onclick="window.setCricPosterTheme && window.setCricPosterTheme('emerald')">Emerald</button>
-						<button type="button" data-cd-theme="scarlet" class="btn btn-sm rounded-pill fw-bold px-2.5 py-1" style="font-size:11px;background:rgba(255,255,255,0.08);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);" onclick="window.setCricPosterTheme && window.setCricPosterTheme('scarlet')">Scarlet</button>
+						<button type="button" data-cd-theme="gold" class="btn btn-sm rounded-pill fw-bold px-2.5 py-1"
+							style="font-size:11px;background:#F59E0B;color:#0B1220;border:1px solid #F59E0B;"
+							onclick="window.setCricPosterTheme && window.setCricPosterTheme('gold')">Gold</button>
+						<button type="button" data-cd-theme="emerald"
+							class="btn btn-sm rounded-pill fw-bold px-2.5 py-1"
+							style="font-size:11px;background:rgba(255,255,255,0.08);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);"
+							onclick="window.setCricPosterTheme && window.setCricPosterTheme('emerald')">Emerald</button>
+						<button type="button" data-cd-theme="scarlet"
+							class="btn btn-sm rounded-pill fw-bold px-2.5 py-1"
+							style="font-size:11px;background:rgba(255,255,255,0.08);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);"
+							onclick="window.setCricPosterTheme && window.setCricPosterTheme('scarlet')">Scarlet</button>
 					</div>
 				</div>
 				<div class="cd-studio-stage text-center">
@@ -2506,13 +2555,16 @@
 					<div id="cd-squad-designs" class="d-none" hidden role="group" aria-label="Squad design"></div>
 				</div>
 				<div class="modal-footer cd-studio-footer border-0 m-0">
-					<button type="button" class="cd-action-btn cd-btn-whatsapp" onclick="window.shareCurrentCricPoster && window.shareCurrentCricPoster()">
+					<button type="button" class="cd-action-btn cd-btn-whatsapp"
+						onclick="window.shareCurrentCricPoster && window.shareCurrentCricPoster()">
 						<i class="fab fa-whatsapp" style="font-size:15px;"></i><span>Share</span>
 					</button>
-					<button type="button" class="cd-action-btn cd-btn-png" onclick="window.downloadCurrentCricPoster && window.downloadCurrentCricPoster()">
+					<button type="button" class="cd-action-btn cd-btn-png"
+						onclick="window.downloadCurrentCricPoster && window.downloadCurrentCricPoster()">
 						<i class="fas fa-download" style="font-size:12px;"></i><span>Save PNG</span>
 					</button>
-					<button type="button" class="cd-action-btn cd-btn-pdf" onclick="window.downloadCurrentCricPosterPdf && window.downloadCurrentCricPosterPdf()">
+					<button type="button" class="cd-action-btn cd-btn-pdf"
+						onclick="window.downloadCurrentCricPosterPdf && window.downloadCurrentCricPosterPdf()">
 						<i class="fas fa-file-pdf" style="font-size:12px;"></i><span>PDF</span>
 					</button>
 				</div>

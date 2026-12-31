@@ -17256,12 +17256,13 @@ const cdPosterPrepareModal = (title, subtitle, showSwitcher = false, activeSwitc
 	if (swEl) swEl.classList.toggle('d-none', !showSwitcher);
 	if (btnMvp && btnMatch) {
 		const isMvp = activeSwitch === 'mvp';
+		const flexBase = 'display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;font-size:12px;';
 		btnMvp.style.cssText = isMvp
-			? 'font-size:12px;background:#F59E0B;color:#0B1220;border:1px solid #F59E0B;'
-			: 'font-size:12px;background:rgba(255,255,255,0.08);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);';
+			? `${flexBase}background:#F59E0B;color:#0B1220;border:1px solid #F59E0B;`
+			: `${flexBase}background:rgba(255,255,255,0.08);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);`;
 		btnMatch.style.cssText = !isMvp
-			? 'font-size:12px;background:#006837;color:#FFFFFF;border:1px solid #006837;'
-			: 'font-size:12px;background:rgba(255,255,255,0.08);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);';
+			? `${flexBase}background:#006837;color:#FFFFFF;border:1px solid #006837;`
+			: `${flexBase}background:rgba(255,255,255,0.08);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);`;
 	}
 	const sqModalEl = document.getElementById('manageSquadModal');
 	if (sqModalEl && sqModalEl.classList.contains('show') && typeof bootstrap !== 'undefined') {
@@ -18101,13 +18102,14 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 };
 
 const mvpStyles = {
-	broadcast_gold: ['Broadcast', '#0B1730', '#F59E0B'],
-	split_editorial: ['Editorial', '#063B2D', '#C6FF1E'],
+	white_red: ['White & Red', '#FFFFFF', '#DC1E28'],
 	crimson_slash: ['Crimson', '#1A0508', '#EF4444'],
 	cyber_purple: ['VS Card', '#220B4D', '#A3E635'],
 	official_blue: ['Royal Blue', '#05163B', '#FACC15'],
 	black_gold: ['Black Gold', '#08080A', '#F5C542'],
-	stadium_circle: ['Purple Ring', '#3D0A6E', '#FACC15']
+	stadium_circle: ['Purple Ring', '#3D0A6E', '#FACC15'],
+	split_editorial: ['Editorial', '#063B2D', '#C6FF1E'],
+	broadcast_gold: ['Broadcast', '#0B1730', '#F59E0B']
 };
 
 const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
@@ -18119,15 +18121,21 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 	const session = posterSession;
 	const resolvedKey = Object.hasOwn(mvpStyles, themeKey)
 		? themeKey
-		: (themeKey === 'emerald' ? 'split_editorial' : (themeKey === 'scarlet' ? 'crimson_slash' : 'broadcast_gold'));
+		: (themeKey === 'emerald' ? 'split_editorial' : (themeKey === 'scarlet' ? 'crimson_slash' : 'white_red'));
 
 	const defaultAvatarUrl = (typeof DEFAULT_AVATAR !== 'undefined') ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp';
-	const [photoImg, teamImg, stadiumImg, t1Img, t2Img] = await Promise.all([
-		cdPosterLoadImg(payload.playerPhoto || defaultAvatarUrl, 1600),
+	const photoSrc = payload.playerPhoto || defaultAvatarUrl;
+	const isDefaultAvatar = /player-default/i.test(String(photoSrc)) || !payload.playerPhoto;
+	const [photoImg, teamImg, stadiumImg, t1Img, t2Img, bgBlackGold, bgRoyalBlue, bgPurpleRing, bgCrimson] = await Promise.all([
+		cdPosterLoadImg(photoSrc, 1600),
 		payload.teamLogo ? cdPosterLoadImg(payload.teamLogo, 1200) : Promise.resolve(null),
 		cdPosterLoadImg('assets/images/covers/night_stadium.jpg', 1200),
 		payload.team1Logo ? cdPosterLoadImg(payload.team1Logo, 800) : Promise.resolve(null),
-		payload.team2Logo ? cdPosterLoadImg(payload.team2Logo, 800) : Promise.resolve(null)
+		payload.team2Logo ? cdPosterLoadImg(payload.team2Logo, 800) : Promise.resolve(null),
+		cdPosterLoadImg('assets/images/posters/mvp-black-gold.jpg', 1400),
+		cdPosterLoadImg('assets/images/posters/mvp-royal-blue.jpg', 1400),
+		cdPosterLoadImg('assets/images/posters/mvp-purple-ring.jpg', 1400),
+		cdPosterLoadImg('assets/images/posters/mvp-crimson.jpg', 1400)
 	]);
 	if (session !== posterSession) return false;
 
@@ -18214,27 +18222,107 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 		ctx.clearRect(0, 0, W, H);
 		ctx.textBaseline = 'alphabetic';
 
-		if (activeStyle === 'crimson_slash') {
+		if (activeStyle === 'white_red') {
+			// ── STYLE 0: IPL/ISPL/ISCL WHITE & RED EDITORIAL ──
+			const bg = ctx.createLinearGradient(0, 0, W, H);
+			bg.addColorStop(0, '#FFFFFF'); bg.addColorStop(0.58, '#F5F5F3'); bg.addColorStop(1, '#ECECE8');
+			ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+			// Subtle editorial halftone dots
+			ctx.save(); ctx.fillStyle = 'rgba(17,19,24,0.055)';
+			for (let yy = 16; yy < H; yy += 22) for (let xx = 16; xx < W; xx += 22) {
+				ctx.beginPath(); ctx.arc(xx, yy, 1.8, 0, Math.PI * 2); ctx.fill();
+			} ctx.restore();
+			// Sharp diagonal red corner slash + graphic stripes
+			ctx.save();
+			ctx.fillStyle = '#DC1E28';
+			ctx.beginPath(); ctx.moveTo(W - 420, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 380); ctx.lineTo(W - 560, 380); ctx.closePath(); ctx.fill();
+			ctx.fillStyle = 'rgba(220,30,40,0.09)';
+			ctx.beginPath(); ctx.moveTo(0, 460); ctx.lineTo(W, 250); ctx.lineTo(W, 470); ctx.lineTo(0, 680); ctx.closePath(); ctx.fill();
+			ctx.fillStyle = '#111318';
+			ctx.beginPath(); ctx.moveTo(W - 220, 560); ctx.lineTo(W + 20, 480); ctx.lineTo(W + 20, 508); ctx.lineTo(W - 220, 588); ctx.closePath(); ctx.fill();
+			ctx.fillStyle = '#DC1E28';
+			ctx.beginPath(); ctx.moveTo(W - 280, 520); ctx.lineTo(W + 20, 420); ctx.lineTo(W + 20, 444); ctx.lineTo(W - 280, 544); ctx.closePath(); ctx.fill();
+			ctx.restore();
+			// Giant outlined ghost POTM watermark
+			ctx.save(); ctx.textAlign = 'center'; ctx.font = 'italic 900 310px "Barlow Condensed", Impact, sans-serif';
+			ctx.strokeStyle = 'rgba(220,30,40,0.14)'; ctx.lineWidth = 4; ctx.strokeText('POTM', W / 2, 500); ctx.restore();
+			// Header
+			ctx.save(); ctx.fillStyle = '#111318';
+			ctx.beginPath(); ctx.moveTo(64, 48); ctx.lineTo(132, 48); ctx.lineTo(120, 114); ctx.lineTo(52, 114); ctx.closePath(); ctx.fill();
+			ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			ctx.font = 'italic 900 38px "Barlow Condensed", Impact, sans-serif'; ctx.fillText('CD', 92, 82);
+			ctx.fillStyle = '#111318'; ctx.textAlign = 'left'; ctx.font = 'italic 900 44px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText('CRICDEP', 148, 82); ctx.restore();
+			drawSkewBar(W - 190, 50, 260, 58, 16, '#111318', `${ptsNum} MVP PTS`, '#FFFFFF', '900 30px "Barlow Condensed", Impact, sans-serif');
+			// Award headline
+			ctx.textAlign = 'left'; ctx.fillStyle = '#DC1E28';
+			ctx.font = '800 32px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, comp, 680), 56, 196);
+			ctx.fillStyle = '#111318'; ctx.font = 'italic 900 108px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText('PLAYER OF', 54, 286);
+			ctx.fillStyle = '#111318'; ctx.fillText('THE ', 54, 378);
+			const theW = ctx.measureText('THE ').width;
+			ctx.fillStyle = '#DC1E28'; ctx.fillText('MATCH', 54 + theW, 378);
+			// Left crisp portrait frame (seamlessly blends white-bg default avatar!)
+			const fx = 56, fy = 432, fw = 548, fh = 602;
+			ctx.fillStyle = '#DC1E28'; ctx.fillRect(fx - 18, fy + 18, fw, fh);
+			ctx.fillStyle = '#FFFFFF'; ctx.fillRect(fx, fy, fw, fh);
+			ctx.save(); ctx.beginPath(); ctx.rect(fx + 5, fy + 5, fw - 10, fh - 10); ctx.clip();
+			if (photoImg) drawPhotoCover(photoImg, fx + 5, fy + 5, fw - 10, fh - 10, 0.14);
+			else { ctx.fillStyle = '#F1F5F9'; ctx.fillRect(fx, fy, fw, fh); ctx.fillStyle = '#111318'; ctx.font = '900 170px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pInit, fx + fw / 2, fy + fh / 2); }
+			ctx.restore();
+			ctx.lineWidth = 6; ctx.strokeStyle = '#111318'; ctx.strokeRect(fx, fy, fw, fh);
+			if (teamImg) drawClubCircle(fx + fw - 46, fy + 52, 42, '#DC1E28', '#FFFFFF');
+			// Right sharp editorial stat pods
+			const pods = [
+				['BATTING', hasBat ? payload.battingStat : '—', hasBat ? (payload.battingSub || `${fours}×4 · ${sixes}×6`) : 'Did not bat', true],
+				['BOWLING', hasBowl ? payload.bowlingStat : '—', hasBowl ? (payload.bowlingSub || `${overs} OV`) : 'Did not bowl', false],
+				['FIELDING', String(fieldTotal), `${payload.catches || 0}C · ${payload.runouts || 0}RO · ${payload.stumpings || 0}ST`, false]
+			];
+			pods.forEach(([lbl, big, sub, dark], i) => {
+				const cx = 636, cy = 472 + i * 184, cw = 390, ch = 158;
+				ctx.save(); ctx.shadowColor = 'rgba(17,19,24,0.12)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+				ctx.fillStyle = dark ? '#111318' : '#FFFFFF'; ctx.fillRect(cx, cy, cw, ch); ctx.restore();
+				ctx.fillStyle = '#DC1E28'; ctx.fillRect(cx, cy, 12, ch);
+				ctx.textAlign = 'left'; ctx.fillStyle = dark ? '#FCA5A5' : '#64748B';
+				ctx.font = '800 21px "Ubuntu Sans", Arial, sans-serif'; ctx.fillText(lbl, cx + 32, cy + 40);
+				ctx.fillStyle = dark ? '#FFFFFF' : '#111318';
+				ctx.font = '900 72px "Barlow Condensed", Impact, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, big, cw - 52), cx + 32, cy + 106);
+				ctx.fillStyle = dark ? '#CBD5E1' : '#475569';
+				ctx.font = '700 20px "Ubuntu Sans", Arial, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, sub, cw - 52), cx + 32, cy + 140);
+			});
+			// Red name ribbon
+			ctx.fillStyle = '#DC1E28'; ctx.fillRect(0, 1034, W, 120);
+			ctx.fillStyle = '#111318'; ctx.fillRect(0, 1034, W, 8);
+			ctx.textAlign = 'left'; ctx.fillStyle = '#FFFFFF';
+			ctx.font = 'italic 900 78px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, pName, 670), 56, 1118);
+			if (tName) drawSkewBar(W - 210, 1064, 310, 62, 16, '#111318', tName, '#FFFFFF', '900 32px "Barlow Condensed", Impact, sans-serif');
+			// Charcoal match summary footer
+			ctx.fillStyle = '#111318'; ctx.fillRect(0, 1154, W, 196);
+			ctx.textAlign = 'center'; ctx.fillStyle = '#E2E8F0';
+			ctx.font = '700 28px "Barlow Condensed", Impact, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, matchLine, W - 96), W / 2, 1206);
+			if (resultLine) {
+				ctx.fillStyle = '#FF4D58'; ctx.font = '900 34px "Barlow Condensed", Impact, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, resultLine, W - 96), W / 2, 1252);
+			}
+			ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(56, 1284, W - 112, 2);
+			ctx.fillStyle = '#94A3B8'; ctx.font = '700 18px "Ubuntu Sans", Arial, sans-serif';
+			ctx.textAlign = 'left'; ctx.fillText('CRICDEP VERIFIED MATCH', 56, 1318);
+			ctx.textAlign = 'right'; ctx.fillText(city || 'OFFICIAL AWARD', W - 56, 1318);
+
+		} else if (activeStyle === 'crimson_slash') {
 			// ── STYLE 1: CRIMSON BRUSH SLASH ──
 			ctx.fillStyle = '#09090B'; ctx.fillRect(0, 0, W, H);
-			const bgG = ctx.createRadialGradient(W * 0.5, H * 0.42, 60, W * 0.5, H * 0.42, 760);
-			bgG.addColorStop(0, '#590814'); bgG.addColorStop(0.55, '#1D0307'); bgG.addColorStop(1, '#070709');
-			ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
-			if (stadiumImg) { ctx.save(); ctx.globalAlpha = 0.14; drawPhotoCover(stadiumImg, 0, 0, W, H, 0.5); ctx.restore(); }
-			// Diagonal crimson brush slashes
-			ctx.save();
-			ctx.fillStyle = '#DC2626';
-			[[-120, 320, 1200, 120, 48], [-120, 620, 1260, 74, -22], [180, 960, 1080, 96, -28]].forEach(([x, y, w, h, sk]) => {
-				ctx.globalAlpha = 0.85;
-				ctx.beginPath(); ctx.moveTo(x, y + 180); ctx.lineTo(x + w, y - 220 + sk); ctx.lineTo(x + w, y - 220 + h + sk); ctx.lineTo(x, y + 180 + h); ctx.closePath(); ctx.fill();
-			});
-			ctx.globalAlpha = 0.16; ctx.fillStyle = '#FFFFFF';
-			for (let r = 0; r < 14; r++) for (let col = 0; col < 18; col++) {
-				if ((r + col) % 2 === 0 && r > 6 && (col < 5 || col > 12)) {
-					ctx.beginPath(); ctx.arc(col * 64 + 12, r * 60 + 260, 4, 0, Math.PI * 2); ctx.fill();
-				}
+			if (bgCrimson) { drawPhotoCover(bgCrimson, 0, 0, W, H, 0.5); }
+			else {
+				const bgG = ctx.createRadialGradient(W * 0.5, H * 0.42, 60, W * 0.5, H * 0.42, 760);
+				bgG.addColorStop(0, '#590814'); bgG.addColorStop(0.55, '#1D0307'); bgG.addColorStop(1, '#070709');
+				ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
 			}
-			ctx.restore();
 			// Top brand
 			ctx.textAlign = 'center'; ctx.fillStyle = '#EF4444';
 			ctx.fillRect(W / 2 - 210, 56, 110, 5); ctx.fillRect(W / 2 + 100, 56, 110, 5);
@@ -18414,16 +18502,13 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 
 		} else if (activeStyle === 'official_blue') {
 			// ── STYLE 3: OFFICIAL ROYAL BLUE ──
-			const bg = ctx.createLinearGradient(0, 0, 0, H);
-			bg.addColorStop(0, '#072266'); bg.addColorStop(0.55, '#03133A'); bg.addColorStop(1, '#020B24');
-			ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-			if (stadiumImg) { ctx.save(); ctx.globalAlpha = 0.2; drawPhotoCover(stadiumImg, 0, 680, W, 670, 0.72); ctx.restore(); }
-			// Side geometric blue chevrons
-			ctx.save(); ctx.strokeStyle = 'rgba(59,130,246,0.35)'; ctx.lineWidth = 4;
-			[-20, 40].forEach(d => {
-				ctx.beginPath(); ctx.moveTo(0, 80 + d); ctx.lineTo(130, 260 + d); ctx.lineTo(0, 440 + d); ctx.stroke();
-				ctx.beginPath(); ctx.moveTo(W, 80 + d); ctx.lineTo(W - 130, 260 + d); ctx.lineTo(W, 440 + d); ctx.stroke();
-			}); ctx.restore();
+			if (bgRoyalBlue) { drawPhotoCover(bgRoyalBlue, 0, 0, W, H, 0.5); }
+			else {
+				const bg = ctx.createLinearGradient(0, 0, 0, H);
+				bg.addColorStop(0, '#072266'); bg.addColorStop(0.55, '#03133A'); bg.addColorStop(1, '#020B24');
+				ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+				if (stadiumImg) { ctx.save(); ctx.globalAlpha = 0.2; drawPhotoCover(stadiumImg, 0, 680, W, 670, 0.72); ctx.restore(); }
+			}
 			// Header
 			ctx.fillStyle = '#FACC15'; ctx.fillRect(W / 2 - 260, 74, 150, 4); ctx.fillRect(W / 2 + 110, 74, 150, 4);
 			drawClubCircle(W / 2, 74, 46, '#FACC15', '#0B1220');
@@ -18465,13 +18550,17 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 				ctx.fillStyle = '#BFDBFE'; ctx.font = '700 20px "Ubuntu Sans", Arial, sans-serif';
 				ctx.fillText(cdPosterTruncateText(ctx, sub, cw - 40), cx + cw / 2, cy + 164);
 			});
-			// Bottom summary bar
-			cdPosterRoundRect(ctx, 60, 1086, W - 120, 92, 16);
+			// Bottom summary bar (2 clean lines — never truncates verdict!)
+			cdPosterRoundRect(ctx, 60, 1078, W - 120, 108, 16);
 			ctx.fillStyle = 'rgba(4,16,46,0.92)'; ctx.fill();
 			ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2.5; ctx.stroke();
 			ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF';
-			ctx.font = '800 26px "Ubuntu Sans", Arial, sans-serif';
-			ctx.fillText(cdPosterTruncateText(ctx, resultLine ? `${matchLine}  —  ${resultLine}` : matchLine, W - 160), W / 2, 1142);
+			ctx.font = '800 24px "Ubuntu Sans", Arial, sans-serif';
+			ctx.fillText(cdPosterTruncateText(ctx, matchLine, W - 160), W / 2, resultLine ? 1122 : 1140);
+			if (resultLine) {
+				ctx.fillStyle = '#FACC15'; ctx.font = '800 22px "Ubuntu Sans", Arial, sans-serif';
+				ctx.fillText(cdPosterTruncateText(ctx, resultLine, W - 160), W / 2, 1160);
+			}
 			// Footer
 			ctx.fillStyle = '#FACC15'; ctx.fillRect(0, 1244, W, 6);
 			ctx.textAlign = 'left'; ctx.fillStyle = '#FFFFFF'; ctx.font = 'italic 900 44px "Barlow Condensed", Impact, sans-serif';
@@ -18481,17 +18570,12 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 
 		} else if (activeStyle === 'black_gold') {
 			// ── STYLE 4: BLACK & GOLD PRESTIGE ──
-			const bg = ctx.createLinearGradient(0, 0, W, H);
-			bg.addColorStop(0, '#070708'); bg.addColorStop(0.5, '#141210'); bg.addColorStop(1, '#050506');
-			ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-			// Subtle diagonal silk sheen + corner gold ribbons
-			ctx.save();
-			ctx.fillStyle = 'rgba(245,197,66,0.08)';
-			ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(360, 0); ctx.lineTo(0, 360); ctx.closePath(); ctx.fill();
-			ctx.fillStyle = '#D4AF37';
-			ctx.beginPath(); ctx.moveTo(0, 180); ctx.lineTo(180, 0); ctx.lineTo(220, 0); ctx.lineTo(0, 220); ctx.closePath(); ctx.fill();
-			ctx.beginPath(); ctx.moveTo(W, H - 180); ctx.lineTo(W - 180, H); ctx.lineTo(W - 220, H); ctx.lineTo(W, H - 220); ctx.closePath(); ctx.fill();
-			ctx.restore();
+			if (bgBlackGold) { drawPhotoCover(bgBlackGold, 0, 0, W, H, 0.5); }
+			else {
+				const bg = ctx.createLinearGradient(0, 0, W, H);
+				bg.addColorStop(0, '#070708'); bg.addColorStop(0.5, '#141210'); bg.addColorStop(1, '#050506');
+				ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+			}
 			// Header
 			drawClubCircle(250, 102, 48, '#F5C542', '#0D0D0D');
 			ctx.fillStyle = '#F5C542'; ctx.fillRect(322, 60, 4, 84);
@@ -18546,22 +18630,13 @@ const renderMvpPosterToCanvas = async (canvas, payload, themeKey) => {
 
 		} else if (activeStyle === 'stadium_circle') {
 			// ── STYLE 5: STADIUM PURPLE CIRCLE ──
-			const bg = ctx.createLinearGradient(0, 0, 0, H);
-			bg.addColorStop(0, '#5A1698'); bg.addColorStop(0.45, '#3D0A6E'); bg.addColorStop(0.8, '#230544'); bg.addColorStop(1, '#14022B');
-			ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-			if (stadiumImg) { ctx.save(); ctx.globalAlpha = 0.24; drawPhotoCover(stadiumImg, 0, 0, W, H, 0.55); ctx.restore(); }
-			// 4 corner floodlight trusses
-			const drawTruss = (x1, y1, x2, y2) => {
-				ctx.save(); ctx.strokeStyle = 'rgba(233,213,255,0.42)'; ctx.lineWidth = 4;
-				ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-				const gx = x2, gy = y2;
-				const fl = ctx.createRadialGradient(gx, gy, 8, gx, gy, 190);
-				fl.addColorStop(0, 'rgba(255,255,255,0.55)'); fl.addColorStop(0.35, 'rgba(192,132,252,0.28)'); fl.addColorStop(1, 'rgba(0,0,0,0)');
-				ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(gx, gy, 190, 0, Math.PI * 2); ctx.fill();
-				ctx.restore();
-			};
-			drawTruss(-10, 260, 140, 120); drawTruss(W + 10, 260, W - 140, 120);
-			drawTruss(-10, 1180, 160, 1020); drawTruss(W + 10, 1180, W - 160, 1020);
+			if (bgPurpleRing) { drawPhotoCover(bgPurpleRing, 0, 0, W, H, 0.5); }
+			else {
+				const bg = ctx.createLinearGradient(0, 0, 0, H);
+				bg.addColorStop(0, '#5A1698'); bg.addColorStop(0.45, '#3D0A6E'); bg.addColorStop(0.8, '#230544'); bg.addColorStop(1, '#14022B');
+				ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+				if (stadiumImg) { ctx.save(); ctx.globalAlpha = 0.24; drawPhotoCover(stadiumImg, 0, 0, W, H, 0.55); ctx.restore(); }
+			}
 			// Giant ghost watermark behind header
 			ctx.save(); ctx.textAlign = 'right'; ctx.font = 'italic 900 180px "Barlow Condensed", Impact, sans-serif';
 			ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 4; ctx.strokeText('POTM', W - 40, 210); ctx.restore();
@@ -19150,7 +19225,7 @@ window.openScorecardPosterModal = async (tab = 'mvp') => {
 	const mvpPayload = match ? cdBuildMatchMvpPayload(match) : cdBuildMatchMvpPayload({});
 	const showSwitcher = Boolean(match && mvpPayload);
 	const mode = (tab === 'mvp' && mvpPayload) ? 'mvp' : (match ? 'match' : 'mvp');
-	const defTheme = mode === 'mvp' ? 'crimson_slash' : 'emerald';
+	const defTheme = mode === 'mvp' ? 'white_red' : 'emerald';
 	const canvas = cdPosterPrepareModal(
 		mode === 'mvp' ? 'Player of the Match · MVP Poster' : 'Match Result Poster',
 		'1080 × 1350 · HD PNG',
