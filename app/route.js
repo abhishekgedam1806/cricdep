@@ -17278,7 +17278,7 @@ const squadStyles = {
 	official_blue: ['Official Blue', '#05163B', '#FACC15'],
 	captain_split: ['Captain Split', '#0A33A8', '#C6FF1E'],
 	black_gold: ['Black Gold', '#08080A', '#F5C542'],
-	stadium_circle: ['Stadium Circle', '#061B38', '#FBBF24']
+	stadium_circle: ['Stadium Circle', '#3D0A6E', '#FACC15']
 };
 let posterSession = 0;
 
@@ -17340,9 +17340,9 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 				picker.querySelectorAll('button').forEach(btn=>{
 					const selected=btn.dataset.design===activeTheme;
 					btn.setAttribute('aria-pressed',String(selected));
-					btn.style.background=selected?accent:'#192434';
-					btn.style.color=selected?'#101624':'#fff';
-					btn.style.borderColor=selected?accent:'#475569';
+					btn.classList.toggle('is-active',selected);
+					btn.style.borderColor=selected?accent:'rgba(255,255,255,0.1)';
+					if(selected) try{btn.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});}catch(_){}
 				});
 			}
 			const slug = pdfCleanText(tName).replace(/[^A-Za-z0-9]+/g,'-') || 'Team';
@@ -18076,18 +18076,19 @@ const renderTeamSquadPosterToCanvas = async (canvas, team, members, themeKey) =>
 		picker.querySelectorAll('button').forEach(btn=>{
 			const selected=btn.dataset.design===activeTheme;
 			btn.setAttribute('aria-pressed',String(selected));
-			btn.style.background=selected?accent:'#192434';
-			btn.style.color=selected?'#101624':'#fff';
+			btn.classList.toggle('is-active',selected);
+			btn.style.borderColor=selected?accent:'rgba(255,255,255,0.1)';
+			if(selected) try{btn.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});}catch(_){}
 		});
 		const slug = pdfCleanText(tName).replace(/[^A-Za-z0-9]+/g,'-') || 'Team';
 		_cdPosterState = {kind:'team',theme:activeTheme,fileName:'CricketDep_'+slug+'_'+activeTheme+'.png',
 			shareTitle:tName+' Official Squad',shareText:tName+' · '+count+' · CricDep',rerender:draw};
 	};
 	picker.replaceChildren();
-	for(const [key,[label]] of Object.entries(squadStyles)){
+	for(const [key,[label,inkCol,accCol]] of Object.entries(squadStyles)){
 		const btn=document.createElement('button');
-		btn.type='button'; btn.dataset.design=key; btn.textContent=label;
-		btn.style.cssText='padding:0 12px;min-height:38px;border:1px solid #475569;border-radius:9px;font-size:12.5px;font-weight:700;flex:0 0 auto;white-space:nowrap;cursor:pointer';
+		btn.type='button'; btn.dataset.design=key; btn.className='cd-design-chip';
+		btn.innerHTML=`<span class="cd-design-thumb" style="background:linear-gradient(155deg, ${inkCol} 0%, #090D16 100%);"><span class="cd-design-thumb-bar" style="background:${accCol};"></span><span class="cd-design-thumb-dots"><span></span><span></span><span></span></span></span><span class="cd-design-label">${label}</span>`;
 		btn.onclick=()=>draw(key);
 		picker.append(btn);
 	}
@@ -18554,7 +18555,7 @@ window.openTeamSquadPoster = async (teamIdOverride) => {
 	}
 	if (session !== posterSession || !await renderTeamSquadPosterToCanvas(canvas, teamObj, membersArr || [], _cdPosterState.theme)) return false;
 	document.querySelectorAll('#cdPosterModal .modal-footer button').forEach(b=>b.disabled=false);
-	cdSetPosterReadyStatus(`Ready: ${(membersArr || []).length} squad players`);
+	cdSetPosterReadyStatus(`${(membersArr || []).length} squad players ready`);
 	return true;
 };
 

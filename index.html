@@ -16,7 +16,7 @@
 		href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&family=Oswald:wght@600;700&family=Ubuntu+Sans:wght@300;400;500;600;700;800&display=swap">
 	<link rel="stylesheet" href="assets/bootstrap.min.css">
 	<link rel="stylesheet" href="assets/style.css?v=1.9.48">
-	<link rel="preload" href="app/route.js?v=3.7.49-circlefix" as="script">
+	<link rel="preload" href="app/route.js?v=3.7.50-studioui" as="script">
 	<link rel="preload" href="app/badges-dna.js?v=1.7.42-avatar5" as="script">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
@@ -903,7 +903,7 @@
 				window.__cricBootRetries += 1;
 				const attempt = window.__cricBootRetries;
 				const s = document.createElement('script');
-				s.src = `app/route.js?v=3.7.49-circlefix&retry=${attempt}_${Date.now()}`;
+				s.src = `app/route.js?v=3.7.50-studioui&retry=${attempt}_${Date.now()}`;
 				s.onload = function () {
 					retryingNow = false;
 					if (!window.__cricRouteReady) {
@@ -1425,7 +1425,7 @@
 	<script src="assets/cric-icons.js?v=1.0.3"></script>
 	<script src="app/ground-search.js?v=1.0.7"></script>
 	<script src="app/wagon-wheel.js?v=1.0.0"></script>
-	<script src="app/route.js?v=3.7.49-circlefix"></script>
+	<script src="app/route.js?v=3.7.50-studioui"></script>
 	<script type="module" src="app/firebase-auth.js?v=1"></script>
 	<script src="app/badges-dna.js?v=1.7.42-avatar5"></script>
 	<script src="app/setup.js?v=2.4.12-avatar5"></script>
@@ -2245,16 +2245,240 @@
 	</div>
 
 	<!-- Broadcast Poster Studio Modal (Team Squad / MVP / Match Poster) -->
+	<style>
+		#cdPosterModal .modal-dialog {
+			max-width: 440px;
+			margin: 0.5rem auto;
+		}
+		#cdPosterModal .cd-studio-card {
+			border-radius: 22px;
+			background: #090D16;
+			color: #FFFFFF;
+			border: 1px solid rgba(255,255,255,0.09);
+			box-shadow: 0 28px 70px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.08);
+			overflow: hidden;
+		}
+		#cdPosterModal .cd-studio-header {
+			padding: 12px 14px 10px;
+			background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0) 100%);
+			border-bottom: 1px solid rgba(255,255,255,0.06);
+		}
+		#cdPosterModal .cd-studio-eyebrow {
+			display: inline-flex;
+			align-items: center;
+			gap: 5px;
+			font-size: 9.5px;
+			font-weight: 800;
+			letter-spacing: 0.9px;
+			text-transform: uppercase;
+			color: #34D399;
+			margin-bottom: 2px;
+		}
+		#cdPosterModal .cd-studio-eyebrow::before {
+			content: '';
+			width: 6px;
+			height: 6px;
+			border-radius: 50%;
+			background: #22C55E;
+			box-shadow: 0 0 8px rgba(34,197,94,0.8);
+		}
+		#cdPosterModal .cd-studio-close {
+			width: 34px;
+			height: 34px;
+			border-radius: 50%;
+			border: 1px solid rgba(255,255,255,0.12);
+			background: rgba(255,255,255,0.06);
+			color: #E2E8F0;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 14px;
+			cursor: pointer;
+			transition: background 0.15s ease, transform 0.15s ease;
+		}
+		#cdPosterModal .cd-studio-close:hover {
+			background: rgba(255,255,255,0.14);
+			color: #FFFFFF;
+		}
+		#cdPosterModal .cd-studio-stage {
+			position: relative;
+			padding: 12px 14px 8px;
+			background: radial-gradient(ellipse 90% 70% at 50% 45%, #1A2338 0%, #0C111D 70%, #090D16 100%);
+		}
+		#cdPosterModal #cd-poster-canvas {
+			width: 100%;
+			max-height: 55dvh;
+			object-fit: contain;
+			border-radius: 10px;
+			display: block;
+			margin: 0 auto;
+			box-shadow: 0 18px 42px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.08);
+		}
+		#cdPosterModal .cd-studio-status-wrap {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 6px;
+			margin-top: 8px;
+			min-height: 18px;
+		}
+		#cdPosterModal #cd-poster-status {
+			font-size: 11px;
+			font-weight: 600;
+			color: #94A3B8;
+			margin: 0;
+			letter-spacing: 0.2px;
+		}
+		#cdPosterModal .cd-studio-strip-wrap {
+			position: relative;
+			border-top: 1px solid rgba(255,255,255,0.06);
+			background: rgba(255,255,255,0.02);
+		}
+		#cdPosterModal #cd-squad-designs {
+			display: flex;
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			-webkit-overflow-scrolling: touch;
+			gap: 8px;
+			padding: 10px 14px;
+			scrollbar-width: none;
+			-ms-overflow-style: none;
+			scroll-snap-type: x proximity;
+		}
+		#cdPosterModal #cd-squad-designs::-webkit-scrollbar {
+			display: none;
+		}
+		#cdPosterModal .cd-design-chip {
+			flex: 0 0 auto;
+			width: 78px;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 5px;
+			padding: 5px 5px 6px;
+			border-radius: 12px;
+			border: 1.5px solid rgba(255,255,255,0.1);
+			background: #111827;
+			color: #CBD5E1;
+			font-size: 10px;
+			font-weight: 700;
+			line-height: 1.1;
+			letter-spacing: 0.1px;
+			cursor: pointer;
+			scroll-snap-align: center;
+			transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+		}
+		#cdPosterModal .cd-design-chip:hover {
+			border-color: rgba(255,255,255,0.28);
+			color: #FFFFFF;
+		}
+		#cdPosterModal .cd-design-chip.is-active {
+			background: #172033;
+			color: #FFFFFF;
+			transform: translateY(-1px);
+			box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+		}
+		#cdPosterModal .cd-design-thumb {
+			width: 100%;
+			height: 36px;
+			border-radius: 7px;
+			position: relative;
+			overflow: hidden;
+			border: 1px solid rgba(255,255,255,0.14);
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 3px;
+		}
+		#cdPosterModal .cd-design-thumb-bar {
+			width: 68%;
+			height: 4px;
+			border-radius: 99px;
+		}
+		#cdPosterModal .cd-design-thumb-dots {
+			display: flex;
+			gap: 3px;
+		}
+		#cdPosterModal .cd-design-thumb-dots span {
+			width: 7px;
+			height: 7px;
+			border-radius: 50%;
+			background: rgba(255,255,255,0.88);
+		}
+		#cdPosterModal .cd-design-label {
+			max-width: 100%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		#cdPosterModal .cd-studio-footer {
+			padding: 10px 14px 14px;
+			border-top: 1px solid rgba(255,255,255,0.06);
+			background: #0B101B;
+			display: grid;
+			grid-template-columns: 1.45fr 1fr 0.72fr;
+			gap: 8px;
+		}
+		#cdPosterModal .cd-action-btn {
+			height: 44px;
+			border-radius: 12px;
+			font-size: 12.5px;
+			font-weight: 700;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 6px;
+			border: 0;
+			cursor: pointer;
+			transition: transform 0.12s ease, opacity 0.15s ease, filter 0.15s ease;
+		}
+		#cdPosterModal .cd-action-btn:active {
+			transform: scale(0.98);
+		}
+		#cdPosterModal .cd-action-btn:disabled {
+			opacity: 0.45;
+			cursor: not-allowed;
+		}
+		#cdPosterModal .cd-btn-whatsapp {
+			background: linear-gradient(135deg, #16A34A 0%, #15803D 100%);
+			color: #FFFFFF;
+			box-shadow: 0 4px 14px rgba(22,163,74,0.3);
+		}
+		#cdPosterModal .cd-btn-png {
+			background: #F8FAFC;
+			color: #0F172A;
+		}
+		#cdPosterModal .cd-btn-pdf {
+			background: rgba(255,255,255,0.08);
+			color: #E2E8F0;
+			border: 1px solid rgba(255,255,255,0.14);
+		}
+		@media (max-width: 420px) {
+			#cdPosterModal .modal-dialog {
+				margin: 0.35rem;
+			}
+			#cdPosterModal #cd-poster-canvas {
+				max-height: 52dvh;
+			}
+			#cdPosterModal .cd-action-btn {
+				font-size: 12px;
+				height: 42px;
+			}
+		}
+	</style>
 	<div class="modal fade" id="cdPosterModal" tabindex="-1" aria-labelledby="cd-poster-title" aria-hidden="true">
-		<div class="modal-dialog modal-dialog-centered" style="max-width: 440px; margin: 0.75rem auto;">
-			<div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 20px; background: #0B1220; color: #FFFFFF;">
-				<div class="modal-header border-0 px-3 pt-3 pb-2 d-flex align-items-center justify-content-between" style="background: rgba(255,255,255,0.03);">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content cd-studio-card border-0">
+				<div class="cd-studio-header d-flex align-items-center justify-content-between gap-2">
 					<div class="min-w-0">
-						<span class="badge rounded-pill mb-1" style="background:#006837;font-size:10px;letter-spacing:0.5px;">CRICKETDEP STUDIO</span>
-						<h6 class="modal-title fw-bold text-white mb-0 text-truncate" id="cd-poster-title" style="font-size: 15.5px;">Match Poster</h6>
-						<div class="small text-truncate" id="cd-poster-subtitle" style="color:#94A3B8;font-size:11px;">HD PNG · Ready for WhatsApp &amp; Instagram</div>
+						<span class="cd-studio-eyebrow">CRICDEP STUDIO</span>
+						<h6 class="modal-title fw-bold text-white mb-0 text-truncate" id="cd-poster-title" style="font-size: 16px; line-height: 1.2;">Match Poster</h6>
+						<div class="text-truncate" id="cd-poster-subtitle" style="color:#64748B;font-size:11px;margin-top:1px;">HD PNG · Ready for WhatsApp &amp; Instagram</div>
 					</div>
-					<button type="button" class="btn-close btn-close-white flex-shrink-0" data-bs-dismiss="modal" aria-label="Close"></button>
+					<button type="button" class="cd-studio-close flex-shrink-0" data-bs-dismiss="modal" aria-label="Close">
+						<i class="fas fa-times"></i>
+					</button>
 				</div>
 				<div id="cd-poster-switcher" class="px-3 pt-2 d-flex gap-2 d-none">
 					<button type="button" id="cd-sw-mvp" class="btn btn-sm flex-fill rounded-pill fw-bold" style="font-size:12px;" onclick="window.openScorecardPosterModal && window.openScorecardPosterModal('mvp')">
@@ -2264,7 +2488,6 @@
 						<i class="fas fa-trophy me-1"></i>Match Poster
 					</button>
 				</div>
-				<div id="cd-squad-designs" class="d-none" hidden role="group" aria-label="Squad design" style="padding:10px 16px 4px;display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:6px;scrollbar-width:thin;"></div>
 				<div id="cd-poster-themes" class="px-3 pt-2 d-flex align-items-center justify-content-between gap-2">
 					<span class="small fw-bold text-uppercase" style="color:#94A3B8;font-size:10px;letter-spacing:0.6px;">Theme</span>
 					<div class="d-flex gap-1">
@@ -2273,21 +2496,24 @@
 						<button type="button" data-cd-theme="scarlet" class="btn btn-sm rounded-pill fw-bold px-2.5 py-1" style="font-size:11px;background:rgba(255,255,255,0.08);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);" onclick="window.setCricPosterTheme && window.setCricPosterTheme('scarlet')">Scarlet</button>
 					</div>
 				</div>
-				<div class="modal-body px-3 py-2 text-center">
-					<div class="p-2 rounded-4" style="background: #111827; border: 1px solid rgba(255,255,255,0.09);">
-						<canvas id="cd-poster-canvas" width="1080" height="1350" style="width:100%;max-height:54dvh;object-fit:contain;border-radius:12px;display:block;margin:0 auto;"></canvas>
+				<div class="cd-studio-stage text-center">
+					<canvas id="cd-poster-canvas" width="1080" height="1350"></canvas>
+					<div class="cd-studio-status-wrap">
+						<p id="cd-poster-status" role="status"></p>
 					</div>
-					<p id="cd-poster-status" class="small mb-0 mt-2 fw-semibold" style="color:#86EFAC;font-size:11.5px;" role="status"></p>
 				</div>
-				<div class="modal-footer border-0 px-3 pb-3 pt-1 d-flex gap-2">
-					<button type="button" class="btn flex-grow-1 rounded-pill fw-bold text-white py-2 d-inline-flex align-items-center justify-content-center gap-2" style="background:#128C7E;border-color:#128C7E;font-size:12.5px;" onclick="window.shareCurrentCricPoster && window.shareCurrentCricPoster()">
-						<i class="fab fa-whatsapp"></i><span>WhatsApp / Share</span>
+				<div class="cd-studio-strip-wrap">
+					<div id="cd-squad-designs" class="d-none" hidden role="group" aria-label="Squad design"></div>
+				</div>
+				<div class="modal-footer cd-studio-footer border-0 m-0">
+					<button type="button" class="cd-action-btn cd-btn-whatsapp" onclick="window.shareCurrentCricPoster && window.shareCurrentCricPoster()">
+						<i class="fab fa-whatsapp" style="font-size:15px;"></i><span>Share</span>
 					</button>
-					<button type="button" class="btn rounded-pill fw-bold px-3 py-2 d-inline-flex align-items-center justify-content-center gap-1" style="background:#E8F5EE;color:#006837;border:1px solid #86EFAC;font-size:12.5px;" onclick="window.downloadCurrentCricPoster && window.downloadCurrentCricPoster()">
-						<i class="fas fa-download"></i><span>Save PNG</span>
+					<button type="button" class="cd-action-btn cd-btn-png" onclick="window.downloadCurrentCricPoster && window.downloadCurrentCricPoster()">
+						<i class="fas fa-download" style="font-size:12px;"></i><span>Save PNG</span>
 					</button>
-					<button type="button" class="btn btn-outline-light rounded-pill fw-bold px-3 py-2 d-inline-flex align-items-center justify-content-center gap-1" style="font-size:12.5px;" onclick="window.downloadCurrentCricPosterPdf && window.downloadCurrentCricPosterPdf()">
-						<i class="fas fa-file-pdf"></i><span>PDF</span>
+					<button type="button" class="cd-action-btn cd-btn-pdf" onclick="window.downloadCurrentCricPosterPdf && window.downloadCurrentCricPosterPdf()">
+						<i class="fas fa-file-pdf" style="font-size:12px;"></i><span>PDF</span>
 					</button>
 				</div>
 			</div>
