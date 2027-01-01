@@ -3426,9 +3426,10 @@ switch ($action) {
                         }
                     }
                 }
-                $pdo->prepare("UPDATE matches SET status = 'completed', winner = COALESCE(?, winner), is_finalized = 1 WHERE id = ?")->execute([$winner, $dbMatch['id']]);
-                advanceTournamentProgression($pdo, $dbMatch['id']);
+            $pdo->prepare("UPDATE matches SET status = 'completed', winner = COALESCE(?, winner), is_finalized = 1 WHERE id = ?")->execute([$winner, $dbMatch['id']]);
+            advanceTournamentProgression($pdo, $dbMatch['id']);
             }
+            if (function_exists('cricInvalidateTopPerformersCache')) cricInvalidateTopPerformersCache();
 
             $pdo->commit();
             if ($dbMatch) {
@@ -3494,6 +3495,7 @@ switch ($action) {
             $stmt = $pdo->prepare("DELETE FROM matches WHERE id = ?");
             $stmt->execute([$id]);
             $pdo->commit();
+            if (function_exists('cricInvalidateTopPerformersCache')) cricInvalidateTopPerformersCache();
             $mDelTitleTxt = trim((string)($matchRow['title'] ?: (($matchRow['team1'] ?? '') . ' vs ' . ($matchRow['team2'] ?? ''))));
             cricNotifyAdmins($pdo, 'match_deleted', $id, 'Match deleted (Recovery Vault)', "{$mDelTitleTxt} [#{$id}] was deleted and snapshot saved.", false);
             echo json_encode(["status" => "success", "message" => "Match deleted and stats updated cleanly"]);
@@ -4001,176 +4003,202 @@ switch ($action) {
         try {
             $currentUserId = (int)($_SESSION['user_id'] ?? 0);
             $filter = isset($_GET['filter']) ? trim($_GET['filter']) : 'all'; // 'all', 'tournament', 'single'
+            if (!in_array($filter, ['all', 'tournament', 'single'], true)) $filter = 'all';
 
-            // 1. Extract player performances directly from completed matches (Tournament, Bilateral Series & Single matches)
-            $mStmt = $pdo->query("SELECT m.id, m.tournament_id, m.series_id, t.name as tournament_name, sr.name as series_name, m.match_data FROM matches m LEFT JOIN tournaments t ON m.tournament_id = t.id LEFT JOIN series sr ON sr.id = m.series_id WHERE m.status = 'completed' ORDER BY m.id DESC");
-            $matchPerformers = [];
-
-            while ($m = $mStmt->fetch(PDO::FETCH_ASSOC)) {
-                $md = json_decode($m['match_data'], true);
-                $isTourn = !empty($m['tournament_id']);
-                $isSeries = !$isTourn && !empty($m['series_id']);
-                $tName = $isTourn
-                    ? ($m['tournament_name'] ? trim($m['tournament_name']) : 'Tournament')
-                    : ($isSeries ? ($m['series_name'] ? trim($m['series_name']) : 'Bilateral Series') : 'Single Match');
-                $eType = $isTourn ? 'tournament' : ($isSeries ? 'series' : 'single_match');
-
-                if (isset($md['teamLineUp']) && is_array($md['teamLineUp'])) {
-                    foreach ($md['teamLineUp'] as $team) {
-                        if (!is_array($team)) continue;
-                        foreach ($team as $p) {
-                            $pName = trim($p['playerName'] ?? $p['name'] ?? '');
-                            if (!$pName) continue;
-                            $runs = (int)($p['runScored'] ?? $p['runs'] ?? 0);
-                            $wkts = (int)($p['wicketTaken'] ?? $p['wicketsTaken'] ?? $p['wickets'] ?? 0);
-                            $bw = $wkts;
-                            $br = (int)($p['runGiven'] ?? $p['runsGiven'] ?? $p['bowlingRuns'] ?? 0);
-
-                            // Only track players who actually scored runs or took wickets
-                            if ($runs === 0 && $wkts === 0) continue;
-
-                            $pidVal = (int)($p['player_id'] ?? $p['id'] ?? 0);
-                            $pIdentity = $pidVal > 0 ? ('id_' . $pidVal) : ('nm_' . strtolower($pName));
-                            $scopeKey = $isTourn ? ('tourn_' . $m['tournament_id']) : ($isSeries ? ('series_' . $m['series_id']) : ('match_' . $m['id']));
-                            $key = $pIdentity . '_' . $scopeKey;
-                            if (!isset($matchPerformers[$key])) {
-                                $matchPerformers[$key] = [
-                                    'player_id' => $pidVal,
-                                    'name' => $pName,
-                                    'event_name' => $tName,
-                                    'event_type' => $eType,
-                                    'tournament_id' => $m['tournament_id'],
-                                    'series_id' => $m['series_id'] ?? null,
-                                    'bat_runs' => 0,
-                                    'bowl_wickets' => 0,
-                                    'bat_highest' => 0,
-                                    'bat_highest_not_out' => false,
-                                    'bowl_best_w' => 0,
-                                    'bowl_best_r' => 0,
-                                    'matches_count' => 0
-                                ];
+            if (!function_exists('cricTopPerformersCacheFile')) {
+                function cricTopPerformersCacheFile(string $flt): string {
+                    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'cricdep_top_perf_' . preg_replace('/[^a-z]/', '', $flt) . '.json';
+                }
+            }
+            if (!function_exists('cricInvalidateTopPerformersCache')) {
+                function cricInvalidateTopPerformersCache(): void {
+                    foreach (['all', 'tournament', 'single'] as $flt) {
+                        $path = cricTopPerformersCacheFile($flt);
+                        if (is_file($path)) @unlink($path);
+                    }
+                }
+            }
+            if (!function_exists('cricAttachFollowMeta')) {
+                function cricAttachFollowMeta($pdo, array &$rows, int $viewerId): void {
+                    $ids = array_values(array_unique(array_filter(array_map(fn($r) => (int)($r['id'] ?? 0), $rows), fn($v) => $v > 0)));
+                    $counts = [];
+                    $followingSet = [];
+                    if ($ids) {
+                        $ph = implode(',', array_fill(0, count($ids), '?'));
+                        $cSt = $pdo->prepare("SELECT following_id, COUNT(*) AS total FROM user_followers WHERE following_id IN ($ph) GROUP BY following_id");
+                        $cSt->execute($ids);
+                        foreach ($cSt->fetchAll(PDO::FETCH_ASSOC) as $cRow) {
+                            $counts[(int)$cRow['following_id']] = (int)$cRow['total'];
+                        }
+                        if ($viewerId > 0) {
+                            $fSt = $pdo->prepare("SELECT following_id FROM user_followers WHERE follower_id = ? AND following_id IN ($ph)");
+                            $fSt->execute(array_merge([$viewerId], $ids));
+                            foreach ($fSt->fetchAll(PDO::FETCH_COLUMN) as $fid) {
+                                $followingSet[(int)$fid] = true;
                             }
-                            $matchPerformers[$key]['bat_runs'] += $runs;
-                            $matchPerformers[$key]['bowl_wickets'] += $wkts;
-                            $batStatus = strtolower(trim((string)($p['status'] ?? '')));
-                            $notOut = empty($p['gotOut']) && in_array($batStatus, ['not out', 'playing', 'retired hurt'], true);
-                            // When scores are equal, prefer the unbeaten innings.
-                            if ($runs > $matchPerformers[$key]['bat_highest'] ||
-                                ($runs === $matchPerformers[$key]['bat_highest'] && $notOut)) {
-                                $matchPerformers[$key]['bat_highest'] = $runs;
-                                $matchPerformers[$key]['bat_highest_not_out'] = $notOut;
+                        }
+                    }
+                    foreach ($rows as &$row) {
+                        $rid = (int)($row['id'] ?? 0);
+                        $row['followers_count'] = $counts[$rid] ?? 0;
+                        $row['is_following'] = isset($followingSet[$rid]);
+                    }
+                    unset($row);
+                }
+            }
+
+            $cacheFile = cricTopPerformersCacheFile($filter);
+            $performers = null;
+            if (is_file($cacheFile) && (time() - @filemtime($cacheFile)) <= 30) {
+                $cached = json_decode((string)@file_get_contents($cacheFile), true);
+                if (is_array($cached)) $performers = $cached;
+            }
+
+            if ($performers === null) {
+                // 1. Extract player performances directly from completed matches (Tournament, Bilateral Series & Single matches)
+                $mStmt = $pdo->query("SELECT m.id, m.tournament_id, m.series_id, t.name as tournament_name, sr.name as series_name, m.match_data FROM matches m LEFT JOIN tournaments t ON m.tournament_id = t.id LEFT JOIN series sr ON sr.id = m.series_id WHERE m.status = 'completed' ORDER BY m.id DESC");
+                $matchPerformers = [];
+
+                while ($m = $mStmt->fetch(PDO::FETCH_ASSOC)) {
+                    $md = json_decode($m['match_data'], true);
+                    $isTourn = !empty($m['tournament_id']);
+                    $isSeries = !$isTourn && !empty($m['series_id']);
+                    $tName = $isTourn
+                        ? ($m['tournament_name'] ? trim($m['tournament_name']) : 'Tournament')
+                        : ($isSeries ? ($m['series_name'] ? trim($m['series_name']) : 'Bilateral Series') : 'Single Match');
+                    $eType = $isTourn ? 'tournament' : ($isSeries ? 'series' : 'single_match');
+
+                    if (isset($md['teamLineUp']) && is_array($md['teamLineUp'])) {
+                        foreach ($md['teamLineUp'] as $team) {
+                            if (!is_array($team)) continue;
+                            foreach ($team as $p) {
+                                $pName = trim($p['playerName'] ?? $p['name'] ?? '');
+                                if (!$pName) continue;
+                                $runs = (int)($p['runScored'] ?? $p['runs'] ?? 0);
+                                $wkts = (int)($p['wicketTaken'] ?? $p['wicketsTaken'] ?? $p['wickets'] ?? 0);
+                                $bw = $wkts;
+                                $br = (int)($p['runGiven'] ?? $p['runsGiven'] ?? $p['bowlingRuns'] ?? 0);
+
+                                // Only track players who actually scored runs or took wickets
+                                if ($runs === 0 && $wkts === 0) continue;
+
+                                $pidVal = (int)($p['player_id'] ?? $p['id'] ?? 0);
+                                $pIdentity = $pidVal > 0 ? ('id_' . $pidVal) : ('nm_' . strtolower($pName));
+                                $scopeKey = $isTourn ? ('tourn_' . $m['tournament_id']) : ($isSeries ? ('series_' . $m['series_id']) : ('match_' . $m['id']));
+                                $key = $pIdentity . '_' . $scopeKey;
+                                if (!isset($matchPerformers[$key])) {
+                                    $matchPerformers[$key] = [
+                                        'player_id' => $pidVal,
+                                        'name' => $pName,
+                                        'event_name' => $tName,
+                                        'event_type' => $eType,
+                                        'tournament_id' => $m['tournament_id'],
+                                        'series_id' => $m['series_id'] ?? null,
+                                        'bat_runs' => 0,
+                                        'bowl_wickets' => 0,
+                                        'bat_highest' => 0,
+                                        'bat_highest_not_out' => false,
+                                        'bowl_best_w' => 0,
+                                        'bowl_best_r' => 0,
+                                        'matches_count' => 0
+                                    ];
+                                }
+                                $matchPerformers[$key]['bat_runs'] += $runs;
+                                $matchPerformers[$key]['bowl_wickets'] += $wkts;
+                                $batStatus = strtolower(trim((string)($p['status'] ?? '')));
+                                $notOut = empty($p['gotOut']) && in_array($batStatus, ['not out', 'playing', 'retired hurt'], true);
+                                if ($runs > $matchPerformers[$key]['bat_highest'] ||
+                                    ($runs === $matchPerformers[$key]['bat_highest'] && $notOut)) {
+                                    $matchPerformers[$key]['bat_highest'] = $runs;
+                                    $matchPerformers[$key]['bat_highest_not_out'] = $notOut;
+                                }
+                                if ($bw > $matchPerformers[$key]['bowl_best_w']) {
+                                    $matchPerformers[$key]['bowl_best_w'] = $bw;
+                                    $matchPerformers[$key]['bowl_best_r'] = $br;
+                                }
+                                $matchPerformers[$key]['matches_count']++;
                             }
-                            if ($bw > $matchPerformers[$key]['bowl_best_w']) {
-                                $matchPerformers[$key]['bowl_best_w'] = $bw;
-                                $matchPerformers[$key]['bowl_best_r'] = $br;
-                            }
-                            $matchPerformers[$key]['matches_count']++;
                         }
                     }
                 }
-            }
 
-            // Calculate score for each match performer
-            $performers = [];
-            $seenNames = [];
-            foreach ($matchPerformers as $mp) {
-                if ($filter === 'tournament' && $mp['event_type'] !== 'tournament') continue;
-                if ($filter === 'single' && $mp['event_type'] !== 'single_match') continue;
+                $performers = [];
+                $seenNames = [];
+                foreach ($matchPerformers as $mp) {
+                    if ($filter === 'tournament' && $mp['event_type'] !== 'tournament') continue;
+                    if ($filter === 'single' && $mp['event_type'] !== 'single_match') continue;
 
-                $mp['score'] = $mp['bat_runs'] + ($mp['bowl_wickets'] * 25);
-                
-                // Match with registered user profile (prefer exact player_id, fallback to name)
-                $mpPid = (int)($mp['player_id'] ?? 0);
-                if ($mpPid > 0) {
-                    $uStmt = $pdo->prepare("SELECT id, profile_image, bat_highest, bowl_best_w, bowl_best_r FROM users WHERE id = ? LIMIT 1");
-                    $uStmt->execute([$mpPid]);
-                } else {
-                    $uStmt = $pdo->prepare("SELECT id, profile_image, bat_highest, bowl_best_w, bowl_best_r FROM users WHERE LOWER(name) = ? LIMIT 1");
-                    $uStmt->execute([strtolower($mp['name'])]);
-                }
-                $u = $uStmt->fetch(PDO::FETCH_ASSOC);
-
-                if ($u) {
-                    $mp['id'] = (int)$u['id'];
-                    $mp['profile_image'] = $u['profile_image'];
-                    if ($mp['bat_highest'] == 0 && !empty($u['bat_highest'])) {
-                        $mp['bat_highest'] = (int)$u['bat_highest'];
-                        $mp['bat_highest_not_out'] = false;
+                    $mp['score'] = $mp['bat_runs'] + ($mp['bowl_wickets'] * 25);
+                    $mpPid = (int)($mp['player_id'] ?? 0);
+                    if ($mpPid > 0) {
+                        $uStmt = $pdo->prepare("SELECT id, profile_image, bat_highest, bowl_best_w, bowl_best_r FROM users WHERE id = ? LIMIT 1");
+                        $uStmt->execute([$mpPid]);
+                    } else {
+                        $uStmt = $pdo->prepare("SELECT id, profile_image, bat_highest, bowl_best_w, bowl_best_r FROM users WHERE LOWER(name) = ? LIMIT 1");
+                        $uStmt->execute([strtolower($mp['name'])]);
                     }
-                    if ($mp['bowl_best_w'] == 0 && !empty($u['bowl_best_w'])) {
-                        $mp['bowl_best_w'] = (int)$u['bowl_best_w'];
-                        $mp['bowl_best_r'] = (int)$u['bowl_best_r'];
+                    $u = $uStmt->fetch(PDO::FETCH_ASSOC);
+
+                    if ($u) {
+                        $mp['id'] = (int)$u['id'];
+                        $mp['profile_image'] = $u['profile_image'];
+                        if ($mp['bat_highest'] == 0 && !empty($u['bat_highest'])) {
+                            $mp['bat_highest'] = (int)$u['bat_highest'];
+                            $mp['bat_highest_not_out'] = false;
+                        }
+                        if ($mp['bowl_best_w'] == 0 && !empty($u['bowl_best_w'])) {
+                            $mp['bowl_best_w'] = (int)$u['bowl_best_w'];
+                            $mp['bowl_best_r'] = (int)$u['bowl_best_r'];
+                        }
+                    } else {
+                        $mp['id'] = 0;
+                        $mp['profile_image'] = null;
                     }
-                } else {
-                    $mp['id'] = 0;
-                    $mp['profile_image'] = null;
+
+                    $performers[] = $mp;
+                    $seenNames[strtolower($mp['name'])] = true;
                 }
 
-                $performers[] = $mp;
-                $seenNames[strtolower($mp['name'])] = true;
-            }
+                if ($filter === 'all' && count($performers) < 6) {
+                    $uStmt = $pdo->query("SELECT id, name, profile_image, bat_matches, bat_runs, bowl_wickets, bat_highest, bowl_best_w, bowl_best_r, (bat_runs + (bowl_wickets * 25)) as score FROM users WHERE (bat_runs > 0 OR bowl_wickets > 0) ORDER BY score DESC LIMIT 10");
+                    $fallbackUsers = $uStmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($fallbackUsers as $fu) {
+                        if (isset($seenNames[strtolower($fu['name'])])) continue;
 
-            // If we have fewer than 6 performers (only on 'all' feed), fill remaining slots cleanly with career leaders
-            if ($filter === 'all' && count($performers) < 6) {
-                $uStmt = $pdo->query("SELECT id, name, profile_image, bat_matches, bat_runs, bowl_wickets, bat_highest, bowl_best_w, bowl_best_r, (bat_runs + (bowl_wickets * 25)) as score FROM users WHERE (bat_runs > 0 OR bowl_wickets > 0) ORDER BY score DESC LIMIT 10");
-                $fallbackUsers = $uStmt->fetchAll(PDO::FETCH_ASSOC);
-                foreach ($fallbackUsers as $fu) {
-                    if (isset($seenNames[strtolower($fu['name'])])) continue;
+                        $tCheck = $pdo->prepare("SELECT t.name as tournament_name FROM tournament_teams tt JOIN tournaments t ON tt.tournament_id = t.id JOIN team_players tp ON tt.team_id = tp.team_id WHERE tp.player_id = ? LIMIT 1");
+                        $tCheck->execute([$fu['id']]);
+                        $tRow = $tCheck->fetch(PDO::FETCH_ASSOC);
 
-                    // Check if player belongs to a tournament team
-                    $tCheck = $pdo->prepare("SELECT t.name as tournament_name FROM tournament_teams tt JOIN tournaments t ON tt.tournament_id = t.id JOIN team_players tp ON tt.team_id = tp.team_id WHERE tp.player_id = ? LIMIT 1");
-                    $tCheck->execute([$fu['id']]);
-                    $tRow = $tCheck->fetch(PDO::FETCH_ASSOC);
-
-                    $isTourn = !empty($tRow['tournament_name']);
-                    $performers[] = [
-                        'id' => (int)$fu['id'],
-                        'name' => $fu['name'],
-                        'event_name' => $isTourn ? $tRow['tournament_name'] : 'Career Top',
-                        'event_type' => $isTourn ? 'tournament' : 'single_match',
-                        'tournament_id' => $isTourn ? 1 : null,
-                        'bat_runs' => (int)$fu['bat_runs'],
-                        'bowl_wickets' => (int)$fu['bowl_wickets'],
-                        'bat_highest' => (int)$fu['bat_highest'],
-                        'bat_highest_not_out' => false,
-                        'bowl_best_w' => (int)$fu['bowl_best_w'],
-                        'bowl_best_r' => (int)$fu['bowl_best_r'],
-                        'matches_count' => max(1, (int)($fu['bat_matches'] ?? 1)),
-                        'score' => (int)$fu['score'],
-                        'profile_image' => $fu['profile_image']
-                    ];
-                    $seenNames[strtolower($fu['name'])] = true;
-                    if (count($performers) >= 8) break;
-                }
-            }
-
-            // Sort all performers by score DESC
-            usort($performers, function($a, $b) {
-                return $b['score'] - $a['score'];
-            });
-
-            // Keep top 6
-            $performers = array_slice($performers, 0, 6);
-
-            // Enrich each performer with follower data
-            foreach ($performers as &$p) {
-                $pId = $p['id'];
-                $p['followers_count'] = 0;
-                $p['is_following'] = false;
-                if ($pId > 0) {
-                    $fCnt = $pdo->prepare("SELECT COUNT(*) FROM user_followers WHERE following_id = ?");
-                    $fCnt->execute([$pId]);
-                    $p['followers_count'] = (int)$fCnt->fetchColumn();
-
-                    if ($currentUserId > 0) {
-                        $chk = $pdo->prepare("SELECT COUNT(*) FROM user_followers WHERE follower_id = ? AND following_id = ?");
-                        $chk->execute([$currentUserId, $pId]);
-                        $p['is_following'] = ($chk->fetchColumn() > 0);
+                        $isTourn = !empty($tRow['tournament_name']);
+                        $performers[] = [
+                            'id' => (int)$fu['id'],
+                            'name' => $fu['name'],
+                            'event_name' => $isTourn ? $tRow['tournament_name'] : 'Career Top',
+                            'event_type' => $isTourn ? 'tournament' : 'single_match',
+                            'tournament_id' => $isTourn ? 1 : null,
+                            'bat_runs' => (int)$fu['bat_runs'],
+                            'bowl_wickets' => (int)$fu['bowl_wickets'],
+                            'bat_highest' => (int)$fu['bat_highest'],
+                            'bat_highest_not_out' => false,
+                            'bowl_best_w' => (int)$fu['bowl_best_w'],
+                            'bowl_best_r' => (int)$fu['bowl_best_r'],
+                            'matches_count' => max(1, (int)($fu['bat_matches'] ?? 1)),
+                            'score' => (int)$fu['score'],
+                            'profile_image' => $fu['profile_image']
+                        ];
+                        $seenNames[strtolower($fu['name'])] = true;
+                        if (count($performers) >= 8) break;
                     }
                 }
-            }
-            unset($p);
 
+                usort($performers, function($a, $b) {
+                    return $b['score'] - $a['score'];
+                });
+                $performers = array_slice($performers, 0, 6);
+                @file_put_contents($cacheFile, json_encode($performers));
+            }
+
+            cricAttachFollowMeta($pdo, $performers, $currentUserId);
             echo json_encode(["status" => "success", "data" => $performers]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
@@ -4754,23 +4782,62 @@ switch ($action) {
         }
         break;
 
+    case 'list_featured_players':
+        try {
+            $viewerId = (int)($_SESSION['user_id'] ?? 0);
+            $limit = max(1, min(24, (int)($_GET['limit'] ?? 12)));
+            $stmt = $pdo->query("SELECT id, name, mobile, role, cricket_role, city, profile_image, bat_matches, bat_innings, bat_runs, bowl_wickets, bat_highest, bowl_best_w, bowl_best_r, wins, mvp_points
+                FROM users
+                WHERE status = 'active'
+                  AND COALESCE(NULLIF(privacy_profile, ''), 'public') = 'public'
+                  AND (bat_runs > 0 OR bowl_wickets > 0 OR mvp_points > 0)
+                ORDER BY mvp_points DESC, (bat_runs + bowl_wickets * 25) DESC, wins DESC, id ASC
+                LIMIT $limit");
+            $featured = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($featured as &$fp) {
+                $fp['id'] = (int)$fp['id'];
+                $fp['cricket_id'] = formatPlayerCode($fp['id']);
+                $fp['matches_count'] = max((int)($fp['bat_matches'] ?? 0), (int)($fp['bat_innings'] ?? 0), (int)($fp['wins'] ?? 0));
+                $fp['event_name'] = trim((string)($fp['cricket_role'] ?: ($fp['city'] ?: 'Career MVP')));
+                $fp['score'] = (int)($fp['mvp_points'] ?: ((int)$fp['bat_runs'] + ((int)$fp['bowl_wickets'] * 25)));
+            }
+            unset($fp);
+            if (function_exists('cricAttachFollowMeta')) {
+                cricAttachFollowMeta($pdo, $featured, $viewerId);
+            }
+            echo json_encode(["status" => "success", "data" => $featured]);
+        } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
     case 'list_all_players':
         try {
             $query = isset($_GET['q']) ? trim($_GET['q']) : '';
+            $limit = max(1, min(100, (int)($_GET['limit'] ?? 30)));
+            $offset = max(0, (int)($_GET['offset'] ?? 0));
+            $fetchLimit = $limit + 1;
             if (empty($query)) {
-                $stmt = $pdo->query("SELECT id, name, mobile, role, cricket_role, city, profile_image, bat_runs, bowl_wickets, bat_innings, is_available, availability_days FROM users ORDER BY (bat_runs + bowl_wickets * 20) DESC, id DESC LIMIT 30");
+                $stmt = $pdo->query("SELECT id, name, mobile, role, cricket_role, city, profile_image, bat_runs, bowl_wickets, bat_innings, is_available, availability_days FROM users ORDER BY (bat_runs + bowl_wickets * 20) DESC, id DESC LIMIT $fetchLimit OFFSET $offset");
             } else {
                 $parsedCricketId = parsePlayerCricketId($query);
-                $stmt = $pdo->prepare("SELECT id, name, mobile, role, cricket_role, city, profile_image, bat_runs, bowl_wickets, bat_innings, is_available, availability_days FROM users WHERE name LIKE ? OR mobile LIKE ? OR id = ? OR city LIKE ? OR cricket_role LIKE ? ORDER BY (id = ?) DESC, (bat_runs + bowl_wickets * 20) DESC, id DESC LIMIT 30");
+                $stmt = $pdo->prepare("SELECT id, name, mobile, role, cricket_role, city, profile_image, bat_runs, bowl_wickets, bat_innings, is_available, availability_days FROM users WHERE name LIKE ? OR mobile LIKE ? OR id = ? OR city LIKE ? OR cricket_role LIKE ? ORDER BY (id = ?) DESC, (bat_runs + bowl_wickets * 20) DESC, id DESC LIMIT $fetchLimit OFFSET $offset");
                 $stmt->execute(["%$query%", "%$query%", $parsedCricketId, "%$query%", "%$query%", $parsedCricketId]);
             }
-            $players = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $hasMore = count($rows) > $limit;
+            $players = array_slice($rows, 0, $limit);
             foreach ($players as &$pl) {
                 $pl['cricket_id'] = formatPlayerCode($pl['id']);
                 $pl['is_available'] = (int)($pl['is_available'] ?? 0);
             }
             unset($pl);
-            echo json_encode(["status" => "success", "data" => $players]);
+            echo json_encode([
+                "status" => "success",
+                "data" => $players,
+                "has_more" => $hasMore,
+                "next_offset" => $offset + count($players)
+            ]);
         } catch (PDOException $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
@@ -7791,6 +7858,7 @@ switch ($action) {
             $stmtTourn->execute([$tournament_id]);
 
             $pdo->commit();
+            if (function_exists('cricInvalidateTopPerformersCache')) cricInvalidateTopPerformersCache();
 
             echo json_encode(["status" => "success", "message" => "Tournament and its records deleted successfully."]);
         } catch (PDOException $e) {
@@ -9140,6 +9208,7 @@ switch ($action) {
             $pdo->prepare("DELETE FROM matches WHERE series_id = ?")->execute([$seriesId]);
             $pdo->prepare("DELETE FROM series WHERE id = ?")->execute([$seriesId]);
             $pdo->commit();
+            if (function_exists('cricInvalidateTopPerformersCache')) cricInvalidateTopPerformersCache();
             echo json_encode(["status" => "success", "message" => "Series and scheduled matches deleted."]);
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -9912,6 +9981,7 @@ switch ($action) {
             $up = $pdo->prepare("UPDATE matches SET title = ?, venue = ?, start_time = ?, status = ?, winner = ?, match_data = ? WHERE id = ?");
             $up->execute([$newTitle, $newVenue, $newStart, $newStatus, $newWinner, json_encode($newMatch), $matchId]);
             $pdo->commit();
+            if (function_exists('cricInvalidateTopPerformersCache')) cricInvalidateTopPerformersCache();
 
             echo json_encode([
                 "status" => "success",

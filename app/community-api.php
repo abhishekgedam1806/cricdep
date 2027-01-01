@@ -132,19 +132,32 @@ try {
     if ($action === 'feed' && $method === 'GET') {
         $kind = (string)($_GET['kind'] ?? 'all');
         $limit = max(1, min(80, (int)($_GET['limit'] ?? 50)));
+        $beforeId = max(0, (int)($_GET['before_id'] ?? 0));
+        $offset = max(0, (int)($_GET['offset'] ?? 0));
+        $fetchLimit = $limit + 1;
         $sql = "SELECT p.id, p.user_id, p.kind, p.title, p.body, p.city, p.options_json, p.created_at,
                 u.name, u.profile_image, u.cricket_role, u.is_available, u.availability_days
                 FROM community_posts p
                 JOIN users u ON u.id = p.user_id";
+        $where = [];
         $params = [];
         if (in_array($kind, ['post', 'poll', 'looking'], true)) {
-            $sql .= " WHERE p.kind = ?";
+            $where[] = "p.kind = ?";
             $params[] = $kind;
         }
-        $sql .= " ORDER BY p.id DESC LIMIT $limit";
+        if ($beforeId > 0) {
+            $where[] = "p.id < ?";
+            $params[] = $beforeId;
+        }
+        if ($where) {
+            $sql .= " WHERE " . implode(' AND ', $where);
+        }
+        $sql .= " ORDER BY p.id DESC LIMIT $fetchLimit" . ($offset > 0 ? " OFFSET $offset" : "");
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
-        $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $hasMore = count($rows) > $limit;
+        $posts = array_slice($rows, 0, $limit);
 
         if ($posts) {
             $postIds = array_map(fn($p) => (int)$p['id'], $posts);
@@ -203,7 +216,7 @@ try {
             unset($post);
         }
 
-        communityRespond('success', ['data' => $posts]);
+        communityRespond('success', ['data' => $posts, 'has_more' => $hasMore]);
     }
 
     if ($action === 'comments' && $method === 'GET') {

@@ -390,7 +390,12 @@
   }
 
   poll();
-  setInterval(poll, 1500);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) poll();
+  });
+  setInterval(() => {
+    if (!document.hidden) poll();
+  }, 1500);
 })();
 </script>
 </body>

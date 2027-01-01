@@ -1102,6 +1102,9 @@ window.cdCommunityLoad = async kind => {
         return;
     }
     panel.innerHTML = '<div class="cd-comm-card text-center text-muted py-4 small"><i class="fas fa-circle-notch fa-spin me-2"></i>Loading community…</div>';
+    window.cdCommunityState.feedKind = kind;
+    window.cdCommunityState.hasMore = false;
+    window.cdCommunityState.loadingMore = false;
     try {
         if (window.cdCommunityState.tab === 'looking') {
             const [res, oppJson] = await Promise.all([
@@ -1110,15 +1113,40 @@ window.cdCommunityLoad = async kind => {
                     .then(r => r.json()).catch(() => null)
             ]);
             window.cdCommunityState.items = res.data || [];
+            window.cdCommunityState.hasMore = Boolean(res.has_more);
             window.cdCommunityState.officialOpps = (oppJson && oppJson.status === 'success' && Array.isArray(oppJson.data)) ? oppJson.data : [];
         } else {
             const res = await window.cdCommunityApi('feed', 'GET', null, `&kind=${encodeURIComponent(kind)}`);
             window.cdCommunityState.items = res.data || [];
+            window.cdCommunityState.hasMore = Boolean(res.has_more);
             window.cdCommunityState.officialOpps = [];
         }
         window.cdCommunityRender(panel);
     } catch (e) {
         panel.innerHTML = `<div class="cd-comm-card cd-comm-error text-center">${cdCommunityEscape(e.message)}</div>`;
+    }
+};
+
+window.cdCommunityLoadMore = async () => {
+    const st = window.cdCommunityState;
+    if (st.loadingMore || !st.hasMore || !st.items.length) return;
+    const panel = document.getElementById('cd-community-panel');
+    const btn = document.getElementById('cd-comm-load-more-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Loading older posts…'; }
+    st.loadingMore = true;
+    try {
+        const lastId = Number(st.items[st.items.length - 1].id || 0);
+        const kind = st.feedKind || 'all';
+        const res = await window.cdCommunityApi('feed', 'GET', null, `&kind=${encodeURIComponent(kind)}&before_id=${lastId}`);
+        const more = Array.isArray(res.data) ? res.data : [];
+        const existingIds = new Set(st.items.map(x => Number(x.id)));
+        st.items = st.items.concat(more.filter(x => !existingIds.has(Number(x.id))));
+        st.hasMore = Boolean(res.has_more);
+        if (panel) window.cdCommunityRender(panel);
+    } catch (e) {
+        if (typeof cdCommunityToast === 'function') cdCommunityToast(e.message || 'Could not load more posts');
+    } finally {
+        st.loadingMore = false;
     }
 };
 
@@ -1255,7 +1283,10 @@ window.cdCommunityRender = panel => {
         </div>`;
         return;
     }
-    panel.innerHTML = oppBanner + oppListHtml + items.map(window.cdCommunityRenderPostCard).join('');
+    const loadMoreHtml = window.cdCommunityState.hasMore
+        ? `<div class="text-center py-3"><button type="button" id="cd-comm-load-more-btn" class="cd-comm-ghost px-4" onclick="cdCommunityLoadMore()">Load older posts</button></div>`
+        : '';
+    panel.innerHTML = oppBanner + oppListHtml + items.map(window.cdCommunityRenderPostCard).join('') + loadMoreHtml;
 };
 
 window.cdCommunityCreate = async e => {

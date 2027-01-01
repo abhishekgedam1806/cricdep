@@ -1257,6 +1257,23 @@ function renderHomeFeatured(rail, rows, teams = false) {
 	else bindFeaturedRail(rail);
 }
 
+async function loadHomeFeaturedPlayers() {
+	const rail = document.getElementById('cd-players');
+	if (!rail) return;
+	try {
+		const response = await fetch('app/api.php?action=list_featured_players&_t=' + Date.now());
+		const result = await response.json();
+		let rows = (response.ok && Array.isArray(result.data)) ? result.data : [];
+		if (!rows.length) {
+			const fb = await fetch('app/api.php?action=get_top_performers&_t=' + Date.now()).then(r => r.json()).catch(() => null);
+			if (fb && fb.status === 'success' && Array.isArray(fb.data)) rows = fb.data;
+		}
+		renderHomeFeatured(rail, rows, false);
+	} catch {
+		if (rail.isConnected && !rail.children.length) rail.textContent = 'Players unavailable.';
+	}
+}
+
 async function loadHomeFeaturedTeams() {
 	const rail = document.getElementById('cd-teams');
 	if (!rail) return;
@@ -1517,6 +1534,7 @@ let initDashboardView = () => {
 	loadHomeAnnouncements();
 	loadHomePromotions();
 	loadHomeFeaturedTeams();
+	loadHomeFeaturedPlayers();
 	// 1. Dynamic Header + Sidebar Update (single source of truth)
 	let user = JSON.parse(localStorage.getItem("user"));
 	if (user) syncUserUI(user);
@@ -23052,7 +23070,7 @@ let startPlayLivePolling = window.startPlayLivePolling = (dbMatchId) => {
 			window._playLivePollInterval = null;
 			return;
 		}
-		if (pollInFlight) return;
+		if (document.hidden || pollInFlight) return;
 		pollInFlight = true;
 
 		let xhr = new XMLHttpRequest();
@@ -23115,7 +23133,7 @@ let startScorecardLivePolling = window.startScorecardLivePolling = (dbMatchId) =
 			window._scorecardLivePollInterval = null;
 			return;
 		}
-		if (pollInFlight) return;
+		if (document.hidden || pollInFlight) return;
 		pollInFlight = true;
 
 		let xhr = new XMLHttpRequest();
@@ -23237,6 +23255,7 @@ let routeInitialView = () => {
 	else if (v === "series_view" && tid) viewSeriesDetail(tid);
 	else if (v === "series_view" || v === "series") loadSeriesHub();
 	else if (v === "players") view("players.html", function(){});
+	else if (v === "search") openSearchPage(pVal?.query || pVal?.q || "");
 	else if (v === "teams") loadTeams();
 	else if (v === "team_view" && pVal?.teamId && pVal.requests) viewTeamDetail(pVal.teamId, true, Number(pVal.requestPlayerId) || 0);
 	else if (v === "team_view" && tid) viewTeamDetail(Number(tid.teamId || tid));
@@ -23987,7 +24006,6 @@ let loadTopPerformersDashboard = () => {
 		.then(r => r.json())
 		.then(res => {
 			const list = (res && res.status === "success" && Array.isArray(res.data)) ? res.data : [];
-			if (container.isConnected) renderHomeFeatured(document.getElementById('cd-players'), list);
 			if (!list.length) {
 				container.innerHTML = '<div class="text-center py-3 text-muted small w-100">Play matches to unlock Top Performers!</div>';
 				return;
@@ -24032,11 +24050,97 @@ let loadTopPerformersDashboard = () => {
 			if (typeof initDragToScroll === "function") initDragToScroll("#top-performers-container");
 		})
 		.catch(() => {
-			const featured = document.getElementById('cd-players');
-			if (container.isConnected && featured) featured.textContent = 'Players unavailable.';
 			container.innerHTML = '<div class="text-center py-3 text-muted small w-100">Top performers unavailable.</div>';
 		});
 };
+
+let _cdSearchState = { query: '', tab: 'all', data: null, timer: null };
+
+let renderStandaloneSearchResults = () => {
+	const grid = document.getElementById('search-results-grid');
+	if (!grid) return;
+	const q = (_cdSearchState.query || '').trim();
+	const titleEl = document.getElementById('search-query-title');
+	if (titleEl) titleEl.textContent = q ? `"${q}"` : 'Type at least 2 characters to search';
+	if (q.length < 2) {
+		grid.innerHTML = '<div class="col-12 text-center text-muted small py-4">Search for teams, players, tournaments, matches, or series.</div>';
+		return;
+	}
+	const d = _cdSearchState.data || {};
+	const tab = _cdSearchState.tab || 'all';
+	const sections = [
+		['players', 'Player', 'fa-user', d.players || [], p => p.name, p => p.city || p.cricket_role || 'Player', p => `viewCareerProfile(${Number(p.id)}, '${String(p.name || '').replace(/'/g, "\\'")}')`],
+		['teams', 'Team', 'fa-shield-halved', d.teams || [], t => t.name, t => t.captain ? `Capt: ${t.captain}` : 'Team', t => `viewTeamDetail(${Number(t.id)})`],
+		['tournaments', 'Tournament', 'fa-trophy', d.tournaments || [], tr => tr.name, tr => tr.venue || tr.status || 'Tournament', tr => `viewTournamentDetail(${Number(tr.id)})`],
+		['matches', 'Match', 'fa-cricket-bat-ball', d.matches || [], m => m.title || `${m.team1} vs ${m.team2}`, m => m.venue || m.status || 'Match', m => `viewMatchDetail(${Number(m.id)})`],
+		['series', 'Series', 'fa-layer-group', d.series || [], s => s.name, s => `${s.team1 || ''} vs ${s.team2 || ''}`, s => `viewSeriesDetail(${Number(s.id)})`]
+	];
+	let html = '';
+	sections.forEach(([key, kindLabel, icon, list, getTitle, getSub, getClick]) => {
+		if (tab !== 'all' && tab !== key) return;
+		list.forEach(item => {
+			html += `<div class="col">
+				<div class="card border-0 shadow-sm rounded-4 p-3 h-100 bg-white" style="cursor:pointer;" onclick="${getClick(item)}">
+					<div class="d-flex align-items-center gap-2 mb-1">
+						<span class="badge bg-success bg-opacity-10 text-success"><i class="fas ${icon} me-1"></i>${kindLabel}</span>
+					</div>
+					<div class="fw-bold text-dark text-truncate" style="font-size:13.5px;">${esc(getTitle(item) || kindLabel)}</div>
+					<div class="text-muted text-truncate" style="font-size:11px;">${esc(getSub(item) || '')}</div>
+				</div>
+			</div>`;
+		});
+	});
+	grid.innerHTML = html || '<div class="col-12 text-center text-muted small py-4">No matching results found.</div>';
+};
+
+let fetchStandaloneSearch = async (query) => {
+	const grid = document.getElementById('search-results-grid');
+	_cdSearchState.query = String(query || '').trim();
+	if (_cdSearchState.query.length < 2) {
+		_cdSearchState.data = null;
+		renderStandaloneSearchResults();
+		return;
+	}
+	if (grid) grid.innerHTML = '<div class="col-12 text-center text-muted small py-4"><i class="fas fa-spinner fa-spin me-2"></i>Searching...</div>';
+	try {
+		const res = await fetch(`app/api.php?action=global_search&q=${encodeURIComponent(_cdSearchState.query)}`).then(r => r.json());
+		if (res && res.status === 'success') {
+			_cdSearchState.data = res.data || {};
+			renderStandaloneSearchResults();
+		} else {
+			_cdSearchState.data = null;
+			renderStandaloneSearchResults();
+		}
+	} catch {
+		if (grid) grid.innerHTML = '<div class="col-12 text-center text-danger small py-4">Search unavailable right now.</div>';
+	}
+};
+
+let handleSearchPageInput = (val) => {
+	clearTimeout(_cdSearchState.timer);
+	_cdSearchState.timer = setTimeout(() => fetchStandaloneSearch(val), 220);
+};
+window.handleSearchPageInput = handleSearchPageInput;
+
+let switchSearchTab = (tab) => {
+	_cdSearchState.tab = tab || 'all';
+	document.querySelectorAll('.search-tab-link').forEach(el => {
+		el.classList.toggle('active', el.dataset.tab === _cdSearchState.tab);
+	});
+	renderStandaloneSearchResults();
+};
+window.switchSearchTab = switchSearchTab;
+
+let openSearchPage = (initialQuery = '', initialTab = 'all') => {
+	view('search.html', () => {
+		_cdSearchState.tab = initialTab || 'all';
+		const inp = document.getElementById('search-page-input');
+		if (inp) inp.value = initialQuery || '';
+		switchSearchTab(_cdSearchState.tab);
+		fetchStandaloneSearch(initialQuery || '');
+	}, { query: initialQuery });
+};
+window.openSearchPage = openSearchPage;
 
 /* ── Standout Performances Feed (auto-fetched below Top Performers) ── */
 window._homeHighlightsState = { items: [], visibleCount: 4, activeKey: null };
