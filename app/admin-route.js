@@ -1326,17 +1326,34 @@ function createVenueSubmit() {
 
 const ADMIN_BOOL_SETTING_KEYS = new Set([
     'banners_enabled', 'banners_show_arrows', 'banners_track_clicks',
-    'announcements_enabled', 'announcements_show_home', 'announcements_dismissible', 'announcements_push_inbox'
+    'announcements_enabled', 'announcements_show_home', 'announcements_dismissible', 'announcements_push_inbox',
+    'gemini_ocr_enabled', 'gemini_ocr_fallback_browser'
 ]);
 
 function adminApplySettingMap(cfg = {}) {
     Object.entries(cfg).forEach(([key, val]) => {
+        if (key === 'gemini_api_key') return;
         const el = document.querySelector(`#setting-${key}`);
         if (!el) return;
         if (el.type === 'checkbox') el.checked = val === 'true';
-        else if (ADMIN_BOOL_SETTING_KEYS.has(key) && el.tagName === 'SELECT') el.value = val === 'false' ? '0' : '1';
+        else if (ADMIN_BOOL_SETTING_KEYS.has(key) && el.tagName === 'SELECT') el.value = (val === 'false' || val === '0') ? '0' : '1';
         else el.value = val;
     });
+    const badge = document.getElementById('gemini-key-status-badge');
+    if (badge) {
+        const hasKey = cfg.gemini_api_key_configured === 'true';
+        if (hasKey) {
+            badge.textContent = `Key Ready (${cfg.gemini_api_key_masked || 'Configured'})`;
+            badge.style.background = '#DCFCE7';
+            badge.style.color = '#166534';
+        } else {
+            badge.textContent = 'Not Connected (Free Mode Active)';
+            badge.style.background = '#F1F5F9';
+            badge.style.color = '#475569';
+        }
+    }
+    const clrEl = document.getElementById('setting-clear_gemini_api_key');
+    if (clrEl) clrEl.value = '0';
 }
 
 let adminAnnouncementsCache = [];
@@ -2306,7 +2323,9 @@ function saveSettingsSubmit() {
         'banners_enabled', 'banners_max_count', 'banners_autoplay_seconds',
         'banners_show_arrows', 'banners_track_clicks',
         'announcements_enabled', 'announcements_show_home', 'announcements_display_style',
-        'announcements_dismissible', 'announcements_push_inbox'
+        'announcements_dismissible', 'announcements_push_inbox',
+        'gemini_ocr_enabled', 'gemini_ocr_model', 'gemini_ocr_fallback_browser',
+        'gemini_api_key', 'clear_gemini_api_key'
     ];
     for (const key of optionalKeys) {
         const el = document.querySelector(`#setting-${key}`);
@@ -2324,9 +2343,49 @@ function saveSettingsSubmit() {
     xhr.send(JSON.stringify({ settings: settings }));
     xhr.onreadystatechange = function() {
         if (xhr.readyState == 4 && xhr.status == 200) {
+            const keyEl = document.querySelector('#setting-gemini_api_key');
+            if (keyEl) keyEl.value = '';
+            initAdminSettings();
             alert("Platform settings updated successfully!");
         }
     };
+}
+
+function clearGeminiOcrKey() {
+    const keyEl = document.querySelector('#setting-gemini_api_key');
+    const clrEl = document.querySelector('#setting-clear_gemini_api_key');
+    if (keyEl) keyEl.value = '';
+    if (clrEl) clrEl.value = '1';
+    const badge = document.getElementById('gemini-key-status-badge');
+    if (badge) {
+        badge.textContent = 'Key Will Clear on Save';
+        badge.style.background = '#FEF3C7';
+        badge.style.color = '#92400E';
+    }
+}
+
+async function testGeminiOcrConnection(btn) {
+    const msgEl = document.getElementById('gemini-ocr-test-result');
+    const apiKey = document.getElementById('setting-gemini_api_key')?.value.trim() || '';
+    const model = document.getElementById('setting-gemini_ocr_model')?.value || 'gemini-3.5-flash-lite';
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Testing...'; }
+    if (msgEl) { msgEl.className = 'small mt-2 text-muted'; msgEl.textContent = 'Checking Gemini API...'; msgEl.classList.remove('d-none'); }
+    try {
+        const res = await fetch('app/admin-api.php?action=test_gemini_ocr', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ api_key: apiKey, model })
+        }).then(r => r.json());
+        if (msgEl) {
+            msgEl.className = res.status === 'success' ? 'small mt-2 fw-bold text-success' : 'small mt-2 fw-bold text-danger';
+            msgEl.textContent = res.message || 'Unable to verify API key.';
+        }
+    } catch (e) {
+        if (msgEl) { msgEl.className = 'small mt-2 fw-bold text-danger'; msgEl.textContent = 'Network error testing Gemini API.'; }
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
 }
 
 function initAdminLogs() {

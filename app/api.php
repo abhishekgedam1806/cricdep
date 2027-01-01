@@ -10249,6 +10249,387 @@ switch ($action) {
         }
         break;
 
+    case 'scanner_capabilities':
+        try {
+            requireAuthenticatedUser($pdo, 'Login required.');
+            $cfg = function_exists('cricGetSystemSettingsMap') ? cricGetSystemSettingsMap($pdo, []) : [];
+            $savedKey = trim((string)($cfg['gemini_api_key'] ?? (getenv('CRIC_GEMINI_API_KEY') ?: '')));
+            $geminiEnabled = (($cfg['gemini_ocr_enabled'] ?? 'false') === 'true') && $savedKey !== '';
+            $browserFallback = ($cfg['gemini_ocr_fallback_browser'] ?? 'true') !== 'false';
+            echo json_encode([
+                'status' => 'success',
+                'gemini_enabled' => $geminiEnabled,
+                'browser_fallback_enabled' => $browserFallback
+            ]);
+        } catch (Throwable $e) {
+            echo json_encode(['status' => 'error', 'message' => 'Scanner settings unavailable.']);
+        }
+        break;
+
+    case 'scan_squad_sheet':
+        try {
+            requireAuthenticatedUser($pdo, 'Please sign in to scan squad sheets.');
+            $data = json_decode(file_get_contents("php://input"), true) ?: [];
+            $imageDataUrl = trim((string)($data['image'] ?? ''));
+            if (!preg_match('~^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$~i', $imageDataUrl, $imgMatch)) {
+                echo json_encode(['status' => 'error', 'message' => 'Upload a valid JPG, PNG, or WebP sheet photo.']);
+                break;
+            }
+            $mime = strtolower($imgMatch[1]);
+            $b64 = $imgMatch[2];
+            $rawBytes = base64_decode($b64, true);
+            if ($rawBytes === false || strlen($rawBytes) > 4194304) {
+                echo json_encode(['status' => 'error', 'message' => 'Sheet image must be 4MB or smaller.']);
+                break;
+            }
+            $cfg = function_exists('cricGetSystemSettingsMap') ? cricGetSystemSettingsMap($pdo, []) : [];
+            $browserFallback = ($cfg['gemini_ocr_fallback_browser'] ?? 'true') !== 'false';
+            $apiKey = trim((string)($cfg['gemini_api_key'] ?? (getenv('CRIC_GEMINI_API_KEY') ?: '')));
+            if (($cfg['gemini_ocr_enabled'] ?? 'false') !== 'true' || $apiKey === '') {
+                echo json_encode([
+                    'status' => 'fallback',
+                    'fallback' => 'browser_ocr',
+                    'browser_fallback_enabled' => $browserFallback,
+                    'message' => 'Admin Gemini API not connected yet — using free Browser OCR.'
+                ]);
+                break;
+            }
+            if (!function_exists('curl_init')) {
+                echo json_encode([
+                    'status' => 'fallback',
+                    'fallback' => 'browser_ocr',
+                    'browser_fallback_enabled' => $browserFallback,
+                    'message' => 'Server cURL unavailable — switching to free Browser OCR.'
+                ]);
+                break;
+            }
+            $allowedModels = ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-neon', 'gemini-4-hydrogen'];
+            $model = trim((string)($cfg['gemini_ocr_model'] ?? 'gemini-3.5-flash-lite'));
+            if (!in_array($model, $allowedModels, true)) $model = 'gemini-3.5-flash-lite';
+
+            $payload = [
+                'model' => $model,
+                'store' => false,
+                'input' => [
+                    [
+                        'type' => 'text',
+                        'text' => 'Extract all cricket team players from this handwritten or printed squad sheet image. For each player return name, 10-digit Indian mobile number (digits only if visible, strip +91), and cricket role (All Rounder, Batsman, Bowler, or Wicketkeeper; default All Rounder if unclear). Preserve unclear digits with whatever digits you can read.'
+                    ],
+                    [
+                        'type' => 'image',
+                        'data' => $b64,
+                        'mime_type' => $mime
+                    ]
+                ],
+                'response_format' => [
+                    'type' => 'text',
+                    'mime_type' => 'application/json',
+                    'schema' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'players' => [
+                                'type' => 'array',
+                                'items' => [
+                                    'type' => 'object',
+                                    'properties' => [
+                                        'name' => ['type' => 'string'],
+                                        'mobile' => ['type' => 'string'],
+                                        'role' => ['type' => 'string']
+                                    ],
+                                    'required' => ['name', 'mobile']
+                                ]
+                            ]
+                        ],
+                        'required' => ['players']
+                    ]
+                ]
+            ];
+
+            $ch = curl_init("https://generativelanguage.googleapis.com/v1beta/interactions");
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 25,
+                CURLOPT_CONNECTTIMEOUT => 6,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_POST => true,
+                CURLOPT_HTTPHEADER => [
+                    "x-goog-api-key: " . $apiKey,
+                    "Content-Type: application/json",
+                    "Api-Revision: 2026-05-20"
+                ],
+                CURLOPT_POSTFIELDS => json_encode($payload)
+            ]);
+            $body = curl_exec($ch);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            $resp = is_string($body) ? json_decode($body, true) : null;
+
+            $jsonText = '';
+            if ($httpCode >= 200 && $httpCode < 300 && is_array($resp)) {
+                foreach (($resp['steps'] ?? []) as $step) {
+                    if (($step['type'] ?? '') === 'model_output') {
+                        foreach (($step['content'] ?? []) as $part) {
+                            if (($part['type'] ?? '') === 'text' && !empty($part['text'])) {
+                                $jsonText .= (string)$part['text'];
+                            }
+                        }
+                    }
+                }
+                if ($jsonText === '' && !empty($resp['outputs'])) {
+                    $lastOut = end($resp['outputs']);
+                    $jsonText = (string)($lastOut['text'] ?? '');
+                }
+            }
+            $parsed = $jsonText !== '' ? json_decode($jsonText, true) : null;
+            if (!is_array($parsed) || !isset($parsed['players']) || !is_array($parsed['players'])) {
+                echo json_encode([
+                    'status' => 'fallback',
+                    'fallback' => 'browser_ocr',
+                    'browser_fallback_enabled' => $browserFallback,
+                    'message' => 'Gemini API unreachable or returned empty data — switching to free Browser OCR.'
+                ]);
+                break;
+            }
+            $cleaned = [];
+            foreach (array_slice($parsed['players'], 0, 35) as $row) {
+                if (!is_array($row)) continue;
+                $pName = trim((string)($row['name'] ?? ''));
+                $pMob = preg_replace('/\D/', '', (string)($row['mobile'] ?? ''));
+                if (strlen($pMob) === 12 && strpos($pMob, '91') === 0) $pMob = substr($pMob, 2);
+                $pRole = trim((string)($row['role'] ?? 'All Rounder')) ?: 'All Rounder';
+                if ($pName === '' && $pMob === '') continue;
+                $cleaned[] = ['name' => $pName, 'mobile' => $pMob, 'role' => $pRole];
+            }
+            echo json_encode(['status' => 'success', 'engine' => 'gemini', 'model' => $model, 'players' => $cleaned]);
+        } catch (Throwable $e) {
+            echo json_encode([
+                'status' => 'fallback',
+                'fallback' => 'browser_ocr',
+                'browser_fallback_enabled' => true,
+                'message' => 'Gemini scan failed — switching to free Browser OCR.'
+            ]);
+        }
+        break;
+
+    case 'bulk_lookup_players':
+        try {
+            requireAuthenticatedUser($pdo, 'Please sign in to check players.');
+            $data = json_decode(file_get_contents("php://input"), true) ?: [];
+            $team_id = (int)($data['team_id'] ?? 0);
+            $rawPlayers = is_array($data['players'] ?? null) ? array_slice($data['players'], 0, 35) : [];
+            $validMobiles = [];
+            $normalized = [];
+
+            foreach ($rawPlayers as $idx => $row) {
+                if (!is_array($row)) continue;
+                $name = preg_replace('/\s+/u', ' ', trim((string)($row['name'] ?? '')));
+                $mob = preg_replace('/\D/', '', (string)($row['mobile'] ?? ''));
+                if (strlen($mob) === 12 && strpos($mob, '91') === 0) $mob = substr($mob, 2);
+                elseif (strlen($mob) === 11 && strpos($mob, '0') === 0) $mob = substr($mob, 1);
+                $role = trim((string)($row['role'] ?? 'All Rounder')) ?: 'All Rounder';
+                $isValid = (bool)preg_match('/^[6-9]\d{9}$/', $mob);
+                if ($isValid) {
+                    $validMobiles[$mob] = true;
+                    $validMobiles['91' . $mob] = true;
+                }
+                $normalized[] = [
+                    'row_index' => (int)$idx,
+                    'name' => $name,
+                    'mobile' => $mob,
+                    'role' => $role,
+                    'valid_mobile' => $isValid
+                ];
+            }
+
+            $usersByTen = [];
+            $inTeamIds = [];
+            if ($validMobiles) {
+                $mobKeys = array_keys($validMobiles);
+                $ph = implode(',', array_fill(0, count($mobKeys), '?'));
+                $st = $pdo->prepare("SELECT id, name, mobile, role, cricket_role, city, profile_image FROM users WHERE REPLACE(REPLACE(REPLACE(mobile, '+', ''), ' ', ''), '-', '') IN ($ph) ORDER BY id ASC");
+                $st->execute($mobKeys);
+                foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $u) {
+                    $d = preg_replace('/\D/', '', (string)($u['mobile'] ?? ''));
+                    if (strlen($d) === 12 && strpos($d, '91') === 0) $d = substr($d, 2);
+                    if (!isset($usersByTen[$d])) $usersByTen[$d] = $u;
+                }
+                if ($team_id > 0 && $usersByTen) {
+                    $foundIds = array_values(array_unique(array_map(fn($u) => (int)$u['id'], $usersByTen)));
+                    $phIds = implode(',', array_fill(0, count($foundIds), '?'));
+                    $stTeam = $pdo->prepare("SELECT player_id FROM team_players WHERE team_id = ? AND status = 'approved' AND player_id IN ($phIds)");
+                    $stTeam->execute(array_merge([$team_id], $foundIds));
+                    foreach ($stTeam->fetchAll(PDO::FETCH_COLUMN) as $pid) {
+                        $inTeamIds[(int)$pid] = true;
+                    }
+                }
+            }
+
+            $seenInSheet = [];
+            $results = [];
+            foreach ($normalized as $item) {
+                $mob = $item['mobile'];
+                if (!$item['valid_mobile']) {
+                    $item['match_status'] = 'invalid';
+                    $item['reason'] = strlen($mob) > 0 ? (strlen($mob) . ' digits — 10 digits chahiye') : 'Number missing';
+                } elseif (isset($seenInSheet[$mob])) {
+                    $item['match_status'] = 'duplicate_in_list';
+                    $item['reason'] = 'Sheet mein duplicate number';
+                } else {
+                    $seenInSheet[$mob] = true;
+                    if (isset($usersByTen[$mob])) {
+                        $u = $usersByTen[$mob];
+                        $uid = (int)$u['id'];
+                        $item['existing_id'] = $uid;
+                        $item['existing_cricket_id'] = 'CD-P' . str_pad((string)$uid, 4, '0', STR_PAD_LEFT);
+                        $item['existing_name'] = (string)$u['name'];
+                        $item['existing_role'] = (string)($u['cricket_role'] ?: 'All Rounder');
+                        $item['existing_city'] = (string)($u['city'] ?? '');
+                        $item['existing_avatar'] = (string)($u['profile_image'] ?? '');
+                        $item['match_status'] = isset($inTeamIds[$uid]) ? 'already_in_team' : 'matched';
+                    } else {
+                        $item['match_status'] = 'new';
+                    }
+                }
+                $results[] = $item;
+            }
+            echo json_encode(['status' => 'success', 'players' => $results]);
+        } catch (Throwable $e) {
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+        }
+        break;
+
+    case 'bulk_add_team_players':
+        try {
+            $authUser = requireAuthenticatedUser($pdo, 'Please sign in to add players.');
+            $data = json_decode(file_get_contents("php://input"), true) ?: [];
+            $team_id = (int)($data['team_id'] ?? 0);
+            $tournament_id = (int)($data['tournament_id'] ?? 0);
+            $rows = is_array($data['players'] ?? null) ? array_slice($data['players'], 0, 35) : [];
+            if ($team_id <= 0 || !$rows) {
+                echo json_encode(['status' => 'error', 'message' => 'Valid team and at least one player are required.']);
+                break;
+            }
+            $allowed = checkTeamPermission($pdo, $team_id, 0, ['owner', 'admin']);
+            if (!$allowed && $tournament_id > 0) {
+                $uid = (int)$authUser['id'];
+                $tCheck = $pdo->prepare("SELECT created_by FROM tournaments WHERE id = ? LIMIT 1");
+                $tCheck->execute([$tournament_id]);
+                if ((int)$tCheck->fetchColumn() === $uid) {
+                    $allowed = true;
+                } elseif (function_exists('ensureTournamentRolesTable')) {
+                    ensureTournamentRolesTable($pdo);
+                    $rCheck = $pdo->prepare("SELECT roles FROM tournament_roles WHERE tournament_id = ? AND user_id = ? LIMIT 1");
+                    $rCheck->execute([$tournament_id, $uid]);
+                    $rolesStr = strtolower((string)$rCheck->fetchColumn());
+                    if (strpos($rolesStr, 'organizer') !== false || strpos($rolesStr, 'admin') !== false) {
+                        $allowed = true;
+                    }
+                }
+            }
+            if (!$allowed) {
+                http_response_code(403);
+                echo json_encode(['status' => 'error', 'message' => 'Unauthorized. Only team owner, admin, or tournament organizer can bulk-add players.']);
+                break;
+            }
+
+            $tNmStmt = $pdo->prepare("SELECT name FROM teams WHERE id = ? LIMIT 1");
+            $tNmStmt->execute([$team_id]);
+            $teamLabel = (string)($tNmStmt->fetchColumn() ?: "Team #{$team_id}");
+
+            $linkedCount = 0;
+            $createdCount = 0;
+            $skippedCount = 0;
+            $addedPlayers = [];
+            $actorId = (int)$authUser['id'];
+
+            $pdo->beginTransaction();
+            $stFindMob = $pdo->prepare("SELECT id, name, role, cricket_role FROM users WHERE REPLACE(REPLACE(REPLACE(mobile, '+', ''), ' ', ''), '-', '') IN (?, ?) ORDER BY id ASC LIMIT 1");
+            $stCheckTeam = $pdo->prepare("SELECT status FROM team_players WHERE team_id = ? AND player_id = ? LIMIT 1");
+            $stPromote = $pdo->prepare("UPDATE users SET role = 'user', name = COALESCE(NULLIF(name, ''), ?), cricket_role = COALESCE(NULLIF(cricket_role, ''), ?) WHERE id = ?");
+            $stInsertUser = $pdo->prepare("INSERT INTO users (name, mobile, city, state, country, dob, batting_style, bowling_style, cricket_role, jersey_number, favorite_shot, role, status) VALUES (?, ?, '', '', '', '', '', '', ?, '', '', 'user', 'active')");
+            $stAddTeam = $pdo->prepare("INSERT INTO team_players (team_id, player_id, is_captain, is_bench, role, status) VALUES (?, ?, 0, 0, 'member', 'approved') ON DUPLICATE KEY UPDATE status = 'approved'");
+
+            $seenBatch = [];
+            foreach ($rows as $row) {
+                if (!is_array($row)) continue;
+                $mob = preg_replace('/\D/', '', (string)($row['mobile'] ?? ''));
+                if (strlen($mob) === 12 && strpos($mob, '91') === 0) $mob = substr($mob, 2);
+                if (!preg_match('/^[6-9]\d{9}$/', $mob) || isset($seenBatch[$mob])) {
+                    $skippedCount++;
+                    continue;
+                }
+                $seenBatch[$mob] = true;
+                $rawName = preg_replace('/\s+/u', ' ', trim((string)($row['name'] ?? '')));
+                $roleVal = trim((string)($row['role'] ?? ($row['cricket_role'] ?? 'All Rounder'))) ?: 'All Rounder';
+                if (mb_strlen($roleVal, 'UTF-8') > 50) $roleVal = mb_substr($roleVal, 0, 50, 'UTF-8');
+
+                $stFindMob->execute([$mob, '91' . $mob]);
+                $existing = $stFindMob->fetch(PDO::FETCH_ASSOC);
+                if ($existing) {
+                    $pid = (int)$existing['id'];
+                    if (strtolower(trim((string)($existing['role'] ?? ''))) === 'guest') {
+                        $safeName = $rawName !== '' ? formatTeamName($rawName) : ('Player ' . substr($mob, -4));
+                        $stPromote->execute([$safeName, $roleVal, $pid]);
+                    }
+                    $finalName = (string)($existing['name'] ?: formatTeamName($rawName));
+                    $finalRole = (string)($existing['cricket_role'] ?: $roleVal);
+                    $isNewAccount = false;
+                } else {
+                    if ($rawName === '') {
+                        $skippedCount++;
+                        continue;
+                    }
+                    $finalName = formatTeamName($rawName);
+                    $stInsertUser->execute([$finalName, $mob, $roleVal]);
+                    $pid = (int)$pdo->lastInsertId();
+                    $finalRole = $roleVal;
+                    $isNewAccount = true;
+                }
+
+                $stCheckTeam->execute([$team_id, $pid]);
+                $curTeamStatus = $stCheckTeam->fetchColumn();
+                if ($curTeamStatus === 'approved') {
+                    $skippedCount++;
+                    continue;
+                }
+                $stAddTeam->execute([$team_id, $pid]);
+                if ($isNewAccount) $createdCount++;
+                else $linkedCount++;
+
+                $addedPlayers[] = [
+                    'id' => $pid,
+                    'name' => $finalName,
+                    'mobile' => $mob,
+                    'cricket_role' => $finalRole,
+                    'mode' => $isNewAccount ? 'created' : 'linked'
+                ];
+            }
+            $pdo->commit();
+
+            foreach ($addedPlayers as $ap) {
+                if ($ap['mode'] === 'created') {
+                    cricNotifyAdmins($pdo, 'player_added', $ap['id'], 'New player added', "{$ap['name']} ({$ap['mobile']}) added to {$teamLabel} [#{$ap['id']}].", false);
+                }
+                if (function_exists('cricNotifyPlayerAddedToTeam')) {
+                    cricNotifyPlayerAddedToTeam($pdo, $team_id, $ap['id'], $actorId, '', $teamLabel);
+                }
+            }
+
+            echo json_encode([
+                'status' => 'success',
+                'added_count' => $linkedCount + $createdCount,
+                'linked_count' => $linkedCount,
+                'created_count' => $createdCount,
+                'skipped_count' => $skippedCount,
+                'players' => $addedPlayers
+            ]);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+        }
+        break;
+
     default:
         echo json_encode(["status" => "error", "message" => "Invalid action"]);
         break;

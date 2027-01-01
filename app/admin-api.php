@@ -1028,7 +1028,21 @@ switch ($action) {
     case 'list_settings':
         try {
             $defaults = function_exists('cricDefaultPromoAnnSettings') ? cricDefaultPromoAnnSettings() : [];
-            $map = function_exists('cricGetSystemSettingsMap') ? cricGetSystemSettingsMap($pdo, $defaults) : [];
+            $defaults = array_merge($defaults, [
+                'gemini_ocr_enabled' => 'false',
+                'gemini_ocr_model' => 'gemini-3.5-flash-lite',
+                'gemini_ocr_fallback_browser' => 'true'
+            ]);
+            $map = function_exists('cricGetSystemSettingsMap') ? cricGetSystemSettingsMap($pdo, $defaults) : $defaults;
+            $rawGeminiKey = trim((string)($map['gemini_api_key'] ?? ''));
+            $envGeminiKey = trim((string)(getenv('CRIC_GEMINI_API_KEY') ?: ''));
+            $effectiveKey = $rawGeminiKey !== '' ? $rawGeminiKey : $envGeminiKey;
+            $map['gemini_api_key'] = '';
+            $map['gemini_api_key_configured'] = $effectiveKey !== '' ? 'true' : 'false';
+            $map['gemini_api_key_source'] = $rawGeminiKey !== '' ? 'admin' : ($envGeminiKey !== '' ? 'env' : 'none');
+            $map['gemini_api_key_masked'] = $effectiveKey !== ''
+                ? (substr($effectiveKey, 0, 4) . '••••••••' . substr($effectiveKey, -4))
+                : '';
             $settings = [];
             foreach ($map as $k => $v) {
                 $settings[] = ['setting_key' => $k, 'setting_value' => $v];
@@ -1043,13 +1057,91 @@ switch ($action) {
         try {
             $json = file_get_contents("php://input");
             $data = json_decode($json, true);
-            foreach ($data['settings'] as $item) {
-                $stmt = $pdo->prepare("INSERT INTO system_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?");
-                $stmt->execute([$item['key'], $item['val'], $item['val']]);
+            $items = is_array($data['settings'] ?? null) ? $data['settings'] : [];
+            $clearGeminiKey = false;
+            foreach ($items as $item) {
+                if (($item['key'] ?? '') === 'clear_gemini_api_key' && (string)($item['val'] ?? '') === '1') {
+                    $clearGeminiKey = true;
+                }
             }
-            logAdminAction($pdo, "Updated platform operating cricket parameters");
+            foreach ($items as $item) {
+                $key = trim((string)($item['key'] ?? ''));
+                $val = (string)($item['val'] ?? '');
+                if ($key === '' || $key === 'clear_gemini_api_key' || !preg_match('/^[a-z0-9_]{1,80}$/', $key)) {
+                    continue;
+                }
+                if ($key === 'gemini_api_key') {
+                    $val = trim($val);
+                    if ($val === '' && !$clearGeminiKey) {
+                        continue; // Keep existing saved Gemini API key when input left blank
+                    }
+                }
+                $stmt = $pdo->prepare("INSERT INTO system_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?");
+                $stmt->execute([$key, $val, $val]);
+            }
+            if ($clearGeminiKey) {
+                $pdo->prepare("DELETE FROM system_settings WHERE setting_key = 'gemini_api_key'")->execute();
+            }
+            logAdminAction($pdo, "Updated platform operating & scanner settings");
             echo json_encode(["status" => "success"]);
         } catch (PDOException $e) {
+            echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+        }
+        break;
+
+    case 'test_gemini_ocr':
+        try {
+            $data = adminPostData();
+            $submittedKey = trim((string)($data['api_key'] ?? ''));
+            $model = trim((string)($data['model'] ?? ''));
+            $cfg = function_exists('cricGetSystemSettingsMap') ? cricGetSystemSettingsMap($pdo, []) : [];
+            $allowedModels = ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-neon', 'gemini-4-hydrogen'];
+            if (!in_array($model, $allowedModels, true)) {
+                $savedModel = trim((string)($cfg['gemini_ocr_model'] ?? 'gemini-3.5-flash-lite'));
+                $model = in_array($savedModel, $allowedModels, true) ? $savedModel : 'gemini-3.5-flash-lite';
+            }
+            $apiKey = $submittedKey !== '' ? $submittedKey : trim((string)($cfg['gemini_api_key'] ?? (getenv('CRIC_GEMINI_API_KEY') ?: '')));
+            if ($apiKey === '') {
+                echo json_encode(["status" => "error", "message" => "Paste a Gemini API key first or set CRIC_GEMINI_API_KEY on the server."]);
+                break;
+            }
+            if (!function_exists('curl_init')) {
+                echo json_encode(["status" => "error", "message" => "PHP cURL extension is required."]);
+                break;
+            }
+            $t0 = microtime(true);
+            $ch = curl_init("https://generativelanguage.googleapis.com/v1beta/interactions");
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 20,
+                CURLOPT_CONNECTTIMEOUT => 6,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_POST => true,
+                CURLOPT_HTTPHEADER => [
+                    "x-goog-api-key: " . $apiKey,
+                    "Content-Type: application/json",
+                    "Api-Revision: 2026-05-20"
+                ],
+                CURLOPT_POSTFIELDS => json_encode([
+                    "model" => $model,
+                    "input" => "Reply with OK",
+                    "store" => false
+                ])
+            ]);
+            $body = curl_exec($ch);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $curlErr = curl_error($ch);
+            curl_close($ch);
+            $ms = (int)round((microtime(true) - $t0) * 1000);
+            if ($body === false || $httpCode < 200 || $httpCode >= 300) {
+                $errJson = is_string($body) ? json_decode($body, true) : null;
+                $msg = (string)($errJson['error']['message'] ?? $curlErr ?: "HTTP {$httpCode} from Gemini API");
+                echo json_encode(["status" => "error", "message" => $msg, "http_code" => $httpCode]);
+                break;
+            }
+            echo json_encode(["status" => "success", "model" => $model, "latency_ms" => $ms, "message" => "Connected cleanly to {$model} ({$ms} ms)."]);
+        } catch (Throwable $e) {
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
         break;

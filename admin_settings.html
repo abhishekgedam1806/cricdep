@@ -69,6 +69,64 @@
 <div class="admin-card mt-3">
     <div class="admin-card-header mb-3 flex-wrap gap-2">
         <div>
+            <h5 class="admin-card-title mb-1">AI Paper Squad Scanner API (Gemini Vision)</h5>
+            <p class="text-muted small mb-0">Optional Gemini API connection for handwritten squad sheet scanning. Paste WhatsApp Text &amp; Free Browser OCR continue working even without an API key.</p>
+        </div>
+        <span id="gemini-key-status-badge" class="badge rounded-pill px-3 py-2" style="background:#F1F5F9;color:#475569;font-size:11px;font-weight:700;">Not Connected (Free Mode Active)</span>
+    </div>
+    <div class="row g-3">
+        <div class="col-md-4 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-gemini_ocr_enabled">Gemini AI Photo Scan</label>
+                <select id="setting-gemini_ocr_enabled" class="form-select form-select-sm border rounded-3">
+                    <option value="0">Disabled (Free OCR Only)</option>
+                    <option value="1">Enabled (Use Saved API Key)</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4 col-6">
+            <div class="admin-form-group mb-0">
+                <label for="setting-gemini_ocr_model">Gemini Model</label>
+                <select id="setting-gemini_ocr_model" class="form-select form-select-sm border rounded-3">
+                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast / Low Cost)</option>
+                    <option value="gemini-helium">gemini-helium (Balanced Accuracy)</option>
+                    <option value="gemini-4-neon">gemini-4-neon (Best Handwriting)</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4 col-12">
+            <div class="admin-form-group mb-0">
+                <label for="setting-gemini_ocr_fallback_browser">Free Browser OCR Fallback</label>
+                <select id="setting-gemini_ocr_fallback_browser" class="form-select form-select-sm border rounded-3">
+                    <option value="1">Enabled (Auto Fallback if API Off/Fails)</option>
+                    <option value="0">Disabled (Text Paste Fallback Only)</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-8 col-12">
+            <div class="admin-form-group mb-0">
+                <label for="setting-gemini_api_key">Gemini API Key (Stored Server-Side Only)</label>
+                <div class="input-group input-group-sm">
+                    <input type="password" id="setting-gemini_api_key" class="form-control" autocomplete="new-password" placeholder="Paste Gemini API key (leave blank to keep existing key)">
+                    <button type="button" class="btn btn-outline-secondary" onclick="var i=document.getElementById('setting-gemini_api_key');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Show':'Hide';">Show</button>
+                    <button type="button" class="btn btn-outline-danger" onclick="clearGeminiOcrKey()">Clear Key</button>
+                </div>
+                <input type="hidden" id="setting-clear_gemini_api_key" value="0">
+            </div>
+        </div>
+        <div class="col-md-4 col-12 d-flex align-items-end gap-2">
+            <button type="button" class="btn-admin-action btn-sm px-3 py-2 w-100" onclick="testGeminiOcrConnection(this)">Test Gemini Connection</button>
+        </div>
+    </div>
+    <div id="gemini-ocr-test-result" class="small mt-2 d-none" role="status"></div>
+    <div class="mt-3 pt-3 border-top text-start">
+        <button type="button" class="btn-admin-action-primary px-4 py-2" onclick="saveSettingsSubmit()">Save Scanner &amp; Platform Settings</button>
+    </div>
+</div>
+
+<div class="admin-card mt-3">
+    <div class="admin-card-header mb-3 flex-wrap gap-2">
+        <div>
             <h5 class="admin-card-title mb-1">Banner & Announcement Settings</h5>
             <p class="text-muted small mb-0">Control Home promotion banners and global notice bar behavior from one place.</p>
         </div>

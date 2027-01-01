@@ -27480,3 +27480,865 @@ function renderSeriesLeaderboard() {
 		</li>`;
 	}).join('');
 }
+
+// =========================================================================
+// PAPER SQUAD SHEET SCANNER + WHATSAPP TEXT BULK PLAYER MATCH/ADD MODULE
+// Additive module: existing manual Add via Phone / Contacts flows untouched.
+// =========================================================================
+const cricScannerState = {
+	teamId: 0,
+	teamName: '',
+	tournamentId: 0,
+	inputTab: 'paste',
+	photoDataUrl: '',
+	photoFileName: '',
+	capabilities: { gemini_enabled: false, browser_fallback_enabled: true, loaded: false },
+	engineLabel: 'Parsed List',
+	rawOcrText: '',
+	rows: [],
+	isBusy: false,
+	tesseractPromise: null
+};
+
+let cricScannerEsc = (val) => String(val ?? '')
+	.replace(/&/g, '&amp;')
+	.replace(/</g, '&lt;')
+	.replace(/>/g, '&gt;')
+	.replace(/"/g, '&quot;')
+	.replace(/'/g, '&#39;');
+
+let cricNormalizeScannerRole = (rawRole) => {
+	const v = String(rawRole || '').trim().toLowerCase();
+	if (/^(wk|keeper|wicket\s*-?\s*keeper|w\/k)$/.test(v) || v.includes('wicket')) return 'Wicket Keeper';
+	if (/^(bat|batsman|batter|opener)$/.test(v) || v.includes('bat')) return 'Batsman';
+	if (/^(bowl|bowler|pacer|spin|spinner|fast)$/.test(v) || v.includes('bowl')) return 'Bowler';
+	if (/^(ar|all\s*-?\s*rounder)$/.test(v) || v.includes('all')) return 'All Rounder';
+	return 'All Rounder';
+};
+
+let cricNormalizeIndianMobileDigits = (rawDigits) => {
+	let d = String(rawDigits || '').replace(/\D+/g, '');
+	if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+	else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+	return d;
+};
+
+let cricParseSquadLines = (rawText) => {
+	const lines = String(rawText || '').split(/\r?\n/);
+	const parsed = [];
+
+	for (let rawLine of lines) {
+		let line = rawLine.trim();
+		if (!line) continue;
+
+		// Strip leading list markers: "1.", "01)", "#3 -", bullets
+		line = line.replace(/^\s*(?:#?\d{1,2}\s*[\.\)\-:]\s*|[•●▪\-\*\u2713\u2714]\s*)/, '').trim();
+		if (!line) continue;
+
+		// Detect role keywords (prefer explicit tags or trailing keywords)
+		let detectedRole = 'All Rounder';
+		const rolePatterns = [
+			{ re: /[\(\[\s,\-\/]?(?:w\/k|wk|wicket[\s\-]*keeper|keeper)[\)\]\s,\-\/]*$/i, role: 'Wicket Keeper' },
+			{ re: /[\(\[]\s*(?:w\/k|wk|wicket[\s\-]*keeper|keeper)\s*[\)\]]/i, role: 'Wicket Keeper' },
+			{ re: /[\(\[\s,\-\/]?(?:batsman|batter|bat)[\)\]\s,\-\/]*$/i, role: 'Batsman' },
+			{ re: /[\(\[]\s*(?:batsman|batter|bat)\s*[\)\]]/i, role: 'Batsman' },
+			{ re: /[\(\[\s,\-\/]?(?:bowler|bowl)[\)\]\s,\-\/]*$/i, role: 'Bowler' },
+			{ re: /[\(\[]\s*(?:bowler|bowl)\s*[\)\]]/i, role: 'Bowler' },
+			{ re: /[\(\[\s,\-\/]?(?:all[\s\-]*rounder|ar)[\)\]\s,\-\/]*$/i, role: 'All Rounder' },
+			{ re: /[\(\[]\s*(?:all[\s\-]*rounder|ar)\s*[\)\]]/i, role: 'All Rounder' }
+		];
+
+		for (const rp of rolePatterns) {
+			if (rp.re.test(line)) {
+				detectedRole = rp.role;
+				line = line.replace(rp.re, ' ').trim();
+				break;
+			}
+		}
+
+		// Strip captain / vice-captain tags only when bracketed or trailing tag
+		line = line.replace(/\(\s*(?:c|vc|captain|vice[\s\-]*captain)\s*\)/gi, ' ').trim();
+
+		// Find phone candidate (10 digits with optional +91/0/separators, OR blurry 8-13 digit sequence)
+		let mobile = '';
+		const phoneMatch = line.match(/(?:(?:\+?91|0)[\s.\-]*)?[6-9](?:[\s.\-\(\)]*\d){9}\b/)
+			|| line.match(/(?:\+?91[\s.\-]*)?\d[\d\s.\-\(\)]{6,15}\d/);
+
+		let cleanedName = line;
+		if (phoneMatch) {
+			mobile = cricNormalizeIndianMobileDigits(phoneMatch[0]);
+			cleanedName = (line.slice(0, phoneMatch.index) + ' ' + line.slice(phoneMatch.index + phoneMatch[0].length)).trim();
+		}
+
+		// If the entire line was just a phone number, attach it to previous row missing a mobile
+		const alphaOnly = cleanedName.replace(/[^a-zA-Z]/g, '');
+		if (!alphaOnly && mobile && parsed.length > 0 && !parsed[parsed.length - 1].mobile) {
+			parsed[parsed.length - 1].mobile = mobile;
+			if (detectedRole !== 'All Rounder') parsed[parsed.length - 1].role = detectedRole;
+			continue;
+		}
+
+		// Run trailing role strip once more after removing phone (handles "Name Role 9876543210")
+		for (const rp of rolePatterns) {
+			if (rp.re.test(cleanedName)) {
+				if (detectedRole === 'All Rounder') detectedRole = rp.role;
+				cleanedName = cleanedName.replace(rp.re, ' ').trim();
+				break;
+			}
+		}
+
+		cleanedName = cleanedName
+			.replace(/^[\s\-–—:|,\/\.]+|[\s\-–—:|,\/\.]+$/g, '')
+			.replace(/\s{2,}/g, ' ')
+			.slice(0, 80)
+			.trim();
+
+		// Skip obvious heading-only lines with no mobile and heading words
+		if (!mobile && /^(?:playing\s*xi|squad(?:\s*list)?|team\s*(?:list|members|players)?|players?\s*list|name\s*mobile)/i.test(cleanedName)) {
+			continue;
+		}
+		if (!cleanedName && !mobile) continue;
+
+		parsed.push({
+			name: cleanedName,
+			mobile,
+			role: cricNormalizeScannerRole(detectedRole)
+		});
+	}
+
+	return parsed.slice(0, 40);
+};
+
+let showScannerStep = (step) => {
+	const elInput = document.getElementById('scanner-step-input');
+	const elReview = document.getElementById('scanner-step-review');
+	const elDone = document.getElementById('scanner-step-done');
+	if (elInput) elInput.style.display = step === 'input' ? '' : 'none';
+	if (elReview) elReview.style.display = step === 'review' ? '' : 'none';
+	if (elDone) elDone.style.display = step === 'done' ? '' : 'none';
+};
+
+let setScannerInputError = (msg) => {
+	const box = document.getElementById('scanner-input-error');
+	if (!box) return;
+	if (!msg) {
+		box.style.display = 'none';
+		box.textContent = '';
+	} else {
+		box.textContent = msg;
+		box.style.display = '';
+	}
+};
+
+let setScannerReviewError = (msg) => {
+	const box = document.getElementById('scanner-review-error');
+	if (!box) return;
+	if (!msg) {
+		box.style.display = 'none';
+		box.textContent = '';
+	} else {
+		box.textContent = msg;
+		box.style.display = '';
+	}
+};
+
+let setScannerProgress = (visible, text = '', pct = 0) => {
+	const wrap = document.getElementById('scanner-progress-wrap');
+	const label = document.getElementById('scanner-progress-text');
+	const pctEl = document.getElementById('scanner-progress-pct');
+	const bar = document.getElementById('scanner-progress-bar');
+	if (!wrap) return;
+	wrap.style.display = visible ? '' : 'none';
+	if (label && text) label.textContent = text;
+	const clamped = Math.max(5, Math.min(100, Math.round(pct || 0)));
+	if (pctEl) pctEl.textContent = `${clamped}%`;
+	if (bar) bar.style.width = `${clamped}%`;
+};
+
+let switchScannerInputTab = (tab) => {
+	cricScannerState.inputTab = tab === 'photo' ? 'photo' : 'paste';
+	const btnPaste = document.getElementById('scanner-tab-paste-btn');
+	const btnPhoto = document.getElementById('scanner-tab-photo-btn');
+	const panelPaste = document.getElementById('scanner-panel-paste');
+	const panelPhoto = document.getElementById('scanner-panel-photo');
+	setScannerInputError('');
+
+	if (cricScannerState.inputTab === 'paste') {
+		if (btnPaste) btnPaste.className = 'btn btn-success flex-fill fw-semibold rounded-3 py-2 d-inline-flex align-items-center justify-content-center gap-2';
+		if (btnPhoto) btnPhoto.className = 'btn btn-outline-secondary flex-fill fw-semibold rounded-3 py-2 d-inline-flex align-items-center justify-content-center gap-2';
+		if (panelPaste) panelPaste.style.display = '';
+		if (panelPhoto) panelPhoto.style.display = 'none';
+	} else {
+		if (btnPaste) btnPaste.className = 'btn btn-outline-secondary flex-fill fw-semibold rounded-3 py-2 d-inline-flex align-items-center justify-content-center gap-2';
+		if (btnPhoto) btnPhoto.className = 'btn btn-success flex-fill fw-semibold rounded-3 py-2 d-inline-flex align-items-center justify-content-center gap-2';
+		if (panelPaste) panelPaste.style.display = 'none';
+		if (panelPhoto) panelPhoto.style.display = '';
+	}
+};
+
+let cricLoadScannerCapabilities = async () => {
+	const badge = document.getElementById('scanner-mode-badge');
+	try {
+		const res = await fetch('app/api.php?action=scanner_capabilities');
+		const data = await res.json();
+		if (data && data.status === 'success') {
+			cricScannerState.capabilities = {
+				gemini_enabled: Boolean(data.gemini_enabled),
+				browser_fallback_enabled: Boolean(data.browser_fallback_enabled),
+				loaded: true
+			};
+		}
+	} catch (e) {
+		cricScannerState.capabilities.loaded = true;
+	}
+	if (badge) {
+		badge.className = 'badge rounded-pill';
+		if (cricScannerState.capabilities.gemini_enabled) {
+			badge.style.cssText = 'font-size:11px; background:#DCFCE7; color:#166534; border:1px solid #BBF7D0;';
+			badge.textContent = 'Gemini AI + Free OCR';
+		} else {
+			badge.style.cssText = 'font-size:11px; background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;';
+			badge.textContent = 'Free OCR + WhatsApp Ready';
+		}
+	}
+};
+
+let clearScannerPhoto = () => {
+	cricScannerState.photoDataUrl = '';
+	cricScannerState.photoFileName = '';
+	const inp = document.getElementById('scanner-photo-input');
+	const wrap = document.getElementById('scanner-photo-preview-wrap');
+	const img = document.getElementById('scanner-photo-preview-img');
+	const scanBtn = document.getElementById('scanner-scan-photo-btn');
+	if (inp) inp.value = '';
+	if (wrap) wrap.style.display = 'none';
+	if (img) img.src = '';
+	if (scanBtn) scanBtn.disabled = true;
+	setScannerProgress(false);
+	setScannerInputError('');
+};
+
+let openSquadSheetScannerModal = (teamIdArg, teamNameArg, tournIdArg) => {
+	const domTeamId = document.getElementById('manage-squad-team-id')?.value || '';
+	const domTeamName = document.getElementById('add-player-team-name-title')?.innerText || '';
+	const parsedTeamId = parseInt(teamIdArg || domTeamId || cricScannerState.teamId || 0, 10) || 0;
+	const resolvedTeamName = String(teamNameArg || domTeamName || cricScannerState.teamName || '').trim();
+	const resolvedTournId = parseInt(
+		tournIdArg || (typeof activeTournamentId !== 'undefined' ? activeTournamentId : 0) || cricScannerState.tournamentId || 0,
+		10
+	) || 0;
+
+	cricScannerState.teamId = parsedTeamId;
+	cricScannerState.teamName = resolvedTeamName;
+	cricScannerState.tournamentId = resolvedTournId;
+	cricScannerState.rows = [];
+	cricScannerState.rawOcrText = '';
+	cricScannerState.isBusy = false;
+
+	const subEl = document.getElementById('scanner-team-subtitle');
+	if (subEl) {
+		subEl.textContent = resolvedTeamName
+			? `Team: ${resolvedTeamName} • Bulk import via text or paper sheet`
+			: 'Add multiple players via WhatsApp text or paper photo';
+	}
+
+	clearScannerPhoto();
+	setScannerInputError('');
+	setScannerReviewError('');
+	showScannerStep('input');
+	switchScannerInputTab('paste');
+	cricLoadScannerCapabilities();
+
+	const openTarget = () => {
+		const modalEl = document.getElementById('squadSheetScannerModal');
+		if (modalEl && window.bootstrap?.Modal) {
+			bootstrap.Modal.getOrCreateInstance(modalEl).show();
+		}
+	};
+
+	const manageModalEl = document.getElementById('manageSquadModal');
+	if (manageModalEl && manageModalEl.classList.contains('show') && window.bootstrap?.Modal) {
+		const inst = bootstrap.Modal.getOrCreateInstance(manageModalEl);
+		if (inst) {
+			let opened = false;
+			const finishOpen = () => {
+				if (opened) return;
+				opened = true;
+				openTarget();
+			};
+			manageModalEl.addEventListener('hidden.bs.modal', finishOpen, { once: true });
+			inst.hide();
+			setTimeout(finishOpen, 280);
+			return;
+		}
+	}
+	openTarget();
+};
+
+let fillScannerSampleText = () => {
+	const box = document.getElementById('scanner-paste-input');
+	if (!box) return;
+	box.value = [
+		'1. Rohit Sharma - 9876543210 (BAT)',
+		'2. Aman Verma 9123456789 WK',
+		'3. Vikash Patel +91 99887 76655 AR',
+		'4. Blurry Paper Entry - 987654321'
+	].join('\n');
+	setScannerInputError('');
+};
+
+let handleScannerPhotoSelect = (input) => {
+	const file = input?.files?.[0];
+	if (!file) return;
+	setScannerInputError('');
+	cricScannerState.photoFileName = file.name || 'squad-sheet.jpg';
+
+	const wrap = document.getElementById('scanner-photo-preview-wrap');
+	const img = document.getElementById('scanner-photo-preview-img');
+	const meta = document.getElementById('scanner-photo-meta');
+	const scanBtn = document.getElementById('scanner-scan-photo-btn');
+
+	const reader = new FileReader();
+	reader.onload = (ev) => {
+		const rawDataUrl = ev.target?.result || '';
+		const applyFinalImage = (finalUrl) => {
+			cricScannerState.photoDataUrl = finalUrl;
+			if (img) img.src = finalUrl;
+			if (meta) {
+				const kb = Math.max(1, Math.round((finalUrl.length * 0.75) / 1024));
+				meta.textContent = `${cricScannerState.photoFileName} (${kb} KB ready)`;
+			}
+			if (wrap) wrap.style.display = '';
+			if (scanBtn) scanBtn.disabled = false;
+		};
+
+		if (typeof window.compressBase64ImageJS === 'function') {
+			window.compressBase64ImageJS(rawDataUrl, 1400, 1400, 0.85, applyFinalImage, () => applyFinalImage(rawDataUrl));
+		} else {
+			applyFinalImage(rawDataUrl);
+		}
+	};
+	reader.onerror = () => setScannerInputError('Could not read the selected image file.');
+	reader.readAsDataURL(file);
+};
+
+let cricLoadTesseractScript = () => {
+	if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+		return Promise.resolve(window.Tesseract);
+	}
+	if (cricScannerState.tesseractPromise) return cricScannerState.tesseractPromise;
+
+	cricScannerState.tesseractPromise = new Promise((resolve, reject) => {
+		const script = document.createElement('script');
+		script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+		script.async = true;
+		script.onload = () => {
+			if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+				resolve(window.Tesseract);
+			} else {
+				cricScannerState.tesseractPromise = null;
+				reject(new Error('Tesseract OCR loaded but API was unavailable.'));
+			}
+		};
+		script.onerror = () => {
+			cricScannerState.tesseractPromise = null;
+			reject(new Error('Could not download free Browser OCR library. Check internet or use Paste WhatsApp Text.'));
+		};
+		document.head.appendChild(script);
+	});
+	return cricScannerState.tesseractPromise;
+};
+
+let cricRunBulkLookup = async (rawRows) => {
+	const cleaned = (Array.isArray(rawRows) ? rawRows : []).map((r) => ({
+		name: String(r?.name || '').trim(),
+		mobile: cricNormalizeIndianMobileDigits(r?.mobile || r?.phone || ''),
+		role: cricNormalizeScannerRole(r?.role || r?.cricket_role || '')
+	})).filter((r) => r.name || r.mobile);
+
+	if (!cleaned.length) {
+		setScannerInputError('No valid player entries found. Check format (Name + 10-digit mobile) and try again.');
+		return false;
+	}
+
+	const res = await fetch('app/api.php?action=bulk_lookup_players', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({
+			team_id: cricScannerState.teamId || 0,
+			players: cleaned
+		})
+	});
+	const data = await res.json();
+	if (!data || data.status !== 'success') {
+		setScannerInputError(data?.message || 'Failed to check players against database.');
+		return false;
+	}
+
+	cricScannerState.rows = (data.players || []).map((row, idx) => ({
+		uid: `scan_${Date.now()}_${idx}`,
+		row_index: idx,
+		name: String(row.name || ''),
+		mobile: String(row.mobile || ''),
+		role: cricNormalizeScannerRole(row.role),
+		match_status: row.match_status || 'invalid',
+		valid_mobile: Boolean(row.valid_mobile),
+		existing_id: row.existing_id || 0,
+		existing_cricket_id: row.existing_cricket_id || '',
+		existing_name: row.existing_name || '',
+		existing_role: row.existing_role || '',
+		existing_city: row.existing_city || '',
+		reason: row.reason || '',
+		include: (row.match_status === 'matched' || row.match_status === 'new')
+	}));
+
+	const engineBadge = document.getElementById('scanner-result-engine-badge');
+	if (engineBadge) engineBadge.textContent = cricScannerState.engineLabel || 'Parsed List';
+
+	const rawDetails = document.getElementById('scanner-raw-ocr-details');
+	const rawPre = document.getElementById('scanner-raw-ocr-text');
+	if (rawDetails && rawPre) {
+		if (cricScannerState.rawOcrText && cricScannerState.rawOcrText.trim()) {
+			rawPre.textContent = cricScannerState.rawOcrText.trim();
+			rawDetails.style.display = '';
+		} else {
+			rawPre.textContent = '';
+			rawDetails.style.display = 'none';
+		}
+	}
+
+	setScannerReviewError('');
+	renderScannerReviewRows();
+	showScannerStep('review');
+	return true;
+};
+
+let extractSquadFromPaste = async () => {
+	if (cricScannerState.isBusy) return;
+	const rawText = document.getElementById('scanner-paste-input')?.value || '';
+	setScannerInputError('');
+	const parsed = cricParseSquadLines(rawText);
+	if (!parsed.length) {
+		setScannerInputError('Please paste at least one player line with a name and mobile number.');
+		return;
+	}
+
+	const btn = document.getElementById('scanner-parse-paste-btn');
+	cricScannerState.isBusy = true;
+	cricScannerState.rawOcrText = '';
+	cricScannerState.engineLabel = 'WhatsApp Text Parser';
+	if (btn) {
+		btn.disabled = true;
+		btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Matching Database...</span>';
+	}
+	try {
+		await cricRunBulkLookup(parsed);
+	} catch (err) {
+		setScannerInputError('Network error while checking players in database.');
+	} finally {
+		cricScannerState.isBusy = false;
+		if (btn) {
+			btn.disabled = false;
+			btn.innerHTML = '<i class="fas fa-magnifying-glass"></i><span>Extract &amp; Match Players</span>';
+		}
+	}
+};
+
+let extractSquadFromPhoto = async () => {
+	if (cricScannerState.isBusy) return;
+	if (!cricScannerState.photoDataUrl) {
+		setScannerInputError('Please select or capture a paper squad photo first.');
+		return;
+	}
+
+	const btn = document.getElementById('scanner-scan-photo-btn');
+	cricScannerState.isBusy = true;
+	cricScannerState.rawOcrText = '';
+	setScannerInputError('');
+	if (btn) btn.disabled = true;
+	setScannerProgress(true, 'Analyzing photo with scanner...', 20);
+
+	try {
+		let usedGemini = false;
+		let apiFallbackAllowed = true;
+		let apiMessage = '';
+
+		try {
+			const res = await fetch('app/api.php?action=scan_squad_sheet', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ image: cricScannerState.photoDataUrl })
+			});
+			const data = await res.json();
+			if (data && data.status === 'success' && Array.isArray(data.players)) {
+				usedGemini = true;
+				cricScannerState.engineLabel = `Gemini Vision (${data.model || 'AI'})`;
+				setScannerProgress(true, 'Matching extracted players with database...', 85);
+				await cricRunBulkLookup(data.players);
+			} else if (data && data.status === 'fallback') {
+				apiFallbackAllowed = data.browser_fallback_enabled !== false;
+				apiMessage = data.message || '';
+			} else if (data && data.status === 'error') {
+				apiMessage = data.message || 'Server scanner returned an error.';
+			}
+		} catch (e) {
+			apiMessage = 'Server scanner unreachable; trying free Browser OCR...';
+		}
+
+		if (!usedGemini) {
+			if (!apiFallbackAllowed) {
+				setScannerInputError(apiMessage || 'Gemini scanner is disabled and Browser OCR fallback is turned off in Admin Settings.');
+				return;
+			}
+			setScannerProgress(true, 'Loading free Browser OCR engine...', 30);
+			const Tesseract = await cricLoadTesseractScript();
+			const ocrResult = await Tesseract.recognize(cricScannerState.photoDataUrl, 'eng', {
+				logger: (m) => {
+					if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+						setScannerProgress(true, 'Reading handwritten / printed paper text...', 35 + m.progress * 50);
+					}
+				}
+			});
+			const ocrText = String(ocrResult?.data?.text || '');
+			cricScannerState.rawOcrText = ocrText;
+			cricScannerState.engineLabel = 'Free Browser OCR (Tesseract)';
+			const parsed = cricParseSquadLines(ocrText);
+			if (!parsed.length) {
+				setScannerInputError('No player names/numbers detected in photo. Try clearer lighting or paste text manually.');
+				return;
+			}
+			setScannerProgress(true, 'Matching extracted players with database...', 92);
+			await cricRunBulkLookup(parsed);
+		}
+	} catch (err) {
+		setScannerInputError(err?.message || 'Failed to scan paper photo.');
+	} finally {
+		cricScannerState.isBusy = false;
+		setScannerProgress(false);
+		if (btn) btn.disabled = !cricScannerState.photoDataUrl;
+	}
+};
+
+let renderScannerReviewRows = () => {
+	const rows = cricScannerState.rows || [];
+	const chipsEl = document.getElementById('scanner-summary-chips');
+	const listEl = document.getElementById('scanner-review-list');
+	const confirmBtn = document.getElementById('scanner-confirm-btn');
+
+	let countMatched = 0;
+	let countNew = 0;
+	let countFix = 0;
+	let countAlready = 0;
+	let countSelected = 0;
+
+	rows.forEach((r) => {
+		if (r.match_status === 'matched') countMatched++;
+		else if (r.match_status === 'new') countNew++;
+		else if (r.match_status === 'already_in_team') countAlready++;
+		else countFix++;
+
+		const canSelect = (r.match_status === 'matched' || r.match_status === 'new')
+			&& String(r.name || '').trim().length >= 2
+			&& /^[6-9]\d{9}$/.test(cricNormalizeIndianMobileDigits(r.mobile));
+		if (r.include && canSelect) countSelected++;
+	});
+
+	if (chipsEl) {
+		chipsEl.innerHTML = [
+			`<span class="badge rounded-pill px-2 py-1" style="background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE; font-size:11.5px;">Matched DB: ${countMatched}</span>`,
+			`<span class="badge rounded-pill px-2 py-1" style="background:#DCFCE7; color:#15803D; border:1px solid #BBF7D0; font-size:11.5px;">New: ${countNew}</span>`,
+			`<span class="badge rounded-pill px-2 py-1" style="background:#FEF3C7; color:#92400E; border:1px solid #FDE68A; font-size:11.5px;">Fix Needed: ${countFix}</span>`,
+			`<span class="badge rounded-pill px-2 py-1" style="background:#F1F5F9; color:#475569; border:1px solid #CBD5E1; font-size:11.5px;">Already in Squad: ${countAlready}</span>`
+		].join('');
+	}
+
+	if (listEl) {
+		if (!rows.length) {
+			listEl.innerHTML = '<div class="text-center text-muted py-4 small border rounded-3 bg-light">No rows to review. Click "+ Add Row" or go Back.</div>';
+		} else {
+			listEl.innerHTML = rows.map((r, idx) => {
+				let statusBadge = '<span class="badge" style="background:#FEF3C7; color:#92400E; border:1px solid #FDE68A;">Fix Needed</span>';
+				let borderStyle = 'border-color:#FCD34D !important;';
+				let noteHtml = r.reason ? `<div class="mt-1 d-flex align-items-center gap-1" style="font-size:11px; color:#B45309;"><i class="fas fa-triangle-exclamation"></i><span>${cricScannerEsc(r.reason)}</span></div>` : '';
+				let selectable = false;
+
+				if (r.match_status === 'matched') {
+					statusBadge = '<span class="badge" style="background:#2563EB; color:#FFFFFF;">Matched DB</span>';
+					borderStyle = 'border-color:#BFDBFE !important;';
+					const metaParts = [r.existing_cricket_id || `ID #${r.existing_id}`, r.existing_role, r.existing_city].filter(Boolean);
+					noteHtml = `<div class="text-primary mt-1 d-flex align-items-start gap-1" style="font-size:11px;"><i class="fas fa-shield-check mt-1"></i><span>Existing profile: <strong>${cricScannerEsc(r.existing_name || r.name)}</strong> (${cricScannerEsc(metaParts.join(' • '))}) — verified data preserved</span></div>`;
+					selectable = true;
+				} else if (r.match_status === 'new') {
+					statusBadge = '<span class="badge" style="background:#15803D; color:#FFFFFF;">New Player</span>';
+					borderStyle = 'border-color:#BBF7D0 !important;';
+					noteHtml = '<div class="text-success mt-1 d-flex align-items-center gap-1" style="font-size:11px;"><i class="fas fa-user-plus"></i><span>Will create new player &amp; link to this squad</span></div>';
+					selectable = true;
+				} else if (r.match_status === 'already_in_team') {
+					statusBadge = '<span class="badge" style="background:#64748B; color:#FFFFFF;">Already in Squad</span>';
+					borderStyle = 'border-color:#CBD5E1 !important; opacity:0.78;';
+					noteHtml = `<div class="text-muted mt-1 d-flex align-items-center gap-1" style="font-size:11px;"><i class="fas fa-check-double"></i><span>Already in team as <strong>${cricScannerEsc(r.existing_name || r.name)}</strong> (skipped automatically)</span></div>`;
+				}
+
+				const roles = ['All Rounder', 'Batsman', 'Bowler', 'Wicket Keeper'];
+				const roleOptions = roles.map((opt) =>
+					`<option value="${cricScannerEsc(opt)}"${r.role === opt ? ' selected' : ''}>${cricScannerEsc(opt)}</option>`
+				).join('');
+
+				return `
+				<div class="card border shadow-sm rounded-3" data-scanner-row="${idx}" style="${borderStyle}">
+					<div class="card-body p-2 p-md-3">
+						<div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+							<div class="d-flex align-items-center gap-2">
+								<input type="checkbox" class="form-check-input mt-0"
+									${r.include && selectable ? 'checked' : ''}
+									${!selectable ? 'disabled' : ''}
+									onchange="toggleScannerRowInclude(${idx}, this.checked)">
+								<span class="fw-bold text-muted small">#${idx + 1}</span>
+								${statusBadge}
+							</div>
+							<button type="button" class="btn btn-sm btn-link text-danger p-0" title="Remove row"
+								onclick="removeScannerReviewRow(${idx})">
+								<i class="fas fa-times"></i>
+							</button>
+						</div>
+						<div class="row g-2">
+							<div class="col-12 col-md-5">
+								<input type="text" class="form-control form-control-sm fw-semibold"
+									placeholder="Player Name" value="${cricScannerEsc(r.name)}"
+									oninput="updateScannerRowField(${idx}, 'name', this.value)"
+									onchange="cricRecheckScannerRows()">
+							</div>
+							<div class="col-7 col-md-4">
+								<input type="tel" class="form-control form-control-sm font-monospace"
+									placeholder="10-digit mobile" maxlength="14" value="${cricScannerEsc(r.mobile)}"
+									oninput="updateScannerRowField(${idx}, 'mobile', this.value)"
+									onchange="cricRecheckScannerRows()">
+							</div>
+							<div class="col-5 col-md-3">
+								<select class="form-select form-select-sm"
+									onchange="updateScannerRowField(${idx}, 'role', this.value)">
+									${roleOptions}
+								</select>
+							</div>
+						</div>
+						${noteHtml}
+					</div>
+				</div>`;
+			}).join('');
+		}
+	}
+
+	if (confirmBtn) {
+		confirmBtn.disabled = countSelected === 0;
+		confirmBtn.innerHTML = `<i class="fas fa-check-circle"></i><span>Add ${countSelected} Selected Player${countSelected === 1 ? '' : 's'} to Squad</span>`;
+	}
+};
+
+let updateScannerRowField = (idx, field, val) => {
+	const row = cricScannerState.rows[idx];
+	if (!row) return;
+	if (field === 'name') {
+		row.name = String(val || '').trim();
+	} else if (field === 'mobile') {
+		row.mobile = cricNormalizeIndianMobileDigits(val);
+	} else if (field === 'role') {
+		row.role = cricNormalizeScannerRole(val);
+	}
+};
+
+let toggleScannerRowInclude = (idx, checked) => {
+	const row = cricScannerState.rows[idx];
+	if (!row) return;
+	row.include = Boolean(checked);
+	renderScannerReviewRows();
+};
+
+let removeScannerReviewRow = (idx) => {
+	cricScannerState.rows.splice(idx, 1);
+	renderScannerReviewRows();
+};
+
+let addManualScannerReviewRow = () => {
+	cricScannerState.rows.push({
+		uid: `scan_manual_${Date.now()}`,
+		row_index: cricScannerState.rows.length,
+		name: '',
+		mobile: '',
+		role: 'All Rounder',
+		match_status: 'invalid',
+		valid_mobile: false,
+		reason: 'Enter player name & 10-digit mobile, then click Re-check DB',
+		include: false
+	});
+	renderScannerReviewRows();
+};
+
+let cricRecheckScannerRows = async () => {
+	if (!cricScannerState.rows.length) return;
+	setScannerReviewError('');
+	try {
+		const prevIncludes = cricScannerState.rows.map((r) => ({ include: r.include, status: r.match_status }));
+		const res = await fetch('app/api.php?action=bulk_lookup_players', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				team_id: cricScannerState.teamId || 0,
+				players: cricScannerState.rows.map((r) => ({
+					name: r.name,
+					mobile: r.mobile,
+					role: r.role
+				}))
+			})
+		});
+		const data = await res.json();
+		if (!data || data.status !== 'success') {
+			setScannerReviewError(data?.message || 'Failed to re-check rows against database.');
+			return;
+		}
+		cricScannerState.rows = (data.players || []).map((row, idx) => {
+			const prev = prevIncludes[idx];
+			const eligible = row.match_status === 'matched' || row.match_status === 'new';
+			const keepChoice = prev && (prev.status === 'matched' || prev.status === 'new');
+			return {
+				uid: `scan_${Date.now()}_${idx}`,
+				row_index: idx,
+				name: String(row.name || ''),
+				mobile: String(row.mobile || ''),
+				role: cricNormalizeScannerRole(row.role),
+				match_status: row.match_status || 'invalid',
+				valid_mobile: Boolean(row.valid_mobile),
+				existing_id: row.existing_id || 0,
+				existing_cricket_id: row.existing_cricket_id || '',
+				existing_name: row.existing_name || '',
+				existing_role: row.existing_role || '',
+				existing_city: row.existing_city || '',
+				reason: row.reason || '',
+				include: eligible ? (keepChoice ? Boolean(prev.include) : true) : false
+			};
+		});
+		renderScannerReviewRows();
+	} catch (err) {
+		setScannerReviewError('Network error while checking database.');
+	}
+};
+
+let submitBulkScannedPlayers = async () => {
+	if (cricScannerState.isBusy) return;
+	setScannerReviewError('');
+
+	const teamId = parseInt(cricScannerState.teamId || 0, 10) || 0;
+	if (teamId <= 0) {
+		setScannerReviewError('Please save or select a team first before bulk-adding players.');
+		return;
+	}
+
+	const selected = (cricScannerState.rows || []).filter((r) =>
+		r.include
+		&& (r.match_status === 'matched' || r.match_status === 'new')
+		&& String(r.name || '').trim().length >= 2
+		&& /^[6-9]\d{9}$/.test(cricNormalizeIndianMobileDigits(r.mobile))
+	);
+
+	if (!selected.length) {
+		setScannerReviewError('Select at least one valid Matched or New player row to add.');
+		return;
+	}
+
+	const confirmBtn = document.getElementById('scanner-confirm-btn');
+	cricScannerState.isBusy = true;
+	if (confirmBtn) {
+		confirmBtn.disabled = true;
+		confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Saving Players...</span>';
+	}
+
+	try {
+		const res = await fetch('app/api.php?action=bulk_add_team_players', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				team_id: teamId,
+				tournament_id: cricScannerState.tournamentId || 0,
+				players: selected.map((r) => ({
+					name: r.name.trim(),
+					mobile: cricNormalizeIndianMobileDigits(r.mobile),
+					role: cricNormalizeScannerRole(r.role)
+				}))
+			})
+		});
+		const data = await res.json();
+		if (!data || data.status !== 'success') {
+			setScannerReviewError(data?.message || 'Failed to add scanned players.');
+			return;
+		}
+
+		// Refresh whichever squad/tournament view is active cleanly
+		if (typeof loadTeamSquad === 'function') loadTeamSquad(teamId);
+		if (typeof tournActiveSquadTeam !== 'undefined' && tournActiveSquadTeam && Number(tournActiveSquadTeam.id) === teamId && typeof loadTournamentTeamSquadMembers === 'function') {
+			loadTournamentTeamSquadMembers(teamId);
+		}
+		if (typeof activeTournamentId !== 'undefined' && Number(activeTournamentId) > 0 && typeof loadTournamentData === 'function') {
+			loadTournamentData();
+		}
+		if (typeof wizState !== 'undefined' && wizState.matchData && document.getElementById('wiz-squad-list')) {
+			const squad = wizState.currentSquadTeamTab === 'A' ? wizState.matchData.squadA : wizState.matchData.squadB;
+			if (Array.isArray(squad)) {
+				(data.players || []).forEach((addedP) => {
+					if (!squad.some((sp) => Number(sp.id) === Number(addedP.id))) {
+						squad.push({
+							id: addedP.id,
+							name: addedP.name,
+							mobile: addedP.mobile,
+							cricket_role: addedP.cricket_role || 'All Rounder'
+						});
+					}
+				});
+				if (typeof loadWizardPlayers === 'function') loadWizardPlayers(wizState.currentSquadTeamTab);
+			}
+		}
+
+		const summaryEl = document.getElementById('scanner-done-summary');
+		const listEl = document.getElementById('scanner-done-list');
+		if (summaryEl) {
+			summaryEl.textContent = `Added: ${data.added_count || 0} • Linked Existing: ${data.linked_count || 0} • Created New: ${data.created_count || 0} • Skipped: ${data.skipped_count || 0}`;
+		}
+		if (listEl) {
+			const resultRows = Array.isArray(data.players) ? data.players : [];
+			listEl.innerHTML = resultRows.map((p) => {
+				const modeBadge = p.mode === 'linked_existing'
+					? '<span class="badge" style="background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;">Linked DB</span>'
+					: (p.mode === 'created_new'
+						? '<span class="badge" style="background:#DCFCE7; color:#15803D; border:1px solid #BBF7D0;">Created New</span>'
+						: '<span class="badge" style="background:#F1F5F9; color:#475569; border:1px solid #CBD5E1;">Already in Squad</span>');
+				return `<div class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+					<div>
+						<div class="fw-semibold small text-dark">${cricScannerEsc(p.name)}</div>
+						<div class="text-muted" style="font-size:11px;">${cricScannerEsc(p.mobile)} • ${cricScannerEsc(p.cricket_role || 'All Rounder')}</div>
+					</div>
+					${modeBadge}
+				</div>`;
+			}).join('');
+		}
+		showScannerStep('done');
+	} catch (err) {
+		setScannerReviewError('Network error while saving players to squad.');
+	} finally {
+		cricScannerState.isBusy = false;
+		if (confirmBtn) confirmBtn.disabled = false;
+		renderScannerReviewRows();
+	}
+};
+
+window.openSquadSheetScannerModal = openSquadSheetScannerModal;
+window.switchScannerInputTab = switchScannerInputTab;
+window.handleScannerPhotoSelect = handleScannerPhotoSelect;
+window.clearScannerPhoto = clearScannerPhoto;
+window.fillScannerSampleText = fillScannerSampleText;
+window.extractSquadFromPaste = extractSquadFromPaste;
+window.extractSquadFromPhoto = extractSquadFromPhoto;
+window.showScannerStep = showScannerStep;
+window.toggleScannerRowInclude = toggleScannerRowInclude;
+window.updateScannerRowField = updateScannerRowField;
+window.removeScannerReviewRow = removeScannerReviewRow;
+window.addManualScannerReviewRow = addManualScannerReviewRow;
+window.cricRecheckScannerRows = cricRecheckScannerRows;
+window.submitBulkScannedPlayers = submitBulkScannedPlayers;

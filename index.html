@@ -16,7 +16,7 @@
 		href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;600;700&family=Instrument+Serif:ital@0;1&family=Oswald:wght@600;700&family=Ubuntu+Sans:wght@300;400;500;600;700;800&display=swap">
 	<link rel="stylesheet" href="assets/bootstrap.min.css">
 	<link rel="stylesheet" href="assets/style.css?v=1.9.48">
-	<link rel="preload" href="app/route.js?v=3.7.59-onboarding" as="script">
+	<link rel="preload" href="app/route.js?v=3.7.60-scanner" as="script">
 	<link rel="preload" href="app/badges-dna.js?v=1.7.42-avatar5" as="script">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
@@ -903,7 +903,7 @@
 				window.__cricBootRetries += 1;
 				const attempt = window.__cricBootRetries;
 				const s = document.createElement('script');
-				s.src = `app/route.js?v=3.7.59-onboarding&retry=${attempt}_${Date.now()}`;
+				s.src = `app/route.js?v=3.7.60-scanner&retry=${attempt}_${Date.now()}`;
 				s.onload = function () {
 					retryingNow = false;
 					if (!window.__cricRouteReady) {
@@ -1426,7 +1426,7 @@
 	<script src="app/ground-search.js?v=1.0.7"></script>
 	<script src="app/wagon-wheel.js?v=1.0.0"></script>
 	<script src="app/poster-custom.js?v=1.0.0"></script>
-	<script src="app/route.js?v=3.7.59-onboarding"></script>
+	<script src="app/route.js?v=3.7.60-scanner"></script>
 	<script type="module" src="app/firebase-auth.js?v=3-onboarding"></script>
 	<script src="app/badges-dna.js?v=1.7.42-avatar5"></script>
 	<script src="app/setup.js?v=2.4.12-avatar5"></script>
@@ -2241,6 +2241,209 @@
 						</div>
 					</div>
 
+					<!-- Option 6: Scan Paper Sheet / Paste WhatsApp Squad List -->
+					<div class="card border-0 shadow-sm mb-2 rounded-3 overflow-hidden"
+						id="manage-squad-scan-option"
+						onclick="window.openSquadSheetScannerModal && window.openSquadSheetScannerModal()"
+						style="cursor: pointer; border: 1px solid #D1E7DD !important;">
+						<div class="card-body p-3 d-flex align-items-center">
+							<div class="rounded-circle d-flex justify-content-center align-items-center"
+								style="width: 45px; height: 45px; background: #FEF3C7; color: #B45309;">
+								<i class="fas fa-file-signature fa-lg" style="margin:0 !important;"></i>
+							</div>
+							<div class="ms-3 flex-grow-1">
+								<div class="d-flex align-items-center gap-2 mb-1">
+									<h6 class="mb-0 fw-bold text-dark" style="font-size: 15px;">Scan Paper / Paste List</h6>
+									<span class="badge" style="font-size: 10px; background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0;">BULK ADD</span>
+								</div>
+								<p class="text-muted mb-0" style="font-size: 12px;">Scan handwritten paper sheet or paste WhatsApp list to match &amp; add 11+ players together.</p>
+							</div>
+						</div>
+					</div>
+
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- MODAL: Paper Squad Sheet Scanner & Bulk Paste -->
+	<div class="modal fade" id="squadSheetScannerModal" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+		<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+			<div class="modal-content rounded-4 border-0 shadow-lg">
+				<div class="modal-header border-bottom bg-light py-3 px-4">
+					<div class="d-flex flex-column">
+						<div class="d-flex align-items-center flex-wrap gap-2">
+							<h6 class="modal-title fw-bold mb-0 text-dark d-inline-flex align-items-center gap-2">
+								<i class="fas fa-qrcode text-success"></i><span>Squad Sheet Scanner</span>
+							</h6>
+							<span id="scanner-mode-badge" class="badge rounded-pill" style="font-size: 11px; background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1;">Checking scanner...</span>
+						</div>
+						<small class="text-muted mt-1" id="scanner-team-subtitle">Add multiple players via WhatsApp text or paper photo</small>
+					</div>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+
+				<div class="modal-body p-3 p-md-4">
+					<!-- STEP 1: Input (Paste WhatsApp Text / Scan Paper Photo) -->
+					<div id="scanner-step-input">
+						<div class="d-flex gap-2 mb-3">
+							<button type="button" id="scanner-tab-paste-btn"
+								class="btn btn-success flex-fill fw-semibold rounded-3 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+								onclick="switchScannerInputTab('paste')">
+								<i class="fab fa-whatsapp"></i><span>Paste WhatsApp Text</span>
+							</button>
+							<button type="button" id="scanner-tab-photo-btn"
+								class="btn btn-outline-secondary flex-fill fw-semibold rounded-3 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+								onclick="switchScannerInputTab('photo')">
+								<i class="fas fa-camera"></i><span>Scan Paper Photo</span>
+							</button>
+						</div>
+
+						<div id="scanner-capability-hint" class="alert alert-light border small text-muted py-2 px-3 mb-3">
+							Existing players matched by 10-digit mobile keep their verified profile &amp; stats. New players are created safely after your review.
+						</div>
+
+						<!-- Panel A: Paste Text -->
+						<div id="scanner-panel-paste">
+							<div class="d-flex justify-content-between align-items-center mb-2">
+								<label for="scanner-paste-input" class="form-label fw-semibold small mb-0 text-dark">
+									Paste player names &amp; mobile numbers (one per line)
+								</label>
+								<button type="button" id="scanner-sample-btn"
+									class="btn btn-link btn-sm text-success p-0 text-decoration-none fw-semibold d-inline-flex align-items-center gap-1"
+									onclick="fillScannerSampleText()">
+									<i class="fas fa-magic"></i><span>Try Sample List</span>
+								</button>
+							</div>
+							<textarea id="scanner-paste-input" class="form-control font-monospace" rows="7"
+								placeholder="1. Rohit Sharma - 9876543210 (BAT)&#10;2. Aman Verma 9123456789 WK&#10;3. Vikash Patel +91 99887 76655 AR"
+								style="font-size: 13px; border-radius: 10px;"></textarea>
+							<div class="d-flex justify-content-between align-items-center mt-2 mb-3">
+								<small class="text-muted">Supports numbered lists, tabs, commas, hyphens &amp; +91 numbers.</small>
+								<button type="button" class="btn btn-link btn-sm text-muted p-0 text-decoration-none"
+									onclick="document.getElementById('scanner-paste-input').value = ''">Clear</button>
+							</div>
+							<button type="button" id="scanner-parse-paste-btn"
+								class="btn btn-success w-100 py-2 fw-bold rounded-3 d-inline-flex align-items-center justify-content-center gap-2"
+								onclick="extractSquadFromPaste()">
+								<i class="fas fa-magnifying-glass"></i><span>Extract &amp; Match Players</span>
+							</button>
+						</div>
+
+						<!-- Panel B: Photo Scan -->
+						<div id="scanner-panel-photo" style="display: none;">
+							<input type="file" id="scanner-photo-input" accept="image/*" capture="environment" class="d-none"
+								onchange="handleScannerPhotoSelect(this)">
+							<div id="scanner-photo-dropzone"
+								class="border border-2 border-dashed rounded-4 p-4 text-center bg-light mb-3"
+								style="cursor: pointer;"
+								onclick="document.getElementById('scanner-photo-input').click()">
+								<i class="fas fa-camera fa-2x text-success mb-2"></i>
+								<div class="fw-bold text-dark">Tap to Capture or Upload Paper Sheet</div>
+								<div class="small text-muted mt-1">Keep player name &amp; 10-digit mobile clearly visible in good light</div>
+							</div>
+
+							<div id="scanner-photo-preview-wrap" class="border rounded-3 p-2 mb-3 bg-white" style="display: none;">
+								<div class="d-flex align-items-center gap-3">
+									<img id="scanner-photo-preview-img" src="" alt="Paper squad preview"
+										style="width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid #dee2e6;">
+									<div class="flex-grow-1 min-w-0">
+										<div id="scanner-photo-meta" class="small fw-semibold text-dark text-truncate">Ready to scan</div>
+										<div class="text-muted" style="font-size: 11px;">Compressed for fast OCR recognition</div>
+									</div>
+									<button type="button" class="btn btn-sm btn-outline-danger rounded-2" onclick="clearScannerPhoto()">
+										<i class="fas fa-trash"></i>
+									</button>
+								</div>
+							</div>
+
+							<div id="scanner-progress-wrap" class="mb-3" style="display: none;">
+								<div class="d-flex justify-content-between small mb-1">
+									<span id="scanner-progress-text" class="fw-semibold text-success">Scanning paper sheet...</span>
+									<span id="scanner-progress-pct" class="text-muted">0%</span>
+								</div>
+								<div class="progress" style="height: 8px;">
+									<div id="scanner-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-success"
+										role="progressbar" style="width: 15%;"></div>
+								</div>
+							</div>
+
+							<button type="button" id="scanner-scan-photo-btn"
+								class="btn btn-success w-100 py-2 fw-bold rounded-3 d-inline-flex align-items-center justify-content-center gap-2"
+								onclick="extractSquadFromPhoto()" disabled>
+								<i class="fas fa-wand-magic-sparkles"></i><span>Scan Photo &amp; Match Players</span>
+							</button>
+						</div>
+
+						<div id="scanner-input-error" class="alert alert-danger small py-2 px-3 mt-3 mb-0" style="display: none;"></div>
+					</div>
+
+					<!-- STEP 2: Editable Review & DB Match -->
+					<div id="scanner-step-review" style="display: none;">
+						<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+							<div class="d-flex align-items-center flex-wrap gap-2">
+								<button type="button" class="btn btn-sm btn-outline-secondary rounded-3 d-inline-flex align-items-center gap-1"
+									onclick="showScannerStep('input')">
+									<i class="fas fa-arrow-left"></i><span>Back</span>
+								</button>
+								<span id="scanner-result-engine-badge" class="badge rounded-pill"
+									style="background: #E0F2FE; color: #0369A1; border: 1px solid #BAE6FD; font-size: 11px;">
+									Parsed List
+								</span>
+							</div>
+							<div class="d-flex gap-2">
+								<button type="button" class="btn btn-sm btn-outline-primary rounded-3 d-inline-flex align-items-center gap-1"
+									onclick="cricRecheckScannerRows()">
+									<i class="fas fa-rotate"></i><span>Re-check DB</span>
+								</button>
+								<button type="button" class="btn btn-sm btn-outline-success rounded-3 d-inline-flex align-items-center gap-1"
+									onclick="addManualScannerReviewRow()">
+									<i class="fas fa-plus"></i><span>Add Row</span>
+								</button>
+							</div>
+						</div>
+
+						<div id="scanner-summary-chips" class="d-flex flex-wrap gap-2 mb-3"></div>
+
+						<details id="scanner-raw-ocr-details" class="mb-3" style="display: none;">
+							<summary class="small text-muted fw-semibold" style="cursor: pointer;">View Raw OCR Text</summary>
+							<pre id="scanner-raw-ocr-text" class="bg-light border rounded-3 p-2 mt-2 small mb-0"
+								style="max-height: 140px; overflow: auto; white-space: pre-wrap;"></pre>
+						</details>
+
+						<div id="scanner-review-list" class="d-flex flex-column gap-2 mb-3" style="max-height: 46vh; overflow-y: auto;"></div>
+
+						<div id="scanner-review-error" class="alert alert-danger small py-2 px-3 mb-3" style="display: none;"></div>
+
+						<button type="button" id="scanner-confirm-btn"
+							class="btn btn-success w-100 py-2 fw-bold rounded-3 d-inline-flex align-items-center justify-content-center gap-2"
+							onclick="submitBulkScannedPlayers()">
+							<i class="fas fa-check-circle"></i><span>Add Players to Squad</span>
+						</button>
+					</div>
+
+					<!-- STEP 3: Done Summary -->
+					<div id="scanner-step-done" style="display: none;">
+						<div class="text-center py-3">
+							<div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-2"
+								style="width: 56px; height: 56px; background: #DCFCE7; color: #15803D;">
+								<i class="fas fa-check fa-2x"></i>
+							</div>
+							<h5 class="fw-bold text-dark mb-1">Squad Updated!</h5>
+							<p id="scanner-done-summary" class="text-muted small mb-0"></p>
+						</div>
+						<div id="scanner-done-list" class="list-group list-group-flush border rounded-3 mb-3" style="max-height: 260px; overflow-y: auto;"></div>
+						<div class="d-flex gap-2">
+							<button type="button" class="btn btn-outline-success flex-fill fw-semibold rounded-3 d-inline-flex align-items-center justify-content-center gap-2"
+								onclick="openSquadSheetScannerModal()">
+								<i class="fas fa-redo"></i><span>Scan Another List</span>
+							</button>
+							<button type="button" class="btn btn-success flex-fill fw-semibold rounded-3"
+								data-bs-dismiss="modal">
+								Done
+							</button>
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>
