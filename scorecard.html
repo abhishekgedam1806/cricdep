@@ -4946,8 +4946,13 @@
 						try {
 							const fResp = JSON.parse(fXhr.responseText);
 							if (fResp.status === "success") {
-								match.isFinalizedLocally = true;
-								localStorage.setItem("match", JSON.stringify(match));
+								const active = JSON.parse(localStorage.getItem("match") || "null");
+								const sameMatch = active && ((match.matchUuid && active.matchUuid === match.matchUuid)
+									|| (!match.matchUuid && match.dbMatchId && active.dbMatchId === match.dbMatchId));
+								if (sameMatch) {
+									active.isFinalizedLocally = true;
+									localStorage.setItem("match", JSON.stringify(active));
+								}
 								console.log("Match Stats Finalized via Scorecard!");
 							}
 						} catch (e) { }

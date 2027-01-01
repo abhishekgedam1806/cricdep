@@ -9729,11 +9729,19 @@
     if (typeof window.pushUndoState === 'function') {
       window.pushUndoState();
     } else {
-      // Fallback if pushUndoState is not exposed globally
-      let stack = JSON.parse(localStorage.getItem('matchUndoStack') || '[]');
+      // Fallback using the same per-match key if pushUndoState is not exposed globally
+      let undoKey = typeof window._getMatchUndoStorageKey === 'function' ? window._getMatchUndoStorageKey() : 'matchUndoStack';
+      try {
+        if (undoKey === 'matchUndoStack') {
+          const curM = JSON.parse(localStorage.getItem('match') || 'null');
+          const keyId = curM && (curM.matchUuid || curM.dbMatchId || curM.id);
+          if (keyId) undoKey = `matchUndoStack_${String(keyId)}`;
+        }
+      } catch (e) { }
+      let stack = JSON.parse(localStorage.getItem(undoKey) || '[]');
       stack.push(localStorage.getItem('match'));
       if (stack.length > 10) stack.shift();
-      localStorage.setItem('matchUndoStack', JSON.stringify(stack));
+      localStorage.setItem(undoKey, JSON.stringify(stack));
     }
 
     let matchStr = localStorage.getItem('match');

@@ -892,156 +892,242 @@ try {
     }
 
     if (!function_exists('cricRollbackDeletedMatchStats')) {
+        if (!function_exists('cricRecalcPlayerDerivedStats')) {
+            /**
+             * Recalculate derived rate/average columns on users table for a player.
+             */
+            function cricRecalcPlayerDerivedStats($pdo, int $pid) {
+                if ($pid <= 0) return;
+                $uQ = $pdo->prepare("SELECT bat_matches, bat_innings, bat_runs, bat_balls, bat_notouts, bat_highest, bowl_wickets, bowl_balls, bowl_runs, wins FROM users WHERE id = ? LIMIT 1");
+                $uQ->execute([$pid]);
+                $uRow = $uQ->fetch(PDO::FETCH_ASSOC);
+                if (!$uRow) return;
+
+                $uMatches = (int)$uRow['bat_matches'];
+                $uInns = (int)$uRow['bat_innings'];
+                $uRuns = (int)$uRow['bat_runs'];
+                $uBalls = (int)$uRow['bat_balls'];
+                $uNo = (int)$uRow['bat_notouts'];
+                $uWkts = (int)$uRow['bowl_wickets'];
+                $uBBalls = (int)$uRow['bowl_balls'];
+                $uBRuns = (int)$uRow['bowl_runs'];
+                $uWins = (int)$uRow['wins'];
+                $uHigh = min((int)$uRow['bat_highest'], max(0, $uRuns));
+
+                $sr = $uBalls > 0 ? ($uRuns / $uBalls) * 100 : 0.00;
+                $econ = $uBBalls > 0 ? ($uBRuns / ($uBBalls / 6)) : 0.00;
+                $bAvg = ($uInns - $uNo) > 0 ? ($uRuns / ($uInns - $uNo)) : ($uInns > 0 ? $uRuns : 0.00);
+                $bwAvg = $uWkts > 0 ? ($uBRuns / $uWkts) : 0.00;
+                $mvp = $uRuns + $uWkts * 25 + $uNo * 10;
+                $winDenom = max($uMatches, $uWins);
+                $winPct = $winDenom > 0 ? ($uWins / $winDenom) * 100 : 0.00;
+
+                $pdo->prepare("UPDATE users SET bat_highest = ?, strike_rate = ?, economy = ?, batting_average = ?, bowling_average = ?, mvp_points = ?, win_percentage = ? WHERE id = ?")
+                    ->execute([$uHigh, $sr, $econ, $bAvg, $bwAvg, $mvp, $winPct, $pid]);
+            }
+        }
+
+        if (!function_exists('cricRecalcTeamRates')) {
+            /**
+             * Recalculate win_percentage and nrr on teams table.
+             */
+            function cricRecalcTeamRates($pdo, int $tId) {
+                if ($tId <= 0) return;
+                $tq = $pdo->prepare("SELECT matches_played, wins, runs_scored, balls_faced, runs_conceded, balls_bowled FROM teams WHERE id = ? LIMIT 1");
+                $tq->execute([$tId]);
+                $tRow = $tq->fetch(PDO::FETCH_ASSOC);
+                if (!$tRow) return;
+
+                $tm = (int)$tRow['matches_played'];
+                $tw = (int)$tRow['wins'];
+                $winPct = $tm > 0 ? ($tw / $tm) * 100 : 0.00;
+                $ovF = (int)$tRow['balls_faced'] / 6;
+                $ovB = (int)$tRow['balls_bowled'] / 6;
+                $nrr = 0.00;
+                if ($ovF > 0 && $ovB > 0) $nrr = ((int)$tRow['runs_scored'] / $ovF) - ((int)$tRow['runs_conceded'] / $ovB);
+                elseif ($ovF > 0) $nrr = ((int)$tRow['runs_scored'] / $ovF);
+
+                $pdo->prepare("UPDATE teams SET win_percentage = ?, nrr = ? WHERE id = ?")->execute([$winPct, $nrr, $tId]);
+            }
+        }
+
+        if (!function_exists('cricAdjustTeamStatsForMatch')) {
+            /**
+             * Adjust global teams table stats for a single match by +1 (apply) or -1 (rollback).
+             */
+            function cricAdjustTeamStatsForMatch($pdo, array $matchRow, int $direction = -1) {
+                $sign = $direction < 0 ? -1 : 1;
+                $rawMd = $matchRow['match_data'] ?? '';
+                $data = is_array($rawMd) ? $rawMd : json_decode((string)$rawMd, true);
+                if (!is_array($data)) return;
+
+                $teams = is_array($data['teams'] ?? null) ? $data['teams'] : [$matchRow['team1'] ?? '', $matchRow['team2'] ?? ''];
+                $winner = trim((string)($matchRow['winner'] ?? ($data['winner'] ?? '')));
+                $verdict = trim((string)($data['verdict'] ?? ''));
+                if ($winner === '' && stripos($verdict, 'tied') !== false) $winner = 'tied';
+                elseif ($winner === '' && ($wp = stripos($verdict, ' won')) !== false) $winner = trim(substr($verdict, 0, $wp));
+
+                $isAband = stripos($winner, 'abandon') !== false || stripos($winner, 'no result') !== false
+                    || stripos($verdict, 'abandon') !== false || stripos($verdict, 'no result') !== false
+                    || in_array(strtolower(trim((string)($matchRow['status'] ?? ''))), ['abandoned', 'cancelled'], true);
+                if ($isAband) return;
+
+                $teamIds = is_array($data['teamIds'] ?? null) ? $data['teamIds'] : [0, 0];
+                $noOfOvers = max(1, (int)($data['noOfOvers'] ?? 20));
+                $bpo = max(1, (int)($data['ballsPerOver'] ?? ($data['rules']['ballsPerOver'] ?? 6)));
+                $maxBalls = $noOfOvers * $bpo;
+                $allOutWkts = max(1, ((int)($data['noOfPlayers'] ?? 11)) - 1);
+
+                for ($i = 0; $i < 2; $i++) {
+                    $tId = (int)($teamIds[$i] ?? 0);
+                    $tName = trim((string)($teams[$i] ?? ''));
+                    if ($tId <= 0 && $tName !== '') {
+                        $tLookup = $pdo->prepare("SELECT id FROM teams WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1");
+                        $tLookup->execute([$tName]);
+                        $tId = (int)$tLookup->fetchColumn();
+                    }
+                    if ($tId <= 0) continue;
+
+                    $isWin = ($winner !== '' && strcasecmp($winner, 'tied') !== 0 && strcasecmp($winner, $tName) === 0) ? 1 : 0;
+                    $isLoss = ($winner !== '' && strcasecmp($winner, 'tied') !== 0 && strcasecmp($winner, $tName) !== 0) ? 1 : 0;
+                    $isDraw = (strcasecmp($winner, 'tied') === 0) ? 1 : 0;
+
+                    $runsScored = (int)($data['teamScoreboard'][$i]['totalRunScored'] ?? 0);
+                    $wktsLost = (int)($data['teamScoreboard'][$i]['wicketFall'] ?? ($data['teamScoreboard'][$i]['totalWicket'] ?? 0));
+                    $ballsFaced = (int)($data['teamScoreboard'][$i]['ballsPlayed'] ?? 0);
+                    if ($wktsLost >= $allOutWkts) $ballsFaced = $maxBalls;
+
+                    $oppIdx = 1 - $i;
+                    $runsConc = (int)($data['teamScoreboard'][$oppIdx]['totalRunScored'] ?? 0);
+                    $oppWkts = (int)($data['teamScoreboard'][$oppIdx]['wicketFall'] ?? ($data['teamScoreboard'][$oppIdx]['totalWicket'] ?? 0));
+                    $ballsBowled = (int)($data['teamScoreboard'][$oppIdx]['ballsPlayed'] ?? 0);
+                    if ($oppWkts >= $allOutWkts) $ballsBowled = $maxBalls;
+
+                    $pdo->prepare("UPDATE teams SET
+                        matches_played = GREATEST(0, matches_played + ?),
+                        wins = GREATEST(0, wins + ?),
+                        losses = GREATEST(0, losses + ?),
+                        draws = GREATEST(0, draws + ?),
+                        team_runs = GREATEST(0, team_runs + ?),
+                        team_wicket = GREATEST(0, team_wicket + ?),
+                        runs_scored = GREATEST(0, runs_scored + ?),
+                        balls_faced = GREATEST(0, balls_faced + ?),
+                        runs_conceded = GREATEST(0, runs_conceded + ?),
+                        balls_bowled = GREATEST(0, balls_bowled + ?)
+                        WHERE id = ?")->execute([
+                            $sign * 1,
+                            $sign * $isWin, $sign * $isLoss, $sign * $isDraw,
+                            $sign * $runsScored, $sign * $wktsLost,
+                            $sign * $runsScored, $sign * $ballsFaced,
+                            $sign * $runsConc, $sign * $ballsBowled,
+                            $tId
+                        ]);
+
+                    cricRecalcTeamRates($pdo, $tId);
+                }
+            }
+        }
+
+        if (!function_exists('cricAdjustMatchStats')) {
+            /**
+             * Adjust accumulated global player & team career stats by -1 (delete rollback) or +1 (restore re-apply).
+             */
+            function cricAdjustMatchStats($pdo, array $matchRow, int $direction = -1) {
+                if ((int)($matchRow['is_finalized'] ?? 0) !== 1) return;
+                $sign = $direction < 0 ? -1 : 1;
+                $rawMd = $matchRow['match_data'] ?? '';
+                $data = is_array($rawMd) ? $rawMd : json_decode((string)$rawMd, true);
+                if (!is_array($data)) return;
+
+                $teams = is_array($data['teams'] ?? null) ? $data['teams'] : [$matchRow['team1'] ?? '', $matchRow['team2'] ?? ''];
+                $winner = trim((string)($matchRow['winner'] ?? ($data['winner'] ?? '')));
+                $verdict = trim((string)($data['verdict'] ?? ''));
+                $isAband = stripos($winner, 'abandon') !== false || stripos($winner, 'no result') !== false
+                    || stripos($verdict, 'abandon') !== false || stripos($verdict, 'no result') !== false
+                    || in_array(strtolower(trim((string)($matchRow['status'] ?? ''))), ['abandoned', 'cancelled'], true);
+                if ($isAband) return;
+
+                if (is_array($data['teamLineUp'] ?? null)) {
+                    $stUserAdj = $pdo->prepare("UPDATE users SET
+                        bat_matches = GREATEST(0, bat_matches + ?),
+                        bat_innings = GREATEST(0, bat_innings + ?),
+                        bat_runs = GREATEST(0, bat_runs + ?),
+                        bat_balls = GREATEST(0, bat_balls + ?),
+                        bat_notouts = GREATEST(0, bat_notouts + ?),
+                        bat_fours = GREATEST(0, bat_fours + ?),
+                        bat_sixes = GREATEST(0, bat_sixes + ?),
+                        bat_hundreds = GREATEST(0, bat_hundreds + ?),
+                        bat_fifties = GREATEST(0, bat_fifties + ?),
+                        bowl_wickets = GREATEST(0, bowl_wickets + ?),
+                        bowl_balls = GREATEST(0, bowl_balls + ?),
+                        bowl_runs = GREATEST(0, bowl_runs + ?),
+                        bowl_maidens = GREATEST(0, bowl_maidens + ?),
+                        wins = GREATEST(0, wins + ?)
+                        WHERE id = ?");
+
+                    foreach ($data['teamLineUp'] as $teamIdx => $teamArr) {
+                        if (!is_array($teamArr)) continue;
+                        $playerTeamName = trim((string)($teams[$teamIdx] ?? ''));
+                        $isWinForPlayer = ($winner !== '' && strcasecmp($winner, 'tied') !== 0 && strcasecmp($winner, $playerTeamName) === 0) ? 1 : 0;
+
+                        foreach ($teamArr as $p) {
+                            $pid = (int)($p['player_id'] ?? 0);
+                            if ($pid <= 0) continue;
+                            $bRuns = (int)($p['runScored'] ?? 0);
+                            $bBalls = (int)($p['ballFaced'] ?? 0);
+                            $bFours = (int)($p['fourHitted'] ?? 0);
+                            $bSixes = (int)($p['sixHitted'] ?? 0);
+                            $bInns = (!empty($p['hasBatted'])) ? 1 : 0;
+                            $bNotOut = (isset($p['status']) && in_array(strtolower((string)$p['status']), ['not out', 'playing'], true)) ? 1 : 0;
+                            $bHundreds = $bRuns >= 100 ? 1 : 0;
+                            $bFifties = ($bRuns >= 50 && $bRuns < 100) ? 1 : 0;
+
+                            $bwlBalls = (int)($p['ballBowled'] ?? 0);
+                            $bwlRuns = (int)($p['runGiven'] ?? 0);
+                            $bwlWkts = (int)($p['wicketTaken'] ?? 0);
+                            $bwlMaidens = (int)($p['maidenGiven'] ?? ($p['maidenOver'] ?? 0));
+
+                            $stUserAdj->execute([
+                                $sign * ($bInns > 0 ? 1 : 0), $sign * $bInns, $sign * $bRuns, $sign * $bBalls, $sign * $bNotOut,
+                                $sign * $bFours, $sign * $bSixes, $sign * $bHundreds, $sign * $bFifties,
+                                $sign * $bwlWkts, $sign * $bwlBalls, $sign * $bwlRuns, $sign * $bwlMaidens,
+                                $sign * $isWinForPlayer, $pid
+                            ]);
+
+                            if ($sign > 0) {
+                                $pdo->prepare("UPDATE users SET bat_highest = GREATEST(bat_highest, ?) WHERE id = ?")->execute([$bRuns, $pid]);
+                                $bestStmt = $pdo->prepare("SELECT bowl_best_w, bowl_best_r FROM users WHERE id = ? LIMIT 1");
+                                $bestStmt->execute([$pid]);
+                                if ($best = $bestStmt->fetch(PDO::FETCH_ASSOC)) {
+                                    $currW = (int)$best['bowl_best_w'];
+                                    $currR = (int)$best['bowl_best_r'];
+                                    if ($bwlWkts > $currW || ($bwlWkts > 0 && $bwlWkts === $currW && ($currR === 0 || $bwlRuns < $currR))) {
+                                        $pdo->prepare("UPDATE users SET bowl_best_w = ?, bowl_best_r = ? WHERE id = ?")->execute([$bwlWkts, $bwlRuns, $pid]);
+                                    }
+                                }
+                            }
+                            cricRecalcPlayerDerivedStats($pdo, $pid);
+                        }
+                    }
+                }
+
+                cricAdjustTeamStatsForMatch($pdo, $matchRow, $direction);
+            }
+        }
+
         /**
          * Roll back accumulated global player & team career stats when a finalized match is deleted.
          */
         function cricRollbackDeletedMatchStats($pdo, array $matchRow) {
-            if ((int)($matchRow['is_finalized'] ?? 0) !== 1) return;
-            $data = json_decode((string)($matchRow['match_data'] ?? ''), true);
-            if (!is_array($data)) return;
+            cricAdjustMatchStats($pdo, $matchRow, -1);
+        }
 
-            $teams = is_array($data['teams'] ?? null) ? $data['teams'] : [$matchRow['team1'] ?? '', $matchRow['team2'] ?? ''];
-            $winner = trim((string)($matchRow['winner'] ?? ($data['winner'] ?? '')));
-            $isAband = stripos($winner, 'abandon') !== false || stripos($winner, 'no result') !== false
-                || in_array(strtolower(trim((string)($matchRow['status'] ?? ''))), ['abandoned', 'cancelled'], true);
-            if ($isAband) return;
-
-            // 1. Roll back player career counters in users table
-            if (is_array($data['teamLineUp'] ?? null)) {
-                $stUserDec = $pdo->prepare("UPDATE users SET
-                    bat_matches = GREATEST(0, bat_matches - ?),
-                    bat_innings = GREATEST(0, bat_innings - ?),
-                    bat_runs = GREATEST(0, bat_runs - ?),
-                    bat_balls = GREATEST(0, bat_balls - ?),
-                    bat_notouts = GREATEST(0, bat_notouts - ?),
-                    bat_fours = GREATEST(0, bat_fours - ?),
-                    bat_sixes = GREATEST(0, bat_sixes - ?),
-                    bat_hundreds = GREATEST(0, bat_hundreds - ?),
-                    bat_fifties = GREATEST(0, bat_fifties - ?),
-                    bowl_wickets = GREATEST(0, bowl_wickets - ?),
-                    bowl_balls = GREATEST(0, bowl_balls - ?),
-                    bowl_runs = GREATEST(0, bowl_runs - ?),
-                    bowl_maidens = GREATEST(0, bowl_maidens - ?),
-                    wins = GREATEST(0, wins - ?)
-                    WHERE id = ?");
-
-                foreach ($data['teamLineUp'] as $teamIdx => $teamArr) {
-                    if (!is_array($teamArr)) continue;
-                    $playerTeamName = trim((string)($teams[$teamIdx] ?? ''));
-                    $isWinForPlayer = ($winner !== '' && strcasecmp($winner, 'tied') !== 0 && strcasecmp($winner, $playerTeamName) === 0) ? 1 : 0;
-
-                    foreach ($teamArr as $p) {
-                        $pid = (int)($p['player_id'] ?? 0);
-                        if ($pid <= 0) continue;
-                        $bRuns = (int)($p['runScored'] ?? 0);
-                        $bBalls = (int)($p['ballFaced'] ?? 0);
-                        $bFours = (int)($p['fourHitted'] ?? 0);
-                        $bSixes = (int)($p['sixHitted'] ?? 0);
-                        $bInns = (!empty($p['hasBatted'])) ? 1 : 0;
-                        $bNotOut = (isset($p['status']) && in_array(strtolower((string)$p['status']), ['not out', 'playing'], true)) ? 1 : 0;
-                        $bHundreds = $bRuns >= 100 ? 1 : 0;
-                        $bFifties = ($bRuns >= 50 && $bRuns < 100) ? 1 : 0;
-
-                        $bwlBalls = (int)($p['ballBowled'] ?? 0);
-                        $bwlRuns = (int)($p['runGiven'] ?? 0);
-                        $bwlWkts = (int)($p['wicketTaken'] ?? 0);
-                        $bwlMaidens = (int)($p['maidenOver'] ?? ($p['maidenGiven'] ?? 0));
-
-                        $stUserDec->execute([
-                            $bInns > 0 ? 1 : 0, $bInns, $bRuns, $bBalls, $bNotOut, $bFours, $bSixes,
-                            $bHundreds, $bFifties, $bwlWkts, $bwlBalls, $bwlRuns, $bwlMaidens,
-                            $isWinForPlayer, $pid
-                        ]);
-
-                        $uQ = $pdo->prepare("SELECT bat_matches, bat_innings, bat_runs, bat_balls, bat_notouts, bat_highest, bowl_wickets, bowl_balls, bowl_runs, wins FROM users WHERE id = ? LIMIT 1");
-                        $uQ->execute([$pid]);
-                        if ($uRow = $uQ->fetch(PDO::FETCH_ASSOC)) {
-                            $uMatches = (int)$uRow['bat_matches'];
-                            $uInns = (int)$uRow['bat_innings'];
-                            $uRuns = (int)$uRow['bat_runs'];
-                            $uBalls = (int)$uRow['bat_balls'];
-                            $uNo = (int)$uRow['bat_notouts'];
-                            $uWkts = (int)$uRow['bowl_wickets'];
-                            $uBBalls = (int)$uRow['bowl_balls'];
-                            $uBRuns = (int)$uRow['bowl_runs'];
-                            $uWins = (int)$uRow['wins'];
-                            $uHigh = min((int)$uRow['bat_highest'], $uRuns);
-
-                            $sr = $uBalls > 0 ? ($uRuns / $uBalls) * 100 : 0.00;
-                            $econ = $uBBalls > 0 ? ($uBRuns / ($uBBalls / 6)) : 0.00;
-                            $bAvg = ($uInns - $uNo) > 0 ? ($uRuns / ($uInns - $uNo)) : ($uInns > 0 ? $uRuns : 0.00);
-                            $bwAvg = $uWkts > 0 ? ($uBRuns / $uWkts) : 0.00;
-                            $mvp = $uRuns + $uWkts * 25 + $uNo * 10;
-                            $winPct = $uMatches > 0 ? ($uWins / $uMatches) * 100 : 0.00;
-
-                            $pdo->prepare("UPDATE users SET bat_highest = ?, strike_rate = ?, economy = ?, batting_average = ?, bowling_average = ?, mvp_points = ?, win_percentage = ? WHERE id = ?")
-                                ->execute([$uHigh, $sr, $econ, $bAvg, $bwAvg, $mvp, $winPct, $pid]);
-                        }
-                    }
-                }
-            }
-
-            // 2. Roll back global team stats in teams table
-            $teamIds = is_array($data['teamIds'] ?? null) ? $data['teamIds'] : [0, 0];
-            $noOfOvers = max(1, (int)($data['noOfOvers'] ?? 20));
-            $maxBalls = $noOfOvers * 6;
-            for ($i = 0; $i < 2; $i++) {
-                $tId = (int)($teamIds[$i] ?? 0);
-                $tName = trim((string)($teams[$i] ?? ''));
-                if ($tId <= 0 && $tName !== '') {
-                    $tLookup = $pdo->prepare("SELECT id FROM teams WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1");
-                    $tLookup->execute([$tName]);
-                    $tId = (int)$tLookup->fetchColumn();
-                }
-                if ($tId <= 0) continue;
-
-                $isWin = ($winner !== '' && strcasecmp($winner, 'tied') !== 0 && strcasecmp($winner, $tName) === 0) ? 1 : 0;
-                $isLoss = ($winner !== '' && strcasecmp($winner, 'tied') !== 0 && strcasecmp($winner, $tName) !== 0) ? 1 : 0;
-                $isDraw = (strcasecmp($winner, 'tied') === 0) ? 1 : 0;
-
-                $runsScored = (int)($data['teamScoreboard'][$i]['totalRunScored'] ?? 0);
-                $wktsLost = (int)($data['teamScoreboard'][$i]['wicketFall'] ?? ($data['teamScoreboard'][$i]['totalWicket'] ?? 0));
-                $ballsFaced = (int)($data['teamScoreboard'][$i]['ballsPlayed'] ?? 0);
-                if ($wktsLost >= 10) $ballsFaced = $maxBalls;
-
-                $oppIdx = 1 - $i;
-                $runsConc = (int)($data['teamScoreboard'][$oppIdx]['totalRunScored'] ?? 0);
-                $oppWkts = (int)($data['teamScoreboard'][$oppIdx]['wicketFall'] ?? ($data['teamScoreboard'][$oppIdx]['totalWicket'] ?? 0));
-                $ballsBowled = (int)($data['teamScoreboard'][$oppIdx]['ballsPlayed'] ?? 0);
-                if ($oppWkts >= 10) $ballsBowled = $maxBalls;
-
-                $pdo->prepare("UPDATE teams SET
-                    matches_played = GREATEST(0, matches_played - 1),
-                    wins = GREATEST(0, wins - ?),
-                    losses = GREATEST(0, losses - ?),
-                    draws = GREATEST(0, draws - ?),
-                    team_runs = GREATEST(0, team_runs - ?),
-                    team_wicket = GREATEST(0, team_wicket - ?),
-                    runs_scored = GREATEST(0, runs_scored - ?),
-                    balls_faced = GREATEST(0, balls_faced - ?),
-                    runs_conceded = GREATEST(0, runs_conceded - ?),
-                    balls_bowled = GREATEST(0, balls_bowled - ?)
-                    WHERE id = ?")->execute([
-                        $isWin, $isLoss, $isDraw,
-                        $runsScored, $wktsLost,
-                        $runsScored, $ballsFaced,
-                        $runsConc, $ballsBowled,
-                        $tId
-                    ]);
-
-                $tq = $pdo->prepare("SELECT matches_played, wins, runs_scored, balls_faced, runs_conceded, balls_bowled FROM teams WHERE id = ?");
-                $tq->execute([$tId]);
-                if ($tRow = $tq->fetch(PDO::FETCH_ASSOC)) {
-                    $tm = (int)$tRow['matches_played'];
-                    $tw = (int)$tRow['wins'];
-                    $winPct = $tm > 0 ? ($tw / $tm) * 100 : 0.00;
-                    $ovF = (int)$tRow['balls_faced'] / 6;
-                    $ovB = (int)$tRow['balls_bowled'] / 6;
-                    $nrr = 0.00;
-                    if ($ovF > 0 && $ovB > 0) $nrr = ((int)$tRow['runs_scored'] / $ovF) - ((int)$tRow['runs_conceded'] / $ovB);
-                    elseif ($ovF > 0) $nrr = ((int)$tRow['runs_scored'] / $ovF);
-                    $pdo->prepare("UPDATE teams SET win_percentage = ?, nrr = ? WHERE id = ?")->execute([$winPct, $nrr, $tId]);
-                }
+        if (!function_exists('cricReapplyRestoredMatchStats')) {
+            /**
+             * Re-apply accumulated global player & team career stats when a deleted finalized match is restored.
+             */
+            function cricReapplyRestoredMatchStats($pdo, array $matchRow) {
+                cricAdjustMatchStats($pdo, $matchRow, 1);
             }
         }
     }

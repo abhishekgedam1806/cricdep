@@ -1784,6 +1784,11 @@ switch ($action) {
                     'matches' => $tmRows
                 ], $authAdminUser['id'] ?? null, 'admin', 'deleted', adminEntityCode('CD-T', $id, 4));
             }
+            if (function_exists('cricRollbackDeletedMatchStats')) {
+                foreach ($tmRows as $tmRow) {
+                    cricRollbackDeletedMatchStats($pdo, $tmRow);
+                }
+            }
             $pdo->prepare("DELETE FROM matches WHERE tournament_id = ?")->execute([$id]);
             if (adminTableExists($pdo, 'tournament_teams')) {
                 $pdo->prepare("DELETE FROM tournament_teams WHERE tournament_id = ?")->execute([$id]);
@@ -2613,6 +2618,24 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Invalid ground booking update."]);
                 break;
             }
+            if ($status === 'approved') {
+                $bkQ = $pdo->prepare("SELECT id, ground_id, booking_date, slot FROM ground_bookings WHERE id = ? LIMIT 1");
+                $bkQ->execute([$id]);
+                $bkRow = $bkQ->fetch(PDO::FETCH_ASSOC);
+                if (!$bkRow) {
+                    echo json_encode(["status" => "error", "message" => "Ground booking not found."]);
+                    break;
+                }
+                $slotVal = strtolower(trim((string)($bkRow['slot'] ?? '')));
+                $confQ = $pdo->prepare("SELECT id, slot FROM ground_bookings
+                    WHERE ground_id = ? AND booking_date = ? AND id <> ? AND status = 'approved'
+                    AND (slot = ? OR slot = 'full_day' OR ? = 'full_day') LIMIT 1");
+                $confQ->execute([(int)$bkRow['ground_id'], $bkRow['booking_date'], $id, $slotVal, $slotVal]);
+                if ($confRow = $confQ->fetch(PDO::FETCH_ASSOC)) {
+                    echo json_encode(["status" => "error", "message" => "Booking conflict: ground is already approved on {$bkRow['booking_date']} ({$confRow['slot']})."]);
+                    break;
+                }
+            }
             $pdo->prepare("UPDATE ground_bookings SET status = ?, decided_by = ?, decided_at = NOW() WHERE id = ?")
                 ->execute([$status, (int)$authAdminUser['id'], $id]);
             logAdminAction($pdo, "Updated Ground Booking #$id status to '$status'");
@@ -3223,23 +3246,34 @@ switch ($action) {
                 break;
             }
             $eType = $vault['entity_type'];
+            $snapKind = strtolower(trim((string)($vault['snapshot_kind'] ?? 'deleted')));
+            if ($snapKind === 'deleted' && ($vault['status'] ?? '') === 'restored') {
+                echo json_encode(["status" => "error", "message" => "This deleted item has already been restored."]);
+                break;
+            }
             $restoredId = 0;
             $pdo->beginTransaction();
 
             if ($eType === 'match' && !empty($snap['match']) && is_array($snap['match'])) {
                 $mRow = $snap['match'];
                 $origMid = (int)($mRow['id'] ?? 0);
-                // If restoring a 'backup' over an existing match, replace existing row cleanly!
-                if ($vault['snapshot_kind'] === 'backup' && $origMid > 0) {
-                    $chk = $pdo->prepare("SELECT 1 FROM matches WHERE id = ? LIMIT 1");
+                // If restoring a 'backup' over an existing match, adjust career stats delta cleanly
+                if ($snapKind === 'backup' && $origMid > 0) {
+                    $chk = $pdo->prepare("SELECT * FROM matches WHERE id = ? LIMIT 1");
                     $chk->execute([$origMid]);
-                    if ($chk->fetchColumn()) {
+                    if ($oldMRow = $chk->fetch(PDO::FETCH_ASSOC)) {
+                        if (function_exists('cricRollbackDeletedMatchStats')) {
+                            cricRollbackDeletedMatchStats($pdo, $oldMRow);
+                        }
                         $pdo->prepare("UPDATE matches SET title = ?, team1 = ?, team2 = ?, venue = ?, start_time = ?, status = ?, winner = ?, match_data = ?, is_finalized = ? WHERE id = ?")
                             ->execute([
                                 $mRow['title'] ?? '', $mRow['team1'] ?? '', $mRow['team2'] ?? '',
                                 $mRow['venue'] ?? '', $mRow['start_time'] ?? '', $mRow['status'] ?? 'running',
                                 $mRow['winner'] ?? null, $mRow['match_data'] ?? '{}', (int)($mRow['is_finalized'] ?? 0), $origMid
                             ]);
+                        if (function_exists('cricReapplyRestoredMatchStats')) {
+                            cricReapplyRestoredMatchStats($pdo, $mRow);
+                        }
                         $restoredId = $origMid;
                     }
                 }
@@ -3250,6 +3284,9 @@ switch ($action) {
                         if ($uChk->fetchColumn()) $mRow['match_uuid'] = null;
                     }
                     $restoredId = adminInsertSnapshotRow($pdo, 'matches', $mRow, true);
+                    if ($restoredId > 0 && $snapKind === 'deleted' && function_exists('cricReapplyRestoredMatchStats')) {
+                        cricReapplyRestoredMatchStats($pdo, $mRow);
+                    }
                 }
             } elseif ($eType === 'team' && !empty($snap['team']) && is_array($snap['team'])) {
                 $tRow = $snap['team'];
@@ -3306,7 +3343,10 @@ switch ($action) {
                             $uChk->execute([$tm['match_uuid']]);
                             if ($uChk->fetchColumn()) $tm['match_uuid'] = null;
                         }
-                        adminInsertSnapshotRow($pdo, 'matches', $tm, true);
+                        $restoredMid = adminInsertSnapshotRow($pdo, 'matches', $tm, true);
+                        if ($restoredMid > 0 && $snapKind === 'deleted' && function_exists('cricReapplyRestoredMatchStats')) {
+                            cricReapplyRestoredMatchStats($pdo, $tm);
+                        }
                     }
                 }
             } elseif ($eType === 'user' && !empty($snap['user']) && is_array($snap['user'])) {

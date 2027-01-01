@@ -827,7 +827,7 @@ async function cricLegacyPhoneRequest(action, data) {
 	if (result.status !== 'success') throw new Error(result.message || 'Mobile sign-in failed.');
 	return result;
 }
-function cricAuthFinish(user) {
+function cricAuthFinish(user, opts = {}) {
     localStorage.setItem('user', JSON.stringify(user));
     if (isAdminRoleUser(user)) {
         localStorage.setItem('admin_user', JSON.stringify(user));
@@ -844,6 +844,10 @@ function cricAuthFinish(user) {
     window._firebaseProfileCompletionRequired = false;
     window._cricSessionSynced = false;
     window.refreshNotificationCount?.();
+    const isLoginUiActive = Boolean(document.querySelector('#auth-step-mobile, #auth-step-profile'));
+    if (opts.backgroundRestore && !isLoginUiActive && !isAdminAuthFlow()) {
+        return;
+    }
     continueAfterSignIn();
 }
 function showPasswordLogin() {
@@ -12387,22 +12391,23 @@ let filterTournTeamsByGroup = (group) => {
 };
 window.filterTournTeamsByGroup = filterTournTeamsByGroup;
 
-let manageTournamentTeamAction = (tournId, teamId, subAction, confirmMsg) => {
+let manageTournamentTeamAction = (tournId, teamId, subAction, confirmMsg, extraPayload, onSuccess) => {
 	if (confirmMsg && !confirm(confirmMsg)) return;
 	let user = JSON.parse(localStorage.getItem("user") || '{}');
 	fetch("app/api.php?action=manage_tournament_team", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({
+		body: JSON.stringify(Object.assign({
 			tournament_id: tournId,
 			team_id: teamId,
 			sub_action: subAction,
 			user_id: user.id || 0
-		})
+		}, extraPayload || {}))
 	})
 		.then(res => res.json())
 		.then(res => {
 			if (res && res.status === 'success') {
+				if (typeof onSuccess === 'function') onSuccess(res);
 				if (document.getElementById("dash-pending-approvals-container") && typeof loadTournamentDashboardData === "function") {
 					loadTournamentDashboardData();
 				}
@@ -12431,29 +12436,63 @@ window.lockTournamentSquad = lockTournamentSquad;
 let removeTournamentTeam = (tournId, teamId) => manageTournamentTeamAction(tournId, teamId, 'remove', 'Remove this team from the tournament?');
 window.removeTournamentTeam = removeTournamentTeam;
 
+let toggleCustomGroupInput = (val) => {
+	const wrap = document.getElementById("ag-custom-group-wrapper");
+	if (!wrap) return;
+	const isCustom = val === "custom";
+	wrap.classList.toggle("d-none", !isCustom);
+	if (isCustom) document.getElementById("ag-custom-group-name")?.focus();
+};
+window.toggleCustomGroupInput = toggleCustomGroupInput;
+
+let openAssignGroupModal = (teamId, teamName, currentGroup) => {
+	const idEl = document.getElementById("ag-team-id");
+	const nameEl = document.getElementById("ag-team-name");
+	const selEl = document.getElementById("ag-group-select");
+	const customEl = document.getElementById("ag-custom-group-name");
+	const modalEl = document.getElementById("assignGroupModal");
+	if (!idEl || !selEl || !modalEl) return;
+	idEl.value = String(teamId || "");
+	if (nameEl) nameEl.textContent = teamName || "Team";
+	const presetOptions = Array.from(selEl.options).map(o => o.value).filter(v => v !== "custom");
+	const grp = String(currentGroup || "Group A").trim() || "Group A";
+	if (presetOptions.includes(grp)) {
+		selEl.value = grp;
+		if (customEl) customEl.value = "";
+		toggleCustomGroupInput(grp);
+	} else {
+		selEl.value = "custom";
+		if (customEl) customEl.value = grp;
+		toggleCustomGroupInput("custom");
+	}
+	if (window.bootstrap?.Modal) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+};
+window.openAssignGroupModal = openAssignGroupModal;
+
+let submitAssignGroup = () => {
+	const teamId = parseInt(document.getElementById("ag-team-id")?.value || "0", 10);
+	const selVal = document.getElementById("ag-group-select")?.value || "Group A";
+	const customVal = (document.getElementById("ag-custom-group-name")?.value || "").trim();
+	const groupName = selVal === "custom" ? customVal : selVal;
+	if (!teamId || !activeTournamentId) {
+		alert("Unable to identify team or tournament.");
+		return;
+	}
+	if (!groupName) {
+		alert("Please enter a custom group name.");
+		document.getElementById("ag-custom-group-name")?.focus();
+		return;
+	}
+	manageTournamentTeamAction(activeTournamentId, teamId, 'assign_group', null, { group_name: groupName }, () => {
+		const modalEl = document.getElementById("assignGroupModal");
+		if (modalEl && window.bootstrap?.Modal) bootstrap.Modal.getInstance(modalEl)?.hide();
+	});
+};
+window.submitAssignGroup = submitAssignGroup;
+
 let toggleTournamentTeamGroup = (tournId, teamId, currentGroup) => {
 	let nextGroup = currentGroup === 'Group A' ? 'Group B' : 'Group A';
-	let user = JSON.parse(localStorage.getItem("user") || '{}');
-	fetch("app/api.php?action=manage_tournament_team", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({
-			tournament_id: tournId,
-			team_id: teamId,
-			sub_action: 'assign_group',
-			group_name: nextGroup,
-			user_id: user.id || 0
-		})
-	})
-		.then(res => res.json())
-		.then(res => {
-			if (res.status === 'success') {
-				loadTournamentData(currentTournInnerTab);
-			} else {
-				alert(res.message || "Failed to switch group.");
-			}
-		})
-		.catch(err => console.error("Error switching group:", err));
+	manageTournamentTeamAction(tournId, teamId, 'assign_group', null, { group_name: nextGroup });
 };
 window.toggleTournamentTeamGroup = toggleTournamentTeamGroup;
 

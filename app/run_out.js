@@ -61,20 +61,15 @@ let runOut = () => {
 	localStorage.setItem("match", JSON.stringify(match));
 
 	if (runTaken > 0) {
-		console.log("taken", runTaken);
-		// batting team scoreboard
 		match.teamScoreboard[track].totalRunScored += runTaken;
-
-		if (runFrom == "bat") {
-			// batsman profile
+		if (runFrom === "bat") {
+			match.teamScoreboard[track].runsFromBat = (match.teamScoreboard[track].runsFromBat || 0) + runTaken;
 			match.teamLineUp[track][batsmanId].runScored += runTaken;
+			match.teamLineUp[1 - track][bowlerId].runGiven += runTaken;
 		} else {
-			// add to extra
+			// Byes and leg-byes count only towards the team total and extras.
 			match.teamScoreboard[track].runsFromExtras += runTaken;
 		}
-
-		// bowler profile
-		match.teamLineUp[1 - track][bowlerId].runGiven += runTaken;
 
 		if (runTaken % 2 == 1) {
 			[match.onStrikeBatsman, match.nonStrikeBatsman] = [
@@ -106,7 +101,8 @@ let runOut = () => {
 		match.lastBatsman
 	}</b> run out (<b>${document.querySelector("#runOutByOption_r").value}</b>)`;
 
-	match.teamScoreboard[track].curOver.push("W");
+	const runSuffix = runFrom === "bye" ? "b" : runFrom === "lb" ? "lb" : "";
+	match.teamScoreboard[track].curOver.push(runTaken > 0 ? `${runTaken}${runSuffix} W` : "W");
 	localStorage.setItem("match", JSON.stringify(match));
 	logBallCommentaryAndTelemetry("wicket", runFrom == "bat" ? runTaken : 0, runFrom != "bat" ? runTaken : 0, true, match.lastWicketFallMessage);
 	match = JSON.parse(localStorage.getItem("match") || "null") || match;

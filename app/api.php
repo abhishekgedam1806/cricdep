@@ -3339,38 +3339,7 @@ switch ($action) {
                         }
 
                         // Calculate and update derived player statistics columns
-                        $userQuery = $pdo->prepare("SELECT bat_matches, bat_innings, bat_runs, bat_balls, bat_notouts, bowl_wickets, bowl_balls, bowl_runs, wins FROM users WHERE id = ?");
-                        $userQuery->execute([$pid]);
-                        $userRow = $userQuery->fetch(PDO::FETCH_ASSOC);
-                        if ($userRow) {
-                            $uMatches = (int)$userRow['bat_matches'];
-                            $uInnings = (int)$userRow['bat_innings'];
-                            $uRuns = (int)$userRow['bat_runs'];
-                            $uBalls = (int)$userRow['bat_balls'];
-                            $uNotOuts = (int)$userRow['bat_notouts'];
-                            $uWickets = (int)$userRow['bowl_wickets'];
-                            $uBowlBalls = (int)$userRow['bowl_balls'];
-                            $uBowlRuns = (int)$userRow['bowl_runs'];
-                            $uWins = (int)$userRow['wins'];
-
-                            $strikeRate = $uBalls > 0 ? ($uRuns / $uBalls) * 100 : 0.00;
-                            $economy = $uBowlBalls > 0 ? ($uBowlRuns / ($uBowlBalls / 6)) : 0.00;
-                            $battingAvg = ($uInnings - $uNotOuts) > 0 ? ($uRuns / ($uInnings - $uNotOuts)) : ($uInnings > 0 ? $uRuns : 0.00);
-                            $bowlingAvg = $uWickets > 0 ? ($uBowlRuns / $uWickets) : 0.00;
-                            $mvpPoints = $uRuns + $uWickets * 25 + $uNotOuts * 10;
-                            $winPercentage = $uMatches > 0 ? ($uWins / $uMatches) * 100 : 0.00;
-
-                            $pdo->prepare("UPDATE users SET 
-                                strike_rate = ?,
-                                economy = ?,
-                                batting_average = ?,
-                                bowling_average = ?,
-                                mvp_points = ?,
-                                win_percentage = ?
-                                WHERE id = ?")->execute([
-                                    $strikeRate, $economy, $battingAvg, $bowlingAvg, $mvpPoints, $winPercentage, $pid
-                                ]);
-                        }
+                        cricRecalcPlayerDerivedStats($pdo, $pid);
                     }
                 }
             }
@@ -3426,30 +3395,7 @@ switch ($action) {
                         ]);
 
                     // Recalculate and update win percentage & NRR
-                    $teamQuery = $pdo->prepare("SELECT matches_played, wins, losses, draws, runs_scored, balls_faced, runs_conceded, balls_bowled FROM teams WHERE id = ?");
-                    $teamQuery->execute([$tId]);
-                    $teamRow = $teamQuery->fetch(PDO::FETCH_ASSOC);
-                    if ($teamRow) {
-                        $tMatches = (int)$teamRow['matches_played'];
-                        $tWins = (int)$teamRow['wins'];
-                        $totalRunsScored = (int)$teamRow['runs_scored'];
-                        $totalBallsFaced = (int)$teamRow['balls_faced'];
-                        $totalRunsConceded = (int)$teamRow['runs_conceded'];
-                        $totalBallsBowled = (int)$teamRow['balls_bowled'];
-
-                        $winPct = $tMatches > 0 ? ($tWins / $tMatches) * 100 : 0.00;
-
-                        $oversFaced = $totalBallsFaced / 6;
-                        $oversBowled = $totalBallsBowled / 6;
-                        $nrr = 0.00;
-                        if ($oversFaced > 0 && $oversBowled > 0) {
-                            $nrr = ($totalRunsScored / $oversFaced) - ($totalRunsConceded / $oversBowled);
-                        } else if ($oversFaced > 0) {
-                            $nrr = ($totalRunsScored / $oversFaced);
-                        }
-
-                        $pdo->prepare("UPDATE teams SET win_percentage = ?, nrr = ? WHERE id = ?")->execute([$winPct, $nrr, $tId]);
-                    }
+                    cricRecalcTeamRates($pdo, $tId);
                 }
             }
 
@@ -3464,6 +3410,20 @@ switch ($action) {
                         $sLoss = $sWin ? 0 : 1;
                         $pdo->prepare("UPDATE teams SET draws = GREATEST(0, draws - 1), wins = wins + ?, losses = losses + ? WHERE id = ?")
                             ->execute([$sWin, $sLoss, $stId]);
+                        cricRecalcTeamRates($pdo, $stId);
+                    }
+                    if (!empty($data['teamLineUp']) && is_array($data['teamLineUp'])) {
+                        foreach ($data['teamLineUp'] as $ti => $tList) {
+                            if (!is_array($tList)) continue;
+                            $pTeamName = trim($teams[$ti] ?? '');
+                            if (strcasecmp($pTeamName, $winner) !== 0) continue;
+                            foreach ($tList as $pl) {
+                                $plId = (int)($pl['player_id'] ?? 0);
+                                if ($plId <= 0) continue;
+                                $pdo->prepare("UPDATE users SET wins = wins + 1 WHERE id = ?")->execute([$plId]);
+                                cricRecalcPlayerDerivedStats($pdo, $plId);
+                            }
+                        }
                     }
                 }
                 $pdo->prepare("UPDATE matches SET status = 'completed', winner = COALESCE(?, winner), is_finalized = 1 WHERE id = ?")->execute([$winner, $dbMatch['id']]);
@@ -4150,9 +4110,9 @@ switch ($action) {
                 $seenNames[strtolower($mp['name'])] = true;
             }
 
-            // If we have fewer than 6 performers, also include top career performers from users table
-            if (count($performers) < 6) {
-                $uStmt = $pdo->query("SELECT id, name, profile_image, bat_runs, bowl_wickets, bat_highest, bowl_best_w, bowl_best_r, (bat_runs + (bowl_wickets * 25)) as score FROM users WHERE (bat_runs > 0 OR bowl_wickets > 0) ORDER BY score DESC LIMIT 10");
+            // If we have fewer than 6 performers (only on 'all' feed), fill remaining slots cleanly with career leaders
+            if ($filter === 'all' && count($performers) < 6) {
+                $uStmt = $pdo->query("SELECT id, name, profile_image, bat_matches, bat_runs, bowl_wickets, bat_highest, bowl_best_w, bowl_best_r, (bat_runs + (bowl_wickets * 25)) as score FROM users WHERE (bat_runs > 0 OR bowl_wickets > 0) ORDER BY score DESC LIMIT 10");
                 $fallbackUsers = $uStmt->fetchAll(PDO::FETCH_ASSOC);
                 foreach ($fallbackUsers as $fu) {
                     if (isset($seenNames[strtolower($fu['name'])])) continue;
@@ -4166,7 +4126,7 @@ switch ($action) {
                     $performers[] = [
                         'id' => (int)$fu['id'],
                         'name' => $fu['name'],
-                        'event_name' => $isTourn ? $tRow['tournament_name'] : 'Single Match',
+                        'event_name' => $isTourn ? $tRow['tournament_name'] : 'Career Top',
                         'event_type' => $isTourn ? 'tournament' : 'single_match',
                         'tournament_id' => $isTourn ? 1 : null,
                         'bat_runs' => (int)$fu['bat_runs'],
@@ -4175,7 +4135,7 @@ switch ($action) {
                         'bat_highest_not_out' => false,
                         'bowl_best_w' => (int)$fu['bowl_best_w'],
                         'bowl_best_r' => (int)$fu['bowl_best_r'],
-                        'matches_count' => 1,
+                        'matches_count' => max(1, (int)($fu['bat_matches'] ?? 1)),
                         'score' => (int)$fu['score'],
                         'profile_image' => $fu['profile_image']
                     ];
@@ -6158,14 +6118,16 @@ switch ($action) {
                     foreach ($lineup as $p) {
                         if (!isset($p['name']) || empty($p['name'])) continue;
                         $pName = trim($p['name']);
+                        $pid = (int)($p['player_id'] ?? ($p['id'] ?? 0));
+                        $pKey = $pid > 0 ? ('id_' . $pid) : ('nm_' . strtolower($pName));
                         $photo = $p['profile_image'] ?? null;
 
                         // Batting stats
                         if (isset($p['hasBatted']) && $p['hasBatted']) {
-                            if (!isset($playerBatting[$pName])) {
-                                $playerBatting[$pName] = [
-                                    "name" => $pName, "team" => $teamName, "photo" => $photo,
-                                    "innings" => 0, "runs" => 0, "balls" => 0, "fours" => 0, "sixes" => 0, 
+                            if (!isset($playerBatting[$pKey])) {
+                                $playerBatting[$pKey] = [
+                                    "player_id" => $pid, "name" => $pName, "team" => $teamName, "photo" => $photo,
+                                    "innings" => 0, "runs" => 0, "balls" => 0, "fours" => 0, "sixes" => 0,
                                     "highest" => 0, "notouts" => 0, "fifties" => 0, "hundreds" => 0
                                 ];
                             }
@@ -6175,23 +6137,23 @@ switch ($action) {
                             $s = (int)($p['sixHitted'] ?? 0);
                             $isNotOut = (isset($p['status']) && in_array(strtolower($p['status']), ['not out', 'playing'])) ? 1 : 0;
 
-                            $playerBatting[$pName]['innings']++;
-                            $playerBatting[$pName]['runs'] += $r;
-                            $playerBatting[$pName]['balls'] += $b;
-                            $playerBatting[$pName]['fours'] += $f;
-                            $playerBatting[$pName]['sixes'] += $s;
-                            if ($isNotOut) $playerBatting[$pName]['notouts']++;
-                            if ($r > $playerBatting[$pName]['highest']) $playerBatting[$pName]['highest'] = $r;
-                            if ($r >= 100) $playerBatting[$pName]['hundreds']++;
-                            else if ($r >= 50) $playerBatting[$pName]['fifties']++;
+                            $playerBatting[$pKey]['innings']++;
+                            $playerBatting[$pKey]['runs'] += $r;
+                            $playerBatting[$pKey]['balls'] += $b;
+                            $playerBatting[$pKey]['fours'] += $f;
+                            $playerBatting[$pKey]['sixes'] += $s;
+                            if ($isNotOut) $playerBatting[$pKey]['notouts']++;
+                            if ($r > $playerBatting[$pKey]['highest']) $playerBatting[$pKey]['highest'] = $r;
+                            if ($r >= 100) $playerBatting[$pKey]['hundreds']++;
+                            else if ($r >= 50) $playerBatting[$pKey]['fifties']++;
                         }
 
                         // Bowling stats
                         if (isset($p['hasBowled']) && $p['hasBowled']) {
-                            if (!isset($playerBowling[$pName])) {
-                                $playerBowling[$pName] = [
-                                    "name" => $pName, "team" => $teamName, "photo" => $photo,
-                                    "innings" => 0, "wickets" => 0, "runs_conceded" => 0, "balls_bowled" => 0, 
+                            if (!isset($playerBowling[$pKey])) {
+                                $playerBowling[$pKey] = [
+                                    "player_id" => $pid, "name" => $pName, "team" => $teamName, "photo" => $photo,
+                                    "innings" => 0, "wickets" => 0, "runs_conceded" => 0, "balls_bowled" => 0,
                                     "maidens" => 0, "dot_balls" => 0, "best_wkts" => 0, "best_runs" => 999
                                 ];
                             }
@@ -6200,18 +6162,18 @@ switch ($action) {
                             $balls = (int)($p['ballBowled'] ?? 0);
                             $dots = (int)($p['dotGiven'] ?? 0);
 
-                            $playerBowling[$pName]['innings']++;
-                            $playerBowling[$pName]['wickets'] += $wkts;
-                            $playerBowling[$pName]['runs_conceded'] += $runs;
-                            $playerBowling[$pName]['balls_bowled'] += $balls;
-                            $playerBowling[$pName]['maidens'] += (int)($p['maidenGiven'] ?? 0);
-                            $playerBowling[$pName]['dot_balls'] += $dots;
+                            $playerBowling[$pKey]['innings']++;
+                            $playerBowling[$pKey]['wickets'] += $wkts;
+                            $playerBowling[$pKey]['runs_conceded'] += $runs;
+                            $playerBowling[$pKey]['balls_bowled'] += $balls;
+                            $playerBowling[$pKey]['maidens'] += (int)($p['maidenGiven'] ?? ($p['maidenOver'] ?? 0));
+                            $playerBowling[$pKey]['dot_balls'] += $dots;
 
                             // Best bowling figures tracking
-                            if ($wkts > $playerBowling[$pName]['best_wkts'] || 
-                               ($wkts === $playerBowling[$pName]['best_wkts'] && $runs < $playerBowling[$pName]['best_runs'])) {
-                                $playerBowling[$pName]['best_wkts'] = $wkts;
-                                $playerBowling[$pName]['best_runs'] = $runs;
+                            if ($wkts > $playerBowling[$pKey]['best_wkts'] ||
+                               ($wkts === $playerBowling[$pKey]['best_wkts'] && $runs < $playerBowling[$pKey]['best_runs'])) {
+                                $playerBowling[$pKey]['best_wkts'] = $wkts;
+                                $playerBowling[$pKey]['best_runs'] = $runs;
                             }
                         }
 
@@ -6220,17 +6182,17 @@ switch ($action) {
                         $ro = (int)($p['runOuts'] ?? 0);
                         $st = (int)($p['stumpings'] ?? 0);
                         if ($c > 0 || $ro > 0 || $st > 0) {
-                            if (!isset($playerFielding[$pName])) {
-                                $playerFielding[$pName] = [
-                                    "name" => $pName, "team" => $teamName, "photo" => $photo,
+                            if (!isset($playerFielding[$pKey])) {
+                                $playerFielding[$pKey] = [
+                                    "player_id" => $pid, "name" => $pName, "team" => $teamName, "photo" => $photo,
                                     "matches" => 0, "catches" => 0, "run_outs" => 0, "stumpings" => 0, "dismissals" => 0
                                 ];
                             }
-                            $playerFielding[$pName]['matches']++;
-                            $playerFielding[$pName]['catches'] += $c;
-                            $playerFielding[$pName]['run_outs'] += $ro;
-                            $playerFielding[$pName]['stumpings'] += $st;
-                            $playerFielding[$pName]['dismissals'] += ($c + $ro + $st);
+                            $playerFielding[$pKey]['matches']++;
+                            $playerFielding[$pKey]['catches'] += $c;
+                            $playerFielding[$pKey]['run_outs'] += $ro;
+                            $playerFielding[$pKey]['stumpings'] += $st;
+                            $playerFielding[$pKey]['dismissals'] += ($c + $ro + $st);
                         }
                     }
                 }
@@ -6255,12 +6217,14 @@ switch ($action) {
 
             // Calculate MVP Players
             $mvpMap = [];
-            $allPlayerNames = array_unique(array_merge(array_keys($playerBatting), array_keys($playerBowling), array_keys($playerFielding)));
-            foreach ($allPlayerNames as $pName) {
-                $b = $playerBatting[$pName] ?? [];
-                $w = $playerBowling[$pName] ?? [];
-                $f = $playerFielding[$pName] ?? [];
+            $allPlayerKeys = array_unique(array_merge(array_keys($playerBatting), array_keys($playerBowling), array_keys($playerFielding)));
+            foreach ($allPlayerKeys as $pKey) {
+                $b = $playerBatting[$pKey] ?? [];
+                $w = $playerBowling[$pKey] ?? [];
+                $f = $playerFielding[$pKey] ?? [];
 
+                $pName = $b['name'] ?? ($w['name'] ?? ($f['name'] ?? ''));
+                $pid = (int)($b['player_id'] ?? ($w['player_id'] ?? ($f['player_id'] ?? 0)));
                 $team = $b['team'] ?? ($w['team'] ?? ($f['team'] ?? ''));
                 $photo = $b['photo'] ?? ($w['photo'] ?? ($f['photo'] ?? null));
 
@@ -6278,6 +6242,7 @@ switch ($action) {
 
                 if ($pts > 0) {
                     $mvpMap[] = [
+                        "player_id" => $pid,
                         "name" => $pName,
                         "team" => $team,
                         "photo" => $photo,
@@ -7801,6 +7766,12 @@ switch ($action) {
                 ], $_SESSION['user_id'] ?? $user_id, 'api', 'deleted', 'CD-T' . str_pad((string)$tournament_id, 4, '0', STR_PAD_LEFT));
             }
 
+            if (function_exists('cricRollbackDeletedMatchStats')) {
+                foreach ($tournMatchesSnap as $tmRow) {
+                    cricRollbackDeletedMatchStats($pdo, $tmRow);
+                }
+            }
+
             // 1. Delete all matches of this tournament
             $stmtM = $pdo->prepare("DELETE FROM matches WHERE tournament_id = ?");
             $stmtM->execute([$tournament_id]);
@@ -9156,7 +9127,16 @@ switch ($action) {
                 echo json_encode(["status" => "error", "message" => "Finish or close active live matches before deleting this series."]);
                 break;
             }
+            $stSeriesMatches = $pdo->prepare("SELECT * FROM matches WHERE series_id = ?");
+            $stSeriesMatches->execute([$seriesId]);
+            $seriesMatches = $stSeriesMatches->fetchAll(PDO::FETCH_ASSOC);
+
             $pdo->beginTransaction();
+            if (function_exists('cricRollbackDeletedMatchStats')) {
+                foreach ($seriesMatches as $smRow) {
+                    cricRollbackDeletedMatchStats($pdo, $smRow);
+                }
+            }
             $pdo->prepare("DELETE FROM matches WHERE series_id = ?")->execute([$seriesId]);
             $pdo->prepare("DELETE FROM series WHERE id = ?")->execute([$seriesId]);
             $pdo->commit();
@@ -9917,7 +9897,16 @@ switch ($action) {
                         $d[] = $pid;
                         $stU->execute($d);
                     }
+                    cricRecalcPlayerDerivedStats($pdo, $pid);
                 }
+                cricAdjustTeamStatsForMatch($pdo, $existing, -1);
+                cricAdjustTeamStatsForMatch($pdo, [
+                    'match_data' => $newMatch,
+                    'status' => $newStatus,
+                    'winner' => $newWinner,
+                    'team1' => $existing['team1'] ?? '',
+                    'team2' => $existing['team2'] ?? ''
+                ], 1);
             }
 
             $up = $pdo->prepare("UPDATE matches SET title = ?, venue = ?, start_time = ?, status = ?, winner = ?, match_data = ? WHERE id = ?");

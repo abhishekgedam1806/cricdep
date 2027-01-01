@@ -43,13 +43,16 @@ let wideAndRun = () => {
 	match.teamLineUp[1 - track][bowlerId].wideGiven = (match.teamLineUp[1 - track][bowlerId].wideGiven || 0) + 1;
 	match.teamLineUp[1 - track][bowlerId].runGiven = (match.teamLineUp[1 - track][bowlerId].runGiven || 0) + totalWideRuns;
 
+	// Log commentary before rotating strike so batterName credits the striker who faced the delivery
+	localStorage.setItem("match", JSON.stringify(match));
+	logBallCommentaryAndTelemetry("wide", 0, totalWideRuns, false, null);
+	match = JSON.parse(localStorage.getItem("match") || "null") || match;
+
 	// BUG-011 FIX: Strike rotation on wide — odd extra runs rotate strike
 	if (runTaken % 2 === 1) {
 		[match.onStrikeBatsman, match.nonStrikeBatsman] = [match.nonStrikeBatsman, match.onStrikeBatsman];
+		localStorage.setItem("match", JSON.stringify(match));
 	}
-
-	localStorage.setItem("match", JSON.stringify(match));
-	logBallCommentaryAndTelemetry("wide", 0, totalWideRuns, false, null);
 	loadScore();
 };
 

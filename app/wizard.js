@@ -2549,7 +2549,10 @@ let startMatchScoring = async () => {
 		}
 		const saved = result.updatedJson ? JSON.parse(result.updatedJson) : { ...match, dbMatchId: result.dbMatchId };
 		localStorage.setItem("match", JSON.stringify(saved));
-		localStorage.removeItem("_pendingMatchSync");
+		try {
+			const q = JSON.parse(localStorage.getItem("_pendingMatchQueue") || "{}");
+			if (!q || !Object.keys(q).length) localStorage.removeItem("_pendingMatchSync");
+		} catch (e) { }
 		localStorage.removeItem(wizardDraftKey());
 	} catch (error) {
 		alert('Could not save the match. Check your connection and try again.');

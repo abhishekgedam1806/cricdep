@@ -241,7 +241,7 @@ window.firebaseAuthReady = new Promise(resolve => {
             firebaseAuth.resumeSession().then(result => {
                 if (result?.profileRequired) window.handleFirebaseProfileRequired?.(user);
                 else if (result?.mfaRequired) window.showAdminMfa?.();
-                else if (result?.user) window.cricAuthFinish?.(result.user);
+                else if (result?.user) window.cricAuthFinish?.(result.user, { backgroundRestore: true });
             }).catch(error => {
                 if (error.message && !/email/i.test(error.message)) console.warn('Firebase session restore:', error.message);
             });

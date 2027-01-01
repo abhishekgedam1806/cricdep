@@ -517,6 +517,25 @@ let loadAdminBanners = () => {
     adminView("admin_banners.html", initAdminBanners);
 };
 
+let loadAdminModule = (moduleKey) => {
+    const key = String(moduleKey || '').toLowerCase().trim();
+    const map = {
+        banners: loadAdminBanners,
+        announcements: loadAdminAnnouncements,
+        posters: loadAdminPosters,
+        settings: loadAdminSettings,
+        broadcast: loadAdminBroadcast,
+        series: loadAdminSeries,
+        venues: loadAdminVenues,
+        officials: loadAdminOfficials,
+        community: loadAdminCommunity,
+        reports: loadAdminReports,
+        roles: loadAdminRoles
+    };
+    if (typeof map[key] === 'function') map[key]();
+};
+window.loadAdminModule = loadAdminModule;
+
 let loadAdminPosters = () => {
     adminView("admin_posters.html", initAdminPosters);
 };

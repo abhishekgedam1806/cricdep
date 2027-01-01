@@ -99,14 +99,13 @@ let noBall = () => {
 	match.teamLineUp[1 - track][bowlerId].noBallGiven = (match.teamLineUp[1 - track][bowlerId].noBallGiven || 0) + 1;
 	match.teamLineUp[1 - track][bowlerId].runGiven = (match.teamLineUp[1 - track][bowlerId].runGiven || 0) + nbPenaltyRuns + batRuns;
 
-	if (runTaken > 0 && runTaken % 2 == 1) {
-		[match.onStrikeBatsman, match.nonStrikeBatsman] = [
-			match.nonStrikeBatsman,
-			match.onStrikeBatsman,
-		];
-	}
-
 	if (document.querySelector("#isRunOut").checked) {
+		if (runTaken > 0 && runTaken % 2 == 1) {
+			[match.onStrikeBatsman, match.nonStrikeBatsman] = [
+				match.nonStrikeBatsman,
+				match.onStrikeBatsman,
+			];
+		}
 		match.lastBatsman = document.querySelector("#whoGotOutOption_nb").value;
 		let outBatsmanId = (match.teamLineUp[track] || []).findIndex(
 			(playerObj) => playerObj && playerObj.name == match.lastBatsman
@@ -223,6 +222,14 @@ let noBall = () => {
 		match.teamScoreboard[track].curOver.push(runTaken + "nb");
 		localStorage.setItem("match", JSON.stringify(match));
 		logBallCommentaryAndTelemetry("noball", batRuns, extraTotal, false, null);
+		match = JSON.parse(localStorage.getItem("match") || "null") || match;
+		if (runTaken > 0 && runTaken % 2 == 1) {
+			[match.onStrikeBatsman, match.nonStrikeBatsman] = [
+				match.nonStrikeBatsman,
+				match.onStrikeBatsman,
+			];
+			localStorage.setItem("match", JSON.stringify(match));
+		}
 		loadScore();
 	}
 };

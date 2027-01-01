@@ -3693,6 +3693,7 @@ function _getMatchUndoStorageKey() {
 		return "matchUndoStack";
 	}
 }
+window._getMatchUndoStorageKey = _getMatchUndoStorageKey;
 
 window.pushUndoState = function () {
 	let matchStr = localStorage.getItem("match");
