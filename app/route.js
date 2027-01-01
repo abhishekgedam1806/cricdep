@@ -10274,11 +10274,35 @@ let switchTournListFilter = (filter, ev) => {
 
 window.switchTournListFilter = switchTournListFilter;
 
-let renderTournamentsList = (list) => {
+let _cdAppendLoadMoreBtn = (container, shownCount, totalCount, label, onLoadMore, extraWrapClass = '') => {
+	if (!container) return;
+	container.querySelector('.cd-load-more-wrap')?.remove();
+	if (shownCount >= totalCount) return;
+	const wrap = document.createElement('div');
+	wrap.className = `cd-load-more-wrap text-center py-3 ${extraWrapClass}`.trim();
+	const btn = document.createElement('button');
+	btn.type = 'button';
+	btn.className = 'btn btn-sm rounded-pill fw-bold px-4 py-2';
+	btn.style.cssText = 'background:#FFFFFF;color:#124C3A;border:1.5px solid #124C3A;font-size:12.5px;';
+	btn.textContent = `${label} (${shownCount}/${totalCount})`;
+	btn.onclick = onLoadMore;
+	wrap.appendChild(btn);
+	container.appendChild(wrap);
+};
+
+let _tournListCache = [];
+let _tournListLimit = 10;
+
+let renderTournamentsList = (list, preserveLimit = false) => {
 	let container = document.getElementById("tournaments-cards-list");
 	if (!container) return;
+	if (!preserveLimit) {
+		_tournListCache = Array.isArray(list) ? list : [];
+		_tournListLimit = 10;
+	}
+	const src = _tournListCache;
 
-	if (!list || list.length === 0) {
+	if (!src || src.length === 0) {
 		container.innerHTML = `
 			<div class="col-12 text-center py-5">
 				<div class="rounded-circle bg-light p-4 d-inline-flex mb-3"><i class="fas fa-trophy fa-3x text-secondary opacity-50"></i></div>
@@ -10292,7 +10316,8 @@ let renderTournamentsList = (list) => {
 	}
 
 	let html = "";
-	list.forEach(t => {
+	const visibleList = src.slice(0, _tournListLimit);
+	visibleList.forEach(t => {
 		let st = (t.status || 'upcoming').toLowerCase();
 		let statusBadgeHtml = '';
 		if (st === 'live' || st === 'active' || st === 'ongoing') {
@@ -10390,6 +10415,10 @@ let renderTournamentsList = (list) => {
 	});
 
 	container.innerHTML = html;
+	_cdAppendLoadMoreBtn(container, visibleList.length, src.length, 'Load More Tournaments', () => {
+		_tournListLimit += 10;
+		renderTournamentsList(_tournListCache, true);
+	}, 'col-12');
 };
 
 let _tournSearchTimer = null;
@@ -11309,9 +11338,13 @@ let filterTournamentFixtures = (category) => {
 };
 window.filterTournamentFixtures = filterTournamentFixtures;
 
-let renderTournamentFixturesList = (fixtures, targetContainerId = "tv-fixtures-list-container") => {
+let _tournFixtureLimits = {};
+
+let renderTournamentFixturesList = (fixtures, targetContainerId = "tv-fixtures-list-container", preserveLimit = false) => {
 	let container = document.getElementById(targetContainerId);
 	if (!container) return;
+	if (!preserveLimit) _tournFixtureLimits[targetContainerId] = 12;
+	const fixtureLimit = _tournFixtureLimits[targetContainerId] || 12;
 
 	let filtered = fixtures.filter(f => {
 		if (activeFixtureFilter === 'all') return true;
@@ -11359,7 +11392,8 @@ let renderTournamentFixturesList = (fixtures, targetContainerId = "tv-fixtures-l
 	}
 
 	let html = "";
-	filtered.forEach((m, idx) => {
+	const visibleFixtures = filtered.slice(0, fixtureLimit);
+	visibleFixtures.forEach((m, idx) => {
 		let isLive = m.status === 'running';
 		let isAbandoned = m.status === 'abandoned' || m.status === 'cancelled' || (m.winner && (m.winner === 'abandoned' || /abandoned|cancelled|no result/i.test(m.winner)));
 		let isCompleted = m.status === 'completed' || isAbandoned;
@@ -11470,6 +11504,10 @@ let renderTournamentFixturesList = (fixtures, targetContainerId = "tv-fixtures-l
 	});
 
 	container.innerHTML = html;
+	_cdAppendLoadMoreBtn(container, visibleFixtures.length, filtered.length, 'Load More Matches', () => {
+		_tournFixtureLimits[targetContainerId] = fixtureLimit + 12;
+		renderTournamentFixturesList(fixtures, targetContainerId, true);
+	});
 };
 
 // ═════════════════════════════════════════════════════════════════
@@ -13001,8 +13039,11 @@ let onLeaderboardFilterChange = () => {
 };
 window.onLeaderboardFilterChange = onLeaderboardFilterChange;
 
-let renderTournamentLeaderboardTab = (res) => {
+let _tournLbLimit = 15;
+
+let renderTournamentLeaderboardTab = (res, preserveLimit = false) => {
 	if (res) _tournLbCache = res;
+	if (!preserveLimit) _tournLbLimit = 15;
 	else res = _tournLbCache;
 	let container = document.getElementById("tourn-lb-ranked-list");
 	if (!container || !res) return;
@@ -13081,7 +13122,8 @@ let renderTournamentLeaderboardTab = (res) => {
 			<button type="button" class="btn btn-sm rounded-pill fw-bold flex-shrink-0" style="background:#006837;color:#fff;font-size:11px;padding:4px 12px;" onclick="window.openTournamentMvpPoster && window.openTournamentMvpPoster(0)"><i class="fas fa-image me-1"></i>MVP Poster</button>
 		</div>`;
 	}
-	sorted.forEach((p, idx) => {
+	const visibleSorted = sorted.slice(0, _tournLbLimit);
+	visibleSorted.forEach((p, idx) => {
 		let rankNum = String(idx + 1).padStart(2, '0');
 
 		let defaultAvatar = (typeof window.getUniquePlayerAvatar === 'function')
@@ -13146,6 +13188,10 @@ let renderTournamentLeaderboardTab = (res) => {
 	});
 
 	container.innerHTML = html;
+	_cdAppendLoadMoreBtn(container, visibleSorted.length, sorted.length, 'Load More Players', () => {
+		_tournLbLimit += 15;
+		renderTournamentLeaderboardTab(_tournLbCache, true);
+	});
 };
 window.renderTournamentLeaderboardTab = renderTournamentLeaderboardTab;
 

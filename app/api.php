@@ -4785,7 +4785,7 @@ switch ($action) {
     case 'list_featured_players':
         try {
             $viewerId = (int)($_SESSION['user_id'] ?? 0);
-            $limit = max(1, min(24, (int)($_GET['limit'] ?? 12)));
+            $limit = max(1, min(50, (int)($_GET['limit'] ?? 24)));
             $stmt = $pdo->query("SELECT id, name, mobile, role, cricket_role, city, profile_image, bat_matches, bat_innings, bat_runs, bowl_wickets, bat_highest, bowl_best_w, bowl_best_r, wins, mvp_points
                 FROM users
                 WHERE status = 'active'

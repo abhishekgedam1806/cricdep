@@ -140,27 +140,40 @@
 					let rawPayload = null;
 					const [data,following] = await Promise.all([
 						featured ? (cache ||= featuredPlayers().catch(error=>{cache=null;throw error})) :
-							get('list_all_players&limit=30&offset='+(append?dirOffset:0)+'&q='+encodeURIComponent(q)).then(r=>{rawPayload=r;return r.data}), connections]);
+							get('list_all_players&limit=15&offset='+(append?dirOffset:0)+'&q='+encodeURIComponent(q)).then(r=>{rawPayload=r;return r.data}), connections]);
 					if (request !== version || !box.isConnected) return;
-					const players = featured ? data.filter(p=>[p.name,p.city,p.cricket_role,p.role,p.cricket_id,p.id].some(field=>String(field??'').toLowerCase().includes(q))) : data;
+					const allFiltered = featured ? data.filter(p=>[p.name,p.city,p.cricket_role,p.role,p.cricket_id,p.id].some(field=>String(field??'').toLowerCase().includes(q))) : data;
+					const players = featured ? allFiltered.slice(0, featLimit) : allFiltered;
 					if (!append && !players.length) return message(featured && !q ? 'No featured players yet. Browse the Players Directory.' : 'No players found. Try another search.');
 					if (!featured && rawPayload) { dirHasMore = Boolean(rawPayload.has_more); dirOffset = Number(rawPayload.next_offset || ((append ? dirOffset : 0) + players.length)); }
 					const rendered = players.map(p=>row(p,following,featured));
 					if (append) { results.querySelector('.cd-players-more-wrap')?.remove(); results.append(...rendered); } else { results.replaceChildren(...rendered); results.scrollTop = 0; }
-					if (!featured && dirHasMore) { const wrap = document.createElement('div'); wrap.className = 'cd-players-more-wrap text-center py-3'; const moreBtn = document.createElement('button'); moreBtn.type = 'button'; moreBtn.className = 'btn btn-outline-dark rounded-pill px-4 fw-semibold'; moreBtn.textContent = 'Load More Players'; moreBtn.onclick = () => { moreBtn.disabled = true; moreBtn.textContent = 'Loading…'; load(true); }; wrap.append(moreBtn); results.append(wrap); }
+					const showFeatMore = featured && allFiltered.length > featLimit;
+					if ((!featured && dirHasMore) || showFeatMore) {
+						const wrap = document.createElement('div');
+						wrap.className = 'cd-players-more-wrap text-center py-3';
+						const moreBtn = document.createElement('button');
+						moreBtn.type = 'button';
+						moreBtn.className = 'btn btn-outline-dark rounded-pill px-4 fw-semibold';
+						moreBtn.textContent = showFeatMore ? `Load More Featured (${players.length}/${allFiltered.length})` : 'Load More Players';
+						moreBtn.onclick = () => { if (showFeatMore) { featLimit += 10; load(false); return; } moreBtn.disabled = true; moreBtn.textContent = 'Loading…'; load(true); };
+						wrap.append(moreBtn);
+						results.append(wrap);
+					}
 				} catch {
 					if (request !== version) return;
-					if (append) return;
-					message('Could not load players.');
-					const retry = document.createElement('button');
-					retry.type='button'; retry.className='btn btn-outline-dark d-block mx-auto'; retry.textContent='Retry'; retry.onclick=()=>load(false);
-					results.append(retry);
+					if (!append) {
+						message('Could not load players.');
+						const retry = document.createElement('button');
+						retry.type='button'; retry.className='btn btn-outline-dark d-block mx-auto'; retry.textContent='Retry'; retry.onclick=()=>load(false);
+						results.append(retry);
+					}
 				}
 			}
 			me = Number(JSON.parse(localStorage.getItem('user') || 'null')?.id);
 			connections = me ? get('get_player_connections&id='+me).then(r=>new Set(r.following.map(p=>Number(p.id)))).catch(()=>null) : null;
 			async function featuredPlayers() {
-				const primary = await get('list_featured_players').catch(()=>({data:[]}));
+				const primary = await get('list_featured_players&limit=24').catch(()=>({data:[]}));
 				const source = (Array.isArray(primary.data) && primary.data.length) ? primary.data : (await get('get_top_performers')).data;
 				const seen = new Set();
 				return (source || []).filter(p=>{
@@ -171,11 +184,12 @@
 				});
 			}
 			const modes = box.querySelectorAll('.player-modes button');
-			let mode = 0, cache, dirOffset = 0, dirHasMore = false;
+			let mode = 0, cache, dirOffset = 0, dirHasMore = false, featLimit = 10;
 			const key='cdPlayersQuery';
 			function selectMode(index,query='') {
 				clearTimeout(timer);
 				mode=index;
+				featLimit=10;
 				modes.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===mode)));
 				input.value=query;
 				sessionStorage.setItem(key,JSON.stringify({mode,query}));
@@ -183,8 +197,9 @@
 			}
 			modes.forEach((button,i)=>button.onclick=()=>{if (mode!==i) selectMode(i)});
 			input.oninput = () => {
+				featLimit=10;
 				sessionStorage.setItem(key,JSON.stringify({mode,query:input.value}));
-				clearTimeout(timer); version++; timer=setTimeout(load,220);
+				clearTimeout(timer); version++; timer=setTimeout(()=>load(false),220);
 			};
 			let saved;
 			try { saved=JSON.parse(sessionStorage.getItem(key)); } catch {}

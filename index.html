@@ -16,7 +16,7 @@
 		href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;600;700&family=Instrument+Serif:ital@0;1&family=Oswald:wght@600;700&family=Ubuntu+Sans:wght@300;400;500;600;700;800&display=swap">
 	<link rel="stylesheet" href="assets/bootstrap.min.css">
 	<link rel="stylesheet" href="assets/style.css?v=1.9.48">
-	<link rel="preload" href="app/route.js?v=3.7.57-auditfixes" as="script">
+	<link rel="preload" href="app/route.js?v=3.7.58-auditfixes" as="script">
 	<link rel="preload" href="app/badges-dna.js?v=1.7.42-avatar5" as="script">
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
@@ -903,7 +903,7 @@
 				window.__cricBootRetries += 1;
 				const attempt = window.__cricBootRetries;
 				const s = document.createElement('script');
-				s.src = `app/route.js?v=3.7.57-auditfixes&retry=${attempt}_${Date.now()}`;
+				s.src = `app/route.js?v=3.7.58-auditfixes&retry=${attempt}_${Date.now()}`;
 				s.onload = function () {
 					retryingNow = false;
 					if (!window.__cricRouteReady) {
@@ -1426,7 +1426,7 @@
 	<script src="app/ground-search.js?v=1.0.7"></script>
 	<script src="app/wagon-wheel.js?v=1.0.0"></script>
 	<script src="app/poster-custom.js?v=1.0.0"></script>
-	<script src="app/route.js?v=3.7.57-auditfixes"></script>
+	<script src="app/route.js?v=3.7.58-auditfixes"></script>
 	<script type="module" src="app/firebase-auth.js?v=2-auditfixes"></script>
 	<script src="app/badges-dna.js?v=1.7.42-avatar5"></script>
 	<script src="app/setup.js?v=2.4.12-avatar5"></script>

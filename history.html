@@ -256,6 +256,14 @@
 ═══════════════════════════════════════════════ */
 (function(){
   var _mpAll=[], _mpMine=[], _mpCdTimers=[], _mpFilter='my', _mpGps=null;
+  var _mpMatchList=[], _mpMatchLimit=12, _mpTournList=[], _mpTournLimit=10;
+
+  function mpRenderLoadMoreHtml(shown, total, label, fnName){
+    if(shown >= total) return '';
+    return '<div style="text-align:center;padding:12px 0 18px;">'
+      +'<button type="button" onclick="'+fnName+'()" style="background:#fff;color:#124C3A;border:1.5px solid #124C3A;border-radius:999px;padding:8px 20px;font-size:12.5px;font-weight:700;cursor:pointer;">'
+      +label+' ('+shown+'/'+total+')</button></div>';
+  }
 
   // ── BOOT ───────────────────────────────────────
   mpGreet();
@@ -638,7 +646,23 @@ function mpRenderTournaments(){
         return;
       }
       if(empty) empty.style.display='none';
-      list.innerHTML=items.map(function(t){
+      _mpTournList=items;
+      _mpTournLimit=10;
+      mpDrawTournaments();
+    })
+    .catch(function(){
+      if(_mpFilter==='tournament'){
+        list.innerHTML='';
+        if(empty) empty.style.display='block';
+      }
+    });
+}
+
+function mpDrawTournaments(){
+  var list=document.getElementById('mp-list');
+  if(!list) return;
+  var visible=_mpTournList.slice(0, _mpTournLimit);
+  list.innerHTML=visible.map(function(t){
         var stRaw=String(t.status||'upcoming').toLowerCase();
         var liveMatchCnt=parseInt(t.live_matches_count||0,10);
         var hasLiveMatch=liveMatchCnt>0;
@@ -679,38 +703,47 @@ function mpRenderTournaments(){
             +'</div>'
           +'</div>'
         +'</div>';
-      }).join('');
-    })
-    .catch(function(){
-      if(_mpFilter==='tournament'){
-        list.innerHTML='';
-        if(empty) empty.style.display='block';
-      }
-    });
+      }).join('') + mpRenderLoadMoreHtml(visible.length, _mpTournList.length, 'Load More Tournaments', 'mpLoadMoreTournaments');
+}
+
+function mpLoadMoreTournaments(){
+  _mpTournLimit += 10;
+  mpDrawTournaments();
 }
 
 // ── RENDER ──────────────────────────────────────
-function mpRender(arr){
+function mpRender(arr, preserveLimit){
   _mpCdTimers.forEach(function(t){clearInterval(t);});
   _mpCdTimers=[];
 
+  if(!preserveLimit){
+    _mpMatchList = Array.isArray(arr) ? arr : [];
+    _mpMatchLimit = 12;
+  }
+  var source = _mpMatchList;
   var list=document.getElementById('mp-list');
   var empty=document.getElementById('mp-empty');
   var cnt=document.getElementById('mp-cnt');
-  if(cnt) cnt.textContent=arr.length;
+  if(cnt) cnt.textContent=source.length;
 
-  if(arr.length===0){
+  if(source.length===0){
     list.innerHTML='';
     mpUpdateEmptyState();
     empty.style.display='block';
     return;
   }
   empty.style.display='none';
-  list.innerHTML=arr.map(mpCard).join('');
+  var visible = source.slice(0, _mpMatchLimit);
+  list.innerHTML=visible.map(mpCard).join('') + mpRenderLoadMoreHtml(visible.length, source.length, 'Load More Matches', 'mpLoadMoreMatches');
 
-  arr.forEach(function(m,i){
+  visible.forEach(function(m,i){
     if(m.status==='upcoming'&&m.start_time) mpCountdown(i,m.start_time);
   });
+}
+
+function mpLoadMoreMatches(){
+  _mpMatchLimit += 12;
+  mpRender(_mpMatchList, true);
 }
 
 // ── VERDICT FORMATTER (WON BY RUNS / WICKETS) ───
@@ -1058,6 +1091,8 @@ window.mhLoadMatches = mpLoad;
 window.mpFilter = mpFilter;
 window.mpStats = mpStats;
 window.mpRender = mpRender;
+window.mpLoadMoreMatches = mpLoadMoreMatches;
+window.mpLoadMoreTournaments = mpLoadMoreTournaments;
 window.mpShowEmpty = mpShowEmpty;
 window.mpOpenSearch = mpOpenSearch;
 window.mpCloseSearch = mpCloseSearch;
