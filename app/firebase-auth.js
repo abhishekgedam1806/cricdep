@@ -53,6 +53,13 @@ async function postAppSession(profile = {}) {
             city: profile.city || '',
             state: profile.state || '',
             country: profile.country || '',
+            dob: profile.dob || '',
+            cricket_role: profile.cricket_role || '',
+            batting_style: profile.batting_style || '',
+            bowling_style: profile.bowling_style || '',
+            jersey_number: profile.jersey_number || '',
+            favorite_shot: profile.favorite_shot || '',
+            privacy_profile: profile.privacy_profile || '',
             profile_image: profile.profile_image || '',
             legacySession: profile.legacySession === true
         })

@@ -627,6 +627,10 @@ let initLoginView = (params) => {
 					showLoginAdminNotice(`Signed in as ${result.user.name || 'player'} (non-admin). Sign in with an admin account to open Admin Control Center.`, true);
 					return;
 				}
+				if (result.isNewUser && !isAdminAuthFlow()) {
+					window.showPostAuthOnboarding?.(result.user);
+					return;
+				}
 				cricAuthFinish(result.user);
 			}
 		}).catch(() => {});
@@ -660,15 +664,170 @@ let registerState = {
 	mobile: ""
 };
 
+window.setOnboardingSubStep = (stepNum) => {
+	const isCricket = Number(stepNum) === 3;
+	document.getElementById("onb-pane-identity")?.classList.toggle("d-none", isCricket);
+	document.getElementById("onb-pane-cricket")?.classList.toggle("d-none", !isCricket);
+	const p2 = document.getElementById("onb-prog-2");
+	const p3 = document.getElementById("onb-prog-3");
+	if (p2) {
+		p2.classList.toggle("is-active", !isCricket);
+		p2.classList.toggle("is-done", isCricket);
+	}
+	if (p3) {
+		p3.classList.toggle("is-active", isCricket);
+	}
+	document.getElementById("onb-step-label")?.classList.toggle("d-none", isCricket);
+	document.getElementById("onb-skip-btn")?.classList.toggle("d-none", !isCricket);
+	if (isCricket) {
+		window.updateOnboardingLiveCard?.();
+	}
+};
+
+window.handleOnboardingBack = () => {
+	const cricketPane = document.getElementById("onb-pane-cricket");
+	if (cricketPane && !cricketPane.classList.contains("d-none")) {
+		window.setOnboardingSubStep(2);
+		return;
+	}
+	if (window._postAuthOnboardingUser) {
+		const u = window._postAuthOnboardingUser;
+		window._postAuthOnboardingUser = null;
+		cricAuthFinish(u);
+		return;
+	}
+	window.showLoginDirect();
+};
+
+window.advanceOnboardingToCricket = () => {
+	const name = document.querySelector("#profile-name-input")?.value.trim() || "";
+	if (!name) { alert("Enter your full name."); return; }
+	const photoInput = document.querySelector("#profile-image-input");
+	if (photoInput?.dataset?.readingPhoto) { alert("Wait for the photo preview."); return; }
+	const emailWrap = document.getElementById("onb-email-field-wrap");
+	const emailVisible = emailWrap && !emailWrap.classList.contains("d-none");
+	if (emailVisible) {
+		const email = document.querySelector("#profile-email-input")?.value.trim() || "";
+		const pass = document.querySelector("#register-password")?.value || "";
+		if (!email || !email.includes("@")) { alert("Enter a valid email address."); return; }
+		if (!pass || pass.length < 12) { alert("Use a password with at least 12 characters."); return; }
+	}
+	window.setOnboardingSubStep(3);
+};
+
+window.selectOnboardingCity = (city, stateName, countryName, btnEl) => {
+	const cityEl = document.getElementById("signup-city");
+	const stateEl = document.getElementById("signup-state");
+	const countryEl = document.getElementById("signup-country");
+	if (cityEl) cityEl.value = city || "";
+	if (stateEl && stateName) stateEl.value = stateName;
+	if (countryEl && countryName) countryEl.value = countryName;
+	document.querySelectorAll("#onb-city-chips .cd-city-chip").forEach(c => {
+		c.classList.toggle("is-selected", c === btnEl);
+	});
+	window.syncOnboardingLocSummary?.();
+	window.updateOnboardingLiveCard?.();
+};
+
+window.onOnboardingCityTyped = (val) => {
+	const clean = String(val || "").trim().toLowerCase();
+	document.querySelectorAll("#onb-city-chips .cd-city-chip").forEach(c => {
+		c.classList.toggle("is-selected", c.textContent.trim().toLowerCase() === clean);
+	});
+	window.updateOnboardingLiveCard?.();
+};
+
+window.toggleOnboardingManualLocation = () => {
+	const box = document.getElementById("onb-manual-loc-fields");
+	const btn = document.getElementById("onb-toggle-loc-btn");
+	if (!box) return;
+	const isHidden = box.classList.toggle("d-none");
+	if (btn) btn.textContent = isHidden ? "+ Edit State & Country manually" : "− Hide State & Country";
+};
+
+window.syncOnboardingLocSummary = () => {
+	const st = document.getElementById("signup-state")?.value.trim() || "";
+	const co = document.getElementById("signup-country")?.value.trim() || "";
+	const lbl = document.getElementById("onb-loc-summary");
+	if (lbl) lbl.textContent = [st, co].filter(Boolean).join(", ") || "Optional";
+};
+
+window.onOnboardingDobChange = (val) => {
+	const pill = document.getElementById("onb-dob-age-pill");
+	if (!pill) return;
+	if (!val) { pill.classList.add("d-none"); return; }
+	const yr = Number(String(val).slice(0, 4));
+	const age = new Date().getFullYear() - yr;
+	if (age >= 5 && age <= 95) {
+		const cat = age < 16 ? "U-16" : age < 19 ? "U-19" : age < 23 ? "U-23" : age >= 35 ? "Masters 35+" : "Open";
+		pill.textContent = `${age} yrs · ${cat}`;
+		pill.classList.remove("d-none");
+	} else {
+		pill.classList.add("d-none");
+	}
+};
+
+window.selectOnboardingRole = (val, btnEl) => {
+	const hidden = document.getElementById("signup-cricket-role");
+	if (hidden) hidden.value = val;
+	document.querySelectorAll("#onb-role-group .cd-role-card").forEach(b => b.classList.toggle("is-selected", b === btnEl));
+	window.updateOnboardingLiveCard?.();
+};
+
+window.selectOnboardingBat = (val, btnEl) => {
+	const hidden = document.getElementById("signup-batting-style");
+	if (hidden) hidden.value = val;
+	document.querySelectorAll("#onb-bat-group .cd-bat-btn").forEach(b => b.classList.toggle("is-selected", b === btnEl));
+	window.updateOnboardingLiveCard?.();
+};
+
+window.selectOnboardingBowl = (val, btnEl) => {
+	const hidden = document.getElementById("signup-bowling-style");
+	if (hidden) hidden.value = val;
+	document.querySelectorAll("#onb-bowl-group .cd-bowl-btn").forEach(b => b.classList.toggle("is-selected", b === btnEl));
+	window.updateOnboardingLiveCard?.();
+};
+
+window.updateOnboardingLiveCard = () => {
+	const name = (document.getElementById("profile-name-input")?.value.trim() || "CRICKETDEP PLAYER").toUpperCase();
+	const city = document.getElementById("signup-city")?.value.trim() || "Home City";
+	const role = document.getElementById("signup-cricket-role")?.value || "";
+	const bat = document.getElementById("signup-batting-style")?.value || "";
+	const bowl = document.getElementById("signup-bowling-style")?.value || "";
+	const jersey = document.getElementById("signup-jersey")?.value.trim() || "";
+	const batShort = bat.includes("Left") ? "LHB" : bat.includes("Right") ? "RHB" : "";
+	const bowlShort = bowl ? bowl.replace("Right Arm ", "RA ").replace("Slow Left Arm Ortho", "LA Ortho").replace("Left Arm ", "LA ") : "";
+
+	const nameEl = document.getElementById("onb-lp-name");
+	const subEl = document.getElementById("onb-lp-sub");
+	const badgeEl = document.getElementById("onb-lp-badge");
+	const avEl = document.getElementById("onb-lp-avatar");
+	if (nameEl) nameEl.textContent = name;
+	if (subEl) subEl.textContent = [city, batShort, bowlShort].filter(Boolean).join(" · ") || city;
+	if (badgeEl) badgeEl.textContent = (jersey ? `#${jersey} · ` : "") + (role ? role.toUpperCase() : "PLAYER");
+	if (avEl) avEl.src = registerProfileImageBase64 || DEFAULT_AVATAR;
+};
+
+window.skipCricketOnboarding = () => {
+	const clearIds = ["signup-cricket-role", "signup-batting-style", "signup-bowling-style", "signup-jersey", "signup-favorite-shot"];
+	clearIds.forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+	document.querySelectorAll("#onb-role-group .cd-role-card, #onb-bat-group .cd-bat-btn, #onb-bowl-group .cd-bowl-btn")
+		.forEach(el => el.classList.remove("is-selected"));
+	window.handleRegisterSubmit();
+};
+
 window.showRegisterDirect = () => {
 	document.querySelector("#auth-step-mobile").classList.add("d-none");
 	document.querySelector("#auth-step-profile").classList.remove("d-none");
 	window._legacyDemoPhoneVerified = "";
+	window._postAuthOnboardingUser = null;
 
 	// Pre-populate mobile if entered in login screen
-	let loginMobile = document.querySelector("#auth-mobile-input").value.trim();
-	if (loginMobile) {
-		document.querySelector("#profile-mobile-input").value = loginMobile;
+	let loginMobile = document.querySelector("#auth-mobile-input")?.value.trim() || "";
+	const mobileField = document.querySelector("#profile-mobile-input");
+	if (mobileField) {
+		mobileField.value = loginMobile || "";
+		mobileField.disabled = false;
 	}
 
 	// Reset register state
@@ -677,14 +836,33 @@ window.showRegisterDirect = () => {
 	window._firebaseProfileCompletionRequired = false;
 	registerProfileImageBase64 = "";
 	document.querySelector("#profile-name-input").disabled = false;
-	document.querySelector("#profile-mobile-input").disabled = false;
 	document.querySelector("#profile-email-input").disabled = false;
 	document.querySelector("#profile-image-input").disabled = false;
-	document.querySelector("#profile-email-input")?.closest(".premium-auth-field")?.classList.remove("d-none");
-	document.querySelector("#register-password")?.closest(".premium-auth-field")?.classList.remove("d-none");
+	document.getElementById("onb-verified-chip")?.classList.add("d-none");
+	document.getElementById("onb-mobile-field-wrap")?.classList.remove("d-none");
+	document.getElementById("onb-email-field-wrap")?.classList.remove("d-none");
+	document.getElementById("onb-password-field-wrap")?.classList.remove("d-none");
+	document.getElementById("onb-alt-auth-links")?.classList.remove("d-none");
+	document.getElementById("onb-manual-loc-fields")?.classList.add("d-none");
+	if (document.getElementById("onb-toggle-loc-btn")) document.getElementById("onb-toggle-loc-btn").textContent = "+ Edit State & Country manually";
+
+	["profile-name-input", "profile-email-input", "register-password", "signup-city", "signup-state", "signup-dob", "signup-cricket-role", "signup-batting-style", "signup-bowling-style", "signup-jersey", "signup-favorite-shot"].forEach(id => {
+		const el = document.getElementById(id);
+		if (el) el.value = "";
+	});
+	const countryEl = document.getElementById("signup-country");
+	if (countryEl) countryEl.value = "";
+	const privEl = document.getElementById("signup-privacy-profile");
+	if (privEl) privEl.checked = true;
+	document.getElementById("onb-dob-age-pill")?.classList.add("d-none");
+	document.querySelectorAll("#onb-city-chips .cd-city-chip, #onb-role-group .cd-role-card, #onb-bat-group .cd-bat-btn, #onb-bowl-group .cd-bowl-btn")
+		.forEach(el => el.classList.remove("is-selected"));
+	window.syncOnboardingLocSummary?.();
+
 	document.querySelector("#register-otp-container").classList.add("d-none");
 	document.querySelector("#register-otp-input").value = "";
 	document.querySelector("#profile-main-btn").innerHTML = "Create account";
+	window.setOnboardingSubStep(2);
 
 	initProfileImageReader();
 	const photoInput = document.getElementById("profile-image-input");
@@ -854,12 +1032,16 @@ function showPasswordLogin() {
     document.querySelector('#password-login-form')?.classList.remove('d-none');
     document.querySelector('#forgot-password-form')?.classList.add('d-none');
     document.querySelector('#mobile-login-form')?.classList.add('d-none');
+    document.querySelector('#auth-tab-email')?.classList.add('is-active');
+    document.querySelector('#auth-tab-otp')?.classList.remove('is-active');
     resetAuthStep();
 }
 function showMobileLogin() {
     document.querySelector('#password-login-form')?.classList.add('d-none');
     document.querySelector('#forgot-password-form')?.classList.add('d-none');
     document.querySelector('#mobile-login-form')?.classList.remove('d-none');
+    document.querySelector('#auth-tab-email')?.classList.remove('is-active');
+    document.querySelector('#auth-tab-otp')?.classList.add('is-active');
     window.setAuthOtpChannel?.(authState.phoneChannel || 'whatsapp');
 }
 window.setAuthOtpChannel = channel => {
@@ -892,6 +1074,7 @@ function startGoogleSignIn(link = false) {
     window.cricFirebase.googleSignIn().then(result => {
         if (result.mfaRequired) showAdminMfa();
         else if (result.profileRequired) window.handleFirebaseProfileRequired?.(window.cricFirebase.currentUser());
+        else if (result.isNewUser && result.user && !isAdminAuthFlow()) window.showPostAuthOnboarding?.(result.user);
         else cricAuthFinish(result.user);
     }).catch(e => alert(e.message));
 }
@@ -899,11 +1082,24 @@ async function handlePasswordLogin(event) {
     event.preventDefault();
     const email = document.querySelector('#login-email').value;
     const password = document.querySelector('#login-password').value;
+    const pendingKey = 'cric_pending_profile:' + String(email || '').trim().toLowerCase();
+    let pendingProfile = null;
+    try {
+        const raw = localStorage.getItem(pendingKey);
+        if (raw) pendingProfile = JSON.parse(raw);
+    } catch (_) {}
     try {
         const user = await window.cricFirebase.signInEmail(email, password);
-        const result = await window.cricFirebase.completeProfile({name: user.displayName || ''});
+        const profileArgs = pendingProfile && typeof pendingProfile === 'object'
+            ? { ...pendingProfile, name: pendingProfile.name || user.displayName || '' }
+            : { name: user.displayName || '' };
+        const result = await window.cricFirebase.completeProfile(profileArgs);
+        if (pendingProfile) {
+            try { localStorage.removeItem(pendingKey); } catch (_) {}
+        }
         if (result.mfaRequired) showAdminMfa();
         else if (result.profileRequired) window.handleFirebaseProfileRequired?.(user);
+        else if (result.isNewUser && !pendingProfile && result.user && !isAdminAuthFlow()) window.showPostAuthOnboarding?.(result.user);
         else cricAuthFinish(result.user);
     } catch (e) {
         if (!['auth/user-not-found', 'auth/invalid-credential'].includes(e.authCode)) { alert(e.message); return; }
@@ -987,9 +1183,15 @@ window.handleAuthSubmit = async () => {
 				window._legacyDemoPhoneVerified = verifiedMobile;
 				const phoneInput = document.querySelector('#profile-mobile-input');
 				if (phoneInput) { phoneInput.value = verifiedMobile; phoneInput.disabled = true; }
-				document.querySelector('#profile-email-input')?.closest('.premium-auth-field')?.classList.add('d-none');
-				document.querySelector('#register-password')?.closest('.premium-auth-field')?.classList.add('d-none');
-				document.querySelector('#profile-main-btn').textContent = 'Create account';
+				document.getElementById('onb-mobile-field-wrap')?.classList.add('d-none');
+				document.getElementById('onb-email-field-wrap')?.classList.add('d-none');
+				document.getElementById('onb-password-field-wrap')?.classList.add('d-none');
+				document.getElementById('onb-alt-auth-links')?.classList.add('d-none');
+				const verChip = document.getElementById('onb-verified-chip');
+				const verTxt = document.getElementById('onb-verified-text');
+				if (verTxt) verTxt.textContent = '+91 ' + verifiedMobile;
+				verChip?.classList.remove('d-none');
+				document.querySelector('#profile-main-btn').textContent = 'Finish & Start Playing';
 			}
 			else if (result.profileRequired) window.handleFirebaseProfileRequired?.(window.cricFirebase.currentUser());
             else if (result.mfaRequired) showAdminMfa();
@@ -1002,16 +1204,37 @@ window.handleFirebaseProfileRequired = user => {
     window._firebaseProfileCompletionRequired = true;
     window.showRegisterDirect();
     const phoneInput = document.querySelector('#profile-mobile-input');
-    const emailField = document.querySelector('#profile-email-input')?.closest('.premium-auth-field');
-    const passwordField = document.querySelector('#register-password')?.closest('.premium-auth-field');
     if (phoneInput && user?.phoneNumber) {
         phoneInput.value = user.phoneNumber.replace(/^\+91/, '');
         phoneInput.disabled = true;
     }
-    emailField?.classList.add('d-none');
-    passwordField?.classList.add('d-none');
+    document.getElementById('onb-mobile-field-wrap')?.classList.add('d-none');
+    document.getElementById('onb-email-field-wrap')?.classList.add('d-none');
+    document.getElementById('onb-password-field-wrap')?.classList.add('d-none');
+    document.getElementById('onb-alt-auth-links')?.classList.add('d-none');
+    const verChip = document.getElementById('onb-verified-chip');
+    const verTxt = document.getElementById('onb-verified-text');
+    if (verTxt) verTxt.textContent = user?.phoneNumber || user?.email || 'Verified account';
+    verChip?.classList.remove('d-none');
     const button = document.querySelector('#profile-main-btn');
-    if (button) button.textContent = 'Create account';
+    if (button) button.textContent = 'Finish & Start Playing';
+};
+window.showPostAuthOnboarding = user => {
+    window.showRegisterDirect();
+    window._postAuthOnboardingUser = user || null;
+    const nameInput = document.querySelector('#profile-name-input');
+    if (nameInput && user?.name) nameInput.value = user.name;
+    document.getElementById('onb-mobile-field-wrap')?.classList.add('d-none');
+    document.getElementById('onb-email-field-wrap')?.classList.add('d-none');
+    document.getElementById('onb-password-field-wrap')?.classList.add('d-none');
+    document.getElementById('onb-alt-auth-links')?.classList.add('d-none');
+    const verChip = document.getElementById('onb-verified-chip');
+    const verTxt = document.getElementById('onb-verified-text');
+    if (verTxt) verTxt.textContent = user?.email || (user?.mobile && !String(user.mobile).startsWith('E_') ? '+91 ' + user.mobile : 'Verified account');
+    verChip?.classList.remove('d-none');
+    const button = document.querySelector('#profile-main-btn');
+    if (button) button.textContent = 'Finish & Start Playing';
+    window.updateOnboardingLiveCard?.();
 };
 function showAdminMfa() {
     const step = document.querySelector('#auth-step-mobile');
@@ -1075,29 +1298,78 @@ window.handleRegisterSubmit = async () => {
     const password = document.querySelector('#register-password').value;
     const photo = document.querySelector('#profile-image-input');
     const currentFirebaseUser = window.cricFirebase?.currentUser();
-    if (!name) { alert('Enter your name.'); return; }
+    if (!name) { alert('Enter your name.'); window.setOnboardingSubStep?.(2); return; }
     if (photo.dataset.readingPhoto) { alert('Wait for the photo preview.'); return; }
+    const onboardingProfile = {
+        name,
+        country: document.querySelector('#signup-country')?.value.trim() || '',
+        state: document.querySelector('#signup-state')?.value.trim() || '',
+        city: document.querySelector('#signup-city')?.value.trim() || '',
+        dob: document.querySelector('#signup-dob')?.value || '',
+        cricket_role: document.querySelector('#signup-cricket-role')?.value || '',
+        batting_style: document.querySelector('#signup-batting-style')?.value || '',
+        bowling_style: document.querySelector('#signup-bowling-style')?.value || '',
+        jersey_number: document.querySelector('#signup-jersey')?.value.trim() || '',
+        favorite_shot: document.querySelector('#signup-favorite-shot')?.value.trim() || '',
+        privacy_profile: document.querySelector('#signup-privacy-profile')?.checked === false ? 'private' : 'public',
+        profile_image: registerProfileImageBase64 || ''
+    };
     btn.disabled = true;
     try {
         if (window._legacyDemoPhoneVerified) {
 			const result = await cricLegacyPhoneRequest('register', {
 				mobile: window._legacyDemoPhoneVerified,
-				name
+				...onboardingProfile
 			});
 			window._legacyDemoPhoneVerified = '';
 			cricAuthFinish(result.user);
 			return;
 		}
-        const profile = {
-            name,
-            country: document.querySelector('#signup-country')?.value.trim() || '',
-            state: document.querySelector('#signup-state')?.value.trim() || '',
-            city: document.querySelector('#signup-city')?.value.trim() || '',
-            profile_image: registerProfileImageBase64 || ''
-        };
+        if (window._postAuthOnboardingUser) {
+            const authUser = window._postAuthOnboardingUser;
+            window._postAuthOnboardingUser = null;
+            if (currentFirebaseUser && window.cricFirebase) {
+                const res = await window.cricFirebase.completeProfile(onboardingProfile);
+                if (res.mfaRequired) showAdminMfa();
+                else cricAuthFinish(res.user || authUser);
+                return;
+            }
+            const uid = Number(authUser.id);
+            await fetch('app/api.php?action=update_player_profile', {
+                method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id: uid, name: onboardingProfile.name, mobile: authUser.mobile || '',
+                    email: authUser.email || '', dob: onboardingProfile.dob,
+                    city: onboardingProfile.city, state: onboardingProfile.state, country: onboardingProfile.country
+                })
+            });
+            await fetch('app/api.php?action=update_player_cricket', {
+                method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id: uid, batting_style: onboardingProfile.batting_style,
+                    bowling_style: onboardingProfile.bowling_style, cricket_role: onboardingProfile.cricket_role,
+                    jersey_number: onboardingProfile.jersey_number, favorite_shot: onboardingProfile.favorite_shot
+                })
+            });
+            if (onboardingProfile.profile_image) {
+                await fetch('app/api.php?action=update_player_media', {
+                    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: uid, profile_image: onboardingProfile.profile_image })
+                });
+            }
+            if (onboardingProfile.privacy_profile !== 'public') {
+                await fetch('app/api.php?action=update_player_privacy', {
+                    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: uid, privacy_profile: onboardingProfile.privacy_profile, privacy_stats: 'public' })
+                });
+            }
+            const cur = await fetch('app/auth.php?action=current_user', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.json()).catch(() => null);
+            cricAuthFinish(cur?.user || { ...authUser, ...onboardingProfile });
+            return;
+        }
 
         if (currentFirebaseUser?.phoneNumber && window._firebaseProfileCompletionRequired) {
-            const result = await window.cricFirebase.completeProfile(profile);
+            const result = await window.cricFirebase.completeProfile(onboardingProfile);
             if (result.mfaRequired) showAdminMfa();
             else cricAuthFinish(result.user);
             return;
@@ -1105,8 +1377,12 @@ window.handleRegisterSubmit = async () => {
 
         if (!email || !password || password.length < 12) {
             alert('Enter an email and a password with at least 12 characters. Mobile number is optional.');
+            window.setOnboardingSubStep?.(2);
             return;
         }
+        try {
+            localStorage.setItem('cric_pending_profile:' + email.toLowerCase(), JSON.stringify(onboardingProfile));
+        } catch (_) {}
 
         if (!registerState.emailAccountCreated) {
             await window.cricFirebase.createEmailAccount(name, email, password);
@@ -23258,7 +23534,11 @@ let routeInitialView = () => {
             fetch("app/auth.php?action=current_user", {credentials: "same-origin", cache: "no-store"})
                 .then(r => r.json()).then(res => {
                     if (res.user && res.user.id) {
-                        cricAuthFinish(res.user);
+                        if (res.isNewUser && !isAdminAuthFlow()) {
+                            view("login.html", () => window.showPostAuthOnboarding?.(res.user));
+                        } else {
+                            cricAuthFinish(res.user);
+                        }
                     } else { view("login.html", initLoginView, isAdminAuthFlow() ? { next: 'admin' } : undefined); }
                 }).catch(() => view("login.html", initLoginView, isAdminAuthFlow() ? { next: 'admin' } : undefined));
         } else {

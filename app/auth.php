@@ -278,6 +278,53 @@ function cricAuthLocalAdminDemoEnabled() {
     $host = preg_replace('/:\\d+$/', '', $host);
     return in_array($host, ['localhost', '127.0.0.1', '::1', 'cricdemo.solocomdigi.com'], true);
 }
+function cricAuthOnboardingFields($data, $includeDefaultsForNewInsert = false) {
+    $fields = [];
+    foreach ([
+        'country' => 100, 'state' => 100, 'city' => 100, 'dob' => 20,
+        'batting_style' => 50, 'bowling_style' => 50, 'cricket_role' => 50,
+        'favorite_shot' => 100
+    ] as $key => $maxLen) {
+        if (array_key_exists($key, $data)) {
+            $val = preg_replace('/\s+/u', ' ', trim((string)$data[$key]));
+            if ($val !== null) {
+                if (mb_strlen($val, 'UTF-8') > $maxLen || preg_match('/[<>\x00-\x1F]/u', $val)) {
+                    throw new InvalidArgumentException("Invalid {$key} value.");
+                }
+                if ($val !== '' || $includeDefaultsForNewInsert) {
+                    $fields[$key] = $val;
+                }
+            }
+        } elseif ($includeDefaultsForNewInsert) {
+            $fields[$key] = '';
+        }
+    }
+    if (array_key_exists('jersey_number', $data)) {
+        $jn = preg_replace('/\D/', '', trim((string)$data['jersey_number']));
+        if (strlen($jn) > 4) throw new InvalidArgumentException('Jersey number can be up to 4 digits.');
+        if ($jn !== '' || $includeDefaultsForNewInsert) $fields['jersey_number'] = $jn;
+    } elseif ($includeDefaultsForNewInsert) {
+        $fields['jersey_number'] = '';
+    }
+    if (array_key_exists('privacy_profile', $data)) {
+        $pp = strtolower(trim((string)$data['privacy_profile']));
+        if (in_array($pp, ['public', 'private'], true)) {
+            $fields['privacy_profile'] = $pp;
+        }
+    } elseif ($includeDefaultsForNewInsert) {
+        $fields['privacy_profile'] = 'public';
+    }
+    $image = (string)($data['profile_image'] ?? '');
+    if ($image !== '') {
+        if (strlen($image) > 2800000 || !preg_match('~^data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$~', $image)) {
+            throw new InvalidArgumentException('Profile photo is invalid or too large.');
+        }
+        $fields['profile_image'] = $image;
+    } elseif ($includeDefaultsForNewInsert) {
+        $fields['profile_image'] = null;
+    }
+    return $fields;
+}
 function cricAuthFirebaseSession($pdo, $data) {
     $identity = cricAuthFirebaseIdentity($data['idToken'] ?? '');
     $uid = (string)$identity['localId'];
@@ -324,7 +371,7 @@ function cricAuthFirebaseSession($pdo, $data) {
             if (!$email && !$identity['emailVerified'] && !preg_match('/^\+91[6-9][0-9]{9}$/', $phone))
                 throw new InvalidArgumentException('Verify your email or mobile before continuing.');
             $mobile = $phone ?: ('E_' . bin2hex(random_bytes(8)));
-            $create = $pdo->prepare("INSERT INTO users (name, mobile, email, role, status) VALUES (?, ?, ?, 'user', 'active')");
+            $create = $pdo->prepare("INSERT INTO users (name, mobile, email, city, state, country, dob, batting_style, bowling_style, cricket_role, jersey_number, favorite_shot, role, status) VALUES (?, ?, ?, '', '', '', '', '', '', '', '', '', 'user', 'active')");
             $create->execute([$name, $mobile, $email ?: null]);
             $userId = (int)$pdo->lastInsertId();
             $createdNewUser = true;
@@ -340,21 +387,11 @@ function cricAuthFirebaseSession($pdo, $data) {
     }
 
     cricAuthUser($pdo, $userId);
-    $location = [];
-    foreach (['country' => 'country', 'state' => 'state', 'city' => 'city'] as $input => $column) {
-        $value = trim((string)($data[$input] ?? ''));
-        if ($value !== '' && mb_strlen($value) <= 100) $location[$column] = $value;
-    }
-    $image = (string)($data['profile_image'] ?? '');
-    if ($image !== '') {
-        if (strlen($image) > 2800000 || !preg_match('~^data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$~', $image))
-            throw new InvalidArgumentException('Profile photo is invalid or too large.');
-        $location['profile_image'] = $image;
-    }
-    if ($location) {
+    $onboardingFields = cricAuthOnboardingFields($data, false);
+    if ($onboardingFields) {
         $sets = [];
         $values = [];
-        foreach ($location as $column => $value) {
+        foreach ($onboardingFields as $column => $value) {
             $sets[] = '`' . $column . '` = ?';
             $values[] = $value;
         }
@@ -365,7 +402,11 @@ function cricAuthFirebaseSession($pdo, $data) {
     if ((int)($_SESSION['user_id'] ?? 0) === $userId && cricAuthIsAdmin(cricAuthUser($pdo, $userId)) && !empty($_SESSION['admin_mfa'])) {
         return ['status' => 'success', 'user' => cricAuthUser($pdo, $userId)];
     }
-    return cricAuthBegin($pdo, $userId);
+    $authRes = cricAuthBegin($pdo, $userId);
+    if ($createdNewUser && empty($authRes['mfaRequired'])) {
+        $authRes['isNewUser'] = true;
+    }
+    return $authRes;
 }
 function cricAuthRedirect($suffix = '') {
     header('Location: ' . cricAuthBase() . '/?auth=' . rawurlencode($suffix), true, 303);
@@ -382,7 +423,9 @@ try {
         header('Content-Type: application/json');
         $id = (int)($_SESSION['user_id'] ?? 0);
         if (!$id) throw new InvalidArgumentException('Sign in first.');
-        echo json_encode(['status' => 'success', 'user' => cricAuthUser($pdo, $id)]);
+        $isNewOnboarding = !empty($_SESSION['cric_new_onboarding']) && (int)$_SESSION['cric_new_onboarding'] === $id;
+        unset($_SESSION['cric_new_onboarding']);
+        echo json_encode(['status' => 'success', 'isNewUser' => $isNewOnboarding, 'user' => cricAuthUser($pdo, $id)]);
         exit;
     }
     if ($authAction === 'google_start') {
@@ -445,6 +488,7 @@ try {
         cricAuthUser($pdo, $id);
         $pdo->commit();
         if ($createdGoogleUser) {
+            $_SESSION['cric_new_onboarding'] = $id;
             $GLOBALS['cric_just_welcomed_user_id'] = $id;
             cricNotifyInbox($pdo, [$id], 'welcome', 'Welcome to CricketDep! Your account is ready.');
             $gName = mb_substr((string)($info['name'] ?? 'Player'), 0, 100);
@@ -731,12 +775,22 @@ try {
             throw new InvalidArgumentException('Verify your mobile first.');
         $name = trim((string)($data['name'] ?? ''));
         if (!$name || mb_strlen($name) > 100) throw new InvalidArgumentException('Enter your name.');
-        $s = $pdo->prepare("INSERT INTO users (name, mobile, role, status) VALUES (?, ?, 'user', 'active')");
-        $s->execute([$name, $mobile]);
+        $extra = cricAuthOnboardingFields($data, true);
+        $cols = ['name', 'mobile', 'role', 'status'];
+        $vals = [$name, $mobile, 'user', 'active'];
+        foreach ($extra as $col => $val) {
+            $cols[] = $col;
+            $vals[] = $val;
+        }
+        $colSql = implode(', ', array_map(fn($c) => '`' . $c . '`', $cols));
+        $phSql = implode(', ', array_fill(0, count($cols), '?'));
+        $s = $pdo->prepare("INSERT INTO users ({$colSql}) VALUES ({$phSql})");
+        $s->execute($vals);
         $id = (int)$pdo->lastInsertId();
         $GLOBALS['cric_just_welcomed_user_id'] = $id;
         cricNotifyInbox($pdo, [$id], 'welcome', 'Welcome to CricketDep! Your account is ready.');
-        cricNotifyAdmins($pdo, 'player_added', $id, 'New player registered', "{$name} ({$mobile}) registered [#{$id}].", false);
+        $cityNote = !empty($extra['city']) ? ", {$extra['city']}" : '';
+        cricNotifyAdmins($pdo, 'player_added', $id, 'New player registered', "{$name} ({$mobile}{$cityNote}) registered [#{$id}].", false);
         echo json_encode(['status' => 'success', 'user' => cricAuthSignIn($pdo, $id)]);
     } else throw new InvalidArgumentException('Unknown authentication action.');
 } catch (Throwable $e) {

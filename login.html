@@ -331,17 +331,292 @@
 		border: 2.5px solid #ffffff;
 		box-shadow: 0 2px 8px rgba(0, 104, 55, 0.35);
 	}
+
+	/* 3-Step Progressive Onboarding Controls */
+	.cd-auth-wrap .cd-seg-tabs {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 4px;
+		background: #F1F5F9;
+		border-radius: 13px;
+		padding: 4px;
+		margin-bottom: 14px;
+	}
+	.cd-auth-wrap .d-none {
+		display: none !important;
+	}
+	.cd-auth-wrap .cd-skip-btn {
+		border: 0;
+		background: transparent;
+		padding: 4px 6px;
+		font-size: 12.5px;
+		font-weight: 700;
+		color: #64748B;
+		cursor: pointer;
+	}
+	.cd-auth-wrap .cd-skip-btn:hover { color: #006837; }
+	.cd-auth-wrap .cd-seg-btn {
+		border: 0;
+		background: transparent;
+		border-radius: 10px;
+		padding: 9px 10px;
+		font-size: 13px;
+		font-weight: 700;
+		color: #475569;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		cursor: pointer;
+		transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+	}
+	.cd-auth-wrap .cd-seg-btn.is-active {
+		background: #FFFFFF;
+		color: #006837;
+		box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+	}
+	.cd-auth-wrap .cd-onb-prog {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.cd-auth-wrap .cd-prog-bar {
+		height: 6px;
+		width: 24px;
+		border-radius: 999px;
+		background: #DCE7E1;
+		transition: width 0.2s ease, background-color 0.2s ease;
+	}
+	.cd-auth-wrap .cd-prog-bar.is-done { background: #6EE7B7; }
+	.cd-auth-wrap .cd-prog-bar.is-active { background: #006837; width: 40px; }
+	.cd-auth-wrap .cd-verified-chip {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		background: #ECFDF5;
+		border: 1px solid #A7F3D0;
+		border-radius: 12px;
+		padding: 9px 12px;
+		margin-bottom: 12px;
+		font-size: 12.5px;
+		font-weight: 700;
+		color: #065F46;
+	}
+	.cd-auth-wrap .cd-verified-pill {
+		background: #D1FAE5;
+		color: #047857;
+		font-size: 11px;
+		font-weight: 800;
+		padding: 2px 8px;
+		border-radius: 999px;
+		flex-shrink: 0;
+	}
+	.cd-auth-wrap .cd-avatar-row {
+		display: flex;
+		align-items: center;
+		gap: 13px;
+		background: #F8FAF9;
+		border: 1px solid #DDE7E1;
+		border-radius: 15px;
+		padding: 10px 12px;
+		margin-bottom: 12px;
+		text-align: left;
+	}
+	.cd-auth-wrap .cd-avatar-row .register-avatar-picker {
+		width: 64px;
+		height: 64px;
+		margin: 0;
+		flex-shrink: 0;
+		border-style: solid;
+		border-width: 2px;
+		border-color: #006837;
+	}
+	.cd-auth-wrap .cd-avatar-row .register-avatar-camera-badge {
+		width: 22px;
+		height: 22px;
+		border-width: 2px;
+	}
+	.cd-auth-wrap .cd-city-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 8px;
+	}
+	.cd-auth-wrap .cd-city-chip {
+		border: 1px solid #CBD5E1;
+		background: #FFFFFF;
+		color: #334155;
+		border-radius: 999px;
+		padding: 4px 10px;
+		font-size: 11.5px;
+		font-weight: 700;
+		cursor: pointer;
+		transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+	}
+	.cd-auth-wrap .cd-city-chip.is-selected {
+		background: #006837;
+		border-color: #006837;
+		color: #FFFFFF;
+	}
+	.cd-auth-wrap .cd-live-player-banner {
+		background: linear-gradient(135deg, #092E20 0%, #064E3B 100%);
+		color: #FFFFFF;
+		border-radius: 15px;
+		padding: 11px 13px;
+		display: flex;
+		align-items: center;
+		gap: 11px;
+		margin-bottom: 13px;
+		text-align: left;
+	}
+	.cd-auth-wrap .cd-live-player-banner img {
+		width: 46px;
+		height: 46px;
+		border-radius: 50%;
+		object-fit: cover;
+		border: 2px solid #FACC15;
+		background: #1E293B;
+		flex-shrink: 0;
+	}
+	.cd-auth-wrap .cd-lp-badge {
+		margin-left: auto;
+		background: rgba(250, 204, 21, 0.16);
+		color: #FDE047;
+		border: 1px solid rgba(250, 204, 21, 0.35);
+		border-radius: 8px;
+		padding: 4px 8px;
+		font-size: 10.5px;
+		font-weight: 800;
+		white-space: nowrap;
+	}
+	.cd-auth-wrap .cd-q-label {
+		font-size: 12px;
+		font-weight: 800;
+		color: #0F172A;
+		margin: 0 0 7px;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+	.cd-auth-wrap .cd-q-label span {
+		font-size: 11px;
+		font-weight: 600;
+		color: #64748B;
+	}
+	.cd-auth-wrap .cd-role-grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 8px;
+		margin-bottom: 12px;
+	}
+	.cd-auth-wrap .cd-role-card {
+		border: 1.5px solid #D5E0DA;
+		background: #F8FAF9;
+		border-radius: 13px;
+		padding: 9px 10px;
+		display: flex;
+		align-items: center;
+		gap: 9px;
+		text-align: left;
+		cursor: pointer;
+		transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+	}
+	.cd-auth-wrap .cd-role-card.is-selected {
+		border-color: #006837;
+		background: #E8F5EE;
+		box-shadow: 0 0 0 2px rgba(0, 104, 55, 0.12);
+	}
+	.cd-auth-wrap .cd-role-ico {
+		width: 32px;
+		height: 32px;
+		border-radius: 9px;
+		background: #FFFFFF;
+		border: 1px solid #E2E8F0;
+		color: #006837;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		font-size: 14px;
+	}
+	.cd-auth-wrap .cd-role-card.is-selected .cd-role-ico {
+		background: #006837;
+		color: #FFFFFF;
+		border-color: #006837;
+	}
+	.cd-auth-wrap .cd-bat-row {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 8px;
+		margin-bottom: 12px;
+	}
+	.cd-auth-wrap .cd-bat-btn {
+		border: 1.5px solid #D5E0DA;
+		background: #F8FAF9;
+		border-radius: 12px;
+		padding: 9px 8px;
+		font-size: 12.5px;
+		font-weight: 700;
+		color: #334155;
+		cursor: pointer;
+		transition: all 0.14s ease;
+	}
+	.cd-auth-wrap .cd-bat-btn.is-selected {
+		border-color: #006837;
+		background: #E8F5EE;
+		color: #006837;
+	}
+	.cd-auth-wrap .cd-bowl-wrap {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-bottom: 12px;
+	}
+	.cd-auth-wrap .cd-bowl-btn {
+		border: 1.5px solid #D5E0DA;
+		background: #F8FAF9;
+		border-radius: 999px;
+		padding: 5px 11px;
+		font-size: 11.5px;
+		font-weight: 700;
+		color: #334155;
+		cursor: pointer;
+		transition: all 0.14s ease;
+	}
+	.cd-auth-wrap .cd-bowl-btn.is-selected {
+		background: #006837;
+		border-color: #006837;
+		color: #FFFFFF;
+	}
+	.cd-auth-wrap .cd-priv-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		background: #F8FAF9;
+		border: 1px solid #DDE7E1;
+		border-radius: 12px;
+		padding: 9px 12px;
+		margin-bottom: 14px;
+		text-align: left;
+	}
 </style>
 
 <div class="auth-container cd-auth-wrap animate-fade-in">
 	<div class="auth-card">
-		<!-- Step 1: Login -->
+		<!-- Step 1: Login / Quick Auth -->
 		<div id="auth-step-mobile">
-			<div class="text-center mb-4">
-				<img src="assets/images/logo.png" width="64" height="64" class="mb-2 rounded-circle" alt="CricketDep" onerror="this.style.display='none'">
+			<div class="text-center mb-3">
+				<img src="assets/images/logo.png" width="60" height="60" class="mb-2 rounded-circle" alt="CricketDep" onerror="this.style.display='none'">
 				<div class="cd-brand-title">CRICKET<span>DEP</span></div>
-				<h4 class="fw-bold mt-3 mb-1" style="color:#0F172A;">Welcome Back</h4>
+				<h4 class="fw-bold mt-2 mb-1" style="color:#0F172A;">Play &amp; Score Cricket</h4>
 				<p class="text-muted small mb-0">Sign in to manage matches, teams &amp; stats</p>
+			</div>
+
+			<div class="cd-seg-tabs" role="tablist" aria-label="Sign in method">
+				<button type="button" id="auth-tab-email" class="cd-seg-btn is-active" onclick="showPasswordLogin()"><i class="fa-solid fa-envelope me-1" aria-hidden="true"></i>Email Login</button>
+				<button type="button" id="auth-tab-otp" class="cd-seg-btn" onclick="showMobileLogin()"><i class="fa-solid fa-mobile-screen me-1" aria-hidden="true"></i>Mobile OTP</button>
 			</div>
 
 			<form id="password-login-form" onsubmit="handlePasswordLogin(event)">
@@ -362,16 +637,6 @@
 					<button type="button" class="btn btn-link btn-sm p-0 cd-link-green" onclick="showForgotPassword()">Forgot password?</button>
 				</div>
 				<button class="btn-auth-red w-100" type="submit">Sign in</button>
-				<div class="cd-auth-divider">Continue With</div>
-				<button type="button" class="cd-google-btn mb-2" onclick="startGoogleSignIn()">
-					<img class="cd-google-g-icon" src="https://developers.google.com/static/identity/images/g-logo.png" alt="" aria-hidden="true">
-					<span>Continue with Google</span>
-				</button>
-				<button type="button" class="cd-wa-continue-btn mb-2" onclick="showMobileLogin(); window.setAuthOtpChannel?.('whatsapp');">
-					<span class="cd-wa-badge" aria-hidden="true"><i class="fa-brands fa-whatsapp"></i></span>
-					<span>WhatsApp</span>
-				</button>
-				<button type="button" class="btn btn-link btn-sm w-100 cd-link-green mt-1" onclick="showMobileLogin(); window.setAuthOtpChannel?.('sms');">Sign in with SMS OTP</button>
 			</form>
 
 			<form id="forgot-password-form" class="d-none" onsubmit="handleForgotPassword(event)">
@@ -391,7 +656,7 @@
 							+91 <i class="fa-solid fa-chevron-down ms-1" style="font-size: 10px; color: #6B7280;"></i>
 						</span>
 						<div style="width: 1.5px; height: 22px; background-color: #D5E0DA; margin: 0 6px;"></div>
-						<input type="tel" id="auth-mobile-input" class="form-control fw-semibold" placeholder="Enter mobile number" maxlength="10">
+						<input type="tel" id="auth-mobile-input" class="form-control fw-semibold" placeholder="Enter 10-digit mobile" maxlength="10">
 					</div>
 				</div>
 				<div class="cd-otp-channel-wrap mb-3">
@@ -423,120 +688,249 @@
 
 				<button type="button" id="auth-main-btn" class="btn-auth-red w-100 mb-2" onclick="handleAuthSubmit()">Send WhatsApp OTP</button>
 				<button type="button" id="auth-cancel-btn" class="cd-btn-ghost mb-2 d-none" onclick="resetAuthStep()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Change number</span></button>
-				<button type="button" class="btn btn-link btn-sm w-100 cd-link-green mt-1" onclick="showPasswordLogin()"><i class="fa-solid fa-envelope me-1" aria-hidden="true"></i>Back to email sign in</button>
 			</div>
 
-			<div class="text-center mt-4 small">
-				<span class="text-muted">New to CricketDep?</span>
-				<a href="javascript:void(0)" class="cd-link-green ms-1" onclick="showRegisterDirect()">Sign up</a>
-			</div>
-		</div>
-
-		<!-- Step 2: Register Profile Details -->
-		<div id="auth-step-profile" class="d-none">
-			<div class="d-flex align-items-center justify-content-between mb-3">
-				<a href="javascript:void(0)" onclick="showLoginDirect()" class="cd-auth-back" aria-label="Back to sign in">
-					<i class="fa-solid fa-arrow-left"></i>
-				</a>
-				<span class="badge rounded-pill" style="background:#E8F5EE;color:#006837;font-size:11px;font-weight:800;padding:6px 12px;">CRICKETDEP</span>
-				<span style="width:40px;"></span>
-			</div>
-
-			<div class="text-center mb-4">
-				<h4 class="fw-bold mb-1" style="color:#0F172A;">Create Your Account</h4>
-				<p class="text-muted small mb-0">Join the CricketDep community</p>
-			</div>
-
-			<!-- Full Name -->
-			<div class="premium-auth-field">
-				<div class="field-icon-left"><i class="fa-solid fa-user"></i></div>
-				<label for="profile-name-input">Full Name</label>
-				<input type="text" id="profile-name-input" placeholder="Enter your full name">
-			</div>
-
-			<!-- Mobile Number -->
-			<div class="premium-auth-field">
-				<div class="field-icon-left"><i class="fa-solid fa-phone"></i></div>
-				<label for="profile-mobile-input">Mobile Number <span class="text-muted fw-normal">(optional)</span></label>
-				<div class="d-flex align-items-center mt-1">
-					<span class="d-flex align-items-center fw-bold text-dark me-2" style="font-size: 14px; cursor: pointer;">
-						+91 <i class="fa-solid fa-chevron-down ms-1" style="font-size: 9px; color: #6B7280;"></i>
-					</span>
-					<div style="width: 1.5px; height: 16px; background-color: #E5E7EB; margin-right: 8px;"></div>
-					<input type="tel" id="profile-mobile-input" placeholder="Enter mobile number" maxlength="10" style="font-size: 14px; font-weight: 600;">
-				</div>
-			</div>
-
-			<!-- Email Address -->
-			<div class="premium-auth-field">
-				<div class="field-icon-left"><i class="fa-solid fa-envelope"></i></div>
-				<label for="profile-email-input">Email</label>
-				<input type="email" id="profile-email-input" placeholder="Enter your email">
-			</div>
-
-			<!-- Password -->
-			<div class="premium-auth-field" style="padding-right: 44px !important;">
-				<div class="field-icon-left"><i class="fa-solid fa-lock"></i></div>
-				<label for="register-password">Password</label>
-				<input id="register-password" type="password" placeholder="At least 12 characters" autocomplete="new-password" minlength="12">
-				<button type="button" class="cd-eye-btn" aria-label="Toggle password" onclick="var i=document.getElementById('register-password');i.type=i.type==='password'?'text':'password';this.querySelector('i').className=i.type==='password'?'fa-regular fa-eye':'fa-regular fa-eye-slash';">
-					<i class="fa-regular fa-eye"></i>
-				</button>
-			</div>
-
-			<!-- Location -->
-			<fieldset class="cd-loc-box">
-				<legend><i class="fa-solid fa-location-dot me-1" style="color:#006837;"></i>Location <span class="text-muted fw-normal">(optional)</span></legend>
-				<label class="form-label small mb-1 fw-semibold text-secondary" for="signup-country">Country</label>
-				<input type="text" id="signup-country" class="form-control mb-2" placeholder="e.g., India" maxlength="100" autocomplete="country-name">
-				<div class="row g-2">
-					<div class="col-6">
-						<label class="form-label small mb-1 fw-semibold text-secondary" for="signup-state">State or region</label>
-						<input type="text" id="signup-state" class="form-control" placeholder="e.g., Maharashtra" maxlength="100" autocomplete="address-level1">
-					</div>
-					<div class="col-6">
-						<label class="form-label small mb-1 fw-semibold text-secondary" for="signup-city">City</label>
-						<input type="text" id="signup-city" class="form-control" placeholder="e.g., Nagpur" maxlength="100" autocomplete="address-level2">
-					</div>
-				</div>
-			</fieldset>
-
-			<!-- Profile Photo -->
-			<div class="text-center mb-4">
-				<p class="text-muted mb-2" style="font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;">Profile Photo <span style="color: #94A3B8; font-weight: 500; text-transform: none;">(Optional · Max 2MB)</span></p>
-				<div class="register-avatar-picker" onclick="document.getElementById('profile-image-input').click()" title="Tap to add your photo">
-					<div id="reg-avatar-placeholder">
-						<i class="fa-solid fa-user" style="font-size: 34px; color: #6B8F7B;"></i>
-					</div>
-					<img id="reg-avatar-preview" src="" alt="Preview" style="display:none; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
-					<div class="register-avatar-camera-badge">
-						<i class="fa-solid fa-camera" style="font-size: 11px; color: #ffffff;"></i>
-					</div>
-				</div>
-				<input type="file" id="profile-image-input" accept="image/*" class="d-none">
-				<p id="reg-avatar-label" class="mt-2 mb-0" style="font-size: 13px; font-weight: 700; color: #006837; cursor: pointer;" onclick="document.getElementById('profile-image-input').click()">
-					<i class="fa-solid fa-camera me-1"></i> Tap to Upload Photo
-				</p>
-				<p id="reg-avatar-filename" class="mb-0 mt-1" style="font-size: 11px; color: #64748B; display: none;"></p>
-			</div>
-			<div id="register-photo-warning" class="text-danger small fw-bold mb-3 d-none text-center" style="font-size: 11px; margin-top: -8px;"></div>
-
-			<div id="firebase-signup-recaptcha-container" class="d-flex justify-content-center mb-3"></div>
-			<div id="register-otp-container" class="mb-4 d-none">
-				<div class="d-flex justify-content-between align-items-center mb-2">
-					<label class="form-label fw-semibold text-secondary mb-0 small" style="font-size: 11px;">Enter 6-Digit OTP</label>
-					<span class="text-danger small fw-bold" style="font-size: 11px;"></span>
-				</div>
-				<input type="text" id="register-otp-input" class="form-control text-center fs-5 tracking-widest fw-bold border" placeholder="• • • • • •" maxlength="6" style="border-radius: 12px; height: 48px; border-color: #D5E0DA !important;">
-			</div>
-
-			<button type="button" id="profile-main-btn" class="btn-auth-red w-100" onclick="handleRegisterSubmit()">Create account</button>
-			<div class="cd-auth-divider">or</div>
-			<button type="button" class="cd-google-btn" onclick="startGoogleSignIn()">
+			<div class="cd-auth-divider">Or Continue Instantly</div>
+			<button type="button" class="cd-google-btn mb-2" onclick="startGoogleSignIn()">
 				<img class="cd-google-g-icon" src="https://developers.google.com/static/identity/images/g-logo.png" alt="" aria-hidden="true">
 				<span>Continue with Google</span>
 			</button>
-			<button type="button" class="btn btn-link btn-sm w-100 cd-link-green mt-2" onclick="showLoginDirect(); showMobileLogin();">Sign in or sign up with mobile OTP</button>
+
+			<div class="text-center mt-3 small">
+				<span class="text-muted">New to CricketDep?</span>
+				<a href="javascript:void(0)" class="cd-link-green ms-1" onclick="showRegisterDirect()">Create account with Email</a>
+			</div>
+		</div>
+
+		<!-- Step 2 & Step 3: Progressive Player Onboarding -->
+		<div id="auth-step-profile" class="d-none">
+			<div class="d-flex align-items-center justify-content-between mb-3">
+				<button type="button" id="onb-back-btn" onclick="handleOnboardingBack()" class="cd-auth-back border-0" aria-label="Back">
+					<i class="fa-solid fa-arrow-left"></i>
+				</button>
+				<div class="cd-onb-prog" aria-label="Onboarding progress">
+					<span class="cd-prog-bar is-done" id="onb-prog-1"></span>
+					<span class="cd-prog-bar is-active" id="onb-prog-2"></span>
+					<span class="cd-prog-bar" id="onb-prog-3"></span>
+				</div>
+				<div style="min-width:58px;text-align:right;">
+					<span id="onb-step-label" style="font-size:12px;font-weight:800;color:#006837;">Step 2/3</span>
+					<button type="button" id="onb-skip-btn" class="cd-skip-btn d-none" onclick="skipCricketOnboarding()">Skip ›</button>
+				</div>
+			</div>
+
+			<!-- Onboarding Sub-Step 2: Identity & Home City -->
+			<div id="onb-pane-identity">
+				<div class="mb-3">
+					<h4 class="fw-bold mb-1" id="onb-identity-title" style="color:#0F172A;">Complete Your Identity</h4>
+					<p class="text-muted small mb-0" id="onb-identity-sub">Players search, team invites &amp; posters use your name and city</p>
+				</div>
+
+				<div id="onb-verified-chip" class="cd-verified-chip d-none">
+					<span id="onb-verified-text">+91 98XXXXXXXX</span>
+					<span class="cd-verified-pill">✓ Verified</span>
+				</div>
+
+				<!-- Profile Photo -->
+				<div class="cd-avatar-row">
+					<div class="register-avatar-picker" onclick="document.getElementById('profile-image-input').click()" title="Tap to add your photo">
+						<div id="reg-avatar-placeholder" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;">
+							<img src="assets/images/avatars/player-default.webp" alt="Default Avatar" style="width:100%;height:100%;object-fit:cover;">
+						</div>
+						<img id="reg-avatar-preview" src="" alt="Preview" style="display:none; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+						<div class="register-avatar-camera-badge">
+							<i class="fa-solid fa-camera" style="font-size: 10px; color: #ffffff;"></i>
+						</div>
+					</div>
+					<div style="min-width:0;flex:1;">
+						<p class="mb-0 fw-bold" style="font-size:13px;color:#0F172A;">Profile Photo <span class="text-muted fw-normal" style="font-size:11.5px;">(Optional · Max 2MB)</span></p>
+						<p class="mb-1 text-muted" style="font-size:11px;">Team posters &amp; scorecard par aapki cutout photo dikhegi</p>
+						<input type="file" id="profile-image-input" accept="image/*" class="d-none">
+						<p id="reg-avatar-label" class="mb-0" style="font-size: 12.5px; font-weight: 700; color: #006837; cursor: pointer;" onclick="document.getElementById('profile-image-input').click()">
+							<i class="fa-solid fa-camera me-1"></i> Tap to Upload Photo
+						</p>
+						<p id="reg-avatar-filename" class="mb-0 mt-1" style="font-size: 11px; color: #64748B; display: none;"></p>
+					</div>
+				</div>
+				<div id="register-photo-warning" class="text-danger small fw-bold mb-2 d-none text-center" style="font-size: 11px;"></div>
+
+				<!-- Full Name -->
+				<div class="premium-auth-field">
+					<div class="field-icon-left"><i class="fa-solid fa-user"></i></div>
+					<label for="profile-name-input">Full Name *</label>
+					<input type="text" id="profile-name-input" placeholder="Enter your full name" oninput="window.updateOnboardingLiveCard?.()">
+				</div>
+
+				<!-- Mobile Number (Email signup mode) -->
+				<div class="premium-auth-field" id="onb-mobile-field-wrap">
+					<div class="field-icon-left"><i class="fa-solid fa-phone"></i></div>
+					<label for="profile-mobile-input">Mobile Number <span class="text-muted fw-normal">(optional)</span></label>
+					<div class="d-flex align-items-center mt-1">
+						<span class="d-flex align-items-center fw-bold text-dark me-2" style="font-size: 14px; cursor: pointer;">
+							+91 <i class="fa-solid fa-chevron-down ms-1" style="font-size: 9px; color: #6B7280;"></i>
+						</span>
+						<div style="width: 1.5px; height: 16px; background-color: #E5E7EB; margin-right: 8px;"></div>
+						<input type="tel" id="profile-mobile-input" placeholder="Enter mobile number" maxlength="10" style="font-size: 14px; font-weight: 600;">
+					</div>
+				</div>
+
+				<!-- Email Address (Email signup mode) -->
+				<div class="premium-auth-field" id="onb-email-field-wrap">
+					<div class="field-icon-left"><i class="fa-solid fa-envelope"></i></div>
+					<label for="profile-email-input">Email</label>
+					<input type="email" id="profile-email-input" placeholder="Enter your email">
+				</div>
+
+				<!-- Password (Email signup mode) -->
+				<div class="premium-auth-field" id="onb-password-field-wrap" style="padding-right: 44px !important;">
+					<div class="field-icon-left"><i class="fa-solid fa-lock"></i></div>
+					<label for="register-password">Password</label>
+					<input id="register-password" type="password" placeholder="At least 12 characters" autocomplete="new-password" minlength="12">
+					<button type="button" class="cd-eye-btn" aria-label="Toggle password" onclick="var i=document.getElementById('register-password');i.type=i.type==='password'?'text':'password';this.querySelector('i').className=i.type==='password'?'fa-regular fa-eye':'fa-regular fa-eye-slash';">
+						<i class="fa-regular fa-eye"></i>
+					</button>
+				</div>
+
+				<!-- Home City + Auto Location -->
+				<fieldset class="cd-loc-box mb-2">
+					<div class="d-flex justify-content-between align-items-center mb-1">
+						<label class="small fw-bold text-dark mb-0" for="signup-city"><i class="fa-solid fa-location-dot me-1" style="color:#006837;"></i>Home City <span class="text-muted fw-normal">(Optional)</span></label>
+						<span id="onb-loc-summary" class="text-muted" style="font-size:11px;font-weight:600;">India</span>
+					</div>
+					<input type="text" id="signup-city" class="form-control" placeholder="e.g., Nagpur" maxlength="100" autocomplete="address-level2" oninput="window.onOnboardingCityTyped?.(this.value)">
+					<div class="cd-city-chips" id="onb-city-chips">
+						<button type="button" class="cd-city-chip" onclick="selectOnboardingCity('Nagpur','Maharashtra','India',this)">Nagpur</button>
+						<button type="button" class="cd-city-chip" onclick="selectOnboardingCity('Pune','Maharashtra','India',this)">Pune</button>
+						<button type="button" class="cd-city-chip" onclick="selectOnboardingCity('Mumbai','Maharashtra','India',this)">Mumbai</button>
+						<button type="button" class="cd-city-chip" onclick="selectOnboardingCity('Wardha','Maharashtra','India',this)">Wardha</button>
+						<button type="button" class="cd-city-chip" onclick="selectOnboardingCity('Indore','Madhya Pradesh','India',this)">Indore</button>
+					</div>
+					<div class="mt-2">
+						<button type="button" id="onb-toggle-loc-btn" class="btn btn-link btn-sm p-0 cd-link-green" style="font-size:11.5px;" onclick="toggleOnboardingManualLocation()">+ Edit State &amp; Country manually</button>
+					</div>
+					<div id="onb-manual-loc-fields" class="d-none mt-2">
+						<label class="form-label small mb-1 fw-semibold text-secondary" for="signup-country">Country</label>
+						<input type="text" id="signup-country" class="form-control mb-2" placeholder="e.g., India" maxlength="100" autocomplete="country-name" oninput="window.syncOnboardingLocSummary?.()">
+						<label class="form-label small mb-1 fw-semibold text-secondary" for="signup-state">State or region</label>
+						<input type="text" id="signup-state" class="form-control" placeholder="e.g., Maharashtra" maxlength="100" autocomplete="address-level1" oninput="window.syncOnboardingLocSummary?.()">
+					</div>
+				</fieldset>
+
+				<!-- Date of Birth (Optional) -->
+				<div class="premium-auth-field mt-2">
+					<div class="field-icon-left"><i class="fa-regular fa-calendar"></i></div>
+					<div class="d-flex justify-content-between align-items-center">
+						<label for="signup-dob" class="mb-0">Date of Birth <span class="text-muted fw-normal">(Optional)</span></label>
+						<span id="onb-dob-age-pill" class="badge rounded-pill d-none" style="background:#E8F5EE;color:#006837;font-size:10.5px;font-weight:700;"></span>
+					</div>
+					<input type="date" id="signup-dob" onchange="window.onOnboardingDobChange?.(this.value)">
+				</div>
+
+				<button type="button" id="onb-next-cricket-btn" class="btn-auth-red w-100 mt-1" onclick="advanceOnboardingToCricket()">Next: Cricket Profile →</button>
+
+				<div id="onb-alt-auth-links">
+					<div class="cd-auth-divider">or</div>
+					<button type="button" class="cd-google-btn" onclick="startGoogleSignIn()">
+						<img class="cd-google-g-icon" src="https://developers.google.com/static/identity/images/g-logo.png" alt="" aria-hidden="true">
+						<span>Continue with Google</span>
+					</button>
+					<button type="button" class="btn btn-link btn-sm w-100 cd-link-green mt-2" onclick="showLoginDirect(); showMobileLogin();">Sign in or sign up with mobile OTP</button>
+				</div>
+			</div>
+
+			<!-- Onboarding Sub-Step 3: Cricket DNA -->
+			<div id="onb-pane-cricket" class="d-none">
+				<div class="mb-2">
+					<h4 class="fw-bold mb-1" style="color:#0F172A;">Pick Your Cricket Style</h4>
+					<p class="text-muted small mb-0">Captains &amp; tournament auctions see this live on your player card</p>
+				</div>
+
+				<div class="cd-live-player-banner">
+					<img id="onb-lp-avatar" src="assets/images/avatars/player-default.webp" alt="Player preview">
+					<div style="min-width:0;">
+						<div class="fw-bold text-truncate" id="onb-lp-name" style="font-size:13.5px;letter-spacing:0.2px;">CRICKETDEP PLAYER</div>
+						<div class="text-truncate" id="onb-lp-sub" style="font-size:11px;color:#A7F3D0;font-weight:600;">Select your city · Batting &amp; Bowling</div>
+					</div>
+					<span class="cd-lp-badge" id="onb-lp-badge">PLAYER</span>
+				</div>
+
+				<input type="hidden" id="signup-cricket-role" value="">
+				<input type="hidden" id="signup-batting-style" value="">
+				<input type="hidden" id="signup-bowling-style" value="">
+
+				<div class="cd-q-label">Playing Role <span>Tap 1</span></div>
+				<div class="cd-role-grid" id="onb-role-group">
+					<button type="button" class="cd-role-card" data-val="Batsman" onclick="selectOnboardingRole('Batsman', this)">
+						<span class="cd-role-ico"><i class="fa-solid fa-baseball-bat-ball"></i></span>
+						<div><div class="fw-bold" style="font-size:12.5px;color:#0F172A;">Batsman</div><div style="font-size:10.5px;color:#64748B;font-weight:600;">Top / Middle</div></div>
+					</button>
+					<button type="button" class="cd-role-card" data-val="Bowler" onclick="selectOnboardingRole('Bowler', this)">
+						<span class="cd-role-ico"><i class="fa-solid fa-circle-dot"></i></span>
+						<div><div class="fw-bold" style="font-size:12.5px;color:#0F172A;">Bowler</div><div style="font-size:10.5px;color:#64748B;font-weight:600;">Pace / Spin</div></div>
+					</button>
+					<button type="button" class="cd-role-card" data-val="All Rounder" onclick="selectOnboardingRole('All Rounder', this)">
+						<span class="cd-role-ico"><i class="fa-solid fa-trophy"></i></span>
+						<div><div class="fw-bold" style="font-size:12.5px;color:#0F172A;">All Rounder</div><div style="font-size:10.5px;color:#64748B;font-weight:600;">Bat &amp; Bowl</div></div>
+					</button>
+					<button type="button" class="cd-role-card" data-val="Wicketkeeper" onclick="selectOnboardingRole('Wicketkeeper', this)">
+						<span class="cd-role-ico"><i class="fa-solid fa-shield-halved"></i></span>
+						<div><div class="fw-bold" style="font-size:12.5px;color:#0F172A;">Wicketkeeper</div><div style="font-size:10.5px;color:#64748B;font-weight:600;">Gloves &amp; Bat</div></div>
+					</button>
+				</div>
+
+				<div class="cd-q-label">Batting Style <span>Tap 1</span></div>
+				<div class="cd-bat-row" id="onb-bat-group">
+					<button type="button" class="cd-bat-btn" data-val="Right Hand Batsman" onclick="selectOnboardingBat('Right Hand Batsman', this)">Right-Hand Bat</button>
+					<button type="button" class="cd-bat-btn" data-val="Left Hand Batsman" onclick="selectOnboardingBat('Left Hand Batsman', this)">Left-Hand Bat</button>
+				</div>
+
+				<div class="cd-q-label">Bowling Style <span>Tap 1</span></div>
+				<div class="cd-bowl-wrap" id="onb-bowl-group">
+					<button type="button" class="cd-bowl-btn" data-val="Right Arm Medium" onclick="selectOnboardingBowl('Right Arm Medium', this)">RA Medium</button>
+					<button type="button" class="cd-bowl-btn" data-val="Right Arm Fast" onclick="selectOnboardingBowl('Right Arm Fast', this)">RA Fast</button>
+					<button type="button" class="cd-bowl-btn" data-val="Right Arm Off Break" onclick="selectOnboardingBowl('Right Arm Off Break', this)">RA Off Break</button>
+					<button type="button" class="cd-bowl-btn" data-val="Leg Break" onclick="selectOnboardingBowl('Leg Break', this)">Leg Break</button>
+					<button type="button" class="cd-bowl-btn" data-val="Left Arm Fast" onclick="selectOnboardingBowl('Left Arm Fast', this)">LA Fast</button>
+					<button type="button" class="cd-bowl-btn" data-val="Slow Left Arm Ortho" onclick="selectOnboardingBowl('Slow Left Arm Ortho', this)">LA Orthodox</button>
+					<button type="button" class="cd-bowl-btn" data-val="" onclick="selectOnboardingBowl('', this)">Don't Bowl</button>
+				</div>
+
+				<div class="row g-2 mb-2">
+					<div class="col-4">
+						<div class="cd-simple-field mb-0" style="padding:8px 11px !important;margin-bottom:0 !important;">
+							<label for="signup-jersey">Jersey #</label>
+							<input type="text" id="signup-jersey" maxlength="3" placeholder="07" oninput="this.value=this.value.replace(/\D/g,''); window.updateOnboardingLiveCard?.()">
+						</div>
+					</div>
+					<div class="col-8">
+						<div class="cd-simple-field mb-0" style="padding:8px 11px !important;margin-bottom:0 !important;">
+							<label for="signup-favorite-shot">Favorite Shot <span class="text-muted fw-normal">(Optional)</span></label>
+							<input type="text" id="signup-favorite-shot" maxlength="100" placeholder="e.g., Cover Drive">
+						</div>
+					</div>
+				</div>
+
+				<div class="cd-priv-row">
+					<div>
+						<div class="fw-bold" style="font-size:12px;color:#0F172A;">Public Player Profile</div>
+						<div style="font-size:10.5px;color:#64748B;">Captains aapko squad mein search/add kar sakte hain</div>
+					</div>
+					<div class="form-check form-switch m-0">
+						<input class="form-check-input" type="checkbox" id="signup-privacy-profile" checked aria-label="Public Player Profile">
+					</div>
+				</div>
+
+				<div id="firebase-signup-recaptcha-container" class="d-flex justify-content-center mb-2"></div>
+				<div id="register-otp-container" class="mb-3 d-none">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<label class="form-label fw-semibold text-secondary mb-0 small" style="font-size: 11px;">Enter 6-Digit OTP</label>
+						<span class="text-danger small fw-bold" style="font-size: 11px;"></span>
+					</div>
+					<input type="text" id="register-otp-input" class="form-control text-center fs-5 tracking-widest fw-bold border" placeholder="• • • • • •" maxlength="6" style="border-radius: 12px; height: 48px; border-color: #D5E0DA !important;">
+				</div>
+
+				<button type="button" id="profile-main-btn" class="btn-auth-red w-100" onclick="handleRegisterSubmit()">Finish &amp; Start Playing</button>
+			</div>
 		</div>
 	</div>
 
