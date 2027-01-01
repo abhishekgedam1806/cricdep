@@ -69,11 +69,10 @@ function scoringTeamPermissionSql($userId) {
 
 function hasTournamentScorerRole($pdo, $tournamentId, $user) {
     if (in_array(strtolower($user['role'] ?? ''), ['admin', 'super_admin'], true)) return true;
-    ensureTournamentRolesTable($pdo);
-    $stmt = $pdo->prepare("SELECT 1 FROM tournament_roles WHERE tournament_id = ? AND user_id = ?
-        AND FIND_IN_SET('scorer', REPLACE(LOWER(roles), ' ', '')) > 0");
-    $stmt->execute([$tournamentId, (int)$user['id']]);
-    return (bool)$stmt->fetchColumn();
+    $uid = (int)($user['id'] ?? 0);
+    if ($uid <= 0 || $tournamentId <= 0) return false;
+    $tRole = getTournamentRole($pdo, $tournamentId, $uid);
+    return in_array($tRole, ['admin', 'organizer', 'scorer'], true);
 }
 
 function canScoreTournamentFixture($pdo, $fixture, $user) {
@@ -5082,7 +5081,7 @@ switch ($action) {
                 $team_id = (int)$stmtTeam->fetchColumn();
             }
 
-            $stmt = $pdo->prepare("SELECT u.id, u.name, u.mobile, u.profile_image, u.bat_matches, u.bat_innings, u.bat_notouts, u.bat_runs, u.bat_balls, u.bat_fours, u.bat_sixes, u.bowl_wickets, u.bowl_balls, u.bowl_runs, tp.is_captain, tp.is_bench FROM team_players tp JOIN users u ON tp.player_id = u.id WHERE tp.team_id = ? AND tp.status = 'approved'");
+            $stmt = $pdo->prepare("SELECT u.id, u.name, u.mobile, u.profile_image, u.cricket_role, u.batting_style, u.bowling_style, u.bat_matches, u.bat_innings, u.bat_notouts, u.bat_runs, u.bat_balls, u.bat_fours, u.bat_sixes, u.bowl_wickets, u.bowl_balls, u.bowl_runs, tp.is_captain, tp.is_vice_captain, tp.is_bench FROM team_players tp JOIN users u ON tp.player_id = u.id WHERE tp.team_id = ? AND tp.status = 'approved'");
             $stmt->execute([$team_id]);
             $squad = $stmt->fetchAll(PDO::FETCH_ASSOC);
             foreach ($squad as &$sq) {

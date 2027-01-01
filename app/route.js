@@ -11362,6 +11362,11 @@ let renderTournamentHeaderAndTab = (res, tabId) => {
 	document.querySelectorAll(".tv-admin-only").forEach(el => {
 		el.style.display = res.can_manage ? '' : 'none';
 	});
+	const pointsTabEl = document.getElementById("tv-tab-points");
+	if (pointsTabEl) {
+		const isPureKnockout = formatKey.includes('knockout') && !formatKey.includes('league') && !formatKey.includes('group');
+		pointsTabEl.style.display = isPureKnockout ? 'none' : '';
+	}
 
 	// 1. Header & Hero Bar
 	let setTxt = (id, val) => { let el = document.getElementById(id); if (el) el.innerText = val; };
@@ -11380,7 +11385,7 @@ let renderTournamentHeaderAndTab = (res, tabId) => {
 		window.trackAndShowEntityView('tournament', t.id, 'tv-card-views', isTournOwner, 'Views');
 	}
 
-	// Populate Tournament Quality Score (5 x 20% = 100%, Golden Standard >= 60%)
+	// Populate Tournament Readiness Checklist (5 x 20% = 100%, Golden Standard >= 60%)
 	if (t.quality_score) {
 		const qs = t.quality_score;
 		const totalEl = document.getElementById("tv-quality-total-pill");
@@ -11388,27 +11393,31 @@ let renderTournamentHeaderAndTab = (res, tabId) => {
 		const bdEl = document.getElementById("tv-quality-breakdown");
 		if (totalEl) {
 			totalEl.textContent = `${qs.score || 0}%`;
-			totalEl.className = `badge rounded-pill fw-bold ${qs.is_golden_standard ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}`;
+			totalEl.style.cssText = qs.is_golden_standard
+				? 'font-size:13px;padding:6px 12px;background:#DCFCE7;color:#15803D;'
+				: 'font-size:13px;padding:6px 12px;background:#F1F5F9;color:#475569;';
+			totalEl.className = 'badge rounded-pill fw-bold';
 		}
 		if (goldenEl) goldenEl.classList.toggle("d-none", !qs.is_golden_standard);
 		if (bdEl && qs.breakdown) {
 			const items = [
-				{ label: 'Tournament Views', val: qs.breakdown.views || 0 },
-				{ label: 'Advance Scheduling', val: qs.breakdown.scheduling || 0 },
-				{ label: 'Player Experience', val: qs.breakdown.player_experience || 0 },
-				{ label: 'Match Officials', val: qs.breakdown.officials || 0 },
-				{ label: 'Live Coverage', val: qs.breakdown.coverage || 0 }
+				{ label: 'Tournament Views', hint: 'Share tournament link (50+ views)', val: qs.breakdown.views || 0 },
+				{ label: 'Advance Scheduling', hint: 'Set match date, time & venue', val: qs.breakdown.scheduling || 0 },
+				{ label: 'Player Experience', hint: 'Approved squads, completed matches & awards', val: qs.breakdown.player_experience || 0 },
+				{ label: 'Match Officials', hint: 'Assign tournament scorer or umpire', val: qs.breakdown.officials || 0 },
+				{ label: 'Live Coverage', hint: 'Add logo, banner & notice updates', val: qs.breakdown.coverage || 0 }
 			];
 			bdEl.innerHTML = items.map(it => {
 				const pct = Math.min(100, Math.round((it.val / 20) * 100));
 				return `<div class="col-12 col-md-6">
-					<div class="d-flex justify-content-between" style="font-size:11.5px;">
-						<span class="text-secondary fw-semibold">${it.label}</span>
+					<div class="d-flex justify-content-between align-items-baseline gap-2" style="font-size:11.5px;">
+						<span class="text-dark fw-semibold">${it.label}</span>
 						<span class="fw-bold text-dark">${it.val}/20</span>
 					</div>
 					<div class="progress mt-1" style="height:6px;background:#F1F5F9;">
 						<div class="progress-bar ${pct >= 60 ? 'bg-success' : 'bg-warning'}" style="width:${pct}%"></div>
 					</div>
+					<div class="text-muted mt-1" style="font-size:10.5px;">${it.hint}</div>
 				</div>`;
 			}).join('');
 		}
@@ -11514,15 +11523,15 @@ let renderTournamentHeaderAndTab = (res, tabId) => {
 							<span class="badge bg-light text-muted border d-inline-flex align-items-center fw-bold text-nowrap" style="gap: 5px; padding: 5px 10px; font-size: 11px;">
 								<i class="fas fa-hourglass-half text-secondary" style="font-size: 10px; flex-shrink: 0;"></i><span>Awaiting Winner</span>
 							</span>` : (res.can_score ? `
-							<button class="btn btn-sm btn-success rounded-pill fw-bold shadow-xs text-nowrap d-inline-flex align-items-center" style="gap: 5px; padding: 5px 12px; font-size: 11px;" onclick="startTournamentMatch(${nf.id})">
+							<button class="btn btn-sm btn-success rounded-pill fw-bold shadow-xs text-nowrap d-inline-flex align-items-center" style="gap: 5px; padding: 6px 14px; font-size: 11.5px;" onclick="startTournamentMatch(${nf.id})">
 								<i class="fas fa-play" style="font-size: 9.5px; flex-shrink: 0;"></i><span>Start Match</span>
 							</button>` : `
-							<span class="badge bg-light text-secondary border d-inline-flex align-items-center fw-bold text-nowrap" style="gap: 5px; padding: 5px 10px; font-size: 11px;">
-								<i class="far fa-clock text-secondary" style="font-size: 10px; flex-shrink: 0;"></i><span>Scheduled</span>
+							<span class="text-muted fw-semibold d-inline-flex align-items-center text-nowrap" style="gap: 5px; font-size: 11.5px;">
+								<i class="far fa-calendar text-secondary" style="font-size: 10px; flex-shrink: 0;"></i><span>Upcoming</span>
 							</span>`)}
 							${res.can_manage ? `
 							<button class="btn btn-sm btn-light border rounded-circle shadow-none p-0 d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;background:#F8FAFC;border-color:#E2E8F0;" onclick="openEditFixtureModal(${nf.id})" title="Edit Fixture"><i class="fas fa-pencil text-primary" style="font-size:10.5px;"></i></button>
-							<button class="btn btn-sm btn-light border rounded-circle shadow-none p-0 d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;background:#F8FAFC;border-color:#E2E8F0;" onclick="openRescheduleModal(${nf.id})" title="Reschedule"><i class="fas fa-clock text-secondary" style="font-size:10.5px;"></i></button>
+							<button class="btn btn-sm btn-light border rounded-circle shadow-none p-0 d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;background:#F8FAFC;border-color:#E2E8F0;" onclick="openRescheduleModal(${nf.id})" title="Reschedule Date &amp; Time"><i class="fas fa-calendar-days text-secondary" style="font-size:10.5px;"></i></button>
 							<button class="btn btn-sm btn-light border rounded-circle shadow-none p-0 d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;background:#FEF2F2;border-color:#FECACA;" onclick="deleteTournamentFixture(${nf.id})" title="Delete Fixture"><i class="fas fa-trash-can text-danger" style="font-size:10.5px;"></i></button>
 							` : ''}
 						</div>
@@ -11706,7 +11715,7 @@ let renderTournamentFixturesList = (fixtures, targetContainerId = "tv-fixtures-l
 			}
 			if (canManage) {
 				buttons.push(`<button class="btn btn-sm btn-light border rounded-circle shadow-none p-0 d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;background:#F8FAFC;border-color:#E2E8F0;" onclick="openEditFixtureModal(${m.id})" title="Edit Fixture"><i class="fas fa-pencil text-primary" style="font-size:10.5px;"></i></button>`);
-				buttons.push(`<button class="btn btn-sm btn-light border rounded-circle shadow-none p-0 d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;background:#F8FAFC;border-color:#E2E8F0;" onclick="openRescheduleModal(${m.id})" title="Reschedule"><i class="fas fa-clock text-secondary" style="font-size:10.5px;"></i></button>`);
+				buttons.push(`<button class="btn btn-sm btn-light border rounded-circle shadow-none p-0 d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;background:#F8FAFC;border-color:#E2E8F0;" onclick="openRescheduleModal(${m.id})" title="Reschedule Date &amp; Time"><i class="fas fa-calendar-days text-secondary" style="font-size:10.5px;"></i></button>`);
 				buttons.push(`<button class="btn btn-sm btn-light border rounded-circle shadow-none p-0 d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;background:#FEF2F2;border-color:#FECACA;" onclick="deleteTournamentFixture(${m.id})" title="Delete Fixture"><i class="fas fa-trash-can text-danger" style="font-size:10.5px;"></i></button>`);
 			}
 			if (!canScore && !canManage) {
@@ -11876,6 +11885,7 @@ let renderTournamentPointsTableFiltered = () => {
         for(let i=2;used.has(code);i++)code=base.slice(0,4-String(i).length)+i;
         used.add(code);codes.set(name,code);
     }
+    const anyPlayed = list.some(row => Number(row.played || 0) > 0);
     let html = "";
 	list.forEach((t, idx) => {
 		let rank = idx + 1;
@@ -11884,9 +11894,14 @@ let renderTournamentPointsTableFiltered = () => {
 		let isLeaguePlayoff = formatKey.includes('league') && (formatKey.includes('playoff') || formatKey.includes('knockout'));
 		let isSimpleLeague = formatKey.includes('league');
 		let isGroupFilterActive = !!(filterSel && filterSel.value !== 'all');
-		let qualifiedPlaces = isGroupFormat ? 2 : ((isLeaguePlayoff || isSimpleLeague) ? (totalTeamsCount >= 4 ? 4 : (totalTeamsCount >= 2 ? 2 : 0)) : 0);
-		let isQualified = qualifiedPlaces > 0 && rank <= qualifiedPlaces && (!isGroupFormat || isGroupFilterActive);
-		let isEliminated = qualifiedPlaces > 0 && !isQualified && (!isGroupFormat || isGroupFilterActive) && Number(t.played || 0) > 0;
+		let qualifiedPlaces = 0;
+		if (isGroupFormat) {
+			qualifiedPlaces = (isGroupFilterActive && totalTeamsCount > 2) ? 2 : 0;
+		} else if (isLeaguePlayoff || isSimpleLeague) {
+			qualifiedPlaces = totalTeamsCount >= 6 ? 4 : (totalTeamsCount >= 2 ? Math.min(2, totalTeamsCount - 1) : 0);
+		}
+		let isQualified = anyPlayed && qualifiedPlaces > 0 && rank <= qualifiedPlaces && Number(t.played || 0) > 0 && Number(t.points || 0) > 0 && (!isGroupFormat || isGroupFilterActive);
+		let isEliminated = anyPlayed && qualifiedPlaces > 0 && !isQualified && (!isGroupFormat || isGroupFilterActive) && Number(t.played || 0) > 0;
 		let nrr = parseFloat(t.nrr || 0);
 		let nrrFormatted = (nrr >= 0 ? `+${nrr.toFixed(3)}` : nrr.toFixed(3));
 		let nrrColor = nrr < 0 ? '#DC2626' : '#006837';
@@ -14206,20 +14221,30 @@ let mfGoToStep = (step) => {
 		if (circleBImg && circleBImg.src && !window.isDefaultTeamLogo(circleBImg.src)) logoBSrc = circleBImg.src;
 	}
 
+	const totalSteps = mfManualIntent === 'schedule' ? 4 : 5;
+	const nextBtnLabel = document.getElementById("mf-next-btn-label");
+	if (nextBtnLabel) nextBtnLabel.textContent = "Next";
+
 	if (step === 1) {
 		if (backBtn) backBtn.style.setProperty('display', 'none', 'important');
-		if (nextBtn) nextBtn.style.setProperty('display', 'inline-flex', 'important');
+		if (nextBtn) {
+			nextBtn.className = "btn btn-success rounded-pill px-4 py-1.5 fw-bold shadow-sm d-inline-flex align-items-center";
+			nextBtn.style.setProperty('display', 'inline-flex', 'important');
+		}
 		if (schedBtn) schedBtn.style.setProperty('display', 'none', 'important');
 		if (startBtn) startBtn.style.setProperty('display', 'none', 'important');
 		if (titleEl) titleEl.innerText = "Select Round";
-		if (subEl) subEl.innerText = "Step 1 of 5: Choose competition round";
+		if (subEl) subEl.innerText = `Step 1 of ${totalSteps}: Choose competition round`;
 	} else if (step === 2) {
 		if (backBtn) backBtn.style.setProperty('display', 'inline-flex', 'important');
-		if (nextBtn) nextBtn.style.setProperty('display', 'inline-flex', 'important');
+		if (nextBtn) {
+			nextBtn.className = "btn btn-success rounded-pill px-4 py-1.5 fw-bold shadow-sm d-inline-flex align-items-center";
+			nextBtn.style.setProperty('display', 'inline-flex', 'important');
+		}
 		if (schedBtn) schedBtn.style.setProperty('display', 'none', 'important');
 		if (startBtn) startBtn.style.setProperty('display', 'none', 'important');
 		if (titleEl) titleEl.innerText = "Select Playing Teams";
-		if (subEl) subEl.innerText = "Step 2 of 5: Pick Team A & Team B";
+		if (subEl) subEl.innerText = `Step 2 of ${totalSteps}: Pick Team A & Team B`;
 
 		let team1Val = document.getElementById("mf-team1") ? document.getElementById("mf-team1").value : "";
 		let team2Val = document.getElementById("mf-team2") ? document.getElementById("mf-team2").value : "";
@@ -14240,19 +14265,37 @@ let mfGoToStep = (step) => {
 		if (lblB) lblB.innerText = team2;
 
 		if (titleEl) titleEl.innerText = 'Select Playing XI';
-		if (subEl) subEl.innerText = 'Step 3 of 5: Choose players for both teams';
+		if (subEl) subEl.innerText = `Step 3 of ${totalSteps}: Choose players for both teams`;
 		nextBtn.disabled = false;
+		nextBtn.className = "btn btn-success rounded-pill px-4 py-1.5 fw-bold shadow-sm d-inline-flex align-items-center";
 		nextBtn.style.setProperty('display','inline-flex','important');
 		schedBtn?.style.setProperty('display','none','important');
 		startBtn?.style.setProperty('display','none','important');
 		mfSwitchSquadTeam(mfCurrentSquadTeam);
 	} else if (step === 4) {
 		if (backBtn) backBtn.style.setProperty('display', 'inline-flex', 'important');
-		if (nextBtn) nextBtn.style.setProperty('display', mfManualIntent === 'schedule' ? 'none' : 'inline-flex', 'important');
-		if (schedBtn) schedBtn.style.setProperty('display', 'inline-flex', 'important');
+		if (mfManualIntent === 'schedule') {
+			if (nextBtn) nextBtn.style.setProperty('display', 'none', 'important');
+			if (schedBtn) {
+				schedBtn.className = "btn btn-success rounded-pill px-4 py-1.5 fw-bold shadow-sm d-inline-flex align-items-center";
+				schedBtn.innerHTML = '<i class="far fa-calendar-check" style="font-size: 13px;"></i> <span>Schedule Fixture</span>';
+				schedBtn.style.setProperty('display', 'inline-flex', 'important');
+			}
+		} else {
+			if (nextBtn) {
+				nextBtn.className = "btn btn-success rounded-pill px-4 py-1.5 fw-bold shadow-sm d-inline-flex align-items-center";
+				if (nextBtnLabel) nextBtnLabel.textContent = "Toss & Start";
+				nextBtn.style.setProperty('display', 'inline-flex', 'important');
+			}
+			if (schedBtn) {
+				schedBtn.className = "btn btn-outline-success rounded-pill px-3.5 py-1.5 fw-bold d-inline-flex align-items-center";
+				schedBtn.innerHTML = '<i class="far fa-calendar-plus" style="font-size: 13px;"></i> <span>Schedule Later</span>';
+				schedBtn.style.setProperty('display', 'inline-flex', 'important');
+			}
+		}
 		if (startBtn) startBtn.style.setProperty('display', 'none', 'important');
 		if (titleEl) titleEl.innerText = mfManualIntent === 'schedule' ? "Schedule Fixture" : "Match Overview";
-		if (subEl) subEl.innerText = mfManualIntent === 'schedule' ? "Step 4 of 4: Review and schedule fixture" : "Step 4 of 5: Verify Match Details";
+		if (subEl) subEl.innerText = mfManualIntent === 'schedule' ? `Step 4 of ${totalSteps}: Review details and schedule fixture` : `Step 4 of ${totalSteps}: Verify details, then proceed to Toss`;
 
 		let sumA = document.getElementById("mf-summary-team-a");
 		let sumB = document.getElementById("mf-summary-team-b");
@@ -14344,8 +14387,12 @@ async function mfLoadTeamSquad(name) {
 	const response = await fetch('app/api.php?action=get_team_squad&team_name=' + encodeURIComponent(name));
 	const result = await response.json();
 	if (!response.ok || result.status !== 'success' || !Array.isArray(result.data)) throw Error('Squad unavailable');
-	return result.data.map(p => ({...p, isCaptain: Number(p.is_captain) === 1}))
-		.sort((a,b) => Number(b.isCaptain) - Number(a.isCaptain) || Number(a.is_bench) - Number(b.is_bench));
+	return result.data.map(p => ({
+		...p,
+		isCaptain: Number(p.is_captain) === 1,
+		isViceCaptain: Number(p.is_vice_captain) === 1,
+		role: p.cricket_role || (Array.isArray(p.style_tags) && p.style_tags[0]) || p.role || 'Player'
+	})).sort((a,b) => Number(b.isCaptain) - Number(a.isCaptain) || Number(a.is_bench) - Number(b.is_bench));
 }
 
 function mfSwitchSquadTeam(team) {
@@ -14371,6 +14418,13 @@ function mfAutoSelectTop11(team = mfCurrentSquadTeam) {
 	else mfPlayingXiB = mfSquadB.slice(0,11);
 	mfRenderSquadList();
 }
+function mfClearPlayingXI(team = mfCurrentSquadTeam) {
+	if (team === 'A') mfPlayingXiA = [];
+	else mfPlayingXiB = [];
+	mfRenderSquadList();
+}
+window.mfClearPlayingXI = mfClearPlayingXI;
+
 function mfRenderSquadList() {
 	const a = mfCurrentSquadTeam === 'A';
 	const xi = a ? mfPlayingXiA : mfPlayingXiB;
@@ -14381,40 +14435,120 @@ function mfRenderSquadList() {
 	for (const p of players) {
 		if (!(p.name + ' ' + (p.mobile || '')).toLowerCase().includes(mfSquadSearchQuery)) continue;
 		const index = xi.indexOf(p);
+		const inXi = index >= 0;
+
 		const row = document.createElement('div');
-		row.className = 'd-flex align-items-center gap-2 border-bottom py-2';
-		const name = document.createElement('span');
-		name.className = 'fw-bold text-dark me-auto text-break';
-		name.textContent = p.name;
-		row.append(name);
-		const action = (label, active, handler) => {
-			const btn = document.createElement('button');
-			btn.type = 'button';
-			btn.className = 'btn btn-sm rounded-pill ' + (active ? 'btn-success' : 'btn-outline-secondary');
-			btn.textContent = label;
-			btn.onclick = handler;
-			row.append(btn);
-		};
-		if (index >= 0) {
-			for (const [label,role] of [['C','isCaptain'],['VC','isViceCaptain']]) {
-				action(label,p[role],() => {
-					const selected = !p[role];
-					xi.forEach(player => player[role] = false);
-					if (selected) p.isCaptain = p.isViceCaptain = false;
-					p[role] = selected;
-					mfRenderSquadList();
-				});
-			}
+		row.className = 'd-flex align-items-center justify-content-between gap-2 border rounded-3 bg-white px-2.5 py-2 mb-2 shadow-2xs';
+		row.style.borderColor = inXi ? '#BBF7D0' : '#E2E8F0';
+
+		const leftWrap = document.createElement('div');
+		leftWrap.className = 'd-flex align-items-center gap-2.5 min-w-0 flex-grow-1';
+
+		const numBadge = document.createElement('span');
+		numBadge.className = 'fw-bold text-center flex-shrink-0 rounded-circle d-inline-flex align-items-center justify-content-center';
+		numBadge.style.cssText = inXi
+			? 'width:22px;height:22px;font-size:10.5px;background:#DCFCE7;color:#15803D;'
+			: 'width:22px;height:22px;font-size:10.5px;background:#F1F5F9;color:#64748B;';
+		numBadge.textContent = inXi ? String(index + 1) : '•';
+
+		const avatar = document.createElement('img');
+		const fallbackUrl = typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp';
+		const resolvedSrc = (typeof window.cricResolvePlayerAvatar === 'function')
+			? window.cricResolvePlayerAvatar(p.profile_image, fallbackUrl)
+			: (p.profile_image || fallbackUrl);
+		avatar.src = resolvedSrc;
+		avatar.alt = p.name || 'Player';
+		avatar.style.cssText = 'width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid ' + (inXi ? '#86EFAC' : '#E2E8F0') + ';flex-shrink:0;';
+		avatar.onerror = function () { this.onerror = null; this.src = fallbackUrl; };
+
+		const info = document.createElement('div');
+		info.className = 'min-w-0 flex-grow-1';
+		const nameEl = document.createElement('div');
+		nameEl.className = 'fw-bold text-dark text-truncate';
+		nameEl.style.fontSize = '13px';
+		nameEl.textContent = p.name || 'Player';
+
+		const roleText = p.role || p.cricket_role || (Array.isArray(p.style_tags) && p.style_tags[0]) || 'Player';
+		const subEl = document.createElement('div');
+		subEl.className = 'text-muted text-truncate';
+		subEl.style.fontSize = '11px';
+		const capTag = p.isCaptain ? ' · Captain' : (p.isViceCaptain ? ' · Vice-Captain' : '');
+		subEl.textContent = roleText + capTag;
+
+		info.append(nameEl, subEl);
+		leftWrap.append(numBadge, avatar, info);
+		row.append(leftWrap);
+
+		const controls = document.createElement('div');
+		controls.className = 'd-flex align-items-center gap-1.5 flex-shrink-0';
+
+		if (inXi) {
+			const cBtn = document.createElement('button');
+			cBtn.type = 'button';
+			cBtn.className = 'btn btn-sm fw-bold rounded-circle p-0 d-inline-flex align-items-center justify-content-center';
+			cBtn.style.cssText = p.isCaptain
+				? 'width:30px;height:30px;font-size:11px;background:#F59E0B;color:#FFFFFF;border:1.5px solid #D97706;'
+				: 'width:30px;height:30px;font-size:11px;background:#FFFFFF;color:#64748B;border:1px solid #CBD5E1;';
+			cBtn.title = 'Assign Captain';
+			cBtn.textContent = 'C';
+			cBtn.onclick = () => {
+				const selected = !p.isCaptain;
+				xi.forEach(player => player.isCaptain = false);
+				if (selected) p.isViceCaptain = false;
+				p.isCaptain = selected;
+				mfRenderSquadList();
+			};
+
+			const vcBtn = document.createElement('button');
+			vcBtn.type = 'button';
+			vcBtn.className = 'btn btn-sm fw-bold rounded-circle p-0 d-inline-flex align-items-center justify-content-center';
+			vcBtn.style.cssText = p.isViceCaptain
+				? 'width:30px;height:30px;font-size:10.5px;background:#2563EB;color:#FFFFFF;border:1.5px solid #1D4ED8;'
+				: 'width:30px;height:30px;font-size:10.5px;background:#FFFFFF;color:#64748B;border:1px solid #CBD5E1;';
+			vcBtn.title = 'Assign Vice-Captain';
+			vcBtn.textContent = 'VC';
+			vcBtn.onclick = () => {
+				const selected = !p.isViceCaptain;
+				xi.forEach(player => player.isViceCaptain = false);
+				if (selected) p.isCaptain = false;
+				p.isViceCaptain = selected;
+				mfRenderSquadList();
+			};
+
+			const remBtn = document.createElement('button');
+			remBtn.type = 'button';
+			remBtn.className = 'btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1';
+			remBtn.style.fontSize = '11px';
+			remBtn.innerHTML = '<i class="fas fa-times" style="font-size:10px;"></i><span>Remove</span>';
+			remBtn.onclick = () => {
+				xi.splice(index, 1);
+				mfRenderSquadList();
+			};
+
+			controls.append(cBtn, vcBtn, remBtn);
+		} else {
+			const addBtn = document.createElement('button');
+			addBtn.type = 'button';
+			addBtn.className = 'btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 fw-bold d-inline-flex align-items-center gap-1';
+			addBtn.style.fontSize = '11px';
+			addBtn.innerHTML = '<i class="fas fa-plus" style="font-size:10px;"></i><span>Select</span>';
+			addBtn.onclick = () => {
+				if (xi.length < 11) xi.push(p);
+				else return alert('Remove a player before adding another (max 11).');
+				mfRenderSquadList();
+			};
+			controls.append(addBtn);
 		}
-		action(index < 0 ? 'Add' : 'Remove',index >= 0,() => {
-			if (index >= 0) xi.splice(index,1);
-			else if (xi.length < 11) xi.push(p);
-			else return alert('Remove a player before adding another.');
-			mfRenderSquadList();
-		});
+
+		row.append(controls);
 		list.append(row);
 	}
-	if (!list.childElementCount) list.textContent = mfSquadSearchQuery ? 'No matching players.' : 'No players selected or available.';
+	if (!list.childElementCount) {
+		const emptyDiv = document.createElement('div');
+		emptyDiv.className = 'text-center text-muted small py-4 border rounded-3 bg-light';
+		emptyDiv.textContent = mfSquadSearchQuery ? 'No matching players found.' : 'No players selected or available.';
+		list.append(emptyDiv);
+	}
 }
 
 let mfNextStep = async () => {
@@ -15042,8 +15176,8 @@ let submitManualFixture = (immediateStart = false) => {
 		venue: venue,
 		stage: stage,
 		round_name: round,
-		playing_xi_a: mfPlayingXiA.map(p => typeof p === 'object' && p ? { name: p.name || '', role: p.role || 'All Rounder', profile_image: p.profile_image || '', id: p.id || null } : { name: p || '', role: 'All Rounder', profile_image: '', id: null }),
-		playing_xi_b: mfPlayingXiB.map(p => typeof p === 'object' && p ? { name: p.name || '', role: p.role || 'All Rounder', profile_image: p.profile_image || '', id: p.id || null } : { name: p || '', role: 'All Rounder', profile_image: '', id: null }),
+		playing_xi_a: mfPlayingXiA.map(p => typeof p === 'object' && p ? { name: p.name || '', role: p.role || 'All Rounder', profile_image: p.profile_image || '', id: p.id || null, is_captain: Boolean(p.isCaptain), is_vice_captain: Boolean(p.isViceCaptain) } : { name: p || '', role: 'All Rounder', profile_image: '', id: null, is_captain: false, is_vice_captain: false }),
+		playing_xi_b: mfPlayingXiB.map(p => typeof p === 'object' && p ? { name: p.name || '', role: p.role || 'All Rounder', profile_image: p.profile_image || '', id: p.id || null, is_captain: Boolean(p.isCaptain), is_vice_captain: Boolean(p.isViceCaptain) } : { name: p || '', role: 'All Rounder', profile_image: '', id: null, is_captain: false, is_vice_captain: false }),
 		scorer_mobile: document.getElementById("mf-scorer-mobile")?.value.trim() || '',
 		umpire_user_id: document.querySelector('#mf-umpire-picker select')?.value || null,
 		toss_won_by: tossWinnerTeam,
