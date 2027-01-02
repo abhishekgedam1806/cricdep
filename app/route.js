@@ -14189,7 +14189,12 @@ let mfSelectTossDecision = (decision) => {
 window.mfSelectTossDecision = mfSelectTossDecision;
 
 let mfGoToStep = (step) => {
+	const prevStep = mfCurrentStep;
 	mfCurrentStep = step;
+	if (prevStep !== step) {
+		const activeToast = document.getElementById("mf-xi-toast");
+		if (activeToast) activeToast.remove();
+	}
 	let step1View = document.getElementById("mf-view-step-1");
 	let step2View = document.getElementById("mf-view-step-2");
 	let step3View = document.getElementById("mf-view-step-3");
@@ -14248,33 +14253,30 @@ let mfGoToStep = (step) => {
 		if (titleEl) titleEl.innerText = "Select Round";
 		if (subEl) subEl.innerText = `Step 1 of ${totalSteps}: Choose competition round`;
 	} else if (step === 2) {
+		if (typeof mfCloseTeamPicker === 'function') mfCloseTeamPicker();
 		if (backBtn) backBtn.style.setProperty('display', 'inline-flex', 'important');
 		if (nextBtn) {
 			nextBtn.className = "btn btn-success rounded-pill px-4 py-1.5 fw-bold shadow-sm d-inline-flex align-items-center text-nowrap";
+			if (nextBtnLabel) nextBtnLabel.textContent = "Next";
 			nextBtn.style.setProperty('display', 'inline-flex', 'important');
 		}
 		if (schedBtn) schedBtn.style.setProperty('display', 'none', 'important');
 		if (startBtn) startBtn.style.setProperty('display', 'none', 'important');
 		if (titleEl) titleEl.innerText = "Match Teams";
-		if (subEl) subEl.innerText = `Step 2 of ${totalSteps}: Select the competing teams`;
+		if (subEl) subEl.innerText = `Step 2 of ${totalSteps}: Pick teams & Playing XI`;
 
 		let team1Val = document.getElementById("mf-team1") ? document.getElementById("mf-team1").value : "";
 		let team2Val = document.getElementById("mf-team2") ? document.getElementById("mf-team2").value : "";
-		let remA = document.getElementById("mf-team-a-remove-btn");
-		let remB = document.getElementById("mf-team-b-remove-btn");
-		if (remA) {
-			if (team1Val) { remA.classList.remove('d-none'); remA.classList.add('d-flex'); }
-			else { remA.classList.remove('d-flex'); remA.classList.add('d-none'); }
+		if (typeof mfApplyTeamCardUI === 'function') {
+			if (team1Val) mfApplyTeamCardUI('A', team1Val, logoASrc);
+			if (team2Val) mfApplyTeamCardUI('B', team2Val, logoBSrc);
 		}
-		if (remB) {
-			if (team2Val) { remB.classList.remove('d-none'); remB.classList.add('d-flex'); }
-			else { remB.classList.remove('d-flex'); remB.classList.add('d-none'); }
-		}
+		if (typeof mfUpdateStep2Hint === 'function') mfUpdateStep2Hint();
 	} else if (step === 3) {
 		let lblA = document.getElementById("mf-lbl-squad-team-a");
 		let lblB = document.getElementById("mf-lbl-squad-team-b");
-		if (lblA) lblA.innerText = team1;
-		if (lblB) lblB.innerText = team2;
+		if (lblA) lblA.innerText = team1 || 'Select Team A';
+		if (lblB) lblB.innerText = team2 || 'Select Team B';
 
 		if (titleEl) titleEl.innerText = 'Playing Squad';
 		if (subEl) subEl.innerText = `Step 3 of ${totalSteps}: Pick Playing XI (Min 2, Captain required)`;
@@ -14480,7 +14482,7 @@ function mfShowXiToast(message, bg = '#DC2626') {
 	if (old) old.remove();
 	const toast = document.createElement("div");
 	toast.id = "mf-xi-toast";
-	toast.style.cssText = `position:fixed;bottom:82px;left:50%;transform:translateX(-50%);background:${bg};color:#fff;padding:11px 20px;border-radius:50px;font-weight:700;font-size:12.5px;z-index:1061;box-shadow:0 6px 24px rgba(0,0,0,0.28);max-width:92vw;text-align:center;display:flex;align-items:center;gap:8px;`;
+	toast.style.cssText = `position:fixed;top:14px;left:50%;transform:translateX(-50%);background:${bg};color:#fff;padding:10px 18px;border-radius:50px;font-weight:700;font-size:12px;z-index:1065;box-shadow:0 6px 24px rgba(0,0,0,0.28);max-width:92vw;text-align:center;display:flex;align-items:center;gap:8px;pointer-events:none;`;
 	toast.innerHTML = `<i class="fas fa-triangle-exclamation"></i><span></span>`;
 	toast.querySelector('span').textContent = String(message || '');
 	document.body.appendChild(toast);
@@ -14534,11 +14536,132 @@ window.mfRefreshActiveSquadByTeamId = async (teamId) => {
 };
 
 function mfSwitchSquadTeam(team) {
+	const teamVal = document.getElementById(team === 'A' ? 'mf-team1' : 'mf-team2')?.value || '';
+	if (!teamVal) {
+		mfGoToStep(2);
+		mfOpenTeamPicker(team);
+		return;
+	}
 	mfCurrentSquadTeam = team;
 	document.getElementById('mfSquadTeamRadio' + team).checked = true;
 	document.getElementById('mf-squad-search').value = mfSquadSearchQuery = '';
 	mfSwitchSquadSubTab(mfCurrentSquadSubTab);
 }
+
+function mfGetTournamentPlayerHistory(teamName) {
+	const targetLow = String(teamName || '').trim().toLowerCase();
+	const counts = new Map();
+	let lastXi = [];
+	if (!targetLow) return { counts, lastXi };
+
+	const fixtures = Array.isArray(currentTournDetailsCache?.fixtures) ? currentTournDetailsCache.fixtures : [];
+	const teamFixtures = fixtures.filter(f => {
+		if (!f) return false;
+		const st = String(f.status || '').toLowerCase();
+		if (st === 'upcoming' || st === 'cancelled') return false;
+		const t1 = String(f.team1 || '').trim().toLowerCase();
+		const t2 = String(f.team2 || '').trim().toLowerCase();
+		return t1 === targetLow || t2 === targetLow;
+	}).sort((a, b) => (Number(b.match_order || 0) - Number(a.match_order || 0)) || (Number(b.id || 0) - Number(a.id || 0)));
+
+	teamFixtures.forEach((f, idx) => {
+		let md = f.parsed_data || f.match_data || null;
+		if (typeof md === 'string') {
+			try { md = JSON.parse(md); } catch (_) { md = null; }
+		}
+		if (!md || !Array.isArray(md.teamLineUp)) return;
+		const t1 = String(f.team1 || '').trim().toLowerCase();
+		const t2 = String(f.team2 || '').trim().toLowerCase();
+		const mdTeams = Array.isArray(md.teams) ? md.teams.map(x => String(x || '').trim().toLowerCase()) : [t1, t2];
+		let luIdx = mdTeams.indexOf(targetLow);
+		if (luIdx < 0) luIdx = (t1 === targetLow) ? 0 : 1;
+		const lu = Array.isArray(md.teamLineUp[luIdx]) ? md.teamLineUp[luIdx] : [];
+		if (idx === 0 && lu.length > 0 && lastXi.length === 0) {
+			lastXi = lu;
+		}
+		const seenThisMatch = new Set();
+		lu.forEach(p => {
+			if (!p) return;
+			const k = mfNormalizePlayerIdentityKey(p);
+			const token = k.id ? `id:${k.id}` : (k.mobile ? `mob:${k.mobile}` : (k.name ? `name:${k.name}` : ''));
+			if (!token || seenThisMatch.has(token)) return;
+			seenThisMatch.add(token);
+			counts.set(token, (counts.get(token) || 0) + 1);
+		});
+	});
+	return { counts, lastXi };
+}
+
+function mfApplySameSquad(team = mfCurrentSquadTeam) {
+	const teamName = mfLoadedTeams[team] || document.getElementById(team === 'A' ? 'mf-team1' : 'mf-team2')?.value || '';
+	const squad = (team === 'A') ? mfSquadA : mfSquadB;
+	const xi = (team === 'A') ? mfPlayingXiA : mfPlayingXiB;
+	if (!Array.isArray(squad) || squad.length === 0) return;
+
+	const hist = mfGetTournamentPlayerHistory(teamName);
+	if (!hist.lastXi || hist.lastXi.length === 0) {
+		mfShowXiToast(`No previous match Playing XI found for ${teamName || 'this team'} yet`, '#B45309');
+		return;
+	}
+
+	xi.length = 0;
+	let skippedOpp = 0;
+	let hasCap = false;
+	for (const prev of hist.lastXi) {
+		if (xi.length >= 11) break;
+		const found = squad.find(sp => mfPlayerMatches(sp, prev));
+		if (!found) continue;
+		if (xi.some(x => mfPlayerMatches(x, found))) continue;
+		if (mfIsInOpponentXi(found, team)) { skippedOpp++; continue; }
+		const wantCap = Boolean(prev.isCaptain || prev.is_captain == 1) && !hasCap;
+		if (wantCap) hasCap = true;
+		xi.push({
+			...found,
+			isCaptain: wantCap,
+			isViceCaptain: !wantCap && Boolean(prev.isViceCaptain || prev.is_vice_captain == 1),
+			isWicketKeeper: Boolean(prev.isWicketKeeper || prev.is_wicket_keeper == 1 || found.isWicketKeeper)
+		});
+	}
+	if (!hasCap && xi.length > 0) {
+		const defCap = xi.find(x => x.isCaptain) || xi[0];
+		defCap.isCaptain = true;
+		defCap.isViceCaptain = false;
+	}
+	if (xi.length === 0 && skippedOpp > 0) {
+		mfShowXiToast(`All ${skippedOpp} last-match player(s) are already in opponent XI`, '#DC2626');
+	} else if (skippedOpp > 0) {
+		mfShowXiToast(`Loaded ${xi.length} players from last match (${skippedOpp} skipped)`, '#B45309');
+	} else {
+		mfShowXiToast(`Loaded ${xi.length} players from last match`, '#146B4A');
+	}
+	mfSaveDraft();
+	mfRenderSquadList();
+}
+window.mfApplySameSquad = mfApplySameSquad;
+
+async function mfJumpToTeamSquad(target) {
+	const t = target === 'B' ? 'B' : 'A';
+	const teamName = document.getElementById(t === 'A' ? 'mf-team1' : 'mf-team2')?.value || '';
+	if (!teamName) {
+		mfGoToStep(2);
+		mfOpenTeamPicker(t);
+		return;
+	}
+	if (!mfLoadedTeams || mfLoadedTeams[t] !== teamName) {
+		try {
+			const sq = await mfLoadTeamSquad(teamName);
+			if (t === 'A') { mfSquadA = sq; }
+			else { mfSquadB = sq; }
+			mfLoadedTeams = { ...(mfLoadedTeams || {}), [t]: teamName };
+		} catch (_) {
+			mfShowXiToast(`Could not load squad for ${teamName}`, '#DC2626');
+			return;
+		}
+	}
+	mfCurrentSquadTeam = t;
+	mfGoToStep(3);
+}
+window.mfJumpToTeamSquad = mfJumpToTeamSquad;
 function mfSwitchSquadSubTab(tab) {
 	mfCurrentSquadSubTab = tab;
 	for (const key of ['squad','xi']) {
@@ -14724,6 +14847,14 @@ function mfRenderSquadList() {
 	document.getElementById('mf-xi-count-badge').textContent = xi.length;
 	list.replaceChildren();
 
+	const activeTeamName = mfLoadedTeams[mfCurrentSquadTeam] || document.getElementById(mfCurrentSquadTeam === 'A' ? 'mf-team1' : 'mf-team2')?.value || '';
+	const teamHist = mfGetTournamentPlayerHistory(activeTeamName);
+	const sameSquadBtn = document.getElementById('mf-same-squad-btn');
+	if (sameSquadBtn) {
+		const hasLast = Array.isArray(teamHist.lastXi) && teamHist.lastXi.length > 0;
+		sameSquadBtn.style.display = hasLast ? 'inline-flex' : 'none';
+	}
+
 	const fallbackUrl = typeof DEFAULT_AVATAR !== 'undefined' ? DEFAULT_AVATAR : 'assets/images/avatars/player-default.webp';
 
 	for (let i = 0; i < players.length; i++) {
@@ -14733,6 +14864,10 @@ function mfRenderSquadList() {
 		const inXi = Boolean(xiMatch);
 		const inOpp = !inXi && mfIsInOpponentXi(p, mfCurrentSquadTeam);
 		const targetRef = xiMatch || p;
+		const pk = mfNormalizePlayerIdentityKey(p);
+		const pToken = pk.id ? `id:${pk.id}` : (pk.mobile ? `mob:${pk.mobile}` : (pk.name ? `name:${pk.name}` : ''));
+		const matCount = pToken ? (teamHist.counts.get(pToken) || 0) : 0;
+		const inLastXi = (teamHist.lastXi || []).some(lp => mfPlayerMatches(lp, p));
 
 		const row = document.createElement('div');
 		row.className = 'player-list-item rounded-3 mb-2 shadow-sm border' + (inXi ? ' selected-player-card' : '');
@@ -14799,9 +14934,11 @@ function mfRenderSquadList() {
 		const subLine = document.createElement('div');
 		subLine.className = 'text-muted text-truncate';
 		subLine.style.fontSize = '11px';
+		const roleBase = p.role || p.cricket_role || (Array.isArray(p.style_tags) && p.style_tags[0]) || 'All Rounder';
+		const histCue = inLastXi ? 'Last XI' : (matCount > 0 ? `${matCount} Mat` : '');
 		subLine.textContent = inOpp
 			? `Already in ${oppName} XI`
-			: (p.role || p.cricket_role || (Array.isArray(p.style_tags) && p.style_tags[0]) || 'All Rounder');
+			: (histCue ? `${roleBase} · ${histCue}` : roleBase);
 
 		info.append(topLine, subLine);
 		row.append(info);
@@ -14907,6 +15044,24 @@ function mfRenderSquadList() {
 		allBtn.style.color = allPicked ? '#9F1239' : '#0F172A';
 		allBtn.style.borderColor = allPicked ? '#FDA4AF' : '#CBD5E1';
 	}
+
+	// Keep VS Team card & Step 3 footer Next label synced with live XI progress
+	const teamNameA = document.getElementById('mf-team1')?.value || '';
+	const teamNameB = document.getElementById('mf-team2')?.value || '';
+	if (mfCurrentSquadTeam === 'A' && teamNameA) mfApplyTeamCardUI('A', teamNameA);
+	if (mfCurrentSquadTeam === 'B' && teamNameB) mfApplyTeamCardUI('B', teamNameB);
+	if (mfCurrentStep === 3) {
+		const nextLbl = document.getElementById('mf-next-btn-label');
+		const otherSide = mfCurrentSquadTeam === 'A' ? 'B' : 'A';
+		const otherName = otherSide === 'A' ? teamNameA : teamNameB;
+		const otherXi = otherSide === 'A' ? mfPlayingXiA : mfPlayingXiB;
+		const otherReady = Boolean(otherName) && otherXi.length >= 2 && otherXi.some(x => x && x.isCaptain);
+		if (nextLbl) {
+			if (!otherName) nextLbl.textContent = `Done · Pick Team ${otherSide}`;
+			else if (!otherReady) nextLbl.textContent = `Done · ${otherSide} XI`;
+			else nextLbl.textContent = 'Next';
+		}
+	}
 }
 
 let mfNextStep = async () => {
@@ -14919,8 +15074,12 @@ let mfNextStep = async () => {
 	} else if (mfCurrentStep === 2) {
 		let team1 = document.getElementById("mf-team1") ? document.getElementById("mf-team1").value : "";
 		let team2 = document.getElementById("mf-team2") ? document.getElementById("mf-team2").value : "";
-		if (!team1 || !team2) {
-			alert("Please select both Team A and Team B.");
+		if (!team1) {
+			mfOpenTeamPicker('A');
+			return;
+		}
+		if (!team2) {
+			mfOpenTeamPicker('B');
 			return;
 		}
 		if (team1 === team2) {
@@ -14944,9 +15103,43 @@ let mfNextStep = async () => {
 		} finally {
 			button.disabled = false;
 		}
-		mfGoToStep(3);
+		const readyA = mfPlayingXiA.length >= 2 && mfPlayingXiA.some(p => p && p.isCaptain);
+		const readyB = mfPlayingXiB.length >= 2 && mfPlayingXiB.some(p => p && p.isCaptain);
+		if (readyA && readyB) {
+			if (!mfValidateStep3()) return;
+			mfGoToStep(4);
+		} else {
+			mfCurrentSquadTeam = readyA ? 'B' : 'A';
+			mfGoToStep(3);
+		}
 
 	} else if (mfCurrentStep === 3) {
+		const side = mfCurrentSquadTeam === 'B' ? 'B' : 'A';
+		const curName = mfLoadedTeams[side] || document.getElementById(side === 'A' ? 'mf-team1' : 'mf-team2')?.value || `Team ${side}`;
+		const curXi = side === 'A' ? mfPlayingXiA : mfPlayingXiB;
+		if (curXi.length < 2) {
+			mfSwitchSquadSubTab('squad');
+			mfShowXiToast(`Select at least 2 players for ${curName} (${curXi.length} selected)`, '#DC2626');
+			return;
+		}
+		if (!curXi.some(p => p && p.isCaptain)) {
+			mfSwitchSquadSubTab('squad');
+			mfShowXiToast(`Assign a Captain (C) for ${curName} before continuing`, '#DC2626');
+			return;
+		}
+		const otherSide = side === 'A' ? 'B' : 'A';
+		const otherName = document.getElementById(otherSide === 'A' ? 'mf-team1' : 'mf-team2')?.value || '';
+		const otherXi = otherSide === 'A' ? mfPlayingXiA : mfPlayingXiB;
+		const otherReady = Boolean(otherName) && otherXi.length >= 2 && otherXi.some(p => p && p.isCaptain);
+		if (!otherName) {
+			mfSaveDraft();
+			mfGoToStep(2);
+			return;
+		}
+		if (!otherReady) {
+			await mfJumpToTeamSquad(otherSide);
+			return;
+		}
 		if (!mfValidateStep3()) return;
 		mfGoToStep(4);
 	} else if (mfCurrentStep === 4) {
@@ -14961,6 +15154,11 @@ let mfNextStep = async () => {
 window.mfNextStep = mfNextStep;
 
 let mfPrevStep = () => {
+	const pickerBox = document.getElementById("mf-team-picker-box");
+	if (mfCurrentStep === 2 && pickerBox && pickerBox.style.display !== 'none') {
+		mfCloseTeamPicker();
+		return;
+	}
 	if (mfCurrentStep > 1) {
 		mfGoToStep(mfCurrentStep - 1);
 	}
@@ -15046,10 +15244,33 @@ window.mfSelectRound = mfSelectRound;
 let mfActiveTeamTab = 'tournament'; // 'tournament' | 'all'
 let mfPickerSearchQuery = '';
 
+function mfUpdateStep2Hint() {
+	const hintEl = document.getElementById("mf-step2-hint");
+	if (!hintEl) return;
+	const t1 = document.getElementById("mf-team1")?.value || '';
+	const t2 = document.getElementById("mf-team2")?.value || '';
+	const readyA = Boolean(t1) && mfPlayingXiA.length >= 2 && mfPlayingXiA.some(p => p && p.isCaptain);
+	const readyB = Boolean(t2) && mfPlayingXiB.length >= 2 && mfPlayingXiB.some(p => p && p.isCaptain);
+	if (!t1) {
+		hintEl.innerHTML = 'Tap <strong>Select Team A</strong> to choose a team and set its Playing XI.';
+	} else if (!readyA) {
+		hintEl.innerHTML = `<strong>${escapeText(t1)}</strong> selected — tap <strong>Pick XI</strong> to assign Captain &amp; players.`;
+	} else if (!t2) {
+		hintEl.innerHTML = `<strong>${escapeText(t1)}</strong> ready (${mfPlayingXiA.length} players)! Now tap <strong>Select Team B</strong>.`;
+	} else if (!readyB) {
+		hintEl.innerHTML = `<strong>${escapeText(t2)}</strong> selected — tap <strong>Pick XI</strong> to assign Captain &amp; players.`;
+	} else {
+		hintEl.innerHTML = `<span class="text-success fw-bold">Both Playing XIs verified!</span> Tap <strong>Next</strong> for Match Overview.`;
+	}
+}
+
 let mfOpenTeamPicker = (target) => {
 	mfActiveTeamTarget = target;
 	let titleEl = document.getElementById("mf-team-picker-title");
-	if (titleEl) titleEl.innerHTML = `<i class="fas fa-users text-secondary me-1.5"></i>Choose Team ${target}`;
+	if (titleEl) titleEl.textContent = `Select Team ${target}`;
+
+	let vsStage = document.getElementById("mf-step2-vs-stage");
+	if (vsStage) vsStage.style.display = 'none';
 
 	let pickerBox = document.getElementById("mf-team-picker-box");
 	if (pickerBox) pickerBox.style.display = 'block';
@@ -15065,6 +15286,9 @@ window.mfOpenTeamPicker = mfOpenTeamPicker;
 let mfCloseTeamPicker = () => {
 	let pickerBox = document.getElementById("mf-team-picker-box");
 	if (pickerBox) pickerBox.style.display = 'none';
+	let vsStage = document.getElementById("mf-step2-vs-stage");
+	if (vsStage) vsStage.style.display = 'block';
+	mfUpdateStep2Hint();
 };
 window.mfCloseTeamPicker = mfCloseTeamPicker;
 
@@ -15074,26 +15298,28 @@ let mfSwitchTeamPickerTab = (tab) => {
 	let allTabBtn = document.getElementById("mf-tab-btn-all");
 	if (tournTabBtn && allTabBtn) {
 		if (tab === 'tournament') {
-			tournTabBtn.style.background = '#fff';
-			tournTabBtn.style.color = '#198754';
-			tournTabBtn.style.boxShadow = '0 1px 2px rgba(0,0,0,0.08)';
-			tournTabBtn.className = "btn btn-sm w-50 rounded-pill fw-bold py-1 transition-all";
-
+			tournTabBtn.style.background = '#146B4A';
+			tournTabBtn.style.color = '#FFFFFF';
 			allTabBtn.style.background = 'transparent';
-			allTabBtn.style.color = '#6c757d';
-			allTabBtn.style.boxShadow = 'none';
-			allTabBtn.className = "btn btn-sm w-50 rounded-pill fw-bold py-1 text-muted transition-all";
+			allTabBtn.style.color = '#475569';
 		} else {
-			allTabBtn.style.background = '#fff';
-			allTabBtn.style.color = '#0d6efd';
-			allTabBtn.style.boxShadow = '0 1px 2px rgba(0,0,0,0.08)';
-			allTabBtn.className = "btn btn-sm w-50 rounded-pill fw-bold py-1 transition-all";
-
+			allTabBtn.style.background = '#146B4A';
+			allTabBtn.style.color = '#FFFFFF';
 			tournTabBtn.style.background = 'transparent';
-			tournTabBtn.style.color = '#6c757d';
-			tournTabBtn.style.boxShadow = 'none';
-			tournTabBtn.className = "btn btn-sm w-50 rounded-pill fw-bold py-1 text-muted transition-all";
+			tournTabBtn.style.color = '#475569';
 		}
+	}
+	if (tab === 'all' && (!tournAllTeamsCache || tournAllTeamsCache.length === 0)) {
+		const listEl = document.getElementById("mf-enrolled-teams-list");
+		if (listEl) listEl.innerHTML = '<div class="text-center py-4 text-muted small"><i class="fas fa-spinner fa-spin me-2 text-success"></i>Loading your teams...</div>';
+		fetch("app/api.php?action=list_teams")
+			.then(r => r.json())
+			.then(res => {
+				if (res && res.status === 'success') tournAllTeamsCache = res.data || [];
+				mfRenderTeamPickerList();
+			})
+			.catch(() => mfRenderTeamPickerList());
+		return;
 	}
 	mfRenderTeamPickerList();
 };
@@ -15107,45 +15333,93 @@ window.mfFilterPickerTeams = mfFilterPickerTeams;
 
 let mfRenderTeamPickerList = () => {
 	let tData = currentTournDetailsCache;
-	let enrolledTeams = ((tData && tData.teams) || []).filter(team => team.registration_status === 'approved');
+	let enrolledTeams = ((tData && tData.teams) || []).filter(team => team.registration_status === 'approved' || team.status === 'approved');
 	let completedFixtures = (tData && tData.fixtures) ? tData.fixtures : [];
 	let countEnrolledEl = document.getElementById("mf-enrolled-count");
-	if (countEnrolledEl) countEnrolledEl.innerText = enrolledTeams.length;
 	const opponent = document.getElementById(mfActiveTeamTarget === 'A' ? 'mf-team2' : 'mf-team1')?.value;
+	const oppLow = String(opponent || '').trim().toLowerCase();
 	let q = mfPickerSearchQuery;
-	let targetList = enrolledTeams.filter(team => {
+
+	let eligibleTournTeams = enrolledTeams.filter(team => {
 		const nm = String(team.name || team.team_name || '').trim();
-		if (opponent && nm.toLowerCase() === opponent.trim().toLowerCase()) return false;
+		return !(oppLow && nm.toLowerCase() === oppLow);
+	});
+	if (countEnrolledEl) countEnrolledEl.innerText = eligibleTournTeams.length;
+
+	let listEl = document.getElementById("mf-enrolled-teams-list");
+	if (!listEl) return;
+
+	if (mfActiveTeamTab === 'all') {
+		let loggedUser = {};
+		try { loggedUser = JSON.parse(localStorage.getItem("user") || "{}"); } catch (_) { }
+		const myUid = Number(loggedUser.id || 0);
+		const myNameLow = String(loggedUser.name || '').trim().toLowerCase();
+		const allList = (tournAllTeamsCache || []).filter(t => {
+			const nm = String(t.name || '').trim();
+			if (!nm || (oppLow && nm.toLowerCase() === oppLow)) return false;
+			if (q) {
+				const hay = `${nm} ${t.city || t.location || ''} ${t.captain || ''}`.toLowerCase();
+				if (!hay.includes(q)) return false;
+			}
+			return true;
+		}).slice().sort((a, b) => {
+			const aMine = (myUid > 0 && Number(a.created_by || 0) === myUid) || (myNameLow && String(a.captain || '').toLowerCase() === myNameLow) ? 1 : 0;
+			const bMine = (myUid > 0 && Number(b.created_by || 0) === myUid) || (myNameLow && String(b.captain || '').toLowerCase() === myNameLow) ? 1 : 0;
+			return bMine - aMine;
+		});
+		if (allList.length === 0) {
+			listEl.innerHTML = `<div class="text-center py-4 text-muted small">${q ? 'No teams matching "' + escapeText(q) + '"' : 'No registered teams found. Tap + Create above!'}</div>`;
+			return;
+		}
+		listEl.innerHTML = allList.map(tm => {
+			const id = Number(tm.id || 0);
+			const nm = tm.name || '';
+			const logo = window.isDefaultTeamLogo(tm.logo) ? '' : (tm.logo || '');
+			const enrolled = isTournamentTeamEnrolled(id, nm);
+			const meta = [tm.city || tm.location || '', tm.captain ? `Cap: ${tm.captain}` : ''].filter(Boolean).join(' · ') || 'Registered Team';
+			const actJs = enrolled
+				? `mfSelectTeam('${nm.replace(/'/g, "\\'")}', '${logo.replace(/'/g, "\\'")}')`
+				: `mfEnrollAndSelectTeam(${id}, '${nm.replace(/'/g, "\\'")}', '${logo.replace(/'/g, "\\'")}')`;
+			return `
+			<a href="javascript:void(0)" class="list-group-item list-group-item-action rounded-3 d-flex align-items-center justify-content-between p-2.5 border" style="border-color:#E2E8F0 !important;" onclick="${actJs}">
+				<div class="d-flex align-items-center" style="gap: 10px; min-width: 0; width: 100%;">
+					${window.renderTeamBadge(nm, logo, tm.color, 40, 'rounded-circle', 'border:1px solid #E2E8F0;flex-shrink:0;')}
+					<div style="min-width: 0; flex: 1;">
+						<div class="d-flex align-items-center justify-content-between gap-2">
+							<div class="fw-bold text-dark text-truncate" style="font-size:13.5px;">${escapeText(nm)}</div>
+							<span class="badge rounded-pill text-nowrap" style="background:${enrolled ? '#EAF3EE' : '#EFF6FF'};color:${enrolled ? '#146B4A' : '#1D4ED8'};border:1px solid ${enrolled ? '#A7F3D0' : '#BFDBFE'};font-size:10px;padding:3px 8px;flex-shrink:0;">${enrolled ? 'Select' : '+ Enroll & Pick'}</span>
+						</div>
+						<small class="text-muted text-truncate d-block" style="font-size: 11px;">${escapeText(meta)}</small>
+					</div>
+				</div>
+			</a>`;
+		}).join('');
+		return;
+	}
+
+	let targetList = eligibleTournTeams.filter(team => {
+		const nm = String(team.name || team.team_name || '').trim();
 		if (q) {
-			const hay = `${nm} ${team.city || ''} ${team.captain_name || ''}`.toLowerCase();
+			const hay = `${nm} ${team.city || team.location || ''} ${team.captain_name || team.captain || ''}`.toLowerCase();
 			if (!hay.includes(q)) return false;
 		}
 		return true;
 	});
 
-	let listEl = document.getElementById("mf-enrolled-teams-list");
-	if (!listEl) return;
-
 	if (!targetList || targetList.length === 0) {
 		listEl.innerHTML = `
 			<div class="text-center py-4 text-muted small">
 				<i class="fas fa-shield fa-2x mb-2 text-secondary opacity-50"></i><br>
-				${q ? 'No teams matching "' + escapeText(q) + '"' : 'No approved teams available'}
+				${q ? 'No teams matching "' + escapeText(q) + '"' : 'No remaining teams available'}
 			</div>`;
 		return;
 	}
-
-	let otherSelected = mfActiveTeamTarget === 'A'
-		? (document.getElementById("mf-team2") ? document.getElementById("mf-team2").value : "")
-		: (document.getElementById("mf-team1") ? document.getElementById("mf-team1").value : "");
 
 	let ptList = (currentTournDetailsCache && Array.isArray(currentTournDetailsCache.points_table)) ? currentTournDetailsCache.points_table : [];
 	let ptMap = {};
 	ptList.forEach((row, idx) => {
 		ptMap[String(row.team || '').trim().toLowerCase()] = { rank: idx + 1, played: Number(row.played || 0), points: Number(row.points || 0) };
 	});
-	let fmtKey = String(currentTournDetailsCache?.tournament?.format || '').toLowerCase();
-	let qualCut = fmtKey.includes('group') ? 2 : (ptList.length >= 6 ? 4 : (ptList.length >= 2 ? Math.min(2, ptList.length - 1) : 0));
 	if (mfActiveTeamTab === 'tournament' && ptList.length > 0) {
 		targetList = targetList.slice().sort((a, b) => {
 			let ra = ptMap[String(a.name || a.team_name || a || '').trim().toLowerCase()]?.rank || 999;
@@ -15153,12 +15427,12 @@ let mfRenderTeamPickerList = () => {
 			return ra - rb;
 		});
 	}
+
 	let html = "";
 	targetList.forEach(tm => {
 		let id = tm.id || tm.team_id || 0;
 		let name = tm.name || tm.team_name || tm;
 		let logo = window.isDefaultTeamLogo(tm.logo || tm.team_logo) ? '' : (tm.logo || tm.team_logo);
-		let isOtherSelected = (name.toLowerCase() === (otherSelected || '').toLowerCase());
 		let squadCount = (tm.players && Array.isArray(tm.players)) ? tm.players.length : (tm.players_count || tm.player_count || 0);
 		let normalizedTeamName = String(name || '').trim().toLowerCase();
 		let currentTargetSelection = mfActiveTeamTarget === 'A'
@@ -15173,21 +15447,19 @@ let mfRenderTeamPickerList = () => {
 		let teamBadgeHtml = '';
 		if (ptInfo && (ptInfo.played > 0 || playedCount > 0)) {
 			let mCnt = Math.max(ptInfo.played, playedCount);
-			let isQ = qualCut > 0 && ptInfo.rank <= qualCut && ptInfo.points > 0;
-			teamBadgeHtml = isQ
-				? `<span class="badge rounded-pill text-nowrap" style="background:#ECFDF5;color:#047857;border:1px solid #86EFAC;font-size:9.5px;padding:3px 7px;flex-shrink:0;">#${ptInfo.rank} · ${mCnt}M · ${ptInfo.points} Pts</span>`
-				: `<span class="badge rounded-pill text-nowrap" style="background:#F8FAFC;color:#475569;border:1px solid #CBD5E1;font-size:9.5px;padding:3px 7px;flex-shrink:0;">#${ptInfo.rank} · ${mCnt}M · ${ptInfo.points} Pts</span>`;
+			teamBadgeHtml = `<span class="badge rounded-pill text-nowrap" style="background:#EAF3EE;color:#146B4A;border:1px solid #A7F3D0;font-size:10px;padding:3px 8px;flex-shrink:0;">${mCnt}M · ${ptInfo.points} Pts</span>`;
 		} else if (playedCount > 0) {
-			teamBadgeHtml = `<span class="badge rounded-pill text-nowrap" style="background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;font-size:9.5px;padding:3px 7px;flex-shrink:0;">${playedCount}M Played</span>`;
+			teamBadgeHtml = `<span class="badge rounded-pill text-nowrap" style="background:#EAF3EE;color:#146B4A;border:1px solid #A7F3D0;font-size:10px;padding:3px 8px;flex-shrink:0;">${playedCount}M Played</span>`;
 		}
+		let capText = tm.captain_name || tm.captain || '';
 		let metaLine = [
-			tm.city || '',
-			tm.captain_name ? `Captain: ${tm.captain_name}` : '',
+			tm.city || tm.location || '',
+			capText ? `Cap: ${capText}` : '',
 			squadCount > 0 ? `Squad: ${squadCount}` : ''
 		].filter(Boolean).join(' · ') || 'Approved Tournament Team';
 
 		html += `
-		<a href="javascript:void(0)" class="list-group-item list-group-item-action rounded-3 d-flex align-items-center justify-content-between p-2.5 ${isOtherSelected ? 'disabled opacity-50' : ''}" style="${isSelectedForTarget ? 'background:#FFF1F2;border:1.5px solid #FDA4AF;' : 'border:1px solid #E2E8F0;'} ${isOtherSelected ? 'cursor:not-allowed;' : ''}" onclick="mfSelectTeamById(${id})">
+		<a href="javascript:void(0)" class="list-group-item list-group-item-action rounded-3 d-flex align-items-center justify-content-between p-2.5" style="${isSelectedForTarget ? 'background:#EAF3EE;border:1.5px solid #146B4A;' : 'border:1px solid #E2E8F0;'}" onclick="mfSelectTeamById(${id})">
 			<div class="d-flex align-items-center" style="gap: 10px; min-width: 0; width: 100%;">
 				${window.renderTeamBadge(name, logo, tm.color, 40, 'rounded-circle', 'border:1px solid #E2E8F0;flex-shrink:0;')}
 				<div style="min-width: 0; flex: 1;">
@@ -15197,6 +15469,7 @@ let mfRenderTeamPickerList = () => {
 					</div>
 					<small class="text-muted text-truncate d-block" style="font-size: 11px;">${escapeText(metaLine)}</small>
 				</div>
+				<i class="fas fa-chevron-right text-muted flex-shrink-0" style="font-size: 11px;"></i>
 			</div>
 		</a>`;
 	});
@@ -15205,9 +15478,46 @@ let mfRenderTeamPickerList = () => {
 };
 window.mfRenderTeamPickerList = mfRenderTeamPickerList;
 
+async function mfEnrollAndSelectTeam(teamId, teamName, teamLogo) {
+	if (!activeTournamentId) return;
+	let user = JSON.parse(localStorage.getItem("user") || '{}');
+	try {
+		const res = await fetch("app/api.php?action=manage_tournament_team", {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				tournament_id: activeTournamentId,
+				team_id: teamId,
+				sub_action: 'register',
+				group_name: 'Group A',
+				reg_status: 'approved',
+				user_id: user.id || 0
+			})
+		}).then(r => r.json());
+		if (res && res.status === 'success') {
+			if (currentTournDetailsCache && Array.isArray(currentTournDetailsCache.teams)) {
+				currentTournDetailsCache.teams.push({
+					id: teamId,
+					team_id: teamId,
+					name: teamName,
+					logo: !window.isDefaultTeamLogo(teamLogo) ? teamLogo : '',
+					registration_status: 'approved',
+					status: 'approved'
+				});
+			}
+			await mfSelectTeam(teamName, teamLogo);
+		} else {
+			mfShowXiToast((res && res.message) || 'Could not enroll team', '#DC2626');
+		}
+	} catch (_) {
+		mfShowXiToast('Network error enrolling team', '#DC2626');
+	}
+}
+window.mfEnrollAndSelectTeam = mfEnrollAndSelectTeam;
+
 let mfSelectTeamById = (teamId) => {
 	let tm = (currentTournDetailsCache?.teams || []).find(t =>
-		t.registration_status === 'approved' && (t.id == teamId || t.team_id == teamId));
+		(t.registration_status === 'approved' || t.status === 'approved') && (t.id == teamId || t.team_id == teamId));
 	if (!tm) return;
 	let teamName = tm.name || tm.team_name || tm;
 	let rawLogo = tm.logo || tm.team_logo || '';
@@ -15223,14 +15533,34 @@ function mfApplyTeamCardUI(target, teamName, logoUrl) {
 	const subEl = document.getElementById(target === 'A' ? 'mf-team-a-sub' : 'mf-team-b-sub');
 	const remBtn = document.getElementById(target === 'A' ? 'mf-team-a-remove-btn' : 'mf-team-b-remove-btn');
 
+	if (!logoUrl && teamName) {
+		const tm = (currentTournDetailsCache?.teams || []).find(t => String(t.name || t.team_name || '').trim().toLowerCase() === String(teamName).trim().toLowerCase());
+		const raw = tm ? (tm.logo || tm.team_logo || '') : '';
+		if (raw && !window.isDefaultTeamLogo(raw)) logoUrl = raw;
+	}
+
 	if (teamName) {
+		const xi = target === 'A' ? (mfPlayingXiA || []) : (mfPlayingXiB || []);
+		const cap = xi.find(p => p && p.isCaptain);
+		const isXiReady = xi.length >= 2 && Boolean(cap);
 		if (cardEl) cardEl.classList.add('has-team');
 		if (circleEl) {
 			circleEl.className = 'mb-2 d-flex align-items-center justify-content-center';
-			circleEl.innerHTML = window.renderTeamBadge(teamName, logoUrl, '', 54, 'rounded-circle', 'border:1px solid #E2E8F0;');
+			circleEl.innerHTML = window.renderTeamBadge(teamName, logoUrl, '', 52, 'rounded-circle', 'border:1px solid #E2E8F0;');
 		}
 		if (nameEl) nameEl.innerText = teamName;
-		if (subEl) subEl.innerHTML = '<span class="btn btn-sm btn-outline-danger rounded-pill px-3 py-0.5 fw-semibold" style="font-size:11px;">Change</span>';
+		if (subEl) {
+			const pillStyle = isXiReady
+				? 'background:#EAF3EE;color:#146B4A;border:1px solid #A7F3D0;'
+				: 'background:#FFF7ED;color:#C2410C;border:1px solid #FDBA74;';
+			const pillLabel = isXiReady ? `✓ Squad (${xi.length})` : (xi.length > 0 ? `Pick XI (${xi.length})` : 'Pick XI');
+			const subCaption = cap ? `C: ${escapeText(cap.name)}` : 'Tap pill for XI &amp; (C)';
+			subEl.innerHTML = `
+				<button type="button" class="btn btn-sm rounded-pill px-2.5 py-0.5 fw-bold mt-1" style="font-size:11px;${pillStyle}"
+					onclick="event.stopPropagation(); mfJumpToTeamSquad('${target}')" title="Edit Playing XI">${pillLabel}</button>
+				<div class="text-muted mt-1 text-truncate w-100" style="font-size:10.5px;">${subCaption}</div>
+			`;
+		}
 		if (remBtn) { remBtn.classList.remove('d-none'); remBtn.classList.add('d-flex'); }
 	} else {
 		if (cardEl) cardEl.classList.remove('has-team');
@@ -15239,12 +15569,13 @@ function mfApplyTeamCardUI(target, teamName, logoUrl) {
 			circleEl.innerHTML = '<i class="fa-solid fa-shield-halved"></i>';
 		}
 		if (nameEl) nameEl.innerText = target === 'A' ? 'Select Team A' : 'Select Team B';
-		if (subEl) subEl.innerText = 'Tap to choose';
+		if (subEl) subEl.innerText = 'Tap to pick & set XI';
 		if (remBtn) { remBtn.classList.remove('d-flex'); remBtn.classList.add('d-none'); }
 	}
 }
 
-let mfSelectTeam = (teamName, logoUrl) => {
+let _mfPickingSquadLock = false;
+let mfSelectTeam = async (teamName, logoUrl) => {
 	let target = mfActiveTeamTarget === 'B' ? 'B' : 'A';
 	let selectEl = document.getElementById(target === 'A' ? "mf-team1" : "mf-team2");
 	let prevVal = selectEl ? selectEl.value : '';
@@ -15266,6 +15597,23 @@ let mfSelectTeam = (teamName, logoUrl) => {
 	mfApplyTeamCardUI(target, teamName, logoUrl);
 	mfCloseTeamPicker();
 	if (!window._mfRestoringDraft && typeof mfSaveDraft === 'function') mfSaveDraft();
+
+	if (!window._mfRestoringDraft && !_mfPickingSquadLock) {
+		_mfPickingSquadLock = true;
+		try {
+			const sq = await mfLoadTeamSquad(teamName);
+			if (target === 'A') mfSquadA = sq;
+			else mfSquadB = sq;
+			mfLoadedTeams = { ...(mfLoadedTeams || {}), [target]: teamName };
+			mfCurrentSquadTeam = target;
+			if (typeof mfSaveDraft === 'function') mfSaveDraft();
+			mfGoToStep(3);
+		} catch (_) {
+			mfShowXiToast(`Could not load squad for ${teamName}`, '#DC2626');
+		} finally {
+			_mfPickingSquadLock = false;
+		}
+	}
 };
 window.mfSelectTeam = mfSelectTeam;
 
@@ -15277,6 +15625,7 @@ let mfClearSelectedTeam = (target) => {
 	if (t === 'A') { mfSquadA = []; mfPlayingXiA = []; }
 	else { mfSquadB = []; mfPlayingXiB = []; }
 	mfApplyTeamCardUI(t, '', '');
+	mfUpdateStep2Hint();
 
 	if (typeof mfRenderTeamPickerList === 'function') {
 		mfRenderTeamPickerList();

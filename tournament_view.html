@@ -875,7 +875,7 @@
         }
 
         #manualFixtureModal .team-select-card {
-            min-height: 148px;
+            min-height: 162px;
             border: 2px dashed #CBD5E1;
             border-radius: 16px;
             background: #FFFFFF;
@@ -888,6 +888,21 @@
             cursor: pointer;
             position: relative;
             transition: all 0.18s ease;
+        }
+
+        #manualFixtureModal #mf-enrolled-teams-list {
+            scrollbar-width: thin;
+            scrollbar-color: #CBD5E1 transparent;
+        }
+        #manualFixtureModal #mf-enrolled-teams-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        #manualFixtureModal #mf-enrolled-teams-list::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 99px;
+        }
+        #manualFixtureModal #mf-enrolled-teams-list::-webkit-scrollbar-track {
+            background: transparent;
         }
 
         #manualFixtureModal .team-select-card.has-team {
@@ -3092,120 +3107,100 @@ body:has(#tv-pane-overview:not(.d-none)) #cric-top-header{display:none!important
                 <!-- STEP 2: MATCH TEAMS (NORMAL WIZARD UX + TOURNAMENT RULES) -->
                 <!-- ═══════════════════════════════════════════════════════ -->
                 <div id="mf-view-step-2" style="display: none;">
-                    <div class="text-center mb-3">
-                        <h5 class="fw-bold mb-1 text-dark">Match Teams</h5>
-                        <p class="text-muted small mb-0">Select two approved tournament teams to compete</p>
-                    </div>
+                    <div id="mf-step2-vs-stage">
+                        <div class="text-center mb-3">
+                            <h5 class="fw-bold mb-1 text-dark">Match Teams &amp; Playing XI</h5>
+                            <p class="text-muted small mb-0">Select each team — Playing XI &amp; Captain saves right away</p>
+                        </div>
 
-                    <div class="row g-2 align-items-stretch position-relative mb-3">
-                        <div class="mf-wiz-vs-badge">VS</div>
-                        <div class="col-6">
-                            <div class="team-select-card" id="mf-team-a-card" onclick="mfOpenTeamPicker('A')">
-                                <button type="button" id="mf-team-a-remove-btn"
-                                    class="d-none position-absolute align-items-center justify-content-center p-0 border-0"
-                                    style="width: 22px; height: 22px; top: 8px; right: 8px; background: #EF4444; color: #fff; border-radius: 50%; z-index: 5; cursor: pointer;"
-                                    onclick="event.stopPropagation(); mfClearSelectedTeam('A');" title="Remove Team A">
-                                    <i class="fas fa-times" style="font-size: 10px;"></i>
-                                </button>
-                                <div id="mf-team-a-circle" class="fs-2 mb-2 text-muted">
-                                    <i class="fa-solid fa-shield-halved"></i>
+                        <div class="row g-2 align-items-stretch position-relative mb-3">
+                            <div class="mf-wiz-vs-badge">VS</div>
+                            <div class="col-6">
+                                <div class="team-select-card" id="mf-team-a-card" onclick="mfOpenTeamPicker('A')">
+                                    <button type="button" id="mf-team-a-remove-btn"
+                                        class="d-none position-absolute align-items-center justify-content-center p-0 border-0"
+                                        style="width: 22px; height: 22px; top: 8px; right: 8px; background: #EF4444; color: #fff; border-radius: 50%; z-index: 5; cursor: pointer;"
+                                        onclick="event.stopPropagation(); mfClearSelectedTeam('A');" title="Remove Team A">
+                                        <i class="fas fa-times" style="font-size: 10px;"></i>
+                                    </button>
+                                    <div id="mf-team-a-circle" class="fs-2 mb-2 text-muted">
+                                        <i class="fa-solid fa-shield-halved"></i>
+                                    </div>
+                                    <div class="fw-bold text-dark text-truncate w-100 px-1" id="mf-team-a-name" style="font-size: 13.5px;">Select Team A</div>
+                                    <div class="text-muted small mt-1" id="mf-team-a-sub" style="font-size: 11px;">Tap to pick &amp; set XI</div>
                                 </div>
-                                <div class="fw-bold text-dark text-truncate w-100 px-1" id="mf-team-a-name" style="font-size: 14px;">Select Team A</div>
-                                <div class="text-muted small mt-1" id="mf-team-a-sub" style="font-size: 11px;">Tap to choose</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="team-select-card" id="mf-team-b-card" onclick="mfOpenTeamPicker('B')">
+                                    <button type="button" id="mf-team-b-remove-btn"
+                                        class="d-none position-absolute align-items-center justify-content-center p-0 border-0"
+                                        style="width: 22px; height: 22px; top: 8px; right: 8px; background: #EF4444; color: #fff; border-radius: 50%; z-index: 5; cursor: pointer;"
+                                        onclick="event.stopPropagation(); mfClearSelectedTeam('B');" title="Remove Team B">
+                                        <i class="fas fa-times" style="font-size: 10px;"></i>
+                                    </button>
+                                    <div id="mf-team-b-circle" class="fs-2 mb-2 text-muted">
+                                        <i class="fa-solid fa-shield-halved"></i>
+                                    </div>
+                                    <div class="fw-bold text-dark text-truncate w-100 px-1" id="mf-team-b-name" style="font-size: 13.5px;">Select Team B</div>
+                                    <div class="text-muted small mt-1" id="mf-team-b-sub" style="font-size: 11px;">Tap to pick &amp; set XI</div>
+                                </div>
                             </div>
                         </div>
-                        <div class="col-6">
-                            <div class="team-select-card" id="mf-team-b-card" onclick="mfOpenTeamPicker('B')">
-                                <button type="button" id="mf-team-b-remove-btn"
-                                    class="d-none position-absolute align-items-center justify-content-center p-0 border-0"
-                                    style="width: 22px; height: 22px; top: 8px; right: 8px; background: #EF4444; color: #fff; border-radius: 50%; z-index: 5; cursor: pointer;"
-                                    onclick="event.stopPropagation(); mfClearSelectedTeam('B');" title="Remove Team B">
-                                    <i class="fas fa-times" style="font-size: 10px;"></i>
-                                </button>
-                                <div id="mf-team-b-circle" class="fs-2 mb-2 text-muted">
-                                    <i class="fa-solid fa-shield-halved"></i>
-                                </div>
-                                <div class="fw-bold text-dark text-truncate w-100 px-1" id="mf-team-b-name" style="font-size: 14px;">Select Team B</div>
-                                <div class="text-muted small mt-1" id="mf-team-b-sub" style="font-size: 11px;">Tap to choose</div>
-                            </div>
-                        </div>
-                    </div>
 
-                    <!-- Create / Enroll Team Card (Exact Normal Match Wizard Look) -->
-                    <div class="cric-card p-3 shadow-xs border bg-white mb-2" style="border-radius: 16px; cursor: pointer;"
-                        onclick="openCreateTeamFromTournamentModal()">
-                        <div class="d-flex align-items-center justify-content-between">
-                            <div class="d-flex align-items-center">
-                                <svg viewBox="0 0 64 64" width="40" height="40" class="me-3 flex-shrink-0" fill="none"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M12 10 L32 4 L52 10 C52 28, 44 48, 32 58 C20 48, 12 28, 12 10 Z" fill="#146B4A"
-                                        stroke="#146B4A" stroke-width="2.5" />
-                                    <path d="M16 13 L32 8 L48 13 C48 26, 41 43, 32 52 C23 43, 16 26, 16 13 Z" fill="none"
-                                        stroke="#FFFFFF" stroke-width="1.5" opacity="0.3" />
-                                    <path d="M24 38 L38 24 M28 38 L36 30" stroke="#F28C28" stroke-width="2.5" stroke-linecap="round" />
-                                    <path d="M38 38 L24 24 M34 38 L26 30" stroke="#F28C28" stroke-width="2.5" stroke-linecap="round" />
-                                    <circle cx="32" cy="31" r="3" fill="#FFFFFF" />
-                                </svg>
-                                <div>
-                                    <div class="fw-bold text-dark" style="font-size: 14px;">Create New Team</div>
-                                    <div class="text-muted small" style="font-size: 11px;">Register a new team for this tournament match</div>
-                                </div>
-                            </div>
-                            <i class="fas fa-chevron-right text-muted"></i>
+                        <div id="mf-step2-hint" class="bg-white border rounded-3 px-3 py-2.5 text-center text-muted" style="font-size: 11.5px; border-color: #E2E8F0 !important;">
+                            Tap <strong>Select Team A</strong> to choose a team and set its Playing XI.
                         </div>
                     </div>
 
-                    <!-- Team Picker Sheet (Normal Match "Select a team" Style + Tournament Rules) -->
-                    <div id="mf-team-picker-box" class="border rounded-4 p-3 bg-white shadow-sm mt-3"
+                    <!-- Full-Height 3-Tab Team Picker (Replaces VS cards when open — Zero Nested Boxes) -->
+                    <div id="mf-team-picker-box" class="bg-white rounded-4 border p-3 shadow-xs"
                         style="display: none;">
-                        <div class="d-flex align-items-start justify-content-between mb-2 pb-2 border-bottom">
-                            <div>
-                                <div class="text-danger fw-bold text-uppercase" style="font-size: 10px; letter-spacing: 0.6px;">TOURNAMENT TEAM</div>
-                                <h6 class="fw-bold text-dark mb-0" id="mf-team-picker-title">Select a team</h6>
-                                <small class="text-muted" style="font-size: 11px;">Choose an approved team for this tournament match.</small>
+                        <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom gap-2">
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                <button type="button" class="btn btn-sm btn-light border rounded-circle p-0 flex-shrink-0 d-inline-flex align-items-center justify-content-center"
+                                    style="width:30px;height:30px;" onclick="mfCloseTeamPicker()" title="Back to teams">
+                                    <i class="fas fa-arrow-left" style="font-size:12px;"></i>
+                                </button>
+                                <div class="min-w-0">
+                                    <h6 class="fw-bold text-dark mb-0 text-truncate" id="mf-team-picker-title" style="font-size: 14.5px;">Select Team A</h6>
+                                    <small class="text-muted d-block text-truncate" style="font-size: 11px;">Pick a team to open its Playing XI right away</small>
+                                </div>
                             </div>
                             <button type="button" class="btn btn-sm btn-light border rounded-circle p-0 flex-shrink-0"
-                                style="width:28px;height:28px;" onclick="mfCloseTeamPicker()"><i class="fas fa-xmark"
+                                style="width:28px;height:28px;" onclick="mfCloseTeamPicker()" aria-label="Close"><i class="fas fa-xmark"
                                     style="font-size:12px;"></i></button>
                         </div>
 
                         <!-- Search Box -->
-                        <div class="input-group input-group-sm mb-2 border rounded-pill overflow-hidden bg-light">
+                        <div class="input-group input-group-sm mb-2.5 border rounded-pill overflow-hidden bg-light">
                             <span class="input-group-text bg-transparent border-0 text-muted ps-3"><i class="fas fa-search"></i></span>
                             <input type="search" class="form-control border-0 bg-transparent pe-3" id="mf-team-picker-search"
-                                placeholder="Search teams, captains or locations" oninput="mfFilterPickerTeams(this.value)">
+                                placeholder="Search teams, captains or cities..." oninput="mfFilterPickerTeams(this.value)" style="font-size: 12.5px;">
                         </div>
 
-                        <!-- Category Tab -->
-                        <div class="d-flex gap-2 mb-2">
-                            <button type="button" class="btn btn-sm rounded-pill fw-bold px-3 py-1"
+                        <!-- 3 Clean Tabs: Tournament | My Teams | + Create -->
+                        <div class="d-grid gap-1 bg-light p-1 rounded-pill border mb-2.5" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+                            <button type="button" class="btn btn-sm rounded-pill fw-bold py-1.5 border-0 text-truncate"
                                 id="mf-tab-btn-tournament" onclick="mfSwitchTeamPickerTab('tournament')"
-                                style="font-size: 11px; background: #B91C1C; color: #FFFFFF;">
-                                APPROVED TEAMS (<span id="mf-enrolled-count">0</span>)
+                                style="font-size: 11px; background: #146B4A; color: #FFFFFF;">
+                                Tournament (<span id="mf-enrolled-count">0</span>)
                             </button>
-                            <button type="button" class="btn btn-sm rounded-pill fw-bold px-3 py-1 border bg-light text-dark"
-                                onclick="mfTriggerEnrollTab()" style="font-size: 11px;">
-                                ENROLL TEAM
+                            <button type="button" class="btn btn-sm rounded-pill fw-bold py-1.5 border-0 text-truncate"
+                                id="mf-tab-btn-all" onclick="mfSwitchTeamPickerTab('all')"
+                                style="font-size: 11px; background: transparent; color: #475569;">
+                                My Teams
+                            </button>
+                            <button type="button" class="btn btn-sm rounded-pill fw-bold py-1.5 border-0 text-truncate"
+                                id="mf-tab-btn-create" onclick="openCreateTeamFromTournamentModal()"
+                                style="font-size: 11px; background: transparent; color: #146B4A;">
+                                + Create
                             </button>
                         </div>
 
-                        <!-- Teams List Container -->
-                        <div class="d-flex flex-column gap-2 overflow-y-auto py-1" style="max-height: 235px;"
+                        <!-- Clean Scrolling Teams List -->
+                        <div class="d-flex flex-column gap-2 overflow-y-auto py-1" style="max-height: 360px;"
                             id="mf-enrolled-teams-list">
-                            <!-- Tournament teams rendered dynamically -->
-                        </div>
-
-                        <div class="d-flex gap-2 pt-2 mt-2 border-top">
-                            <button type="button"
-                                class="btn btn-outline-danger btn-sm rounded-pill flex-fill fw-bold py-1.5"
-                                style="font-size: 11.5px;" onclick="openCreateTeamFromTournamentModal()">
-                                Full Team Form
-                            </button>
-                            <button type="button"
-                                class="btn btn-light border btn-sm rounded-pill flex-fill fw-bold py-1.5"
-                                style="font-size: 11.5px;" onclick="mfCloseTeamPicker()">
-                                Back to Team Selection
-                            </button>
+                            <!-- Tournament / My Teams rendered dynamically -->
                         </div>
                     </div>
                 </div>
@@ -3261,19 +3256,27 @@ body:has(#tv-pane-overview:not(.d-none)) #cric-top-header{display:none!important
                             </div>
                             <span class="wiz-xi-pill" id="mf-xi-status-badge">0 / 11</span>
                         </div>
-                        <div class="d-flex align-items-center justify-content-end gap-2">
-                            <button type="button" id="mf-auto11-btn"
+                        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                            <button type="button" id="mf-same-squad-btn"
                                 class="btn btn-sm fw-bold rounded-pill"
-                                onclick="mfAutoSelectTop11()"
-                                style="font-size:11px;line-height:1.2;padding:5px 12px;background:#F8FAFC;color:#0F172A;border:1.5px solid #CBD5E1;white-space:nowrap;">
-                                Select All
+                                onclick="mfApplySameSquad()"
+                                style="font-size:11px;line-height:1.2;padding:5px 11px;background:#EAF3EE;color:#146B4A;border:1.5px solid #A7F3D0;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;">
+                                <i class="fas fa-rotate-left" style="font-size:10px;margin:0 !important;"></i><span>Same Squad</span>
                             </button>
-                            <button type="button"
-                                class="btn btn-sm fw-bold rounded-pill"
-                                onclick="mfOpenAddPlayerModal()"
-                                style="font-size:11px;line-height:1.2;padding:5px 12px;background:#146B4A;color:#FFFFFF;border:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;">
-                                <i class="fas fa-user-plus" style="margin:0 !important;"></i><span>Add Player</span>
-                            </button>
+                            <div class="d-flex align-items-center gap-1.5 ms-auto">
+                                <button type="button" id="mf-auto11-btn"
+                                    class="btn btn-sm fw-bold rounded-pill"
+                                    onclick="mfAutoSelectTop11()"
+                                    style="font-size:11px;line-height:1.2;padding:5px 12px;background:#F8FAFC;color:#0F172A;border:1.5px solid #CBD5E1;white-space:nowrap;">
+                                    Select All
+                                </button>
+                                <button type="button"
+                                    class="btn btn-sm fw-bold rounded-pill"
+                                    onclick="mfOpenAddPlayerModal()"
+                                    style="font-size:11px;line-height:1.2;padding:5px 12px;background:#146B4A;color:#FFFFFF;border:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;">
+                                    <i class="fas fa-user-plus" style="margin:0 !important;"></i><span>Add Player</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -3324,13 +3327,14 @@ body:has(#tv-pane-overview:not(.d-none)) #cric-top-header{display:none!important
                                 </div>
                                 <div class="fw-bold text-dark text-truncate" id="mf-summary-team-a"
                                     style="font-size: 13.5px;">Team A</div>
-                                <span class="badge bg-success-subtle text-success border rounded-pill mt-1"
-                                    style="font-size: 10px; padding: 2px 8px;" id="mf-summary-xi-a">11 Players</span>
+                                <button type="button" class="badge bg-success-subtle text-success border rounded-pill mt-1"
+                                    style="font-size: 10.5px; padding: 3px 9px; cursor: pointer;" id="mf-summary-xi-a"
+                                    onclick="mfJumpToTeamSquad('A')" title="Tap to edit Team A Playing XI">11 Players</button>
                             </div>
 
                             <!-- VS Badge -->
                             <div class="d-flex flex-column align-items-center justify-content-center flex-shrink-0"
-                                style="width: 38px; height: 38px; border-radius: 50%; background: #F1F5F9; border: 1.5px solid #CBD5E1; color: #475569; font-weight: 800; font-size: 12px; letter-spacing: 0.5px;">
+                                style="width: 34px; height: 34px; border-radius: 50%; background: #E21C28; color: #FFFFFF; font-weight: 800; font-size: 11px; letter-spacing: 0.5px;">
                                 VS
                             </div>
 
@@ -3343,8 +3347,9 @@ body:has(#tv-pane-overview:not(.d-none)) #cric-top-header{display:none!important
                                 </div>
                                 <div class="fw-bold text-dark text-truncate" id="mf-summary-team-b"
                                     style="font-size: 13.5px;">Team B</div>
-                                <span class="badge bg-primary-subtle text-primary border rounded-pill mt-1"
-                                    style="font-size: 10px; padding: 2px 8px;" id="mf-summary-xi-b">11 Players</span>
+                                <button type="button" class="badge bg-primary-subtle text-primary border rounded-pill mt-1"
+                                    style="font-size: 10.5px; padding: 3px 9px; cursor: pointer;" id="mf-summary-xi-b"
+                                    onclick="mfJumpToTeamSquad('B')" title="Tap to edit Team B Playing XI">11 Players</button>
                             </div>
                         </div>
                     </div>
