@@ -24125,6 +24125,9 @@ let routeInitialView = () => {
 	else if (v === "profile" && (pVal?.playerId || pVal?.playerName || tid)) { window._initialProfileTab = tab || null; viewCareerProfile(pVal?.playerId || tid || null, pVal?.playerName || ''); }
 	else if (v === "profile") { window._initialProfileTab = tab || null; loadProfile(pVal?.stats, pVal?.filters); }
 	else if (v === "create_match_wizard") view("create_match_wizard.html", () => { if (typeof initWizard === "function") initWizard(); });
+	else if (v === "openers" || v === "lineup_0" || v === "lineup_1") {
+		runningMatch();
+	}
 	else if (v === "play") {
 		const playId = parseInt(id || pVal || 0, 10);
 		if (playId > 0) loadAndResumeMatch(playId);

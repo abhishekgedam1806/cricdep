@@ -5,36 +5,465 @@
      ============================================================ -->
 
 <style>
-	/* Circular Text Badges for Roles */
+	/* Inline Role Text Badges (C, VC, WK) — match Normal Match & play.html */
 	.badge-role-circle {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 15px;
-		height: 15px;
-		border-radius: 50%;
-		font-size: 7.5px;
+		display: inline;
+		background: transparent !important;
+		width: auto !important;
+		height: auto !important;
+		border-radius: 0 !important;
+		box-shadow: none !important;
+		padding: 0 !important;
+		font-size: 0.9em !important;
 		font-weight: 800;
-		color: #fff;
-		margin-left: 4px;
+		line-height: 1;
+		color: #006837;
+		margin-left: 3px;
 		text-transform: uppercase;
-		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-		vertical-align: middle;
+		vertical-align: baseline;
+	}
+
+	.badge-role-circle::before {
+		content: '(';
+	}
+
+	.badge-role-circle::after {
+		content: ')';
 	}
 
 	.badge-role-circle.badge-c {
-		background: #1F2937;
-		/* Charcoal */
+		background: transparent !important;
+		color: #006837 !important;
 	}
 
 	.badge-role-circle.badge-vc {
-		background: #6B7280;
-		/* Gray */
+		background: transparent !important;
+		color: #475569 !important;
 	}
 
 	.badge-role-circle.badge-wk {
-		background: #16A34A;
-		/* Green */
+		background: transparent !important;
+		color: #15803D !important;
+	}
+
+	/* Opener & Opening Bowler Bottom Sheet — Matches Normal Live Match (#new-bowler-bs) */
+	#player-picker-sheet {
+		background: #F8FAFC;
+		border-radius: 22px 22px 0 0;
+		max-height: 92vh;
+		max-height: 92dvh;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+
+	#player-picker-sheet .cric-bs-handle {
+		flex-shrink: 0;
+		margin: 8px auto 0;
+	}
+
+	#player-picker-sheet .opk-header {
+		flex-shrink: 0;
+		display: grid;
+		grid-template-columns: 36px 1fr 36px;
+		align-items: center;
+		gap: 8px;
+		padding: 10px 14px 12px;
+		background: #FFFFFF;
+		border-bottom: 1px solid #EEF2F6;
+	}
+
+	#player-picker-sheet .opk-icon-btn {
+		width: 34px;
+		height: 34px;
+		border-radius: 999px;
+		border: 1px solid transparent;
+		background: transparent;
+		color: #006837;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 16px;
+		cursor: pointer;
+		padding: 0;
+		transition: background-color 0.15s ease, border-color 0.15s ease;
+	}
+
+	#player-picker-sheet .opk-icon-btn:hover {
+		background: #EAF3EE;
+	}
+
+	#player-picker-sheet .opk-close-btn {
+		border-color: #E2E8F0;
+		background: #F8FAFC;
+		color: #475569;
+		font-size: 14px;
+	}
+
+	#player-picker-sheet .opk-close-btn:hover {
+		background: #E2E8F0;
+		color: #0F172A;
+	}
+
+	#player-picker-sheet .opk-title-wrap {
+		text-align: center;
+		min-width: 0;
+	}
+
+	#player-picker-sheet .opk-title {
+		font-size: 17px;
+		font-weight: 800;
+		color: #0F172A;
+		margin: 0;
+		line-height: 1.2;
+		letter-spacing: -0.2px;
+	}
+
+	#player-picker-sheet .opk-sub {
+		font-size: 11.5px;
+		font-weight: 500;
+		color: #64748B;
+		margin: 2px 0 0;
+		line-height: 1.2;
+	}
+
+	#player-picker-sheet .opk-body {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+		-webkit-overflow-scrolling: touch;
+		padding: 12px 14px max(18px, env(safe-area-inset-bottom, 18px));
+	}
+
+	#player-picker-sheet .opk-search-box {
+		display: flex;
+		align-items: center;
+		background: #FFFFFF;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 12px;
+		padding: 4px 6px 4px 12px;
+		margin-bottom: 10px;
+	}
+
+	#player-picker-sheet .opk-search-box:focus-within {
+		border-color: #006837;
+	}
+
+	#player-picker-sheet .opk-search-icon {
+		color: #64748B;
+		font-size: 13.5px;
+		flex-shrink: 0;
+		margin-right: 8px;
+	}
+
+	#player-picker-sheet .opk-search-input {
+		flex: 1 1 auto;
+		min-width: 0;
+		border: none;
+		outline: none;
+		background: transparent;
+		font-size: 13px;
+		font-weight: 500;
+		color: #0F172A;
+		padding: 6px 6px 6px 0;
+	}
+
+	#player-picker-sheet .opk-search-input::placeholder {
+		color: #94A3B8;
+	}
+
+	#player-picker-sheet .opk-filter-btn {
+		width: 34px;
+		height: 30px;
+		border: none;
+		border-left: 1px solid #E2E8F0;
+		background: transparent;
+		color: #006837;
+		display: none;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+		flex-shrink: 0;
+		padding: 0;
+		font-size: 14px;
+	}
+
+	#player-picker-sheet .opk-filter-btn.is-visible {
+		display: inline-flex;
+	}
+
+	#player-picker-sheet .opk-filter-chips {
+		display: none;
+		gap: 6px;
+		flex-wrap: wrap;
+		margin: 0 0 10px;
+	}
+
+	#player-picker-sheet .opk-filter-chips.open {
+		display: flex;
+	}
+
+	#player-picker-sheet .opk-chip {
+		border: 1px solid #DBE4EE;
+		background: #FFFFFF;
+		color: #334155;
+		font-size: 11.5px;
+		font-weight: 700;
+		padding: 5px 12px;
+		border-radius: 999px;
+		cursor: pointer;
+		line-height: 1.1;
+	}
+
+	#player-picker-sheet .opk-chip.active {
+		background: #006837;
+		border-color: #006837;
+		color: #FFFFFF;
+	}
+
+	#player-picker-sheet .opk-meta-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		background: #FFFFFF;
+		border: 1px solid #E2E8F0;
+		border-radius: 12px;
+		padding: 8px 11px;
+		margin-bottom: 11px;
+		font-size: 11.5px;
+		color: #64748B;
+	}
+
+	#player-picker-sheet .opk-meta-bar strong {
+		color: #0F172A;
+		font-weight: 800;
+	}
+
+	#player-picker-sheet .opk-team-tag {
+		font-size: 11px;
+		font-weight: 700;
+		color: #146B4A;
+		background: #EAF3EE;
+		padding: 3px 9px;
+		border-radius: 999px;
+		white-space: nowrap;
+		max-width: 55%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	#player-picker-sheet .opk-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 9px;
+		padding: 0 0 12px;
+	}
+
+	@media (max-width: 420px) {
+		#player-picker-sheet .opk-card {
+			padding: 9px 7px 9px 8px;
+			gap: 7px;
+		}
+		#player-picker-sheet .opk-avatar {
+			width: 38px;
+			height: 38px;
+			flex-basis: 38px;
+		}
+		#player-picker-sheet .opk-name {
+			font-size: 12px;
+		}
+	}
+
+	@media (max-width: 359px) {
+		#player-picker-sheet .opk-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	#player-picker-sheet .opk-card {
+		display: flex;
+		align-items: center;
+		gap: 9px;
+		width: 100%;
+		min-width: 0;
+		text-align: left;
+		background: #FFFFFF;
+		border: 1.5px solid #E2E8F0;
+		border-radius: 13px;
+		padding: 10px 9px;
+		cursor: pointer;
+		transition: border-color 0.15s ease, background-color 0.15s ease;
+	}
+
+	#player-picker-sheet .opk-card:hover {
+		border-color: #006837;
+	}
+
+	#player-picker-sheet .opk-card.selected {
+		background: #EAF3EE;
+		border-color: #146B4A;
+	}
+
+	#player-picker-sheet .opk-card.disabled {
+		opacity: 0.48;
+		pointer-events: none;
+		background: #F8FAFC;
+	}
+
+	#player-picker-sheet .opk-avatar {
+		width: 42px;
+		height: 42px;
+		flex: 0 0 42px;
+		border-radius: 999px;
+		overflow: hidden;
+		background: #F1F5F9;
+		border: 1.5px solid #E2E8F0;
+	}
+
+	#player-picker-sheet .opk-card.selected .opk-avatar {
+		border-color: #146B4A;
+	}
+
+	#player-picker-sheet .opk-avatar img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+
+	#player-picker-sheet .opk-info {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	#player-picker-sheet .opk-name-row {
+		display: flex;
+		align-items: baseline;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	#player-picker-sheet .opk-name {
+		font-size: 12.5px;
+		font-weight: 800;
+		color: #0F172A;
+		margin: 0;
+		line-height: 1.2;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	#player-picker-sheet .opk-role-inline {
+		flex-shrink: 0;
+		font-size: 11px;
+		font-weight: 800;
+		white-space: nowrap;
+	}
+
+	#player-picker-sheet .opk-subrole {
+		font-size: 10.5px;
+		font-weight: 500;
+		color: #64748B;
+		margin: 2px 0 4px;
+		line-height: 1.15;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	#player-picker-sheet .opk-badge {
+		display: inline-flex;
+		align-items: center;
+		padding: 2px 8px;
+		border-radius: 999px;
+		font-size: 9.5px;
+		font-weight: 700;
+		line-height: 1.2;
+		white-space: nowrap;
+	}
+
+	#player-picker-sheet .opk-badge--fast { background: #F3E8FF; color: #7E22CE; }
+	#player-picker-sheet .opk-badge--medium-fast { background: #DBEAFE; color: #1D4ED8; }
+	#player-picker-sheet .opk-badge--medium { background: #E8F1FF; color: #2563EB; }
+	#player-picker-sheet .opk-badge--spin { background: #DCFCE7; color: #15803D; }
+	#player-picker-sheet .opk-badge--rhb { background: #EAF3EE; color: #146B4A; }
+	#player-picker-sheet .opk-badge--lhb { background: #FEF3C7; color: #B45309; }
+	#player-picker-sheet .opk-badge--neutral { background: #F1F5F9; color: #475569; }
+
+	#player-picker-sheet .opk-tail {
+		flex: 0 0 auto;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	#player-picker-sheet .opk-check {
+		width: 20px;
+		height: 20px;
+		border-radius: 999px;
+		background: #146B4A;
+		color: #FFFFFF;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 9.5px;
+	}
+
+	#player-picker-sheet .opk-arrow {
+		color: #94A3B8;
+		font-size: 11px;
+	}
+
+	#player-picker-sheet .opk-tip {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		background: #F0F7F4;
+		border: 1px solid #D1E7DD;
+		border-radius: 13px;
+		padding: 10px 12px;
+	}
+
+	#player-picker-sheet .opk-tip-icon {
+		width: 32px;
+		height: 32px;
+		flex: 0 0 32px;
+		border-radius: 999px;
+		background: #E1F1E8;
+		color: #006837;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 14px;
+	}
+
+	#player-picker-sheet .opk-tip-title {
+		font-size: 12px;
+		font-weight: 700;
+		color: #0F172A;
+		margin: 0;
+		line-height: 1.25;
+	}
+
+	#player-picker-sheet .opk-tip-sub {
+		font-size: 10.5px;
+		font-weight: 500;
+		color: #64748B;
+		margin: 2px 0 0;
+		line-height: 1.25;
+	}
+
+	#player-picker-sheet .opk-empty {
+		grid-column: 1 / -1;
+		text-align: center;
+		color: #64748B;
+		font-size: 13px;
+		padding: 22px 12px;
+		background: #FFFFFF;
+		border: 1px dashed #CBD5E1;
+		border-radius: 12px;
 	}
 </style>
 
@@ -49,12 +478,46 @@
 <div class="cric-bs-overlay" id="player-picker-overlay" onclick="closePlayerPicker()"></div>
 <div class="cric-bottom-sheet" id="player-picker-sheet">
 	<div class="cric-bs-handle"></div>
-	<div class="cric-bs-header">
-		<p class="cric-bs-title" id="player-picker-title">Select Player</p>
-		<button class="cric-bs-close" onclick="closePlayerPicker()"><i class="fas fa-times"></i></button>
+	<div class="opk-header">
+		<button type="button" class="opk-icon-btn" onclick="closePlayerPicker()" aria-label="Back">
+			<i class="fas fa-arrow-left"></i>
+		</button>
+		<div class="opk-title-wrap">
+			<p class="opk-title" id="player-picker-title">Select Player</p>
+			<p class="opk-sub" id="player-picker-sub">Choose a player from the Playing XI</p>
+		</div>
+		<button type="button" class="opk-icon-btn opk-close-btn" onclick="closePlayerPicker()" aria-label="Close">
+			<i class="fas fa-times"></i>
+		</button>
 	</div>
-	<div class="cric-bs-body">
-		<div class="player-picker-grid" id="player-picker-grid"></div>
+	<div class="opk-body">
+		<div class="opk-search-box">
+			<i class="fas fa-search opk-search-icon" aria-hidden="true"></i>
+			<input type="text" id="opk-search-input" class="opk-search-input" placeholder="Search player by name..."
+				oninput="renderPlayerPickerGrid()" autocomplete="off">
+			<button type="button" class="opk-filter-btn" id="opk-filter-toggle-btn" onclick="toggleOpkFilterChips()"
+				aria-label="Filter bowlers" style="display:none;">
+				<i class="fas fa-sliders"></i>
+			</button>
+		</div>
+		<div class="opk-filter-chips" id="opk-filter-chips">
+			<button type="button" class="opk-chip active" data-opkfilter="all" onclick="setOpkFilter('all')">All</button>
+			<button type="button" class="opk-chip" data-opkfilter="fast" onclick="setOpkFilter('fast')">Fast</button>
+			<button type="button" class="opk-chip" data-opkfilter="medium" onclick="setOpkFilter('medium')">Medium</button>
+			<button type="button" class="opk-chip" data-opkfilter="spin" onclick="setOpkFilter('spin')">Spin</button>
+		</div>
+		<div class="opk-meta-bar">
+			<span id="opk-meta-count"><strong>0</strong> players available</span>
+			<span class="opk-team-tag" id="opk-team-tag">Playing XI</span>
+		</div>
+		<div class="opk-grid" id="player-picker-grid"></div>
+		<div class="opk-tip">
+			<div class="opk-tip-icon" aria-hidden="true"><i class="fa-regular fa-lightbulb"></i></div>
+			<div style="min-width:0;">
+				<p class="opk-tip-title" id="opk-tip-title">Tap on a player card to select</p>
+				<p class="opk-tip-sub" id="opk-tip-sub">Role &amp; style preferences save automatically for future matches</p>
+			</div>
+		</div>
 	</div>
 </div>
 
@@ -473,83 +936,209 @@
 		if (_selectedBowler && bowlerEl) bowlerEl.value = _selectedBowler;
 	}
 
-	// ── Player Picker ──
-	function openPlayerPicker(context) {
-		_openerPickerContext = context;
+	// ── Player Picker (Normal Match Style) ──
+	var _opkFilter = 'all';
+
+	function _escOpkHtml(val) {
+		return String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+	}
+
+	function _getOpkBowlerBadgeMeta(styleText) {
+		const s = String(styleText || '').toLowerCase();
+		if (s.includes('off') || s.includes('leg') || s.includes('ortho') || s.includes('chinaman') || s.includes('spin')) {
+			return { label: 'Spin', cls: 'opk-badge--spin' };
+		}
+		if (s.includes('medium fast') || s.includes('fast medium')) {
+			return { label: 'Medium Fast', cls: 'opk-badge--medium-fast' };
+		}
+		if (s.includes('fast')) {
+			return { label: 'Fast', cls: 'opk-badge--fast' };
+		}
+		if (s.includes('medium')) {
+			return { label: 'Medium', cls: 'opk-badge--medium' };
+		}
+		return null;
+	}
+
+	function toggleOpkFilterChips() {
+		const chips = document.getElementById('opk-filter-chips');
+		if (chips) chips.classList.toggle('open');
+	}
+
+	function setOpkFilter(filter) {
+		_opkFilter = filter || 'all';
+		document.querySelectorAll('#opk-filter-chips .opk-chip').forEach(btn => {
+			btn.classList.toggle('active', btn.getAttribute('data-opkfilter') === _opkFilter);
+		});
+		renderPlayerPickerGrid();
+	}
+
+	function renderPlayerPickerGrid() {
+		let context = _openerPickerContext || 'striker';
 		let match = JSON.parse(localStorage.getItem("match") || '{}');
 		let t0 = (match.teams && match.teams[0] ? match.teams[0] : '').trim().toLowerCase();
 		let bTeam = (match.batting || '').trim().toLowerCase();
 		let track = (bTeam === t0) ? 0 : 1;
-		let players = context === 'bowler'
-			? (match.teamLineUp ? match.teamLineUp[1 - track] : [])
-			: (match.teamLineUp ? match.teamLineUp[track] : []);
-
+		let teamTrack = context === 'bowler' ? (1 - track) : track;
+		let players = (match.teamLineUp && match.teamLineUp[teamTrack]) ? match.teamLineUp[teamTrack] : [];
 		if ((!players || players.length === 0) && match.squads) {
-			players = context === 'bowler' ? match.squads[1 - track] : match.squads[track];
+			players = match.squads[teamTrack] || [];
 		}
 
-		let title = context === 'striker' ? '⚡ Select Striker'
-			: context === 'nonstriker' ? '🏃 Select Non-Striker'
-				: '🎯 Select Opening Bowler';
-		document.getElementById('player-picker-title').textContent = title;
+		let teamName = (context === 'bowler'
+			? (match.fielding || match.teams?.[teamTrack] || 'Fielding Team')
+			: (match.batting || match.teams?.[teamTrack] || 'Batting Team'));
+		let countEl = document.getElementById('opk-meta-count');
+		let teamTagEl = document.getElementById('opk-team-tag');
+		if (teamTagEl) teamTagEl.textContent = teamName;
+
+		let q = (document.getElementById('opk-search-input')?.value || '').trim().toLowerCase();
+		let filtered = (players || []).filter(p => {
+			if (!p || !p.name) return false;
+			let profile = getPlayerProfile(p.name);
+			let bowlType = profile.bowlingType || p.bowling_style || '';
+			if (context === 'bowler' && _opkFilter !== 'all') {
+				let bMeta = _getOpkBowlerBadgeMeta(bowlType || 'Right Arm Medium');
+				if (_opkFilter === 'fast' && bMeta?.cls !== 'opk-badge--fast' && bMeta?.cls !== 'opk-badge--medium-fast') return false;
+				if (_opkFilter === 'medium' && bMeta?.cls !== 'opk-badge--medium' && bMeta?.cls !== 'opk-badge--medium-fast') return false;
+				if (_opkFilter === 'spin' && bMeta?.cls !== 'opk-badge--spin') return false;
+			}
+			if (q) {
+				let haystack = `${p.name} ${p.role || ''} ${bowlType}`.toLowerCase();
+				if (!haystack.includes(q)) return false;
+			}
+			return true;
+		});
+
+		if (countEl) {
+			const unit = context === 'bowler' ? (filtered.length === 1 ? 'bowler' : 'bowlers') : (filtered.length === 1 ? 'batsman' : 'batsmen');
+			countEl.innerHTML = `<strong>${filtered.length}</strong> ${unit}`;
+		}
 
 		let grid = document.getElementById('player-picker-grid');
-		grid.innerHTML = '';
+		if (!grid) return;
 
-		if (!players || players.length === 0) {
-			grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--premium-muted);font-size:13px;padding:20px 0;">No players found.</p>';
-		} else {
-			players.forEach(p => {
-				let profile = getPlayerProfile(p.name);
-				let hand = profile.battingHand || 'RHB';
-				let bowlType = profile.bowlingType || '';
-				let isSelected = (context === 'striker' && _selectedStriker === p.name)
-					|| (context === 'nonstriker' && _selectedNonStriker === p.name)
-					|| (context === 'bowler' && _selectedBowler === p.name);
-				let isTakenInOtherSlot = (context === 'striker' && _selectedNonStriker === p.name)
-					|| (context === 'nonstriker' && _selectedStriker === p.name);
-				let takenLabel = context === 'striker' ? 'Non-Striker' : 'Striker';
-
-				// Render C, VC, WK badges in player picker
-				let roleBadges = "";
-				if (p.isCaptain) roleBadges += ' <span class="badge-role-circle badge-c">C</span>';
-				if (p.isViceCaptain) roleBadges += ' <span class="badge-role-circle badge-vc">VC</span>';
-				if (p.isWicketKeeper) roleBadges += ' <span class="badge-role-circle badge-wk">WK</span>';
-
-				let handBadge = context !== 'bowler'
-					? `<span class="player-pick-hand-badge ${hand === 'LHB' ? 'lhb-badge' : 'rhb-badge'}">${hand}</span>`
-					: (bowlType ? `<span class="player-pick-hand-badge raf-badge" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px;">${bowlType}</span>` : '');
-
-				let defaultOpenerImg = 'assets/images/avatars/player-default.webp';
-				let rawPickAvatar = (p.profile_image && p.profile_image.trim() !== '')
-					? p.profile_image
-					: ((profile && profile.profile_image)
-						? profile.profile_image
-						: ((typeof window.getUniquePlayerAvatar === 'function')
-							? window.getUniquePlayerAvatar(p.name, p.role || bowlType)
-							: defaultOpenerImg));
-				let pickAvatarSrc = (typeof window.cricResolvePlayerAvatar === 'function')
-					? window.cricResolvePlayerAvatar(rawPickAvatar, defaultOpenerImg)
-					: defaultOpenerImg;
-
-				let pickAvatar = `<img src="${pickAvatarSrc}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;" onerror="this.onerror=null;this.src='${defaultOpenerImg}';">`;
-
-				grid.innerHTML += `
-			<div class="player-pick-card ${isSelected ? 'selected' : ''}" ${isTakenInOtherSlot ? 'style="opacity:0.45;pointer-events:none;"' : `onclick="selectFromPicker('${p.name.replace(/'/g, "\\'")}')"`}>
-				<div class="player-pick-check"><i class="fas fa-check"></i></div>
-				<div class="player-pick-avatar">
-					${pickAvatar}
-				</div>
-				<p class="player-pick-name">${p.name}${roleBadges}</p>
-				<p class="player-pick-meta">${isTakenInOtherSlot ? takenLabel : (p.role || 'Player')}</p>
-				${handBadge}
-			</div>`;
-			});
+		if (!filtered.length) {
+			grid.innerHTML = `<div class="opk-empty">${(players && players.length) ? 'No matching players found.' : 'No players available.'}</div>`;
+			return;
 		}
+
+		let defaultOpenerImg = 'assets/images/avatars/player-default.webp';
+		grid.innerHTML = filtered.map(p => {
+			let profile = getPlayerProfile(p.name);
+			let hand = profile.battingHand || 'RHB';
+			let bowlType = profile.bowlingType || p.bowling_style || '';
+			let isSelected = (context === 'striker' && _selectedStriker === p.name)
+				|| (context === 'nonstriker' && _selectedNonStriker === p.name)
+				|| (context === 'bowler' && _selectedBowler === p.name);
+			let isTakenInOtherSlot = (context === 'striker' && _selectedNonStriker === p.name)
+				|| (context === 'nonstriker' && _selectedStriker === p.name);
+			let takenLabel = context === 'striker' ? 'Non-Striker' : 'Striker';
+
+			let roleBadges = '';
+			if (p.isCaptain) roleBadges += '<span class="badge-role-circle badge-c">C</span>';
+			if (p.isViceCaptain) roleBadges += '<span class="badge-role-circle badge-vc">VC</span>';
+			if (p.isWicketKeeper) roleBadges += '<span class="badge-role-circle badge-wk">WK</span>';
+
+			let pillHtml = '';
+			if (isTakenInOtherSlot) {
+				pillHtml = `<span class="opk-badge opk-badge--neutral">${_escOpkHtml(takenLabel)}</span>`;
+			} else if (context === 'bowler') {
+				let bMeta = _getOpkBowlerBadgeMeta(bowlType);
+				pillHtml = bMeta
+					? `<span class="opk-badge ${bMeta.cls}">${_escOpkHtml(bMeta.label)}</span>`
+					: `<span class="opk-badge opk-badge--neutral">${_escOpkHtml(p.role || 'Bowler')}</span>`;
+			} else {
+				pillHtml = `<span class="opk-badge ${hand === 'LHB' ? 'opk-badge--lhb' : 'opk-badge--rhb'}">${_escOpkHtml(hand)}</span>`;
+			}
+
+			let rawPickAvatar = (p.profile_image && p.profile_image.trim() !== '')
+				? p.profile_image
+				: ((profile && profile.profile_image)
+					? profile.profile_image
+					: ((typeof window.getUniquePlayerAvatar === 'function')
+						? window.getUniquePlayerAvatar(p.name, p.role || bowlType)
+						: defaultOpenerImg));
+			let pickAvatarSrc = (typeof window.cricResolvePlayerAvatar === 'function')
+				? window.cricResolvePlayerAvatar(rawPickAvatar, defaultOpenerImg)
+				: defaultOpenerImg;
+
+			let subText = isTakenInOtherSlot
+				? `Selected as ${takenLabel}`
+				: (context === 'bowler' ? (bowlType || p.role || 'All Rounder') : (p.role || 'Batsman'));
+
+			return `<button type="button" class="opk-card ${isSelected ? 'selected' : ''} ${isTakenInOtherSlot ? 'disabled' : ''}" data-picker-name="${_escOpkHtml(p.name)}">
+				<div class="opk-avatar">
+					<img src="${_escOpkHtml(pickAvatarSrc)}" alt="" onerror="this.onerror=null;this.src='${defaultOpenerImg}';">
+				</div>
+				<div class="opk-info">
+					<div class="opk-name-row">
+						<span class="opk-name">${_escOpkHtml(p.name)}</span>${roleBadges ? `<span class="opk-role-inline">${roleBadges}</span>` : ''}
+					</div>
+					<p class="opk-subrole">${_escOpkHtml(subText)}</p>
+					${pillHtml}
+				</div>
+				<span class="opk-tail" aria-hidden="true">
+					${isSelected ? '<span class="opk-check"><i class="fas fa-check"></i></span>' : '<i class="fas fa-chevron-right opk-arrow"></i>'}
+				</span>
+			</button>`;
+		}).join('');
+
+		grid.querySelectorAll('.opk-card[data-picker-name]:not(.disabled)').forEach(btn => {
+			btn.addEventListener('click', () => selectFromPicker(btn.getAttribute('data-picker-name')));
+		});
+	}
+
+	function openPlayerPicker(context) {
+		_openerPickerContext = context;
+		_opkFilter = 'all';
+
+		let searchInput = document.getElementById('opk-search-input');
+		if (searchInput) {
+			searchInput.value = '';
+			searchInput.placeholder = context === 'bowler' ? 'Search bowler by name...' : 'Search batsman by name...';
+		}
+		let filterToggle = document.getElementById('opk-filter-toggle-btn');
+		let filterChips = document.getElementById('opk-filter-chips');
+		if (filterToggle) {
+			const showBowlerFilter = context === 'bowler';
+			filterToggle.classList.toggle('d-none', !showBowlerFilter);
+			filterToggle.classList.toggle('is-visible', showBowlerFilter);
+			filterToggle.style.display = showBowlerFilter ? 'inline-flex' : 'none';
+		}
+		if (filterChips) filterChips.classList.remove('open');
+		document.querySelectorAll('#opk-filter-chips .opk-chip').forEach(btn => {
+			btn.classList.toggle('active', btn.getAttribute('data-opkfilter') === 'all');
+		});
+
+		let title = context === 'striker' ? 'Select Striker'
+			: context === 'nonstriker' ? 'Select Non-Striker'
+				: 'Select Opening Bowler';
+		let sub = context === 'striker' ? 'Choose the opening batsman taking strike'
+			: context === 'nonstriker' ? 'Choose the partner at non-striker end'
+				: 'Choose the bowler for the 1st over';
+		let tipTitle = context === 'bowler' ? 'Tap on a bowler card to select' : 'Tap on a batsman card to select';
+		let tipSub = context === 'bowler'
+			? 'Bowling pace or spin style saves automatically after selection'
+			: 'Right/Left batting hand saves automatically after selection';
+
+		document.getElementById('player-picker-title').textContent = title;
+		let subEl = document.getElementById('player-picker-sub');
+		if (subEl) subEl.textContent = sub;
+		let tipTitleEl = document.getElementById('opk-tip-title');
+		if (tipTitleEl) tipTitleEl.textContent = tipTitle;
+		let tipSubEl = document.getElementById('opk-tip-sub');
+		if (tipSubEl) tipSubEl.textContent = tipSub;
+
+		renderPlayerPickerGrid();
 
 		document.getElementById('player-picker-overlay').classList.add('open');
 		document.getElementById('player-picker-sheet').classList.add('open');
 	}
+
+	window.toggleOpkFilterChips = toggleOpkFilterChips;
+	window.setOpkFilter = setOpkFilter;
+	window.renderPlayerPickerGrid = renderPlayerPickerGrid;
 
 	function closePlayerPicker() {
 		document.getElementById('player-picker-overlay').classList.remove('open');
