@@ -14480,13 +14480,28 @@ function mfIsInOpponentXi(player, teamKey = mfCurrentSquadTeam) {
 function mfShowXiToast(message, bg = '#DC2626') {
 	const old = document.getElementById("mf-xi-toast");
 	if (old) old.remove();
+	if (window._mfXiToastTimer) {
+		clearTimeout(window._mfXiToastTimer);
+		window._mfXiToastTimer = null;
+	}
+	const isSuccess = String(bg || '').toLowerCase() === '#146b4a';
+	const iconCls = isSuccess ? 'fas fa-circle-check' : 'fas fa-triangle-exclamation';
+	const modalEl = document.getElementById('manualFixtureModal');
+	const modalBody = (modalEl && modalEl.classList.contains('show')) ? modalEl.querySelector('.modal-body') : null;
 	const toast = document.createElement("div");
 	toast.id = "mf-xi-toast";
-	toast.style.cssText = `position:fixed;top:14px;left:50%;transform:translateX(-50%);background:${bg};color:#fff;padding:10px 18px;border-radius:50px;font-weight:700;font-size:12px;z-index:1065;box-shadow:0 6px 24px rgba(0,0,0,0.28);max-width:92vw;text-align:center;display:flex;align-items:center;gap:8px;pointer-events:none;`;
-	toast.innerHTML = `<i class="fas fa-triangle-exclamation"></i><span></span>`;
-	toast.querySelector('span').textContent = String(message || '');
-	document.body.appendChild(toast);
-	setTimeout(() => { if (toast.parentNode) toast.remove(); }, 3400);
+	if (modalBody) {
+		toast.style.cssText = 'position:sticky;top:0;z-index:50;height:0;overflow:visible;pointer-events:none;width:100%;';
+		toast.innerHTML = `<div style="pointer-events:auto;display:flex;align-items:center;gap:9px;background:${bg};color:#fff;padding:10px 12px;border-radius:12px;font-weight:600;font-size:12px;line-height:1.35;box-shadow:0 10px 26px rgba(15,23,42,0.22);border:1px solid rgba(255,255,255,0.18);"><i class="${iconCls}" style="flex-shrink:0;font-size:14px;"></i><span class="mf-xi-toast-msg" style="flex:1;min-width:0;text-align:left;"></span><button type="button" onclick="document.getElementById('mf-xi-toast')?.remove()" aria-label="Dismiss" style="background:rgba(255,255,255,0.18);border:none;color:#fff;width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;cursor:pointer;line-height:1;">&times;</button></div>`;
+		toast.querySelector('.mf-xi-toast-msg').textContent = String(message || '');
+		modalBody.insertBefore(toast, modalBody.firstChild);
+	} else {
+		toast.style.cssText = `position:fixed;top:68px;left:50%;transform:translateX(-50%);background:${bg};color:#fff;padding:10px 14px;border-radius:12px;font-weight:600;font-size:12px;line-height:1.35;z-index:1065;box-shadow:0 10px 26px rgba(15,23,42,0.24);border:1px solid rgba(255,255,255,0.18);width:min(92vw,420px);display:flex;align-items:center;gap:9px;`;
+		toast.innerHTML = `<i class="${iconCls}" style="flex-shrink:0;font-size:14px;"></i><span class="mf-xi-toast-msg" style="flex:1;min-width:0;text-align:left;"></span><button type="button" onclick="document.getElementById('mf-xi-toast')?.remove()" aria-label="Dismiss" style="background:rgba(255,255,255,0.18);border:none;color:#fff;width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;cursor:pointer;line-height:1;">&times;</button>`;
+		toast.querySelector('.mf-xi-toast-msg').textContent = String(message || '');
+		document.body.appendChild(toast);
+	}
+	window._mfXiToastTimer = setTimeout(() => { if (toast.parentNode) toast.remove(); }, 3400);
 }
 
 async function mfLoadTeamSquad(name) {
@@ -15067,7 +15082,7 @@ function mfRenderSquadList() {
 let mfNextStep = async () => {
 	if (mfCurrentStep === 1) {
 		if (!mfSelectedRoundName) {
-			alert("Please select a competition round.");
+			mfShowXiToast("Please select a competition round.", '#B45309');
 			return;
 		}
 		mfGoToStep(2);
@@ -15083,7 +15098,7 @@ let mfNextStep = async () => {
 			return;
 		}
 		if (team1 === team2) {
-			alert("A team cannot play against itself. Please select two different teams.");
+			mfShowXiToast("A team cannot play against itself. Please select two different teams.", '#DC2626');
 			return;
 		}
 		const button = document.getElementById('mf-next-btn');
@@ -15098,7 +15113,7 @@ let mfNextStep = async () => {
 			mfLoadedTeams = {A:team1,B:team2};
 			mfSaveDraft();
 		} catch {
-			alert('Could not load team squads. Please try again.');
+			mfShowXiToast('Could not load team squads. Please try again.', '#DC2626');
 			return;
 		} finally {
 			button.disabled = false;
@@ -15145,7 +15160,7 @@ let mfNextStep = async () => {
 	} else if (mfCurrentStep === 4) {
 		let dtVal = document.getElementById("mf-datetime") ? document.getElementById("mf-datetime").value : "";
 		if (!dtVal) {
-			alert("Please choose a match date and time.");
+			mfShowXiToast("Please choose a match date and time.", '#B45309');
 			return;
 		}
 		mfGoToStep(5);
@@ -15662,13 +15677,13 @@ let openManualFixtureModal = (intent = 'start') => {
 	let tData = currentTournDetailsCache;
 	let finalDone = (tData && tData.fixtures) ? tData.fixtures.some(f => (f.stage === 'Final' || (f.round_name && f.round_name.toLowerCase().includes('final') && !f.round_name.toLowerCase().includes('semi') && !f.round_name.toLowerCase().includes('quarter'))) && f.status === 'completed') : false;
 	if (finalDone) {
-		alert("The Tournament Grand Final has already concluded (Completed). No additional fixtures can be scheduled.");
+		mfShowXiToast("The Tournament Grand Final has already concluded (Completed). No additional fixtures can be scheduled.", '#B45309');
 		return;
 	}
 
 	let teams = ((tData && tData.teams) || []).filter(team => team.registration_status === 'approved');
 	if (teams.length < 2) {
-		alert("At least 2 approved teams are required to schedule a fixture.");
+		mfShowXiToast("At least 2 approved teams are required to schedule a fixture.", '#B45309');
 		return;
 	}
 

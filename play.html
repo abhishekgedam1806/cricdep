@@ -3634,7 +3634,7 @@
       const lineup = match.teamLineUp[track] || [];
       const retiringName = rhSlot === 'nonstriker' ? match.nonStrikeBatsman : match.onStrikeBatsman;
       if (!retiringName || !rhReplacementName) {
-        alert('Please select a replacement batsman.');
+        if (typeof window.showPlayToast === 'function') window.showPlayToast('Please select a replacement batsman.', 'warning');
         return;
       }
 
@@ -7324,10 +7324,19 @@
   </div>
 </div>
 
+<!-- Live Toast Notification -->
+<div id="ph-toast" class="d-none" role="status" aria-live="polite"
+  style="position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:1270;width:min(92vw,420px);background:#0F172A;color:#FFFFFF;padding:10px 14px;border-radius:12px;font-weight:600;font-size:12.5px;line-height:1.35;box-shadow:0 10px 26px rgba(15,23,42,0.28);border:1px solid rgba(255,255,255,0.16);display:flex;align-items:center;gap:9px;">
+  <i id="ph-toast-icon" class="fas fa-circle-info" style="flex-shrink:0;font-size:14px;"></i>
+  <span id="ph-toast-msg" style="flex:1;min-width:0;text-align:left;"></span>
+  <button type="button" onclick="document.getElementById('ph-toast')?.classList.add('d-none')" aria-label="Dismiss"
+    style="background:rgba(255,255,255,0.18);border:none;color:#fff;width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;cursor:pointer;line-height:1;">&times;</button>
+</div>
+
 <!-- Generic Confirmation Modal -->
-<div class="modal fade" id="confirm-modal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="confirm-modal" tabindex="-1" aria-hidden="true" style="z-index:1260 !important;">
   <div class="modal-dialog modal-dialog-centered modal-sm">
-    <div class="modal-content border-0 rounded-4 shadow p-3 text-center">
+    <div class="modal-content border-0 rounded-4 shadow-lg p-3 text-center">
       <div class="modal-body p-2">
         <div id="cm-icon" class="d-flex justify-content-center mb-3">
           <div style="width: 54px; height: 54px;"
@@ -7338,7 +7347,7 @@
         <h5 class="fw-bold text-dark mb-2" id="cm-title">Confirm Action</h5>
         <p class="text-muted small mb-4 px-2" id="cm-desc">Are you sure you want to proceed?</p>
         <div class="d-flex gap-2">
-          <button type="button" class="btn btn-light w-50 rounded-pill fw-bold" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-light border w-50 rounded-pill fw-bold" id="cm-cancel-btn" data-bs-dismiss="modal">Cancel</button>
           <button type="button" class="btn btn-danger w-50 rounded-pill fw-bold" id="cm-confirm-btn">Confirm</button>
         </div>
       </div>
@@ -7420,11 +7429,11 @@
     }
 
     if (curOverList.length === 0) {
-      alert("No balls bowled in this over yet.");
+      if (typeof window.showPlayToast === 'function') window.showPlayToast("No balls bowled in this over yet.", "warning");
       return;
     }
 
-    if (confirm("Are you sure you want to end this over?")) {
+    const executeManualOverEnd = () => {
       if (typeof window.pushUndoState === 'function') window.pushUndoState();
       let overRuns = 0;
       curOverList.forEach(ball => {
@@ -7503,6 +7512,12 @@
           window.showSecondInningsModal(match, track, overRuns, curOverList);
         }
       }
+    };
+
+    if (typeof window.showConfirmModal === 'function') {
+      window.showConfirmModal('End Over Early?', 'Are you sure you want to end this over now?', executeManualOverEnd, true, { cancelText: 'Cancel', confirmText: 'End Over' });
+    } else if (confirm("Are you sure you want to end this over?")) {
+      executeManualOverEnd();
     }
   }
 
@@ -7970,12 +7985,19 @@
     document.getElementById('bowler-style-bs').classList.remove('open');
   }
 
-  function selectNBBowler(name) {
+  function selectNBBowler(name, bypassConsecutiveWarning = false) {
     let match = JSON.parse(localStorage.getItem('match') || '{}');
-    if (match.lastBowler === name) {
-      if (!confirm(`⚠️ Warning: ${name} bowled the last over. A bowler cannot bowl consecutive overs. Do you still want to select them?`)) {
-        return;
+    if (!bypassConsecutiveWarning && match.lastBowler === name) {
+      if (typeof window.showConfirmModal === 'function') {
+        window.showConfirmModal(
+          'Consecutive Over Warning',
+          `${name} bowled the last over. A bowler cannot bowl consecutive overs. Do you still want to select them?`,
+          () => selectNBBowler(name, true),
+          false,
+          { cancelText: 'Choose Another', confirmText: 'Select Anyway', keepSheetsOpen: true }
+        );
       }
+      return;
     }
 
     window._nbBowlerPlayer = name;
@@ -8040,7 +8062,7 @@
   function confirmNewBowler() {
     if (!window._nbBowlerPlayer) return;
     if (!window._nbBowlType) {
-      alert("Please select a bowling style first.");
+      if (typeof window.showPlayToast === 'function') window.showPlayToast("Please select a bowling style first.", "warning");
       return;
     }
     _saveProfile(window._nbBowlerPlayer, { bowlingType: window._nbBowlType });
@@ -8326,7 +8348,7 @@
       }).catch(console.error);
     } else {
       navigator.clipboard.writeText(window.location.href);
-      alert("Match link copied to clipboard!");
+      if (typeof window.showPlayToast === 'function') window.showPlayToast("Match link copied to clipboard!", "success");
     }
   }
 
@@ -8412,7 +8434,7 @@
     let match = JSON.parse(localStorage.getItem("match") || "{}");
     if (!match || !match.teams) return;
     if (match.runningInnings != 1) {
-      alert("DLS Revised Target can be set during the 2nd innings.");
+      if (typeof window.showPlayToast === 'function') window.showPlayToast("DLS Revised Target can be set during the 2nd innings.", "warning");
       return;
     }
     resetSimpleInputModal('number', 'e.g. 120');
@@ -8602,7 +8624,7 @@
     let bowlingTeam = match.teams[bowlTrack];
     let squad = (match.teamLineUp && match.teamLineUp[bowlTrack]) ? match.teamLineUp[bowlTrack] : [];
     if (squad.length === 0) {
-      alert("No players available in bowling team to set as keeper.");
+      if (typeof window.showPlayToast === 'function') window.showPlayToast("No players available in bowling team to set as keeper.", "warning");
       return;
     }
     document.getElementById('psm-title').innerHTML = '<i class="fas fa-hands-holding text-success me-2"></i>Change Wicket Keeper';
@@ -8648,7 +8670,7 @@
     if (match.nonStrikeBatsman) active.push({ name: match.nonStrikeBatsman, role: 'Non-Striker' });
 
     if (active.length === 0) {
-      alert("No active batsmen to replace.");
+      if (typeof window.showPlayToast === 'function') window.showPlayToast("No active batsmen to replace.", "warning");
       return;
     }
 
@@ -8682,7 +8704,7 @@
     }
 
     if (bench.length === 0 && subs.length === 0) {
-      alert("No bench or substitute players available to replace.");
+      if (typeof window.showPlayToast === 'function') window.showPlayToast("No bench or substitute players available to replace.", "warning");
       bootstrap.Modal.getInstance(document.getElementById('player-select-modal')).hide();
       return;
     }
@@ -8824,7 +8846,7 @@
     if (match.nonStrikeBatsman) active.push({ name: match.nonStrikeBatsman, role: 'Non-Striker' });
 
     if (active.length === 0) {
-      alert("No active batsmen on field.");
+      if (typeof window.showPlayToast === 'function') window.showPlayToast("No active batsmen on field.", "warning");
       return;
     }
 
@@ -8989,7 +9011,7 @@
     }
 
     if (subs.length === 0) {
-      alert("No substitute players available for this team.");
+      if (typeof window.showPlayToast === 'function') window.showPlayToast("No substitute players available for this team.", "warning");
       return;
     }
 
@@ -9102,8 +9124,32 @@
     }
   };
 
-  window.showConfirmModal = function (title, desc, confirmCallback, isDanger = true) {
-    if (typeof closeSettingsBS === 'function') closeSettingsBS();
+  window.showPlayToast = function (message, tone = 'info') {
+    const toast = document.getElementById('ph-toast');
+    const msgEl = document.getElementById('ph-toast-msg');
+    const iconEl = document.getElementById('ph-toast-icon');
+    if (!toast || !msgEl) return;
+    if (window._phToastTimer) {
+      clearTimeout(window._phToastTimer);
+      window._phToastTimer = null;
+    }
+    const palette = {
+      success: { bg: '#146B4A', icon: 'fas fa-circle-check' },
+      warning: { bg: '#B45309', icon: 'fas fa-triangle-exclamation' },
+      error: { bg: '#DC2626', icon: 'fas fa-triangle-exclamation' },
+      info: { bg: '#0F172A', icon: 'fas fa-circle-info' }
+    };
+    const cfg = palette[tone] || palette.info;
+    toast.style.background = cfg.bg;
+    if (iconEl) iconEl.className = cfg.icon;
+    msgEl.textContent = String(message || '');
+    toast.classList.remove('d-none');
+    window._phToastTimer = setTimeout(() => { toast.classList.add('d-none'); }, 3200);
+  };
+
+  window.showConfirmModal = function (title, desc, confirmCallback, isDanger = true, options = {}) {
+    const opts = (options && typeof options === 'object') ? options : {};
+    if (!opts.keepSheetsOpen && typeof closeSettingsBS === 'function') closeSettingsBS();
     let modalEl = document.getElementById('confirm-modal');
     if (!modalEl) {
       if (confirm(`${title}\n\n${desc}`)) {
@@ -9111,6 +9157,7 @@
       }
       return;
     }
+    modalEl.style.zIndex = '1260';
     let titleEl = document.getElementById('cm-title');
     if (titleEl) titleEl.textContent = title;
     let descEl = document.getElementById('cm-desc');
@@ -9118,18 +9165,30 @@
 
     let cmIcon = document.getElementById('cm-icon');
     let iconDiv = cmIcon ? cmIcon.firstElementChild : null;
+    let cancelBtn = document.getElementById('cm-cancel-btn');
     let btn = document.getElementById('cm-confirm-btn');
 
     if (iconDiv) {
       if (isDanger) {
-        iconDiv.className = "bg-danger bg-opacity-10 text-danger rounded-circle d-inline-flex align-items-center justify-content-center";
+        iconDiv.className = "rounded-circle d-inline-flex align-items-center justify-content-center";
+        iconDiv.style.backgroundColor = "rgba(220, 38, 38, 0.12)";
+        iconDiv.style.color = "#DC2626";
       } else {
-        iconDiv.className = "bg-warning bg-opacity-10 text-warning rounded-circle d-inline-flex align-items-center justify-content-center";
+        iconDiv.className = "rounded-circle d-inline-flex align-items-center justify-content-center";
+        iconDiv.style.backgroundColor = "rgba(217, 119, 6, 0.15)";
+        iconDiv.style.color = "#D97706";
       }
     }
 
+    if (cancelBtn) cancelBtn.textContent = opts.cancelText || 'Cancel';
+
     if (btn) {
-      btn.className = isDanger ? "btn btn-danger w-50 rounded-pill fw-bold" : "btn btn-warning w-50 rounded-pill fw-bold";
+      btn.textContent = opts.confirmText || 'Confirm';
+      btn.className = isDanger
+        ? "btn btn-danger w-50 rounded-pill fw-bold"
+        : "btn w-50 rounded-pill fw-bold text-white";
+      btn.style.backgroundColor = isDanger ? '' : '#D97706';
+      btn.style.borderColor = isDanger ? '' : '#D97706';
       btn.onclick = function () {
         let bsModal = bootstrap.Modal.getInstance(modalEl);
         if (bsModal) bsModal.hide();
@@ -9137,7 +9196,21 @@
       };
     }
 
-    new bootstrap.Modal(modalEl).show();
+    const inst = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const doShow = () => {
+      inst.show();
+      setTimeout(() => {
+        const backs = document.querySelectorAll('.modal-backdrop');
+        if (backs.length > 0) {
+          backs[backs.length - 1].style.zIndex = '1255';
+        }
+      }, 0);
+    };
+    if (inst._isTransitioning) {
+      modalEl.addEventListener('hidden.bs.modal', doShow, { once: true });
+    } else {
+      doShow();
+    }
   }
 
   function endInnings() {
@@ -9176,7 +9249,7 @@
         if (typeof loadScore === 'function') loadScore();
       }, false);
     } else {
-      alert("2nd innings is already in progress or the match has finished.");
+      if (typeof window.showPlayToast === 'function') window.showPlayToast("2nd innings is already in progress or the match has finished.", "warning");
     }
   }
   window.startNextInnings = startNextInnings;
@@ -9804,7 +9877,7 @@
     let match = {};
     try { match = JSON.parse(localStorage.getItem('match') || '{}'); } catch (e) { }
     if (!match || !Array.isArray(match.teams)) {
-      alert('Active match not found.');
+      if (typeof window.showPlayToast === 'function') window.showPlayToast('Active match not found.', 'error');
       return;
     }
     let batTrack = match.batting === match.teams[0] ? 0 : 1;
@@ -9826,7 +9899,7 @@
     } else if (typeof openManageSquadModal === 'function') {
       openManageSquadModal(teamId, teamName, teamId ? ('T' + teamId) : 'MATCH');
     } else {
-      alert('Add Player menu is unavailable.');
+      if (typeof window.showPlayToast === 'function') window.showPlayToast('Add Player menu is unavailable.', 'warning');
     }
   }
 
@@ -10093,8 +10166,8 @@
     var sName = document.getElementById("so-select-striker").value;
     var nsName = document.getElementById("so-select-nonstriker").value;
     var bwName = document.getElementById("so-select-bowler").value;
-    if (!sName || !nsName || !bwName) { alert("Please select Striker, Non-Striker and Bowler."); return; }
-    if (sName === nsName) { alert("Striker and Non-Striker cannot be the same player."); return; }
+    if (!sName || !nsName || !bwName) { if (typeof window.showPlayToast === 'function') window.showPlayToast("Please select Striker, Non-Striker and Bowler.", "warning"); return; }
+    if (sName === nsName) { if (typeof window.showPlayToast === 'function') window.showPlayToast("Striker and Non-Striker cannot be the same player.", "error"); return; }
 
     var cur = st.innings === 1 ? st.inn1 : st.inn2;
     cur.striker = sName;
@@ -10468,7 +10541,7 @@
   };
 
   window.cpsOpenAddPlayerModal = function (teamIdx) {
-    if (window._isSpectatorMode) { alert('Only scorer/organizer can add players.'); return; }
+    if (window._isSpectatorMode) { if (typeof window.showPlayToast === 'function') window.showPlayToast('Only scorer/organizer can add players.', 'warning'); return; }
     let match = JSON.parse(localStorage.getItem('match') || 'null');
     if (!match || !match.teams) return;
     let teamName = match.teams[teamIdx] || ('Team ' + (teamIdx + 1));
@@ -10502,19 +10575,19 @@
             sqEl._cpsRefreshHooked = true;
           }
         } else {
-          alert('Registered team not found for "' + teamName + '". Please register players in Teams section first.');
+          if (typeof window.showPlayToast === 'function') window.showPlayToast('Registered team not found for "' + teamName + '". Please register players in Teams section first.', 'warning');
         }
-      }).catch(() => alert('Could not load team details.'));
+      }).catch(() => { if (typeof window.showPlayToast === 'function') window.showPlayToast('Could not load team details.', 'error'); });
   };
 
   window.cpsAddSubToXi = function (subName, teamIdx) {
-    if (window._isSpectatorMode) { alert('Only scorer/organizer can change Playing XI.'); return; }
+    if (window._isSpectatorMode) { if (typeof window.showPlayToast === 'function') window.showPlayToast('Only scorer/organizer can change Playing XI.', 'warning'); return; }
     let match = JSON.parse(localStorage.getItem('match') || 'null');
     if (!match) return;
     let oppIdx = 1 - teamIdx;
     let low = String(subName || '').trim().toLowerCase();
     if ((match.teamLineUp?.[oppIdx] || []).some(p => p && String(p.name || '').trim().toLowerCase() === low)) {
-      alert(`Rule Violation: "${subName}" is already playing in ${match.teams[oppIdx]}! 1 player can only play for 1 team.`);
+      if (typeof window.showPlayToast === 'function') window.showPlayToast(`Rule Violation: "${subName}" is already playing in ${match.teams[oppIdx]}! 1 player can only play for 1 team.`, 'error');
       return;
     }
     if ((match.teamLineUp?.[teamIdx] || []).some(p => p && String(p.name || '').trim().toLowerCase() === low)) return;
@@ -11627,7 +11700,7 @@
         navigator.share({ title: 'CricketDep Scorer QR', text: shareText }).catch(() => { });
       } else if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(payload || dispId)
-          .then(() => alert(`Scorer code copied: ${payload || dispId}`))
+          .then(() => { if (typeof window.showPlayToast === 'function') window.showPlayToast(`Scorer code copied: ${payload || dispId}`, 'success'); })
           .catch(() => { });
       }
     };
@@ -11674,7 +11747,10 @@
         btn.style.cssText = 'background:#DC2626;color:#FFFFFF;font-size:10.5px;padding:5px 12px;border:none;white-space:nowrap;';
         btn.textContent = 'Handover';
         btn.onclick = () => {
-          if (confirm(`Handover live scoring to "${u.name}"?\n\nYou will lose live scoring rights immediately (1 active scorer rule).`)) {
+          const msg = `Handover live scoring to "${u.name}"? You will lose live scoring rights immediately (1 active scorer rule).`;
+          if (typeof window.showConfirmModal === 'function') {
+            window.showConfirmModal('Handover Live Scoring?', msg, () => window.applyMatchScorerChange({ target_user_id: Number(u.id) }, u.name), true, { keepSheetsOpen: true, confirmText: 'Handover' });
+          } else if (confirm(msg)) {
             window.applyMatchScorerChange({ target_user_id: Number(u.id) }, u.name);
           }
         };
@@ -11815,7 +11891,10 @@
               window.stopScorerQrScanner();
               const codeInput = document.getElementById('cs-code-input');
               if (codeInput) codeInput.value = raw;
-              if (confirm(`QR scanned: "${raw}"\n\nTransfer live scoring rights now?`)) {
+              const qrMsg = `QR scanned: "${raw}". Transfer live scoring rights now?`;
+              if (typeof window.showConfirmModal === 'function') {
+                window.showConfirmModal('Transfer Live Scoring?', qrMsg, () => window.applyMatchScorerChange({ target_identifier: raw }, raw), true, { keepSheetsOpen: true, confirmText: 'Transfer' });
+              } else if (confirm(qrMsg)) {
                 window.applyMatchScorerChange({ target_identifier: raw }, raw);
               }
               return;
@@ -11898,7 +11977,10 @@
     window.submitScorerCodeHandover = function () {
       const val = (document.getElementById('cs-code-input')?.value || '').trim();
       if (!val) { showCsMsg('Enter a registered mobile number, Player ID, or SCORER code.', true); return; }
-      if (confirm(`Transfer live scoring rights to "${val}"?\n\nOnly the new scorer will be able to score.`)) {
+      const hcMsg = `Transfer live scoring rights to "${val}"? Only the new scorer will be able to score.`;
+      if (typeof window.showConfirmModal === 'function') {
+        window.showConfirmModal('Transfer Live Scoring?', hcMsg, () => window.applyMatchScorerChange({ target_identifier: val }, val), true, { keepSheetsOpen: true, confirmText: 'Transfer' });
+      } else if (confirm(hcMsg)) {
         window.applyMatchScorerChange({ target_identifier: val }, val);
       }
     };
@@ -11909,7 +11991,7 @@
       try { match = JSON.parse(localStorage.getItem('match') || 'null'); } catch (e) { }
       const mid = parseInt(match?.dbMatchId || match?.id || 0, 10) || 0;
       if (!mid) {
-        alert('Please save/start the match first before changing the scorer.');
+        if (typeof window.showPlayToast === 'function') window.showPlayToast('Please save/start the match first before changing the scorer.', 'warning');
         return;
       }
       csCurrentMatchId = mid;
@@ -12081,11 +12163,11 @@
       const ovInp = document.getElementById('go-live-overlay-input');
       if (!ovInp || !ovInp.value) return;
       navigator.clipboard?.writeText(ovInp.value).then(() => {
-        alert('Overlay URL copied! Paste it as Browser/Web Overlay in OBS or PRISM Live.');
+        if (typeof window.showPlayToast === 'function') window.showPlayToast('Overlay URL copied! Paste it as Browser/Web Overlay in OBS or PRISM Live.', 'success');
       }).catch(() => {
         ovInp.select();
         document.execCommand('copy');
-        alert('Overlay URL copied!');
+        if (typeof window.showPlayToast === 'function') window.showPlayToast('Overlay URL copied!', 'success');
       });
     };
     window.saveLiveStreamUrl = async function (overrideVal) {
@@ -12096,7 +12178,7 @@
       const statusEl = document.getElementById('go-live-status');
       const url = overrideVal !== undefined ? String(overrideVal) : String(stInp?.value || '').trim();
       if (overrideVal !== undefined && stInp) stInp.value = '';
-      if (!id) { alert('Save/start the match first.'); return; }
+      if (!id) { if (typeof window.showPlayToast === 'function') window.showPlayToast('Save/start the match first.', 'warning'); return; }
       if (btn) btn.disabled = true;
       try {
         const r = await fetch('app/api.php?action=update_match_stream', {

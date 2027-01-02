@@ -1145,10 +1145,26 @@
 		document.getElementById('player-picker-sheet').classList.remove('open');
 	}
 
+	function showOpenerToast(message, bg = '#DC2626') {
+		let old = document.getElementById('openers-toast');
+		if (old) old.remove();
+		if (window._openersToastTimer) {
+			clearTimeout(window._openersToastTimer);
+			window._openersToastTimer = null;
+		}
+		let t = document.createElement('div');
+		t.id = 'openers-toast';
+		t.style.cssText = `position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:1270;background:${bg};color:#fff;padding:10px 14px;border-radius:12px;font-weight:600;font-size:12.5px;line-height:1.35;box-shadow:0 10px 26px rgba(15,23,42,0.28);border:1px solid rgba(255,255,255,0.18);width:min(92vw,420px);display:flex;align-items:center;gap:9px;`;
+		t.innerHTML = `<i class="fas fa-triangle-exclamation" style="flex-shrink:0;font-size:14px;"></i><span class="opk-toast-msg" style="flex:1;min-width:0;text-align:left;"></span><button type="button" onclick="document.getElementById('openers-toast')?.remove()" aria-label="Dismiss" style="background:rgba(255,255,255,0.18);border:none;color:#fff;width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;cursor:pointer;line-height:1;">&times;</button>`;
+		t.querySelector('.opk-toast-msg').textContent = String(message || '');
+		document.body.appendChild(t);
+		window._openersToastTimer = setTimeout(() => { if (t.parentNode) t.remove(); }, 3200);
+	}
+
 	function selectFromPicker(name) {
 		if ((_openerPickerContext === 'striker' && name === _selectedNonStriker)
 			|| (_openerPickerContext === 'nonstriker' && name === _selectedStriker)) {
-			alert('Striker and Non-Striker cannot be the same player.');
+			showOpenerToast('Striker and Non-Striker cannot be the same player.');
 			return;
 		}
 		closePlayerPicker();
