@@ -143,9 +143,9 @@ function normalizeSeriesPlayerRows($rows) {
             'role' => trim((string)($p['role'] ?? 'All Rounder')) ?: 'All Rounder',
             'profile_image' => trim((string)($p['profile_image'] ?? ($p['image'] ?? ''))),
             'isTemp' => !empty($p['isTemp']),
-            'isCaptain' => !empty($p['isCaptain']),
-            'isViceCaptain' => !empty($p['isViceCaptain']),
-            'isWicketKeeper' => !empty($p['isWicketKeeper'])
+            'isCaptain' => !empty($p['isCaptain']) || !empty($p['is_captain']),
+            'isViceCaptain' => !empty($p['isViceCaptain']) || !empty($p['is_vice_captain']),
+            'isWicketKeeper' => !empty($p['isWicketKeeper']) || !empty($p['is_wicket_keeper'])
         ];
     }
     return $out;
@@ -156,6 +156,7 @@ function buildSeriesLineupEntries($xiRows) {
     $lineup = [];
     foreach ($norm as $p) {
         $lineup[] = [
+            'id' => $p['id'],
             'player_id' => $p['id'],
             'name' => $p['name'],
             'role' => $p['role'],
@@ -3261,9 +3262,12 @@ switch ($action) {
             // 1. UPDATE PLAYERS STATS
             if (!$isSuperOverResolve && isset($data['teamLineUp']) && is_array($data['teamLineUp'])) {
                 foreach ($data['teamLineUp'] as $teamIdx => $team) {
+                    if (!is_array($team)) continue;
+                    $teamIdForLineup = (int)($teamIds[$teamIdx] ?? 0);
                     foreach ($team as $p) {
-                        if (!isset($p['player_id']) || empty($p['player_id'])) continue;
-                        $pid = (int)$p['player_id'];
+                        if (!is_array($p)) continue;
+                        $pid = cricResolveLineupPlayerId($pdo, $p, $teamIdForLineup);
+                        if ($pid <= 0) continue;
                         
                         // Batting stats
                         $bRuns = (int)($p['runScored'] ?? 0);
@@ -3271,7 +3275,7 @@ switch ($action) {
                         $bFours = (int)($p['fourHitted'] ?? 0);
                         $bSixes = (int)($p['sixHitted'] ?? 0);
                         $bInns = (isset($p['hasBatted']) && $p['hasBatted']) ? 1 : 0;
-                        $bNotOut = (isset($p['status']) && in_array(strtolower($p['status']), ['not out', 'playing'])) ? 1 : 0;
+                        $bNotOut = ($bInns > 0 && isset($p['status']) && in_array(strtolower(trim((string)$p['status'])), ['not out', 'playing'])) ? 1 : 0;
                         
                         // Bowling stats
                         $bwlBalls = (int)($p['ballBowled'] ?? 0);
@@ -3288,9 +3292,8 @@ switch ($action) {
                             }
                         }
                         
-                        // Update users table raw stats
-                        // BUG-014 FIX: bat_matches only incremented when batter actually batted ($bInns > 0)
-                        $batMatchIncrement = ($bInns > 0) ? 1 : 0;
+                        // Count match played for every Playing XI member (bowlers & non-batters included)
+                        $batMatchIncrement = 1;
                         $updateSql = "UPDATE users SET 
                             bat_matches = bat_matches + $batMatchIncrement,
                             bat_innings = bat_innings + ?,
@@ -3325,14 +3328,14 @@ switch ($action) {
                             $pdo->prepare("UPDATE users SET bat_fifties = bat_fifties + 1 WHERE id = ?")->execute([$pid]);
                         }
                         
-                        // Bowling best (Simple approximation: If wickets are more, or wickets equal but runs less)
+                        // Bowling best (higher wickets, or equal wickets with fewer runs)
                         $bestStmt = $pdo->prepare("SELECT bowl_best_w, bowl_best_r FROM users WHERE id = ?");
                         $bestStmt->execute([$pid]);
                         $best = $bestStmt->fetch(PDO::FETCH_ASSOC);
                         if ($best) {
                             $currW = (int)$best['bowl_best_w'];
                             $currR = (int)$best['bowl_best_r'];
-                            if ($bwlWkts > $currW || ($bwlWkts == $currW && $bwlRuns < $currR && $currR > 0)) {
+                            if ($bwlWkts > $currW || ($bwlWkts > 0 && $bwlWkts === $currW && $bwlRuns < $currR)) {
                                 $pdo->prepare("UPDATE users SET bowl_best_w = ?, bowl_best_r = ? WHERE id = ?")->execute([$bwlWkts, $bwlRuns, $pid]);
                             }
                         }
@@ -3595,6 +3598,11 @@ switch ($action) {
                 $isF = $pdo->prepare("SELECT COUNT(*) FROM user_followers WHERE follower_id = ? AND following_id = ?");
                 $isF->execute([$currentUserId, $player['id']]);
                 $player['is_following'] = ($isF->fetchColumn() > 0);
+            }
+
+            $reconciledStats = cricReconcilePlayerCareerFromMatches($pdo, (int)$player['id']);
+            if (is_array($reconciledStats)) {
+                $player = array_merge($player, $reconciledStats);
             }
 
             $player['style_tags'] = computePlayerStyleTags($player);
@@ -7541,8 +7549,8 @@ switch ($action) {
             $stage = trim($data['stage'] ?? 'League');
             $roundName = trim($data['round_name'] ?? 'Match');
             $overs = (int)($data['overs'] ?? 20);
-            $playingXiA = isset($data['playing_xi_a']) && is_array($data['playing_xi_a']) ? $data['playing_xi_a'] : [];
-            $playingXiB = isset($data['playing_xi_b']) && is_array($data['playing_xi_b']) ? $data['playing_xi_b'] : [];
+            $playingXiA = buildSeriesLineupEntries(isset($data['playing_xi_a']) && is_array($data['playing_xi_a']) ? $data['playing_xi_a'] : []);
+            $playingXiB = buildSeriesLineupEntries(isset($data['playing_xi_b']) && is_array($data['playing_xi_b']) ? $data['playing_xi_b'] : []);
             $tossWonBy = trim($data['toss_won_by'] ?? '');
             $tossDecision = trim($data['toss_decision'] ?? 'bat');
 
@@ -9959,12 +9967,15 @@ switch ($action) {
 
             // If match was already finalized, apply exact player stat deltas (new - old) so career stats stay accurate with zero double-count
             if ((int)($existing['is_finalized'] ?? 0) === 1) {
-                $collectStats = function ($mObj) {
+                $collectStats = function ($mObj) use ($pdo) {
                     $map = [];
-                    foreach (($mObj['teamLineUp'] ?? []) as $team) {
+                    $tIds = is_array($mObj['teamIds'] ?? null) ? $mObj['teamIds'] : [0, 0];
+                    foreach (($mObj['teamLineUp'] ?? []) as $tIdx => $team) {
                         if (!is_array($team)) continue;
+                        $tId = (int)($tIds[$tIdx] ?? 0);
                         foreach ($team as $p) {
-                            $pid = (int)($p['player_id'] ?? 0);
+                            if (!is_array($p)) continue;
+                            $pid = cricResolveLineupPlayerId($pdo, $p, $tId);
                             if ($pid <= 0) continue;
                             $map[$pid] = [
                                 'bat_runs' => (int)($p['runScored'] ?? 0),

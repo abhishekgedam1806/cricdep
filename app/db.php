@@ -1028,6 +1028,177 @@ try {
             }
         }
 
+        if (!function_exists('cricResolveLineupPlayerId')) {
+            /**
+             * Resolve a Playing XI player's user ID from player_id, id, or unambiguous approved team squad match.
+             */
+            function cricResolveLineupPlayerId($pdo, array $p, int $teamId = 0): int {
+                $rawId = $p['player_id'] ?? ($p['id'] ?? 0);
+                if (is_numeric($rawId) && (int)$rawId > 0) {
+                    return (int)$rawId;
+                }
+                $pName = trim((string)($p['name'] ?? ($p['playerName'] ?? '')));
+                if ($teamId > 0 && $pName !== '') {
+                    $st = $pdo->prepare("SELECT u.id FROM team_players tp JOIN users u ON u.id = tp.player_id WHERE tp.team_id = ? AND tp.status = 'approved' AND LOWER(TRIM(u.name)) = LOWER(?) LIMIT 2");
+                    $st->execute([$teamId, $pName]);
+                    $rows = $st->fetchAll(PDO::FETCH_COLUMN);
+                    if (count($rows) === 1) {
+                        return (int)$rows[0];
+                    }
+                }
+                return 0;
+            }
+        }
+
+        if (!function_exists('cricReconcilePlayerCareerFromMatches')) {
+            /**
+             * Backfill missing career stats (e.g. tournament matches stored with id or bowling-only matches) from completed matches.
+             */
+            function cricReconcilePlayerCareerFromMatches($pdo, int $pid): ?array {
+                if ($pid <= 0) return null;
+                $uSt = $pdo->prepare("SELECT id, bat_matches, bat_innings, bat_runs, bat_balls, bat_notouts, bat_highest, bat_hundreds, bat_fifties, bat_fours, bat_sixes, bowl_wickets, bowl_balls, bowl_runs, bowl_maidens, bowl_best_w, bowl_best_r, wins FROM users WHERE id = ? LIMIT 1");
+                $uSt->execute([$pid]);
+                $uRow = $uSt->fetch(PDO::FETCH_ASSOC);
+                if (!$uRow) return null;
+
+                $sum = [
+                    'bat_matches' => 0, 'bat_innings' => 0, 'bat_runs' => 0, 'bat_balls' => 0,
+                    'bat_notouts' => 0, 'bat_fours' => 0, 'bat_sixes' => 0, 'bat_highest' => 0,
+                    'bat_hundreds' => 0, 'bat_fifties' => 0,
+                    'bowl_wickets' => 0, 'bowl_balls' => 0, 'bowl_runs' => 0, 'bowl_maidens' => 0,
+                    'bowl_best_w' => 0, 'bowl_best_r' => 0, 'wins' => 0
+                ];
+
+                $teamIdByName = [];
+                $findTeamIdStmt = $pdo->prepare("SELECT id FROM teams WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1");
+                $mStmt = $pdo->query("SELECT id, team1, team2, winner, status, is_finalized, match_data FROM matches WHERE is_finalized = 1 OR status IN ('completed', 'finalized')");
+                while ($mRow = $mStmt->fetch(PDO::FETCH_ASSOC)) {
+                    $stLow = strtolower(trim((string)($mRow['status'] ?? '')));
+                    $wLow = strtolower(trim((string)($mRow['winner'] ?? '')));
+                    $data = json_decode((string)($mRow['match_data'] ?? ''), true);
+                    if (!is_array($data) || !is_array($data['teamLineUp'] ?? null)) continue;
+
+                    $verdict = trim((string)($data['verdict'] ?? ''));
+                    $vLow = strtolower($verdict);
+                    if (in_array($stLow, ['abandoned', 'cancelled', 'deleted'], true)
+                        || in_array($wLow, ['abandoned', 'cancelled', 'no result'], true)
+                        || preg_match('/\b(abandoned|cancelled|no result)\b/i', $verdict)) {
+                        continue;
+                    }
+
+                    $teams = is_array($data['teams'] ?? null) ? $data['teams'] : [$mRow['team1'] ?? '', $mRow['team2'] ?? ''];
+                    $teamIds = is_array($data['teamIds'] ?? null) ? $data['teamIds'] : [0, 0];
+                    $winnerName = trim((string)($mRow['winner'] ?: ($data['winner'] ?? '')));
+                    if ($winnerName === '' && ($wp = stripos($verdict, ' won')) !== false) {
+                        $winnerName = trim(substr($verdict, 0, $wp));
+                    } elseif ($winnerName === '' && strpos($vLow, 'tied') !== false) {
+                        $winnerName = 'tied';
+                    }
+
+                    foreach ($data['teamLineUp'] as $teamIdx => $teamArr) {
+                        if (!is_array($teamArr)) continue;
+                        $tId = (int)($teamIds[$teamIdx] ?? 0);
+                        $tName = trim((string)($teams[$teamIdx] ?? ''));
+                        if ($tId <= 0 && $tName !== '') {
+                            $tKey = strtolower($tName);
+                            if (!array_key_exists($tKey, $teamIdByName)) {
+                                $findTeamIdStmt->execute([$tName]);
+                                $teamIdByName[$tKey] = (int)$findTeamIdStmt->fetchColumn();
+                            }
+                            $tId = $teamIdByName[$tKey];
+                        }
+
+                        $foundInMatch = false;
+                        foreach ($teamArr as $p) {
+                            if (!is_array($p)) continue;
+                            if (cricResolveLineupPlayerId($pdo, $p, $tId) !== $pid) continue;
+
+                            $foundInMatch = true;
+                            $bRuns = (int)($p['runScored'] ?? 0);
+                            $bBalls = (int)($p['ballFaced'] ?? 0);
+                            $bInns = !empty($p['hasBatted']) ? 1 : 0;
+                            $bNotOut = ($bInns > 0 && isset($p['status']) && in_array(strtolower(trim((string)$p['status'])), ['not out', 'playing'], true)) ? 1 : 0;
+
+                            $bwlBalls = (int)($p['ballBowled'] ?? 0);
+                            $bwlRuns = (int)($p['runGiven'] ?? 0);
+                            $bwlWkts = (int)($p['wicketTaken'] ?? 0);
+                            $bwlMaidens = (int)($p['maidenGiven'] ?? ($p['maidenOver'] ?? 0));
+
+                            $sum['bat_matches'] += 1;
+                            $sum['bat_innings'] += $bInns;
+                            $sum['bat_runs'] += $bRuns;
+                            $sum['bat_balls'] += $bBalls;
+                            $sum['bat_notouts'] += $bNotOut;
+                            $sum['bat_fours'] += (int)($p['fourHitted'] ?? 0);
+                            $sum['bat_sixes'] += (int)($p['sixHitted'] ?? 0);
+                            if ($bRuns > $sum['bat_highest']) $sum['bat_highest'] = $bRuns;
+                            if ($bRuns >= 100) $sum['bat_hundreds'] += 1;
+                            elseif ($bRuns >= 50) $sum['bat_fifties'] += 1;
+
+                            $sum['bowl_wickets'] += $bwlWkts;
+                            $sum['bowl_balls'] += $bwlBalls;
+                            $sum['bowl_runs'] += $bwlRuns;
+                            $sum['bowl_maidens'] += $bwlMaidens;
+                            if ($bwlWkts > $sum['bowl_best_w'] || ($bwlWkts > 0 && $bwlWkts === $sum['bowl_best_w'] && $bwlRuns < $sum['bowl_best_r'])) {
+                                $sum['bowl_best_w'] = $bwlWkts;
+                                $sum['bowl_best_r'] = $bwlRuns;
+                            }
+                            if ($winnerName !== '' && strcasecmp($winnerName, 'tied') !== 0 && $tName !== '' && strcasecmp($winnerName, $tName) === 0) {
+                                $sum['wins'] += 1;
+                            }
+                            break;
+                        }
+                        if ($foundInMatch) break;
+                    }
+                }
+
+                $needsSync = ($sum['bat_matches'] > (int)$uRow['bat_matches'])
+                    || ($sum['bat_innings'] > (int)$uRow['bat_innings'])
+                    || ($sum['bat_runs'] > (int)$uRow['bat_runs'])
+                    || ($sum['bat_highest'] > (int)$uRow['bat_highest'])
+                    || ($sum['bowl_wickets'] > (int)$uRow['bowl_wickets'])
+                    || ($sum['bowl_balls'] > (int)$uRow['bowl_balls'])
+                    || ($sum['bowl_runs'] > (int)$uRow['bowl_runs'])
+                    || ($sum['wins'] > (int)$uRow['wins'])
+                    || ($sum['bowl_best_w'] > (int)$uRow['bowl_best_w'])
+                    || ($sum['bowl_best_w'] > 0 && $sum['bowl_best_w'] === (int)$uRow['bowl_best_w'] && $sum['bowl_best_r'] < (int)$uRow['bowl_best_r']);
+
+                if (!$needsSync) return null;
+
+                $merged = [];
+                foreach (['bat_matches','bat_innings','bat_runs','bat_balls','bat_notouts','bat_highest','bat_hundreds','bat_fifties','bat_fours','bat_sixes','bowl_wickets','bowl_balls','bowl_runs','bowl_maidens','wins'] as $col) {
+                    $merged[$col] = max((int)$uRow[$col], $sum[$col]);
+                }
+                $currBestW = (int)$uRow['bowl_best_w'];
+                $currBestR = (int)$uRow['bowl_best_r'];
+                if ($sum['bowl_best_w'] > $currBestW || ($sum['bowl_best_w'] > 0 && $sum['bowl_best_w'] === $currBestW && $sum['bowl_best_r'] < $currBestR)) {
+                    $merged['bowl_best_w'] = $sum['bowl_best_w'];
+                    $merged['bowl_best_r'] = $sum['bowl_best_r'];
+                } else {
+                    $merged['bowl_best_w'] = $currBestW;
+                    $merged['bowl_best_r'] = $currBestR;
+                }
+
+                $up = $pdo->prepare("UPDATE users SET
+                    bat_matches = ?, bat_innings = ?, bat_runs = ?, bat_balls = ?, bat_notouts = ?,
+                    bat_highest = ?, bat_hundreds = ?, bat_fifties = ?, bat_fours = ?, bat_sixes = ?,
+                    bowl_wickets = ?, bowl_balls = ?, bowl_runs = ?, bowl_maidens = ?,
+                    bowl_best_w = ?, bowl_best_r = ?, wins = ?
+                    WHERE id = ?");
+                $up->execute([
+                    $merged['bat_matches'], $merged['bat_innings'], $merged['bat_runs'], $merged['bat_balls'], $merged['bat_notouts'],
+                    $merged['bat_highest'], $merged['bat_hundreds'], $merged['bat_fifties'], $merged['bat_fours'], $merged['bat_sixes'],
+                    $merged['bowl_wickets'], $merged['bowl_balls'], $merged['bowl_runs'], $merged['bowl_maidens'],
+                    $merged['bowl_best_w'], $merged['bowl_best_r'], $merged['wins'], $pid
+                ]);
+                cricRecalcPlayerDerivedStats($pdo, $pid);
+
+                $refQ = $pdo->prepare("SELECT bat_matches, bat_innings, bat_runs, bat_balls, bat_notouts, bat_highest, bat_hundreds, bat_fifties, bat_fours, bat_sixes, bowl_wickets, bowl_balls, bowl_runs, bowl_maidens, bowl_best_w, bowl_best_r, wins, strike_rate, economy, batting_average, bowling_average, mvp_points, win_percentage FROM users WHERE id = ? LIMIT 1");
+                $refQ->execute([$pid]);
+                return $refQ->fetch(PDO::FETCH_ASSOC) ?: $merged;
+            }
+        }
+
         if (!function_exists('cricAdjustMatchStats')) {
             /**
              * Adjust accumulated global player & team career stats by -1 (delete rollback) or +1 (restore re-apply).
@@ -1065,20 +1236,23 @@ try {
                         wins = GREATEST(0, wins + ?)
                         WHERE id = ?");
 
+                    $teamIds = is_array($data['teamIds'] ?? null) ? $data['teamIds'] : [0, 0];
                     foreach ($data['teamLineUp'] as $teamIdx => $teamArr) {
                         if (!is_array($teamArr)) continue;
+                        $playerTeamId = (int)($teamIds[$teamIdx] ?? 0);
                         $playerTeamName = trim((string)($teams[$teamIdx] ?? ''));
                         $isWinForPlayer = ($winner !== '' && strcasecmp($winner, 'tied') !== 0 && strcasecmp($winner, $playerTeamName) === 0) ? 1 : 0;
 
                         foreach ($teamArr as $p) {
-                            $pid = (int)($p['player_id'] ?? 0);
+                            if (!is_array($p)) continue;
+                            $pid = cricResolveLineupPlayerId($pdo, $p, $playerTeamId);
                             if ($pid <= 0) continue;
                             $bRuns = (int)($p['runScored'] ?? 0);
                             $bBalls = (int)($p['ballFaced'] ?? 0);
                             $bFours = (int)($p['fourHitted'] ?? 0);
                             $bSixes = (int)($p['sixHitted'] ?? 0);
                             $bInns = (!empty($p['hasBatted'])) ? 1 : 0;
-                            $bNotOut = (isset($p['status']) && in_array(strtolower((string)$p['status']), ['not out', 'playing'], true)) ? 1 : 0;
+                            $bNotOut = ($bInns > 0 && isset($p['status']) && in_array(strtolower((string)$p['status']), ['not out', 'playing'], true)) ? 1 : 0;
                             $bHundreds = $bRuns >= 100 ? 1 : 0;
                             $bFifties = ($bRuns >= 50 && $bRuns < 100) ? 1 : 0;
 
@@ -1088,7 +1262,7 @@ try {
                             $bwlMaidens = (int)($p['maidenGiven'] ?? ($p['maidenOver'] ?? 0));
 
                             $stUserAdj->execute([
-                                $sign * ($bInns > 0 ? 1 : 0), $sign * $bInns, $sign * $bRuns, $sign * $bBalls, $sign * $bNotOut,
+                                $sign * 1, $sign * $bInns, $sign * $bRuns, $sign * $bBalls, $sign * $bNotOut,
                                 $sign * $bFours, $sign * $bSixes, $sign * $bHundreds, $sign * $bFifties,
                                 $sign * $bwlWkts, $sign * $bwlBalls, $sign * $bwlRuns, $sign * $bwlMaidens,
                                 $sign * $isWinForPlayer, $pid
