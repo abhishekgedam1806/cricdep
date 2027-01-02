@@ -7761,33 +7761,58 @@ switch ($action) {
                 exit();
             }
 
-            // Check permissions (server session)
-            requireTournamentOwnerOrAdmin($pdo, $tournament_id, 'Forbidden: Only tournament organizers and administrators can delete fixtures.');
+            $stmtFullF = $pdo->prepare("SELECT * FROM matches WHERE id = ? LIMIT 1");
+            $stmtFullF->execute([$match_id]);
+            $fullFixRow = $stmtFullF->fetch(PDO::FETCH_ASSOC);
+            if (!$fullFixRow) {
+                echo json_encode(["status" => "error", "message" => "Match or fixture not found."]);
+                exit();
+            }
 
-            // Check match status - never delete completed matches (historical protection)
-            $stmt = $pdo->prepare("SELECT status FROM matches WHERE id = ?");
-            $stmt->execute([$match_id]);
-            $status = $stmt->fetchColumn();
-            if ($status === 'completed' || $status === 'running') {
-                echo json_encode(["status" => "error", "message" => "Historical Data Protection: Live or completed matches cannot be deleted."]);
+            $rowTournId = (int)($fullFixRow['tournament_id'] ?? 0);
+            if ($tournament_id <= 0) {
+                $tournament_id = $rowTournId;
+            } elseif ($rowTournId > 0 && $rowTournId !== $tournament_id) {
+                echo json_encode(["status" => "error", "message" => "Fixture does not belong to this tournament."]);
+                exit();
+            }
+
+            // Check permissions (server session)
+            $authUser = requireTournamentOwnerOrAdmin($pdo, $tournament_id, 'Forbidden: Only tournament organizers and administrators can delete fixtures.');
+            $actorId = (int)($authUser['id'] ?? $user_id);
+
+            // Protect completed/finalized matches; allow organizers/admins to delete upcoming or live (running) matches safely
+            $status = strtolower(trim((string)($fullFixRow['status'] ?? '')));
+            if ($status === 'completed' || $status === 'finalized') {
+                echo json_encode(["status" => "error", "message" => "Historical Data Protection: Completed matches cannot be deleted from tournament view."]);
                 exit();
             }
 
             if (function_exists('cricEnsureRecoveryVaultTable')) {
                 cricEnsureRecoveryVaultTable($pdo);
             }
-            $stmtFullF = $pdo->prepare("SELECT * FROM matches WHERE id = ? LIMIT 1");
-            $stmtFullF->execute([$match_id]);
-            $fullFixRow = $stmtFullF->fetch(PDO::FETCH_ASSOC);
-            if ($fullFixRow && function_exists('cricSnapshotForRecovery')) {
+
+            $pdo->beginTransaction();
+            if (function_exists('cricSnapshotForRecovery')) {
                 $fTitle = trim((string)($fullFixRow['title'] ?: (($fullFixRow['team1'] ?? '') . ' vs ' . ($fullFixRow['team2'] ?? ''))));
-                cricSnapshotForRecovery($pdo, 'match', $match_id, $fTitle, ['match' => $fullFixRow], $user_id ?: ($_SESSION['user_id'] ?? null), 'api_fixture', 'deleted', formatMatchCode($match_id));
+                cricSnapshotForRecovery($pdo, 'match', $match_id, $fTitle, ['match' => $fullFixRow], $actorId ?: null, 'api_fixture', 'deleted', formatMatchCode($match_id));
+            }
+            if (function_exists('cricRollbackDeletedMatchStats')) {
+                cricRollbackDeletedMatchStats($pdo, $fullFixRow);
             }
             $stmtDel = $pdo->prepare("DELETE FROM matches WHERE id = ?");
             $stmtDel->execute([$match_id]);
+            $pdo->commit();
 
-            echo json_encode(["status" => "success", "message" => "Fixture deleted successfully."]);
+            if (function_exists('cricInvalidateTopPerformersCache')) {
+                cricInvalidateTopPerformersCache();
+            }
+            $fDelTitle = trim((string)($fullFixRow['title'] ?: (($fullFixRow['team1'] ?? '') . ' vs ' . ($fullFixRow['team2'] ?? ''))));
+            cricNotifyAdmins($pdo, 'match_deleted', $match_id, 'Tournament match deleted (Recovery Vault)', "{$fDelTitle} [#{$match_id}] deleted by organizer and snapshot saved.", false);
+
+            echo json_encode(["status" => "success", "message" => $status === 'running' ? "Live match deleted and backed up in Recovery Vault." : "Fixture deleted successfully."]);
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             echo json_encode(["status" => "error", "message" => $e->getMessage()]);
         }
         break;

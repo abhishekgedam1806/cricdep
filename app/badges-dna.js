@@ -1100,6 +1100,7 @@
 						<button type="button" class="btn btn-sm rounded-pill fw-bold text-nowrap d-inline-flex align-items-center justify-content-center" style="padding:7px 20px;font-size:12.5px;background:#FFFFFF;color:#1E293B;border:1px solid #CBD5E1;" onclick="if(typeof viewTournamentMatchScorecard==='function'){viewTournamentMatchScorecard(${Number(m.id)});}else if(typeof loadAndResumeMatch==='function'){loadAndResumeMatch(${Number(m.id)});}">
 							<span>View Live</span>
 						</button>
+						${(res.can_manage || String(res.user_role || '').toLowerCase() === 'organizer' || String(res.user_role || '').toLowerCase() === 'admin') ? `<button type="button" class="btn btn-sm btn-light border rounded-circle shadow-none p-0 d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;background:#FEF2F2;border-color:#FECACA;" onclick="event.stopPropagation();if(typeof deleteTournamentFixture==='function')deleteTournamentFixture(${Number(m.id)}, 'running');" title="Delete Live Match"><i class="fas fa-trash-can text-danger" style="font-size:10.5px;"></i></button>` : ''}
 					</div>
 				</div>
 			</div>`;
@@ -2767,10 +2768,24 @@
 
 				const footer = card.querySelector('.d-flex.align-items-center.justify-content-between.gap-2.border-top');
 				const verdictText = footer && footer.querySelector('span') ? footer.querySelector('span').textContent.trim() : '';
-				const ctaBtn = footer ? footer.querySelector('button, a') : null;
+				const footerBtns = footer ? Array.from(footer.querySelectorAll('button, a')) : [];
+				const isUtilBtn = (el) => {
+					const oc = el.getAttribute('onclick') || '';
+					return !el.textContent.trim() || /deleteTournamentFixture|openEditFixtureModal|openRescheduleModal/i.test(oc);
+				};
+				const utilBtns = footerBtns.filter(isUtilBtn);
+				const ctaBtn = footerBtns.find(b => !isUtilBtn(b)) || footerBtns[0] || null;
 				const ctaText = ctaBtn ? ctaBtn.textContent.trim() : 'Scorecard';
 				const ctaOnclickRaw = ctaBtn ? (ctaBtn.getAttribute('onclick') || '') : '';
 				const ctaOnclick = ctaOnclickRaw.replace(/"/g, '&quot;');
+				const utilHtml = utilBtns.map((b) => {
+					const oc = (b.getAttribute('onclick') || '').replace(/"/g, '&quot;');
+					const ocSafe = /event\.stopPropagation/.test(oc) ? oc : `event.stopPropagation();${oc}`;
+					const titleAttr = (b.getAttribute('title') || 'Action').replace(/"/g, '&quot;');
+					const isDel = /deleteTournamentFixture/i.test(oc);
+					const iconCls = b.querySelector('i')?.className || (isDel ? 'fas fa-trash-can text-danger' : 'fas fa-pencil text-secondary');
+					return `<button type="button" onclick="${ocSafe}" title="${titleAttr}" style="width:26px;height:26px;border-radius:999px;border:1px solid ${isDel ? '#FECACA' : '#E2E8F0'};background:${isDel ? '#FEF2F2' : '#F8FAFC'};display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex-shrink:0;"><i class="${iconCls}" style="font-size:10px;margin:0 !important;"></i></button>`;
+				}).join('');
 				const s1 = splitScoreOv(t1.score);
 				const s2 = splitScoreOv(t2.score);
 				const pillCls = statusType === 'live' ? 'is-live' : (statusType === 'up' ? 'is-up' : 'is-done');
@@ -2788,7 +2803,10 @@
 							<div class="cd-cmp-title">${headerTitle}</div>
 							${metaLine ? `<div class="cd-cmp-meta">${metaLine}</div>` : ''}
 						</div>
-						<span class="cd-vs-pill ${pillCls}">${pillTxt}</span>
+						<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+							<span class="cd-vs-pill ${pillCls}">${pillTxt}</span>
+							${utilHtml}
+						</div>
 					</div>
 					<div class="cd-cmp-div"></div>
 					<div class="cd-cmp-teams">

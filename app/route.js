@@ -11699,11 +11699,16 @@ let renderTournamentFixturesList = (fixtures, targetContainerId = "tv-fixtures-l
 
 		let actionButton = "";
 		if (isLive) {
+			let liveBtns = [];
 			if (canScore) {
-				actionButton = `<button class="btn btn-sm btn-danger rounded-pill fw-bold shadow-xs text-nowrap d-inline-flex align-items-center" style="gap:6px;padding:6px 14px;font-size:11.5px;" onclick="resumeTournamentScoring(${m.id})"><i class="fas fa-pen-to-square" style="font-size:11px;flex-shrink:0;"></i><span>Resume Scoring</span></button>`;
+				liveBtns.push(`<button class="btn btn-sm btn-danger rounded-pill fw-bold shadow-xs text-nowrap d-inline-flex align-items-center" style="gap:6px;padding:6px 14px;font-size:11.5px;" onclick="resumeTournamentScoring(${m.id})"><i class="fas fa-pen-to-square" style="font-size:11px;flex-shrink:0;"></i><span>Resume Scoring</span></button>`);
 			} else {
-				actionButton = `<button class="btn btn-sm btn-outline-danger rounded-pill fw-bold text-nowrap d-inline-flex align-items-center" style="gap:6px;padding:6px 14px;font-size:11.5px;" onclick="viewTournamentMatchScorecard(${m.id})"><i class="fas fa-tower-broadcast animate-pulse" style="font-size:11px;flex-shrink:0;"></i><span>Live Center</span></button>`;
+				liveBtns.push(`<button class="btn btn-sm btn-outline-danger rounded-pill fw-bold text-nowrap d-inline-flex align-items-center" style="gap:6px;padding:6px 14px;font-size:11.5px;" onclick="viewTournamentMatchScorecard(${m.id})"><i class="fas fa-tower-broadcast animate-pulse" style="font-size:11px;flex-shrink:0;"></i><span>Live Center</span></button>`);
 			}
+			if (canManage) {
+				liveBtns.push(`<button class="btn btn-sm btn-light border rounded-circle shadow-none p-0 d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;background:#FEF2F2;border-color:#FECACA;" onclick="event.stopPropagation(); deleteTournamentFixture(${m.id}, 'running')" title="Delete Live Match"><i class="fas fa-trash-can text-danger" style="font-size:10.5px;"></i></button>`);
+			}
+			actionButton = liveBtns.length > 1 ? `<div class="d-flex align-items-center gap-2 justify-content-end flex-wrap">${liveBtns.join('')}</div>` : liveBtns[0];
 		} else if (isCompleted) {
 			actionButton = `<button class="btn btn-sm rounded-pill fw-bold text-nowrap d-inline-flex align-items-center justify-content-center" style="padding:7px 20px;font-size:12.5px;background:#FFFFFF;color:#1E293B;border:1px solid #CBD5E1;transition:all 0.15s ease;" onmouseover="this.style.background='#000000';this.style.color='#FFFFFF';this.style.borderColor='#000000';" onmouseout="this.style.background='#FFFFFF';this.style.color='#1E293B';this.style.borderColor='#CBD5E1';" onclick="viewTournamentMatchScorecard(${m.id})"><span>Scorecard</span></button>`;
 		} else {
@@ -15811,9 +15816,13 @@ let submitEditFixture = () => {
 
 window.submitEditFixture = submitEditFixture;
 
-let deleteTournamentFixture = (matchId) => {
+let deleteTournamentFixture = (matchId, matchStatus = '') => {
 	let user = JSON.parse(localStorage.getItem("user") || '{}');
-	if (!confirm("Are you sure you want to delete this scheduled fixture?")) return;
+	const isLiveMatch = String(matchStatus || '').toLowerCase() === 'running' || String(matchStatus || '').toLowerCase() === 'live';
+	const confirmMsg = isLiveMatch
+		? "Are you sure you want to delete this LIVE match? Score progress will be backed up in Admin Recovery Vault."
+		: "Are you sure you want to delete this scheduled fixture?";
+	if (!confirm(confirmMsg)) return;
 
 	let payload = {
 		match_id: matchId,
@@ -15831,7 +15840,21 @@ let deleteTournamentFixture = (matchId) => {
 				try {
 					let res = JSON.parse(xhr.responseText);
 					if (res.status === "success") {
-						switchTournInnerTab('fixtures');
+						try {
+							const activeLocal = JSON.parse(localStorage.getItem("match") || "null");
+							if (activeLocal && (Number(activeLocal.dbMatchId || activeLocal.id || 0) === Number(matchId))) {
+								localStorage.removeItem("match");
+							}
+							const q = JSON.parse(localStorage.getItem("_pendingMatchQueue") || "{}");
+							if (q && typeof q === "object") {
+								const mKey = String(matchId);
+								if (Object.prototype.hasOwnProperty.call(q, mKey)) {
+									delete q[mKey];
+									localStorage.setItem("_pendingMatchQueue", JSON.stringify(q));
+								}
+							}
+						} catch (_) { }
+						switchTournInnerTab(currentTournInnerTab || 'fixtures');
 					} else {
 						alert(res.message || "Failed to delete fixture.");
 					}
