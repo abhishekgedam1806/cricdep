@@ -644,7 +644,9 @@ let confirmModernLineup = (track) => {
 
 	let t0Count = Array.isArray(match.teamLineUp[0]) ? match.teamLineUp[0].length : 0;
 	let t1Count = Array.isArray(match.teamLineUp[1]) ? match.teamLineUp[1].length : 0;
-	match.noOfPlayers = Math.max(2, t0Count, t1Count);
+	let activeBatTrack = (match.batting === match.teams[1]) ? 1 : 0;
+	let activeCount = Array.isArray(match.teamLineUp[activeBatTrack]) ? match.teamLineUp[activeBatTrack].length : 0;
+	match.noOfPlayers = activeCount >= 2 ? activeCount : Math.max(2, t0Count, t1Count);
 
 	match.teamScoreboard = match.teamScoreboard || [[], []];
 	match.teamScoreboard[track] = {
@@ -862,6 +864,14 @@ let setDomOpeners = () => {
 			localStorage.setItem("match", JSON.stringify(match));
 		}
 
+		// Sync noOfPlayers to current batting team's actual lineup size (handles 2-player tournament teams)
+		if (Array.isArray(match.teamLineUp[track]) && match.teamLineUp[track].length >= 2) {
+			if (parseInt(match.noOfPlayers, 10) !== match.teamLineUp[track].length) {
+				match.noOfPlayers = match.teamLineUp[track].length;
+				localStorage.setItem("match", JSON.stringify(match));
+			}
+		}
+
 		let onStrikeEl = document.querySelector("#onStrike");
 		let nonStrikeEl = document.querySelector("#nonStrike");
 		let bowlerEl = document.querySelector("#onStrikeBowler");
@@ -1034,8 +1044,10 @@ let tossOverAndPlay = window.tossOverAndPlay = () => {
 		let oversVal = (tdOversEl && tdOversEl.value) ? tdOversEl.value : (oversEl && oversEl.value ? oversEl.value : (match.noOfOvers || 5));
 		let playersVal = (tdPlayersEl && tdPlayersEl.value) ? tdPlayersEl.value : (playersEl && playersEl.value ? playersEl.value : (match.noOfPlayers || 11));
 
+		let activeBatIdx = (match.batting === match.teams[1]) ? 1 : 0;
+		let activeLineupLen = (Array.isArray(match.teamLineUp) && Array.isArray(match.teamLineUp[activeBatIdx])) ? match.teamLineUp[activeBatIdx].length : 0;
 		match.noOfOvers = parseInt(oversVal) || 5;
-		match.noOfPlayers = parseInt(playersVal) || 11;
+		match.noOfPlayers = activeLineupLen >= 2 ? activeLineupLen : (parseInt(playersVal) || 11);
 
 		if (!match.teamLineUp || !Array.isArray(match.teamLineUp) || match.teamLineUp.length < 2) {
 			match.teamLineUp = [[], []];

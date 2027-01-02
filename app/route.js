@@ -1993,7 +1993,8 @@ let formatCricketMatchResult = (match) => {
 			let runMargin = firstRuns - secondRuns;
 			margin = `${runMargin} ${runMargin === 1 ? 'run' : 'runs'}`;
 		} else if ((winnerKey === secondName.toLowerCase() || (!winnerKey && secondRuns > firstRuns)) && secondRuns > firstRuns) {
-			let maxWickets = Math.max(1, Number(md.noOfPlayers || md.playersPerTeam || match.noOfPlayers || match.playersPerTeam || 11) - 1);
+			let secLineupCount = (Array.isArray(md.teamLineUp) && Array.isArray(md.teamLineUp[secondBatTrack]) && md.teamLineUp[secondBatTrack].length >= 2) ? md.teamLineUp[secondBatTrack].length : 0;
+			let maxWickets = Math.max(1, Number(secLineupCount || md.noOfPlayers || md.playersPerTeam || match.noOfPlayers || match.playersPerTeam || 11) - 1);
 			let wicketsLeft = Math.max(1, maxWickets - Number(sbSecond.wicketFall || sbSecond.totalWicket || 0));
 			margin = `${wicketsLeft} ${wicketsLeft === 1 ? 'wicket' : 'wickets'}`;
 		}
@@ -12005,17 +12006,21 @@ window.openTeamNrrBreakdownModal = (teamName) => {
 		const oppIdx = 1 - myIdx;
 		const mOvers = Math.max(1, parseInt(md.noOfOvers || maxOvers, 10));
 		const allottedBalls = mOvers * bpo;
-		const maxWkts = Math.max(1, (parseInt(md.noOfPlayers, 10) || 11) - 1);
+		const fallbackPlayers = Math.max(2, parseInt(md.noOfPlayers, 10) || 11);
+		const myPlayers = (Array.isArray(md.teamLineUp) && Array.isArray(md.teamLineUp[myIdx]) && md.teamLineUp[myIdx].length >= 2) ? md.teamLineUp[myIdx].length : fallbackPlayers;
+		const oppPlayers = (Array.isArray(md.teamLineUp) && Array.isArray(md.teamLineUp[oppIdx]) && md.teamLineUp[oppIdx].length >= 2) ? md.teamLineUp[oppIdx].length : fallbackPlayers;
+		const maxWktsSelf = Math.max(1, myPlayers - 1);
+		const maxWktsOpp = Math.max(1, oppPlayers - 1);
 
 		const rf = parseInt(sb[myIdx]?.totalRunScored, 10) || 0;
 		let bf = parseInt(sb[myIdx]?.ballsPlayed, 10) || 0;
 		const wf = parseInt(sb[myIdx]?.wicketFall, 10) || 0;
-		if (wf >= maxWkts) bf = allottedBalls;
+		if (wf >= maxWktsSelf) bf = allottedBalls;
 
 		const ra = parseInt(sb[oppIdx]?.totalRunScored, 10) || 0;
 		let ba = parseInt(sb[oppIdx]?.ballsPlayed, 10) || 0;
 		const wa = parseInt(sb[oppIdx]?.wicketFall, 10) || 0;
-		if (wa >= maxWkts) ba = allottedBalls;
+		if (wa >= maxWktsOpp) ba = allottedBalls;
 
 		runsScoredParts.push(String(rf));
 		oversPlayedParts.push(fmtOverPart(bf));

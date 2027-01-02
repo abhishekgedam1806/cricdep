@@ -198,7 +198,7 @@ let wideAndRunOut = () => {
 	match.lastWicketFallMessage = `Last batsman: <b>${match.lastBatsman
 		}</b> run out (<b>${document.querySelector("#runOutByOption_wr").value}</b>)`;
 
-	if (match.teamScoreboard[track].wicketFall + 1 == match.noOfPlayers) {
+	if (typeof window.isBattingTeamAllOut === 'function' ? window.isBattingTeamAllOut(match, track) : (match.teamScoreboard[track].wicketFall + 1 >= (parseInt(match.noOfPlayers, 10) || 11))) {
 		// all out
 		localStorage.setItem("match", JSON.stringify(match));
 		logBallCommentaryAndTelemetry("wide-runout", 0, totalWideExtra, true, match.lastWicketFallMessage);

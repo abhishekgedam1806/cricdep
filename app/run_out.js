@@ -111,7 +111,7 @@ let runOut = () => {
 		localStorage.setItem("match", JSON.stringify(match));
 	}
 	if (typeof window.syncMatchToDb === 'function') window.syncMatchToDb();
-	let isAllOut = (match.teamScoreboard[track].wicketFall + 1 == match.noOfPlayers);
+	let isAllOut = typeof window.isBattingTeamAllOut === 'function' ? window.isBattingTeamAllOut(match, track) : (match.teamScoreboard[track].wicketFall + 1 >= (parseInt(match.noOfPlayers, 10) || 11));
 
 	let customNextAction = () => {
 		if (isAllOut) {

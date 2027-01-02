@@ -7335,20 +7335,23 @@
 
 <!-- Generic Confirmation Modal -->
 <div class="modal fade" id="confirm-modal" tabindex="-1" aria-hidden="true" style="z-index:1260 !important;">
-  <div class="modal-dialog modal-dialog-centered modal-sm">
-    <div class="modal-content border-0 rounded-4 shadow-lg p-3 text-center">
-      <div class="modal-body p-2">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:min(92vw,376px);margin:0.75rem auto;">
+    <div class="modal-content border-0 bg-white text-center"
+      style="border-radius:20px;padding:22px 20px 18px;box-shadow:0 22px 52px rgba(15,23,42,0.34);">
+      <div class="modal-body p-0">
         <div id="cm-icon" class="d-flex justify-content-center mb-3">
-          <div style="width: 54px; height: 54px;"
-            class="bg-danger bg-opacity-10 text-danger rounded-circle d-inline-flex align-items-center justify-content-center">
+          <div style="width:52px;height:52px;"
+            class="rounded-circle d-inline-flex align-items-center justify-content-center">
             <i class="fas fa-triangle-exclamation fa-lg"></i>
           </div>
         </div>
-        <h5 class="fw-bold text-dark mb-2" id="cm-title">Confirm Action</h5>
-        <p class="text-muted small mb-4 px-2" id="cm-desc">Are you sure you want to proceed?</p>
-        <div class="d-flex gap-2">
-          <button type="button" class="btn btn-light border w-50 rounded-pill fw-bold" id="cm-cancel-btn" data-bs-dismiss="modal">Cancel</button>
-          <button type="button" class="btn btn-danger w-50 rounded-pill fw-bold" id="cm-confirm-btn">Confirm</button>
+        <h5 class="fw-bold text-dark mb-2" id="cm-title" style="font-size:17px;line-height:1.3;">Confirm Action</h5>
+        <p class="text-muted mb-4 px-1" id="cm-desc" style="font-size:13.5px;line-height:1.45;">Are you sure you want to proceed?</p>
+        <div class="d-flex align-items-center" style="gap:10px;">
+          <button type="button" class="btn btn-light border rounded-pill fw-bold" id="cm-cancel-btn" data-bs-dismiss="modal"
+            style="flex:1;min-width:0;min-height:44px;padding:10px 12px;font-size:clamp(12px,3.3vw,13.5px);white-space:nowrap;background:#F8FAFC;color:#0F172A;border-color:#CBD5E1 !important;">Cancel</button>
+          <button type="button" class="btn btn-danger rounded-pill fw-bold" id="cm-confirm-btn"
+            style="flex:1;min-width:0;min-height:44px;padding:10px 12px;font-size:clamp(12px,3.3vw,13.5px);white-space:nowrap;">Confirm</button>
         </div>
       </div>
     </div>
@@ -7413,7 +7416,7 @@
     // If over already completed on 6th legal ball and bowler hasn't been picked yet, re-open Over Summary without duplicating
     if (curOverList.length === 0 && ballsPlayed > 0 && ballsPlayed % 6 === 0 && (!match.onStrikeBowler || match.onStrikeBowler.trim() === '')) {
       let totalBallsLimit = (parseInt(match.noOfOvers) || 20) * 6;
-      let totalWicketsLimit = Math.max(1, (parseInt(match.noOfPlayers) || 11) - 1);
+      let totalWicketsLimit = Math.max(1, (typeof window.getMatchTeamPlayerCount === 'function' ? window.getMatchTeamPlayerCount(match, track) : (parseInt(match.noOfPlayers) || 11)) - 1);
       if (ballsPlayed >= totalBallsLimit || (sb.wicketFall || 0) >= totalWicketsLimit) {
         if (typeof loadScore === 'function') loadScore();
         return;
@@ -7478,7 +7481,7 @@
 
       // Store pending over summary so page refresh can recover it
       let totalBallsLimit = (parseInt(match.noOfOvers) || 20) * 6;
-      let totalWicketsLimit = Math.max(1, (parseInt(match.noOfPlayers) || 11) - 1);
+      let totalWicketsLimit = Math.max(1, (typeof window.getMatchTeamPlayerCount === 'function' ? window.getMatchTeamPlayerCount(match, track) : (parseInt(match.noOfPlayers) || 11)) - 1);
       let isInningsDone = (match.teamScoreboard[track].ballsPlayed >= totalBallsLimit) || (match.teamScoreboard[track].wicketFall >= totalWicketsLimit);
       let isInningsRunning = !isInningsDone;
       if (isInningsRunning) {
@@ -9158,15 +9161,15 @@
       return;
     }
     modalEl.style.zIndex = '1260';
-    let titleEl = document.getElementById('cm-title');
+    let titleEl = modalEl.querySelector('#cm-title');
     if (titleEl) titleEl.textContent = title;
-    let descEl = document.getElementById('cm-desc');
+    let descEl = modalEl.querySelector('#cm-desc');
     if (descEl) descEl.textContent = desc;
 
-    let cmIcon = document.getElementById('cm-icon');
+    let cmIcon = modalEl.querySelector('#cm-icon');
     let iconDiv = cmIcon ? cmIcon.firstElementChild : null;
-    let cancelBtn = document.getElementById('cm-cancel-btn');
-    let btn = document.getElementById('cm-confirm-btn');
+    let cancelBtn = modalEl.querySelector('#cm-cancel-btn');
+    let btn = modalEl.querySelector('#cm-confirm-btn');
 
     if (iconDiv) {
       if (isDanger) {
@@ -9185,8 +9188,8 @@
     if (btn) {
       btn.textContent = opts.confirmText || 'Confirm';
       btn.className = isDanger
-        ? "btn btn-danger w-50 rounded-pill fw-bold"
-        : "btn w-50 rounded-pill fw-bold text-white";
+        ? "btn btn-danger rounded-pill fw-bold"
+        : "btn rounded-pill fw-bold text-white";
       btn.style.backgroundColor = isDanger ? '' : '#D97706';
       btn.style.borderColor = isDanger ? '' : '#D97706';
       btn.onclick = function () {
@@ -9197,14 +9200,19 @@
     }
 
     const inst = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const applyBackdropStyle = () => {
+      const backs = document.querySelectorAll('.modal-backdrop');
+      if (backs.length > 0) {
+        const topBack = backs[backs.length - 1];
+        topBack.style.zIndex = '1255';
+        topBack.style.backgroundColor = '#0F172A';
+        topBack.style.opacity = '0.62';
+      }
+    };
     const doShow = () => {
       inst.show();
-      setTimeout(() => {
-        const backs = document.querySelectorAll('.modal-backdrop');
-        if (backs.length > 0) {
-          backs[backs.length - 1].style.zIndex = '1255';
-        }
-      }, 0);
+      setTimeout(applyBackdropStyle, 0);
+      modalEl.addEventListener('shown.bs.modal', applyBackdropStyle, { once: true });
     };
     if (inst._isTransitioning) {
       modalEl.addEventListener('hidden.bs.modal', doShow, { once: true });
@@ -9283,10 +9291,11 @@
           match.winner = team1;
         } else if (s2 > s1) {
           let battingSecond = match.batting;
-          let wicketsDown = battingSecond === team2 ? w2 : w1;
-          let totalPlayers = match.noOfPlayers || 11;
+          let batSecTrack = battingSecond === team2 ? 1 : 0;
+          let wicketsDown = batSecTrack === 1 ? w2 : w1;
+          let totalPlayers = typeof window.getMatchTeamPlayerCount === 'function' ? window.getMatchTeamPlayerCount(match, batSecTrack) : (match.noOfPlayers || 11);
           let wicketsRemaining = Math.max(1, totalPlayers - 1 - wicketsDown);
-          resultMsg = `${battingSecond} won by ${wicketsRemaining} wickets`;
+          resultMsg = `${battingSecond} won by ${wicketsRemaining} ${wicketsRemaining === 1 ? 'wicket' : 'wickets'}`;
           match.status = "completed";
           match.winner = battingSecond;
         } else if (s1 === s2 && b1 > 0 && b2 > 0) {

@@ -124,7 +124,7 @@ let noBall = () => {
 			match.lastBatsman
 		}</b> run out (<b>${document.querySelector("#runOutByOption_nb").value}</b>)`;
 
-		if (match.teamScoreboard[track].wicketFall + 1 == match.noOfPlayers) {
+		if (typeof window.isBattingTeamAllOut === 'function' ? window.isBattingTeamAllOut(match, track) : (match.teamScoreboard[track].wicketFall + 1 >= (parseInt(match.noOfPlayers, 10) || 11))) {
 			// all out
 			localStorage.setItem("match", JSON.stringify(match));
 			logBallCommentaryAndTelemetry("noball-runout", batRuns, extraTotal, true, match.lastWicketFallMessage);

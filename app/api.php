@@ -3355,21 +3355,26 @@ switch ($action) {
                     // Parse team scores, wickets, overs for NRR & statistics calculation
                     $noOfOvers = max(1, (int)($data['noOfOvers'] ?? 20));
                     $bpo = max(1, (int)($data['ballsPerOver'] ?? ($data['rules']['ballsPerOver'] ?? 6)));
-                    $allOutWkts = max(1, ((int)($data['noOfPlayers'] ?? 11)) - 1);
+                    $fallbackPlayers = max(2, (int)($data['noOfPlayers'] ?? 11));
+                    $teamIPlayers = (isset($data['teamLineUp'][$i]) && is_array($data['teamLineUp'][$i]) && count($data['teamLineUp'][$i]) >= 2)
+                        ? count($data['teamLineUp'][$i]) : $fallbackPlayers;
+                    $oppPlayers = (isset($data['teamLineUp'][$opponentIndex]) && is_array($data['teamLineUp'][$opponentIndex]) && count($data['teamLineUp'][$opponentIndex]) >= 2)
+                        ? count($data['teamLineUp'][$opponentIndex]) : $fallbackPlayers;
+                    $allOutWktsSelf = max(1, $teamIPlayers - 1);
+                    $allOutWktsOpp = max(1, $oppPlayers - 1);
                     $maxBalls = $noOfOvers * $bpo;
 
                     $runsScored = (int)($data['teamScoreboard'][$i]['totalRunScored'] ?? 0);
                     $wicketsLost = (int)($data['teamScoreboard'][$i]['wicketFall'] ?? $data['teamScoreboard'][$i]['totalWicket'] ?? 0);
                     $ballsFaced = (int)($data['teamScoreboard'][$i]['ballsPlayed'] ?? 0);
-                    if ($wicketsLost >= $allOutWkts) {
+                    if ($wicketsLost >= $allOutWktsSelf) {
                         $ballsFaced = $maxBalls;
                     }
 
-                    $opponentIndex = 1 - $i;
                     $runsConceded = (int)($data['teamScoreboard'][$opponentIndex]['totalRunScored'] ?? 0);
                     $opponentWickets = (int)($data['teamScoreboard'][$opponentIndex]['wicketFall'] ?? $data['teamScoreboard'][$opponentIndex]['totalWicket'] ?? 0);
                     $ballsBowled = (int)($data['teamScoreboard'][$opponentIndex]['ballsPlayed'] ?? 0);
-                    if ($opponentWickets >= $allOutWkts) {
+                    if ($opponentWickets >= $allOutWktsOpp) {
                         $ballsBowled = $maxBalls;
                     }
 
@@ -6103,7 +6108,9 @@ switch ($action) {
                 $sb = $md['teamScoreboard'] ?? [];
                 $matchOvers = (int)($md['noOfOvers'] ?? $maxOvers);
                 $allottedBalls = $matchOvers * 6;
-                $noOfPlayers = (int)($md['noOfPlayers'] ?? 11);
+                $noOfPlayers = max(2, (int)($md['noOfPlayers'] ?? 11));
+                $t1Players = (isset($md['teamLineUp'][0]) && is_array($md['teamLineUp'][0]) && count($md['teamLineUp'][0]) >= 2) ? count($md['teamLineUp'][0]) : $noOfPlayers;
+                $t2Players = (isset($md['teamLineUp'][1]) && is_array($md['teamLineUp'][1]) && count($md['teamLineUp'][1]) >= 2) ? count($md['teamLineUp'][1]) : $noOfPlayers;
 
                 if (!$isAbandoned && count($sb) >= 2) {
                     $t1Runs = (int)($sb[0]['totalRunScored'] ?? 0);
@@ -6115,10 +6122,10 @@ switch ($action) {
                     $t2Wkts = (int)($sb[1]['wicketFall'] ?? 0);
 
                     // ICC RULE: If a team is all-out, their overs faced are counted as the full quota of overs!
-                    if ($t1Wkts >= $noOfPlayers - 1) {
+                    if ($t1Wkts >= max(1, $t1Players - 1)) {
                         $t1Balls = $allottedBalls;
                     }
-                    if ($t2Wkts >= $noOfPlayers - 1) {
+                    if ($t2Wkts >= max(1, $t2Players - 1)) {
                         $t2Balls = $allottedBalls;
                     }
 
@@ -7609,12 +7616,26 @@ switch ($action) {
             $title = $tName . ' - ' . $team1 . ' vs ' . $team2;
             $matchStatus = !empty($tossWonBy) ? 'running' : 'upcoming';
 
+            $batFirstPlayers = count($playingXiA) >= 2 ? count($playingXiA) : 11;
+            $tossLostBy = null;
+            $batting = null;
+            $fielding = null;
+            if (!empty($tossWonBy)) {
+                $tossLostBy = (strcasecmp($tossWonBy, $team1) === 0) ? $team2 : $team1;
+                $batting = (strcasecmp($tossDecision, 'bat') === 0) ? $tossWonBy : $tossLostBy;
+                $fielding = (strcasecmp($tossDecision, 'bat') === 0) ? $tossLostBy : $tossWonBy;
+                $firstXi = (strcasecmp($batting, $team2) === 0) ? $playingXiB : $playingXiA;
+                if (count($firstXi) >= 2) {
+                    $batFirstPlayers = count($firstXi);
+                }
+            }
+
             $initMatchData = [
                 "title" => $title,
                 "teams" => [$team1, $team2],
                 "teamIds" => $teamIds,
                 "noOfOvers" => $overs,
-                "noOfPlayers" => 11,
+                "noOfPlayers" => $batFirstPlayers,
                 "status" => $matchStatus,
                 "tournament_id" => $tournament_id,
                 "tournament_name" => $tName,
@@ -7629,9 +7650,6 @@ switch ($action) {
             ];
 
             if (!empty($tossWonBy)) {
-                $tossLostBy = (strcasecmp($tossWonBy, $team1) === 0) ? $team2 : $team1;
-                $batting = (strcasecmp($tossDecision, 'bat') === 0) ? $tossWonBy : $tossLostBy;
-                $fielding = (strcasecmp($tossDecision, 'bat') === 0) ? $tossLostBy : $tossWonBy;
                 $initMatchData["tossWonBy"] = $tossWonBy;
                 $initMatchData["tossDecision"] = $tossDecision;
                 $initMatchData["tossLostBy"] = $tossLostBy;

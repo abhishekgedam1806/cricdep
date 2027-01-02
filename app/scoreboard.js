@@ -88,6 +88,30 @@ window.formatOversFromBalls = formatOversFromBalls;
 window.getMatchWideRuns = getMatchWideRuns;
 window.getMatchNoBallRuns = getMatchNoBallRuns;
 
+window.getMatchTeamPlayerCount = (match, track) => {
+	if (!match) return 11;
+	let idx = (track === 0 || track === 1) ? track : (match.batting == match.teams?.[0] ? 0 : 1);
+	let lineup = (match.teamLineUp && Array.isArray(match.teamLineUp[idx])) ? match.teamLineUp[idx] : [];
+	if (lineup.length >= 2) return lineup.length;
+	let n = parseInt(match.noOfPlayers, 10);
+	return (!isNaN(n) && n >= 2) ? n : 11;
+};
+
+window.isBattingTeamAllOut = (match, track) => {
+	if (!match || !match.teamScoreboard) return false;
+	let idx = (track === 0 || track === 1) ? track : (match.batting == match.teams?.[0] ? 0 : 1);
+	let sb = match.teamScoreboard[idx] || {};
+	let wickets = parseInt(sb.wicketFall, 10) || 0;
+	let totalPlayers = window.getMatchTeamPlayerCount(match, idx);
+	if ((wickets + 1) >= totalPlayers) return true;
+	let lineup = (match.teamLineUp && Array.isArray(match.teamLineUp[idx])) ? match.teamLineUp[idx] : [];
+	if (lineup.length >= 2) {
+		let notOutCount = lineup.filter(p => p && !p.gotOut && !p.retiredHurt).length;
+		if (notOutCount <= 1) return true;
+	}
+	return false;
+};
+
 let getVerdict = () => {
 	// returns one of four three integers
 	// 1 = first innings running
@@ -235,8 +259,7 @@ let getVerdict = () => {
 		let prevMsg = "";
 		if (
 			// if all out
-			match.noOfPlayers ==
-			match.teamScoreboard[track].wicketFall + 1
+			window.isBattingTeamAllOut(match, track)
 		) {
 			firstInningsOver = true;
 			prevMsg = `All out<br>${match.lastWicketFallMessage}`;
@@ -251,9 +274,10 @@ let getVerdict = () => {
 		if (firstInningsOver) {
 			match.verdictFlag = 2;
 			match.verdict = "First innings complete";
-			new bootstrap.Modal(
-				document.querySelector("#second-innings-modal")
-			).show();
+			let simEl = document.querySelector("#second-innings-modal");
+			if (simEl && window.bootstrap?.Modal) {
+				(bootstrap.Modal.getInstance(simEl) || new bootstrap.Modal(simEl)).show();
+			}
 
 			// Legacy hidden field (keep for backward compat)
 			let legacyMsg = document.querySelector("#second-innings-message");
@@ -313,7 +337,7 @@ let getVerdict = () => {
 				let newTrack = match.batting == match.teams[0] ? 0 : 1;
 
 				// Dynamically set noOfPlayers to match the new batting team's actual XI size
-				match.noOfPlayers = match.teamLineUp[newTrack].length;
+				match.noOfPlayers = window.getMatchTeamPlayerCount(match, newTrack);
 
 				// Reset the new batting team's scoreboard for 2nd innings
 				if (!match.teamScoreboard[newTrack]) match.teamScoreboard[newTrack] = {};
@@ -402,13 +426,13 @@ let getVerdict = () => {
 		) {
 			// score level, 2 possibilities either score level if match running or match tied if match ended
 			if (
-				match.teamScoreboard[track].wicketFall + 1 < match.noOfPlayers &&
+				!window.isBattingTeamAllOut(match, track) &&
 				remBowls > 0
 			) {
 				//match running
 				match.verdict = `current rate: ${crr} | score is level, needs 1 run from ${remBowls} balls | required rate: ${rr}`;
 			} else if (
-				match.teamScoreboard[track].wicketFall + 1 == match.noOfPlayers ||
+				window.isBattingTeamAllOut(match, track) ||
 				remBowls == 0
 			) {
 				// All out or balls over
@@ -433,7 +457,7 @@ let getVerdict = () => {
 		) {
 			// runs needed, two possibilities, either lose or to fillup target
 			if (
-				match.teamScoreboard[track].wicketFall + 1 == match.noOfPlayers ||
+				window.isBattingTeamAllOut(match, track) ||
 				remBowls == 0
 			) {
 				match.verdictFlag = 4;
@@ -443,7 +467,7 @@ let getVerdict = () => {
 				}
 				showMatchEndedModal(match.verdict);
 			} else if (
-				match.teamScoreboard[track].wicketFall + 1 < match.noOfPlayers &&
+				!window.isBattingTeamAllOut(match, track) &&
 				remBowls > 0
 			) {
 				match.verdict = `current rate: ${crr} | needs ${runsNeeded} runs from ${remBowls} balls | required rate: ${rr}`;
@@ -454,8 +478,9 @@ let getVerdict = () => {
 		) {
 			// team batting second wins
 			match.verdictFlag = 4;
-			match.verdict = `${match.batting} won by ${match.noOfPlayers - 1 - match.teamScoreboard[track].wicketFall
-				} wickets with ${remBowls} balls remaining.`;
+			let activePlayers = window.getMatchTeamPlayerCount(match, track);
+			let wktsRem = Math.max(1, activePlayers - 1 - match.teamScoreboard[track].wicketFall);
+			match.verdict = `${match.batting} won by ${wktsRem} ${wktsRem === 1 ? 'wicket' : 'wickets'} with ${remBowls} ${remBowls === 1 ? 'ball' : 'balls'} remaining.`;
 			for (let yy of document.querySelectorAll(".score-counter")) {
 				yy.classList.add("d-none");
 			}
@@ -3136,7 +3161,7 @@ window.newBatsman = () => {
 	if (!match || !Array.isArray(match.teams)) return;
 	let track = match.batting == match.teams[0] ? 0 : 1;
 
-	if (match.teamScoreboard[track].wicketFall + 1 == match.noOfPlayers) {
+	if (window.isBattingTeamAllOut(match, track)) {
 		// all out
 		localStorage.setItem("match", JSON.stringify(match));
 		loadScore();
@@ -3344,8 +3369,8 @@ let overCompletionCheck = () => {
 		localStorage.setItem("match", JSON.stringify(match));
 
 		let totalBallsLimit = (parseInt(match.noOfOvers) || 20) * bpo;
-		let totalWicketsLimit = Math.max(1, (parseInt(match.noOfPlayers) || 11) - 1);
-		let isInningsDone = (match.teamScoreboard[track].ballsPlayed >= totalBallsLimit) || (match.teamScoreboard[track].wicketFall >= totalWicketsLimit);
+		let totalWicketsLimit = Math.max(1, window.getMatchTeamPlayerCount(match, track) - 1);
+		let isInningsDone = (match.teamScoreboard[track].ballsPlayed >= totalBallsLimit) || window.isBattingTeamAllOut(match, track);
 		// The current innings' ball and wicket limits decide whether to show its
 		// over summary. Match status/verdict can be stale in a restored local match.
 		let isInningsRunning = !isInningsDone;
@@ -3810,8 +3835,9 @@ window.closeSettingsBS = function () {
 	if (sh) sh.classList.remove('open');
 };
 
-window.showConfirmModal = function (title, desc, confirmCallback, isDanger = true) {
-	if (typeof window.closeSettingsBS === 'function') window.closeSettingsBS();
+window.showConfirmModal = function (title, desc, confirmCallback, isDanger = true, options = {}) {
+	const opts = (options && typeof options === 'object') ? options : {};
+	if (!opts.keepSheetsOpen && typeof window.closeSettingsBS === 'function') window.closeSettingsBS();
 	let modalEl = document.getElementById('confirm-modal');
 	if (!modalEl) {
 		if (confirm(`${title}\n\n${desc}`)) {
@@ -3819,31 +3845,52 @@ window.showConfirmModal = function (title, desc, confirmCallback, isDanger = tru
 		}
 		return;
 	}
-	let titleEl = document.getElementById('cm-title');
+	modalEl.style.zIndex = '1260';
+	let titleEl = modalEl.querySelector('#cm-title');
 	if (titleEl) titleEl.textContent = title;
-	let descEl = document.getElementById('cm-desc');
+	let descEl = modalEl.querySelector('#cm-desc');
 	if (descEl) descEl.textContent = desc;
-	let cmIcon = document.getElementById('cm-icon');
+	let cmIcon = modalEl.querySelector('#cm-icon');
 	let iconDiv = cmIcon ? cmIcon.firstElementChild : null;
-	let btn = document.getElementById('cm-confirm-btn');
+	let cancelBtn = modalEl.querySelector('#cm-cancel-btn');
+	let btn = modalEl.querySelector('#cm-confirm-btn');
 	if (iconDiv) {
-		if (isDanger) {
-			iconDiv.className = "bg-danger bg-opacity-10 text-danger rounded-circle d-inline-flex align-items-center justify-content-center mb-3";
-		} else {
-			iconDiv.className = "bg-warning bg-opacity-10 text-warning rounded-circle d-inline-flex align-items-center justify-content-center mb-3";
-		}
+		iconDiv.className = "rounded-circle d-inline-flex align-items-center justify-content-center";
+		iconDiv.style.backgroundColor = isDanger ? "rgba(220, 38, 38, 0.12)" : "rgba(217, 119, 6, 0.15)";
+		iconDiv.style.color = isDanger ? "#DC2626" : "#D97706";
 	}
-
+	if (cancelBtn) cancelBtn.textContent = opts.cancelText || 'Cancel';
 	if (btn) {
-		btn.className = isDanger ? "btn btn-danger w-50 rounded-pill fw-bold" : "btn btn-warning w-50 rounded-pill fw-bold";
+		btn.textContent = opts.confirmText || 'Confirm';
+		btn.className = isDanger ? "btn btn-danger rounded-pill fw-bold" : "btn rounded-pill fw-bold text-white";
+		btn.style.backgroundColor = isDanger ? '' : '#D97706';
+		btn.style.borderColor = isDanger ? '' : '#D97706';
 		btn.onclick = function () {
 			let bsModal = bootstrap.Modal.getInstance(modalEl);
 			if (bsModal) bsModal.hide();
 			if (confirmCallback) confirmCallback();
 		};
 	}
-
-	new bootstrap.Modal(modalEl).show();
+	const inst = bootstrap.Modal.getOrCreateInstance(modalEl);
+	const applyBackdropStyle = () => {
+		const backs = document.querySelectorAll('.modal-backdrop');
+		if (backs.length > 0) {
+			const topBack = backs[backs.length - 1];
+			topBack.style.zIndex = '1255';
+			topBack.style.backgroundColor = '#0F172A';
+			topBack.style.opacity = '0.62';
+		}
+	};
+	const doShow = () => {
+		inst.show();
+		setTimeout(applyBackdropStyle, 0);
+		modalEl.addEventListener('shown.bs.modal', applyBackdropStyle, { once: true });
+	};
+	if (inst._isTransitioning) {
+		modalEl.addEventListener('hidden.bs.modal', doShow, { once: true });
+	} else {
+		doShow();
+	}
 };
 
 window.endInnings = function () {

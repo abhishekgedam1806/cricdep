@@ -130,7 +130,7 @@ let dismiss = (x) => {
 	logBallCommentaryAndTelemetry("wicket", 0, 0, true, match.lastWicketFallMessage);
 	if (typeof window.syncMatchToDb === 'function') window.syncMatchToDb();
 
-	let isAllOut = (match.teamScoreboard[track].wicketFall + 1 == match.noOfPlayers);
+	let isAllOut = typeof window.isBattingTeamAllOut === 'function' ? window.isBattingTeamAllOut(match, track) : (match.teamScoreboard[track].wicketFall + 1 >= (parseInt(match.noOfPlayers, 10) || 11));
 	if (typeof window.showWicketCompleteModal === 'function') {
 		window.showWicketCompleteModal(match, track, batsmanId, isAllOut);
 	} else {
@@ -201,7 +201,7 @@ let stumpedOut = () => {
 		logBallCommentaryAndTelemetry("wicket", 0, 0, true, match.lastWicketFallMessage);
 		if (typeof window.syncMatchToDb === 'function') window.syncMatchToDb();
 
-		let isAllOut = (match.teamScoreboard[track].wicketFall + 1 == match.noOfPlayers);
+		let isAllOut = typeof window.isBattingTeamAllOut === 'function' ? window.isBattingTeamAllOut(match, track) : (match.teamScoreboard[track].wicketFall + 1 >= (parseInt(match.noOfPlayers, 10) || 11));
 		if (typeof window.showWicketCompleteModal === 'function') {
 			window.showWicketCompleteModal(match, track, batsmanId, isAllOut);
 		} else {
@@ -292,7 +292,7 @@ let caughtOut = () => {
 		match = JSON.parse(localStorage.getItem("match") || "null") || match;
 		if (typeof window.syncMatchToDb === 'function') window.syncMatchToDb();
 
-		let isAllOut = (match.teamScoreboard[track].wicketFall + 1 == match.noOfPlayers);
+		let isAllOut = typeof window.isBattingTeamAllOut === 'function' ? window.isBattingTeamAllOut(match, track) : (match.teamScoreboard[track].wicketFall + 1 >= (parseInt(match.noOfPlayers, 10) || 11));
 		let customNextAction = () => {
 			if (isAllOut) {
 				localStorage.setItem("match", JSON.stringify(match));
